@@ -12,9 +12,8 @@
     "shoot": "node tools/shoot.mjs"
   },
   "dependencies": {
-    "@fontsource/alegreya": "5.3.1",
     "@fontsource/alegreya-sans": "5.3.1",
-    "@fontsource/grenze-gotisch": "5.3.1",
+    "@fontsource/grenze": "5.3.1",
     "three": "0.187.0"
   },
   "devDependencies": {

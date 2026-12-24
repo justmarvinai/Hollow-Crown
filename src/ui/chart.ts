@@ -1,4 +1,4 @@
-/** The drawn map: what has been walked is shown, the rest stays blank vellum. Feeds the round map and the large one. */
+/** The drawn map: what has been walked is shown, the rest stays night blue. Feeds the round map and the large one. */
 import { MAP, PLACES, type PlaceId } from '../sim/field';
 import type { Fight } from '../sim/fight';
 import { RESTS } from '../content/packs';
@@ -25,25 +25,25 @@ export class Chart {
     const px = Math.round((a + 0.5) * CELL * SK - this.bit.width / 2), py = Math.round((b + 0.5) * CELL * SK - this.bit.height / 2), n = this.bit.width, c = this.bit.getContext('2d')!, k = picture('map').width / W / SK; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, n, n); c.drawImage(picture('map'), px * k, py * k, n * k, n * k, 0, 0, n, n); c.globalCompositeOperation = 'destination-in'; c.drawImage(this.veil, (px / SK) * VK, (py / SK) * VK, (n / SK) * VK, (n / SK) * VK, 0, 0, n, n); const s = this.shown.getContext('2d')!; s.clearRect(px, py, n, n); s.drawImage(this.bit, px, py);
   }
   known(x: number, z: number) { return this.cells.has(Math.floor((z - MAP.z0) / CELL) * NX + Math.floor((x - MAP.x0) / CELL)) || [[8, 0], [-8, 0], [0, 8], [0, -8]].some(([a, b]) => this.cells.has(Math.floor((z + b! - MAP.z0) / CELL) * NX + Math.floor((x + a! - MAP.x0) / CELL))); }
-  private vellum(c: CanvasRenderingContext2D) { return (this.skin ??= c.createPattern(picture('vellum'), 'repeat')); }
+  private unseen(c: CanvasRenderingContext2D) { return (this.skin ??= c.createPattern(picture('unseen'), 'repeat')); }
   private pins(c: CanvasRenderingContext2D, G: Fight, at: (x: number, z: number) => [number, number], s: number, all: boolean) {
     for (const r of RESTS) if (all ? this.known(r.x, r.z) : true) pin(c, 'rest', ...at(r.x, r.z), s * 0.9); for (const p of G.packs) { if (!this.known(p.x, p.z)) continue; const e = G.foes.some((f) => f.pack === p.id && f.def.elite && f.alive); pin(c, p.state === 'done' ? 'quiet' : e ? 'elite' : 'folk', ...at(p.x, p.z), s * (e ? 1 : 0.86)); }
   }
   /** the round map: the hero stays in the middle. span = metres from the middle to the rim */
   round(c: CanvasRenderingContext2D, size: number, G: Fight, x: number, z: number, face: number, span: number, time: number) {
-    const k = size / 2 / span, at = (a: number, b: number): [number, number] => [size / 2 + (a - x) * k, size / 2 + (b - z) * k]; c.save(); c.clearRect(0, 0, size, size); c.beginPath(); c.arc(size / 2, size / 2, size / 2, 0, 6.3); c.clip(); const [ox, oy] = at(MAP.x0, MAP.z0); c.save(); c.translate(((ox % 512) + 512) % 512 - 512, ((oy % 512) + 512) % 512 - 512); c.fillStyle = this.vellum(c)!; c.fillRect(0, 0, size + 1024, size + 1024); c.restore();
-    c.imageSmoothingQuality = 'medium'; const sx = (x - span - MAP.x0) * SK, sy = (z - span - MAP.z0) * SK, sw = span * 2 * SK; c.drawImage(this.shown, sx, sy, sw, sw, 0, 0, size, size); const u = size / 184; this.pins(c, G, at, 22 * u, false);
-    for (const f of G.foes) { if (!f.alive || Math.hypot(f.x - x, f.z - z) > span || (!f.awake && Math.hypot(f.x - x, f.z - z) > 19)) continue; const [a, b] = at(f.x, f.z), r = (f.def.elite ? 4.6 : 2.9) * u; c.beginPath(); c.arc(a, b, r + 1.1 * u, 0, 6.3); c.fillStyle = '#2a0f08'; c.fill(); c.beginPath(); c.arc(a, b, r, 0, 6.3); c.fillStyle = f.awake ? '#e8351f' : '#c98a35'; c.fill(); }
+    const k = size / 2 / span, at = (a: number, b: number): [number, number] => [size / 2 + (a - x) * k, size / 2 + (b - z) * k]; c.save(); c.clearRect(0, 0, size, size); c.beginPath(); c.arc(size / 2, size / 2, size / 2, 0, 6.3); c.clip(); const [ox, oy] = at(MAP.x0, MAP.z0); c.save(); c.translate(((ox % 512) + 512) % 512 - 512, ((oy % 512) + 512) % 512 - 512); c.fillStyle = this.unseen(c)!; c.fillRect(0, 0, size + 1024, size + 1024); c.restore();
+    c.imageSmoothingQuality = 'medium'; const sx = (x - span - MAP.x0) * SK, sy = (z - span - MAP.z0) * SK, sw = span * 2 * SK; c.drawImage(this.shown, sx, sy, sw, sw, 0, 0, size, size); const u = size / 188; this.pins(c, G, at, 22 * u, false);
+    for (const f of G.foes) { if (!f.alive || Math.hypot(f.x - x, f.z - z) > span || (!f.awake && Math.hypot(f.x - x, f.z - z) > 19)) continue; const [a, b] = at(f.x, f.z), r = (f.def.elite ? 4.6 : 2.9) * u; c.beginPath(); c.arc(a, b, r + 1.1 * u, 0, 6.3); c.fillStyle = '#0a1428'; c.fill(); c.beginPath(); c.arc(a, b, r, 0, 6.3); c.fillStyle = f.awake ? '#ff3a34' : '#ffc24a'; c.fill(); }
     if (G.banner) { const [a, b] = at(G.banner.x, G.banner.z); c.beginPath(); c.arc(a, b, 4.8 * k, 0, 6.3); c.strokeStyle = '#2f6be0'; c.lineWidth = 1.8 * u; c.stroke(); }
     if (this.mark) { let [a, b] = at(...this.mark); const d = Math.hypot(a - size / 2, b - size / 2), m = size / 2 - 11 * u; if (d > m) { a = size / 2 + ((a - size / 2) / d) * m; b = size / 2 + ((b - size / 2) / d) * m; } pin(c, 'mark', a, b, (21 + Math.sin(time * 4) * 1.5) * u); }
     pin(c, 'you', size / 2, size / 2, 25 * u, Math.PI - face); c.restore();
   }
   /** the large map, filling the canvas */
   large(cv: HTMLCanvasElement, G: Fight, seen: Set<PlaceId>, time: number) {
-    const c = cv.getContext('2d')!, k = cv.width / W, at = (x: number, z: number): [number, number] => [(x - MAP.x0) * k, (z - MAP.z0) * k], u = cv.height / 900, h = G.hero; c.fillStyle = this.vellum(c)!; c.fillRect(0, 0, cv.width, cv.height); c.imageSmoothingQuality = 'high';
+    const c = cv.getContext('2d')!, k = cv.width / W, at = (x: number, z: number): [number, number] => [(x - MAP.x0) * k, (z - MAP.z0) * k], u = cv.height / 900, h = G.hero; c.fillStyle = this.unseen(c)!; c.fillRect(0, 0, cv.width, cv.height); c.imageSmoothingQuality = 'high';
     const o = this.big ??= canvas(cv.width, cv.height); if (o.width !== cv.width || o.height !== cv.height || this.bigV !== this.version) { o.width = cv.width; o.height = cv.height; const q = o.getContext('2d')!; q.imageSmoothingQuality = 'high'; q.drawImage(picture('map'), 0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(this.veil, 0, 0, o.width, o.height); this.bigV = this.version; } c.drawImage(o, 0, 0); this.pins(c, G, at, 40 * u, true);
-    c.textAlign = 'center'; c.lineJoin = 'round'; for (const [id, p] of Object.entries(PLACES) as [PlaceId, { x: number; z: number }][]) { if (!seen.has(id)) continue; const [x, y] = at(p.x, p.z + 8.4), s = 34 * u; c.font = `600 ${s}px 'Grenze Gotisch'`; c.strokeStyle = '#f0e2bce0'; c.lineWidth = s * 0.3; c.strokeText(TEXT.place[id][0], x, y); c.fillStyle = '#4a1f14'; c.fillText(TEXT.place[id][0], x, y); }
-    if (this.mark) pin(c, 'mark', ...at(...this.mark), (42 + Math.sin(time * 4) * 3) * u); pin(c, 'you', ...at(h.x, h.z), 46 * u, Math.PI - h.face); const g = c.createLinearGradient(0, 0, 0, cv.height); void g;
+    c.textAlign = 'center'; c.lineJoin = 'round'; for (const [id, p] of Object.entries(PLACES) as [PlaceId, { x: number; z: number }][]) { if (!seen.has(id)) continue; const [x, y] = at(p.x, p.z + 8.4), s = 34 * u; c.font = `700 ${s}px 'Grenze'`; c.strokeStyle = '#0a1c33'; c.lineWidth = s * 0.26; c.strokeText(TEXT.place[id][0], x, y); c.fillStyle = '#ffffff'; c.fillText(TEXT.place[id][0], x, y); }
+    if (this.mark) pin(c, 'mark', ...at(...this.mark), (42 + Math.sin(time * 4) * 3) * u); pin(c, 'you', ...at(h.x, h.z), 46 * u, Math.PI - h.face); 
   }
   private big: HTMLCanvasElement | null = null; private bigV = -1;
   /** a click on the large map, 0 to 1 in both directions */

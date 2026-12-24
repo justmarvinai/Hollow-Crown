@@ -1,255 +1,306 @@
-"""The interface kit: tiles, bar, frames, stones, title. Everything is drawn here with relief.py and saved to assets/ui/.
+"""The interface kit: tiles, bar, crown, orbs, frames, buttons, title. Drawn with facet.py like cut and painted toys, saved to assets/ui/.
 
 python ui.py [piece …]      no piece = everything
 """
 import sys
-from relief import *
-CLS = dict(warden=dict(en='#1d47a6', gem='#2f6be0', line='#7fa9f5'), cantor=dict(en='#0c6b68', gem='#1fa79c', line='#7fe0d2'), reaver=dict(en='#8f1f17', gem='#d8432c', line='#ff9a7c'))
-INK = '#17574c'; GILT = '#d2a24a'; IRON = '#8d8f93'
+from facet import *
+CLS = dict(warden=dict(deep='#0b2352', mid='#1c4fae', lit='#2f8bff', glow='#8fd0ff', gem='#2f8bff', cloth='#2458c8'), cantor=dict(deep='#07343c', mid='#0f7f80', lit='#1fd0be', glow='#a6fff0', gem='#1fd6c0', cloth='#0f8a84'), reaver=dict(deep='#431018', mid='#a3261c', lit='#ff5a34', glow='#ffc09a', gem='#ff4a2c', cloth='#b52a20'))
+NAVY, NIGHT, SKY, RUBY = '#123455', '#0a1c33', '#2fb8f4', '#e8232a'
+BEVEL = [(0, 0), (2.6, 3.4), (5, 3.4), (7.6, .4)]
+rgb = lambda c: hx(c) if isinstance(c, str) else c
 
 
-def rays(s, m, x, y, n=36, d=5):
-    """engine turning: fine waves running out from a point"""
-    Y, X = np.mgrid[0:m.shape[0], 0:m.shape[1]].astype(np.float32); X = X / s.k - x; Y = Y / s.k - y; a = np.arctan2(Y, X); r = np.hypot(X, Y); return .30 * np.sin(a * n) * ss(2, 14, r) * (.6 + .4 * np.sin(r / d * math.pi)) + .22 * np.sin(r / d * 2 * math.pi)
+def pool(T, m, mid, deep, x, y, r, lift=1.):
+    """a painted field: lighter in the middle"""
+    X, Y = T.grid(); t = ss(1, 0, np.hypot(X - x, Y - y) / r)[..., None]; T.put(((rgb(deep) + (rgb(mid) - rgb(deep)) * t) * lift).astype(np.float32), m)
+def lattice(T, m, x, y, r, col, a=.22, w=1.1):
+    """a quiet pattern behind pictures: a barley lozenge inside a lozenge"""
+    d = lambda k: diamond(x, y, r * k); T.lines([d(1.), d(.72)], w, col, a, True, m); T.lines([d(.36)], w, col, a, True, m); T.lines([[(x - r * 1.5, y), (x - r, y)], [(x + r, y), (x + r * 1.5, y)], [(x, y - r * 1.5), (x, y - r)], [(x, y + r), (x, y + r * 1.5)]], w, col, a, False, m)
+def grain(T, x, y, a, z=1., up=0, mat='straw'): t = T.T; T.star([T_pt(t, x, y, u, v, a, z) for u, v in ((0, -15), (8, -4), (6.4, 8), (0, 13), (-6.4, 8), (-8, -4))], mat, 5.4 * z, z=up, tip=T_pt(t, x, y, 0, -2, a, z)); return T
+def T_pt(t, x, y, u, v, a, z): c, n = math.cos(math.radians(a)) * z, math.sin(math.radians(a)) * z; return (x + u * c - v * n, y + u * n + v * c)
+def ear(T, x, y, a, n=4, z=1., bend=0, awns=True, mat='straw'):
+    """a fat ear of barley growing from x y towards a (0 = right, -90 = up)"""
+    p = np.array([x, y], float); q = a; P = [(tuple(p), q)]
+    for i in range(n): c, s = math.cos(math.radians(q)), math.sin(math.radians(q)); p = p + np.array([c, s]) * 17 * z; q += bend / n; P.append((tuple(p), q))
+    T.blade([k[0] for k in P], 1.9 * z, 2 * z, 'gold')
+    if awns:
+        for (px, py), q in P[1:]:
+            for sd in (-1, 1): b = math.radians(q + sd * 17); T.blade([(px, py), (px + math.cos(b) * 25 * z, py + math.sin(b) * 25 * z)], [1.5 * z, .2], [1.6 * z, 0], 'gold')
+    for i, ((px, py), q) in enumerate(P[:-1]):
+        k = z * (1 - .07 * abs(i - 1))
+        for sd in (-1, 1): b = math.radians(q); grain(T, px - math.sin(b) * sd * 7.4 * k + math.cos(b) * 8 * k, py + math.cos(b) * sd * 7.4 * k + math.sin(b) * 8 * k, q + 90 + sd * 24, k * .86, 3 + i * .2, mat)
+    (px, py), q = P[-1]; grain(T, px + math.cos(math.radians(q)) * 8 * z, py + math.sin(math.radians(q)) * 8 * z, q + 90, z * .9, 5, mat); return T
+def stud(T, x, y, r, col, mat='gold', n=8, z=0): T.ring(x, y, n, [(r, 0), (r * .86, r * .30), (r * .70, r * .30), (r * .60, 0)], mat, a=math.pi / n, z=z); return T.gem(ngon(x, y, r * .66, n, math.pi / n), col, r * .34, .55, z=z)
+def lozenge(T, x, y, r, col, mat='gold', z=0, b=None): T.cast([diamond(x, y, r, b), diamond(x, y, r * .56, (b or r) * .56)], [(0, 0), (r * .13, r * .24), (r * .2, r * .24), (r * .33, .3)], mat, z=z); return T.gem(diamond(x, y, r * .62, (b or r) * .62), col, r * .36, .5, z=z)
 
 
-class Icon:
-    """draws in a box of 100 by 100, placed on a tile"""
-    def __init__(s, art, x, y, size): s.A, s.x, s.y, s.z = art, x, y, size / 100
-    def pts(s, d): return [[(s.x + (u - 50) * s.z, s.y + (v - 50) * s.z) for u, v in p] for p, _ in curve(d)]
-    def lay(s, R, mat):
-        a = s.A; sh = (1.1, 1.3, .62)
-        if mat == 'gilt': a.metal(R, '#e9bb5e', '#5c3414', shadow=sh, rough=.03, tarnish=.6, soft=.22, steep=1.25, bright=1.12, out=False)
-        elif mat == 'steel': a.metal(R, '#ccd6de', '#2c3440', shadow=sh, rough=.03, tarnish=.5, soft=.22, steep=1.25, bright=1.08, out=False)
-        elif mat == 'dark': a.metal(R, '#7b4a26', '#22110a', shadow=sh, rough=.05, tarnish=.6, soft=.3, steep=1.1, out=False)
-        elif mat[0] == '#':
-            m = R.H > 0; a.shadow(m, *sh, out=False); col = lin(mat); q = a.box(m, 3); m = m[q]; nx, ny, nz = a.normal(R.H[q], .3, 1.2); f = np.clip(.62 - .5 * nx - .62 * ny, .1, 1.7); e = np.clip(sky(2 * nz * nx, 2 * nz * ny, 2 * nz * nz - 1) - .95, 0, 3); a.over((col * f[..., None] + e[..., None] * .22).astype(np.float32), m.astype(np.float32), q)
-        return s
-    def P(s, d, mat='gilt', bevel=5, H=5, dome=0, holes=None, shape='round'): R = s.A.relief(); R.poly(s.pts(d), bevel * s.z, H * s.z, shape, holes=s.pts(holes) if holes else (), dome=dome * s.z); return s.lay(R, mat)
-    def L(s, d, w0, w1=None, mat='gilt', H=None, flat=False, taper=None):
-        R = s.A.relief()
-        for p in s.pts(d): R.stroke(p, w0 * s.z, None if w1 is None else w1 * s.z, None if H is None else H * s.z, flat=flat, taper=(lambda t: taper(t) * s.z) if taper else None)
-        return s.lay(R, mat)
-    def O(s, x, y, a, b, ang=0, mat='gilt', H=None): R = s.A.relief(); R.ell(s.x + (x - 50) * s.z, s.y + (y - 50) * s.z, a * s.z, b * s.z, ang, None if H is None else H * s.z); return s.lay(R, mat)
-    def G(s, d, col, lit=1.15): s.A.cut(s.pts(d)[0], col, lit=lit); return s
+# ---------------------------------------------------------------- the crown and its two supporters
+def crown(T, x, y, z=1.):
+    """broken: one spike snapped, a crack in the band, all five settings empty. x y = middle of the band"""
+    T.at(x, y, z); back = [(-54, 0), (-50, -34), (-38, -22), (-26, -40), (-13, -22), (0, -38), (13, -22), (26, -40), (38, -22), (50, -34), (54, 0)]; T.cast(back, [(0, 0), (3, 2)], 'brass'); T.lay(shadow=(0, 3, 4, .5), bright=-.16)
+    P = [(-62, 16), (-70, -40), (-53, -22), (-45, -50), (-33, -20), (-17, -70), (-5, -20), (2, -30), (6, -25), (11, -36), (19, -18), (32, -60), (43, -20), (56, -48), (57, -22), (71, -38), (62, 16)]
+    for i in range(1, len(P) - 2, 1): pass
+    lo = lambda u: 16 + 9 * (1 - (u / 62) ** 2); base = [(u, lo(u)) for u in np.linspace(62, -62, 9)]; T.relief(P[:-1] + base, [(-56, -10, 5), (-45, -22, 7), (-34, -4, 9), (-17, -34, 9), (-17, -8, 12), (4, -8, 12), (20, -4, 12), (32, -30, 9), (34, -8, 10), (55, -24, 6), (52, -4, 7)], 'gold', jit=.05); T.lay(shadow=(0, 3, 3, .6))
+    band = lambda o, a, b, m, h: T.mesh([(u, lo(u) + o + v, k + 9 * math.sqrt(max(0, 1 - (u / 68) ** 2))) for v, k in ((a, 0), (a + 2.5, h), (b - 2.5, h), (b, 0)) for u in np.linspace(-66, 66, 12)], [(j * 12 + i, j * 12 + i + 1, j * 12 + i + 13, j * 12 + i + 12) for j in range(3) for i in range(11)], m, .04, z=2)
+    band(0, -7, 9, 'gold', 3.4); T.lay(shadow=(0, 2, 2, .5), inside=True)
+    for u, r in ((-48, 6), (-25, 7.4), (0, 9.6), (25, 7.4), (48, 6)):
+        v = lo(u) + .6; q = 1 - .3 * (abs(u) / 66) ** 2; T.ring(u, v, 8, [(r, 8), (r * .84, 12), (r * .66, 12), (r * .5, 3)], 'gold', a=math.pi / 8, z=1); T.mesh([(a, b, 9) for a, b in ngon(u, v, r * .56, 8, math.pi / 8)], [tuple(range(8))], 'navy', 0, z=1)
+    T.lay(shadow=(0, 1.5, 2, .6), inside=True); f = [T._t([p])[0] for p in ((11, 9), (15, 17), (11.5, 23), (17, 34))]; T.lines([f], 1.5 * z, '#2a0d08', .9); T.lines([[(a + 1.3, b + .4) for a, b in f]], .8 * z, '#ffe9a0', .6); T.at(); return T
 
 
-arc = lambda t: 5.5 * math.sin(math.pi * min(1, t * 1.02)) ** .8 + .3        # a swept blade of light
-SWORD = lambda i, a='M50 6 L56 14 L55 64 L45 64 L44 14 Z': i.P(a, 'steel', 5, 4, shape='flat')
+def fox(T):
+    """sitting, looking left. drawn in 100 by 100"""
+    T.blade([(66, 92), (84, 86), (97, 68), (99, 48), (90, 28)], [7, 11, 13, 10, 1], [5, 8, 9, 7, 1], 'pewter', z=0); T.blade([(98.4, 54), (98, 44), (90, 26)], [11.5, 9, .6], [9, 7, 1], 'bone', z=.6)
+    T.relief([(33, 44), (46, 30), (60, 44), (72, 60), (80, 78), (76, 97), (26, 97), (22, 92), (31, 84), (29, 62)], [(48, 48, 11), (60, 68, 13), (44, 70, 10), (38, 58, 7), (62, 86, 13), (40, 88, 7)], 'pewter', z=3); T.star([(54, 72), (68, 66), (79, 78), (76, 97), (50, 97), (48, 86)], 'pewter', 7, z=11, tip=(64, 82)); T.blade([(35, 62), (33, 80), (31, 94)], [6, 5, 5], 5, 'pewter', z=8); T.star([(24, 90), (36, 88), (38, 97), (18, 97)], 'pewter', 5, z=9)
+    T.relief([(29, 48), (42, 46), (45, 60), (37, 74), (30, 64)], [(37, 57, 5)], 'bone', z=9)
+    T.star([(40, 16), (50, -4), (56, 20)], 'pewter', 5, z=8); T.relief([(2, 34), (14, 24), (24, 14), (31, 12), (44, 12), (54, 22), (56, 36), (46, 48), (30, 48), (14, 42)], [(26, 24, 11), (40, 26, 14), (38, 38, 12), (16, 33, 8)], 'pewter', z=10, paint=lambda x, y: 'bone' if y > 36 + (x - 20) * .10 and x < 46 else None); T.star([(26, 15), (30, -10), (44, 12)], 'pewter', 5, z=19); T.star([(30, 10), (32, -2), (39, 10)], 'iron', 1, z=24); T.star(ngon(4, 34, 3.4, 6), 'iron', 2, z=16)
+    T.star([(24, 27), (33, 23), (33, 28)], 'iron', .6, z=25)
+def falcon(T):
+    """one long pointed wing raised behind, looking left: flat dark cap, dark cheek stripe, hooked beak, spotted chest"""
+    arm = [(52, 50), (56, 33), (60, 17), (66, 2)]                                    # shoulder to wrist: every feather starts on it and lies over the next
+    F_ = [(94, 60, 7.8), (100, 48, 8.2), (104, 36, 8.4), (106, 23, 8.4), (107, 10, 8.4), (105, -3, 8), (100, -15, 7.4), (92, -25, 6.4)]
+    for i, (x, y, w) in enumerate(F_): t = i / 7 * 2.99; k = int(t); u = t - k; r = (arm[k][0] * (1 - u) + arm[k + 1][0] * u, arm[k][1] * (1 - u) + arm[k + 1][1] * u); T.blade([r, (r[0] * .45 + x * .55 - 1, r[1] * .45 + y * .55 - 2), (r[0] * .14 + x * .86, r[1] * .14 + y * .86), (x, y)], [w * .8, w, w * .8, .8], [3, 4.4, 3.4, .4], 'iron' if i > 4 else 'pewter', z=3 + i * .5, side=-.3)
+    for i in range(5): t = i / 4 * 2.6; k = int(t); u = t - k; r = (arm[k][0] * (1 - u) + arm[k + 1][0] * u, arm[k][1] * (1 - u) + arm[k + 1][1] * u); T.blade([(r[0] - 1, r[1]), (r[0] + 13, r[1] + 1 - i), (r[0] + 25, r[1] + 5 - i * 3)], [7.4, 8.6, 1], [3, 4, .5], 'pewter', z=8.4 + i * .3, side=-.25)
+    T.relief([(43, 52), (47, 31), (54, 13), (62, -3), (68, -3), (69, 6), (66, 22), (63, 39), (64, 56), (54, 62)], [(54, 46, 6), (57, 29, 6), (62, 11, 5)], 'pewter', z=9)
+    for dx, l in ((11, -2), (0, 3), (-8, 1)): T.blade([(60, 72), (72 + dx, 94), (78 + dx * 1.4, 108 + l)], [6, 6.4, 4], [2, 3, 1], 'iron', z=3)
+    T.relief([(28, 34), (42, 30), (56, 40), (66, 54), (68, 72), (60, 88), (46, 92), (33, 82), (25, 64), (23, 46)], [(40, 46, 10), (52, 58, 13), (36, 64, 12), (46, 78, 11), (57, 74, 9)], 'pewter', z=11, paint=lambda x, y: 'bone' if x < 46 - (y - 60) * .05 and y > 36 else None)
+    for u, v in ((32, 54), (39, 62), (31, 68), (39, 76), (46, 84)): T.star([(u - 3, v), (u, v - 2), (u + 3, v), (u, v + 5)], 'iron', 1, z=23)
+    T.relief([(17, 20), (24, 11), (36, 8), (47, 13), (53, 26), (50, 42), (36, 45), (24, 38), (18, 29)], [(30, 15, 8), (41, 22, 10), (27, 27, 9), (38, 34, 8)], 'iron', z=17, paint=lambda x, y: 'bone' if y > 30 and x < 29 or y > 33 and x > 36 else None)
+    T.star([(18, 21), (23, 24), (21, 31), (14, 32), (11, 40), (8, 31), (11, 24)], 'gold', 4, z=20, tip=(15, 26)); T.blade([(20, 15), (31, 17.5)], [1.4, 2.2], 1.6, 'pewter', z=25); T.star(ngon(27, 21.4, 3.1, 7), 'gold', 1, z=25); T.star(ngon(26.6, 21.4, 1.7, 6), 'iron', 1, z=26.4)
+    for u in (42, 54): T.blade([(u, 88), (u - 1, 97)], 3.6, 3, 'gold', z=14); T.star([(u - 9, 99), (u - 2, 93), (u + 7, 99)], 'gold', 3, z=16)
+def hare(T):
+    """sitting up with a handbell"""
+    T.blade([(48, 16), (56, -8), (60, -30)], [4, 7.4, 1], [3, 5, 1], 'pewter', z=4, side=.3); T.relief([(38, 38), (52, 32), (64, 48), (74, 66), (80, 84), (76, 97), (30, 97), (34, 84), (32, 64)], [(50, 50, 11), (60, 70, 14), (46, 70, 11), (62, 88, 12), (44, 88, 8)], 'pewter', z=3, paint=lambda x, y: 'bone' if x < 42 and y > 46 else None); T.star(ngon(83, 90, 8.5, 7), 'bone', 6, z=4); T.star([(48, 76), (62, 66), (76, 76), (78, 97), (46, 97), (42, 88)], 'pewter', 7, z=12, tip=(62, 82)); T.star([(24, 92), (44, 88), (52, 97), (20, 97)], 'pewter', 5, z=13)
+    T.relief([(18, 30), (24, 18), (36, 10), (50, 14), (56, 28), (48, 40), (30, 42), (20, 38)], [(34, 20, 11), (44, 26, 13), (30, 32, 10)], 'pewter', z=10, paint=lambda x, y: 'bone' if y > 32 and x < 38 else None); T.blade([(38, 14), (36, -10), (44, -34)], [5, 8, 1], [4, 5.5, 1], 'pewter', z=12, side=.2); T.blade([(38.5, 8), (38, -10), (43, -27)], [1.6, 4, .4], [1, 1.5, .4], 'iron', z=18.4, side=.2); T.star(ngon(31, 23, 3.4, 6), 'iron', 1.5, z=24); T.star([(17, 29), (22, 28), (20, 33)], 'iron', 1.5, z=20)
+    T.blade([(46, 52), (32, 60), (20, 54)], [6, 5, 4], 5, 'pewter', z=17); T.blade([(19, 50), (18, 58)], 2.6, 3, 'wood', z=22); T.mesh([(12, 58, 0), (18, 56, 7), (24, 58, 0), (27, 74, 0), (18, 74, 10), (6, 74, 0), (4, 80, 0), (17, 80, 11), (31, 80, 0)], [(0, 1, 4, 5), (1, 2, 3, 4), (5, 4, 7, 6), (4, 3, 8, 7)], 'gold', z=18); T.star(ngon(17, 83, 4, 6), 'brass', 3, z=18)
+BEAST = dict(warden=falcon, cantor=hare, reaver=fox)
 
 
-def turn(d, a, cx=50, cy=50, s=1, dx=0, dy=0, flip=False):
-    c, n = math.cos(math.radians(a)) * s, math.sin(math.radians(a)) * s; T = re.findall(r'[MLCQZ]|-?\d*\.?\d+', d); o = []; i = 0
-    while i < len(T):
-        if T[i] in 'MLCQZ': o.append(T[i]); i += 1; continue
-        u, v = float(T[i]) - cx, float(T[i + 1]) - cy; u = -u if flip else u; o += [f'{cx + dx + u * c - v * n:.2f}', f'{cy + dy + u * n + v * c:.2f}']; i += 2
-    return ' '.join(o)
-
-
-BLADE = 'M50 -2 L56.5 8 L55.5 62 L44.5 62 L43.5 8 Z'; GUARD = 'M27 60 Q50 66 73 60 L75 67 Q50 74 25 67 Z'; HILT = 'M46.5 70 L53.5 70 L53 86 L47 86 Z'
-SHIELD = 'M50 6 C62 14 76 15 86 12 C88 44 82 74 50 95 C18 74 12 44 14 12 C24 15 38 14 50 6 Z'; SHIELD_IN = 'M50 17 C61 23 70 24.5 77 23.5 C78 46 72 68 50 83 C28 68 22 46 23 23.5 C30 24.5 39 23 50 17 Z'
-AXE = 'M54 14 C68 8 84 12 92 24 C84 28 80 36 81 48 C72 40 62 37 54 40 Z'; NOTE = 'M37 40 L63 36 L63 60 L37 64 Z'
-
-
-def sword(i, a=0, s=1, dx=0, dy=0): f = lambda d: turn(d, a, 50, 50, s, dx, dy); return i.P(f(BLADE), 'steel', 6, 5, shape='flat').P(f(HILT), 'dark', 4, 4).P(f(GUARD), 'gilt', 4, 5).P(f('M50 84 L57 90 L50 97 L43 90 Z'), 'gilt', 5, 5)
-def shield(i, a=0, s=1, dx=0, dy=0, col='#2a5fd0'): f = lambda d: turn(d, a, 50, 50, s, dx, dy); return i.P(f(SHIELD), 'gilt', 7, 7).P(f(SHIELD_IN), col, 8, 3, dome=5).P(f('M50 30 C58 37 68 38 74 33 C71 47 63 51 57 52 L61 68 L50 62 L39 68 L43 52 C37 51 29 47 26 33 C32 38 42 37 50 30 Z'), 'gilt', 5, 4)
-def axe(i, a=0, s=1, dx=0, dy=0, flip=False, mat='steel'): f = lambda d: turn(d, a, 50, 50, s, dx, dy, flip); return i.P(f('M46 6 L54 6 L53.5 96 L46.5 96 Z'), 'dark', 4, 4).P(f(AXE), mat, 9, 6, shape='flat').P(f('M43 12 L57 12 L57 42 L43 42 Z'), 'gilt', 4, 5).P(f('M44 88 L56 88 L55 98 L45 98 Z'), 'gilt', 4, 4)
-def note(i, x, y, s=1, col=None, stem=True, a=0):
-    f = lambda d: turn(d, a, 50, 50, s, x - 50, y - 50)
-    if stem: i.L(f('M61 40 L61 82'), 2.4 * s, 1.6 * s)
-    i.P(f(NOTE), 'gilt', 5, 5)
-    if col: i.G(f('M42 44 L58 41.5 L58 56 L42 58.5 Z'), col)
-    return i
-
-
-TEALS, REDS = '#36cfc0', '#ff5a3a'
-def w_light(i): i.L('M10 74 C14 34 44 8 84 12', 0, mat='#a9c8ff', H=3, taper=lambda t: 6.5 * math.sin(math.pi * t ** .7) + .3); sword(i, 48, .92, -4, 6)
-def w_heavy(i): sword(i, 180, .86, 0, -4); shield(i, 0, .66, 0, 6)
-def w_q(i): [i.L(f'M{x} {y} L{x2} {y}', 1, 3.4) for x, y, x2 in ((2, 26, 34), (-2, 50, 26), (4, 74, 36))]; shield(i, 0, .82, 14, 0)
-def w_e(i): i.L('M24 4 L24 98', 3.2, 3.2, 'dark').P('M27 12 C44 4 58 20 92 10 L78 34 L92 58 C60 68 46 50 27 58 Z', '#2a5fd0', 6, 4, dome=3).P('M50 22 C53 27 60 28 66 25 C64 33 59 36 56 36.5 L58 46 L51 42 L44 47 L46 37 C42 36 37 33 36 25 C41 28 47 27 50 22 Z', 'gilt', 3, 3).O(24, 5, 6.5, 6.5).P('M12 98 L36 98 L30 88 L18 88 Z', 'gilt', 4, 4)
-def w_r(i): [i.L(d, 3.4, .6) for d in ('M50 74 L26 80 L14 94', 'M50 74 L74 80 L88 92', 'M50 76 L40 90 L42 99', 'M50 76 L62 88 L60 99', 'M50 72 L22 66 L4 70', 'M50 72 L78 66 L97 71')]; sword(i, 180, .84, 0, -14)
-def c_light(i): i.L('M4 92 C20 60 40 34 70 18', 0, mat='#a6fff0', H=2, taper=lambda t: 3.2 * math.sin(math.pi * t ** .6) + .2).L('M20 98 C36 78 56 66 84 64', 0, mat='#a6fff0', H=2, taper=lambda t: 3.2 * math.sin(math.pi * t ** .6) + .2); note(i, 60, 42, 1.4, TEALS, a=8)
-def c_heavy(i): i.L('M50 4 C76 4 96 24 96 50 C96 76 76 96 50 96 C24 96 4 76 4 50 C4 24 24 4 50 4', 3, 3); note(i, 50, 30, .72, TEALS, False, 6); note(i, 32, 60, .72, TEALS, False, -6); note(i, 68, 62, .72, TEALS, False, 4)
-def c_q(i): [i.L(f'M{50 + 24 * math.cos(a):.1f} {50 + 24 * math.sin(a):.1f} L{50 + r * math.cos(a):.1f} {50 + r * math.sin(a):.1f}', 3.4, .5) for a, r in [(k * math.pi / 6 + .26, 49 if k % 2 else 38) for k in range(12)]]; i.P('M50 24 L76 50 L50 76 L24 50 Z', 'gilt', 5, 5).G('M50 32 L68 50 L50 68 L32 50 Z', '#fff0b8', 1.5)
-def c_e(i): i.L('M80 62 C72 84 44 92 24 76', 4.6, 3.4).P('M16 58 L38 70 L18 88 Z', 'gilt', 4, 4).L('M20 38 C28 16 56 8 76 24', 4.6, 3.4).P('M84 42 L62 30 L82 12 Z', 'gilt', 4, 4); note(i, 50, 50, .86, TEALS, False)
-def c_r(i):
-    for x, y, s in ((26, 60, .8), (74, 60, .8), (50, 52, 1)): f = lambda d: turn(d, 0, 50, 50, s, x - 50, y - 50); i.P(f('M50 2 C66 12 72 30 72 48 L78 98 L22 98 L28 48 C28 30 34 12 50 2 Z'), 'gilt', 7, 6).P(f('M50 16 C60 24 64 34 63 46 C62 58 56 64 50 64 C44 64 38 58 37 46 C36 34 40 24 50 16 Z'), '#123f3e', 4, 1).O(x, y - 2 * s, 7 * s, 8.5 * s, 0, '#8ff5e6')
-def r_light(i): i.L('M6 60 C14 24 46 6 86 20', 0, mat='#ffc9a8', H=3, taper=lambda t: 6.5 * math.sin(math.pi * t ** .7) + .3); axe(i, 40, .9, -2, 8)
-def r_heavy(i): i.L('M18 22 C36 2 70 2 86 24', 0, mat='#ffc9a8', H=3, taper=arc).L('M82 78 C64 98 30 98 14 76', 0, mat='#ffc9a8', H=3, taper=arc); axe(i, 90, .62, 20, -14); axe(i, -90, .62, -20, 14)
-def r_q(i): [i.L(turn('M50 0 C82 6 92 40 64 50', a), 0, mat='#ffc9a8', H=3, taper=lambda t: 7 * math.sin(math.pi * t ** .8) + .3).P(turn('M72 42 L56 60 L54 40 Z', a), 'gilt', 4, 4) for a in (0, 120, 240)]; i.G('M50 38 L62 50 L50 62 L38 50 Z', REDS)
-def r_e(i): i.P('M52 2 C56 22 84 34 82 64 C81 84 66 97 50 97 C33 97 18 85 18 66 C18 50 28 44 32 28 C38 34 41 39 41 46 C49 36 54 20 52 2 Z', '#e2502a', 11, 9).P('M52 42 C55 54 67 58 66 74 C65 86 58 92 50 92 C41 92 34 85 34 75 C34 66 40 63 42 55 C45 58 47 60 47 64 C50 58 52 50 52 42 Z', '#ffcf6a', 8, 6)
-def r_r(i): [i.L(d, 3.4, .6) for d in ('M52 86 L22 84 L4 92', 'M54 86 L80 82 L98 90', 'M50 88 L38 99', 'M54 88 L66 99')]; i.L('M22 4 C10 24 12 48 24 66', 0, mat='#ffc9a8', H=3, taper=arc); axe(i, 128, 1.0, 6, -6)
-def dash(i): [i.L(f'M{x} {y} L{x2} {y}', .8, 3) for x, y, x2 in ((0, 24, 26), (-4, 46, 24), (2, 68, 28))]; i.P('M36 6 L68 6 L67 50 C78 58 92 62 96 72 L96 84 L34 84 L34 74 C38 60 37 34 36 6 Z', '#8a5328', 9, 7).P('M32 82 L98 82 L98 92 L32 92 Z', 'dark', 4, 4).P('M32 4 L72 4 L71 18 L33 18 Z', 'gilt', 5, 5).P('M36 48 L68 44 L68 52 L36 57 Z', 'gilt', 3, 4)
-def flask(i): i.P('M40 22 L60 22 L60 34 C80 42 88 58 84 76 C80 92 66 97 50 97 C34 97 20 92 16 76 C12 58 20 42 40 34 Z', '#c4e0d8', 8, 4).P('M22 60 C34 54 44 66 56 60 C66 55 74 57 79 60 C82 72 80 80 76 85 C70 91 60 92 50 92 C40 92 30 91 24 85 C19 78 19 68 22 60 Z', '#d3261c', 12, 10).P('M35 14 L65 14 L64 26 L36 26 Z', 'gilt', 4, 4).P('M41 2 L59 2 L61 14 L39 14 Z', 'dark', 4, 4).L('M27 72 C26 58 32 49 42 43', 0, mat='#ffffff', H=1, taper=lambda t: 2.6 * math.sin(math.pi * t) + .2)
+# ---------------------------------------------------------------- pictures on the tiles, drawn in 100 by 100
+def blade_(T, x=50, y0=0, y1=62, w=7.4, z=0): T.mesh([(x, y0, 0), (x - w, y0 + 11, 0), (x, y0 + 13, 5), (x + w, y0 + 11, 0), (x - w * .92, y1, 0), (x, y1, 5), (x + w * .92, y1, 0)], [(0, 1, 2), (0, 2, 3), (1, 4, 5, 2), (2, 5, 6, 3)], 'steel', z=z)
+def sword(T, z=0): blade_(T, z=z); T.blade([(50, 66), (50, 86)], 3.8, 4, 'leather', z=z); T.cast(poly('M28 59 L40 62 L60 62 L72 59 L75 66 L60 71 L40 71 L25 66 Z'), [(0, 0), (3, 4)], z=z + 2); T.gem(ngon(50, 91, 7, 6), 'gold', 4, .4, z=z + 1)
+SH = 'M50 4 L66 12 L88 12 L87 44 L76 70 L50 94 L24 70 L13 44 L12 12 L34 12 Z'
+def shield(T, col, z=0):
+    p = poly(SH); T.cast(p, [(0, 0), (3, 4.5), (7, 4.5), (9.5, 2)], z=z); q = [(50 + (u - 50) * .80, 50 + (v - 50) * .80) for u, v in p]; T.mesh([(u, v, 2.4) for u, v in q] + [(50, 44, 13)], [(i, (i + 1) % len(q), len(q)) for i in range(len(q))], col, .05, z=z); T.gem(diamond(50, 44, 11, 14), 'gold', 5, .45, z=z + 9)
+def swoosh(T, col, a0=200, a1=330, x=50, y=54, r=48, w=11, z=0):
+    n = 9; t = np.radians(np.linspace(a0, a1, n)); k = np.sin(np.linspace(.08, 1, n) * math.pi) ** .7 * w; T.mesh([(x + r * math.cos(q), y + r * math.sin(q), 0) for q in t] + [(x + (r - k[i]) * math.cos(q), y + (r - k[i]) * math.sin(q), 1.2) for i, q in enumerate(t)], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], col, .06, z=z)
+AXH = 'M54 12 L70 6 L90 12 L98 28 L88 34 L84 46 L88 58 L70 50 L54 42 Z'
+def axe(T, z=0): T.blade([(50, 2), (50, 98)], 4, 4.4, 'wood', z=z); T.cast(poly(AXH), [(0, 0), (10, 5.5)], 'steel', z=z + 1.4); T.cast(cutbox(43, 12, 59, 42, 3), [(0, 0), (3, 4)], z=z + 3.4); T.cast(cutbox(44, 86, 56, 98, 3), [(0, 0), (3, 3)], z=z + 2)
+def bell(T, z=0, mouth=RUBY): T.ring(50, 8, 8, [(9, 0), (7, 3), (5, 3), (3, 0)], z=z); T.mesh([(u, v, h) for v, w, k in ((14, 9, 4), (24, 20, 8), (46, 25, 11), (68, 30, 13), (80, 42, 15)) for u, h in ((50 - w, 0), (50 - w * .36, k), (50 + w * .4, k), (50 + w, 0))], [(j * 4 + i, j * 4 + i + 1, j * 4 + i + 5, j * 4 + i + 4) for j in range(4) for i in range(3)], 'gold', .04, z=z); T.cast(cutbox(6, 76, 94, 88, 4), [(0, 0), (4, 4)], z=z + 8); T.star(ngon(50, 92, 8, 7), 'brass', 5, z=z + 4)
+def note(T, col, z=0): T.cast(poly('M26 46 L74 38 L74 66 L26 74 Z'), [(0, 0), (4, 5), (6, 5), (9, 2)], z=z); T.gem([(33, 52), (67, 46.5), (67, 60), (33, 65.5)], col, 5, .55, z=z + 1)
+def burst(T, col, n=8, r0=17, r1=50, z=0, a=0, thin=.42): [T.blade([(50 + r0 * .4 * math.cos(q), 50 + r0 * .4 * math.sin(q)), (50 + r0 * math.cos(q), 50 + r0 * math.sin(q)), (50 + (r1 if i % 2 == 0 else r1 * .72) * math.cos(q), 50 + (r1 if i % 2 == 0 else r1 * .72) * math.sin(q))], [r0 * thin, r0 * thin, .3], [4, 4, 0], col, z=z) for i in range(n) for q in [a + i / n * 2 * math.pi]]
+def put(T, px, py, z, f, *q, a=0, flip=False, up=0, **k):
+    """draw f at another place inside the current picture"""
+    t = T.T; X, Y = T._t([(px, py)])[0]; T.T = (X, Y, t[2] * z, t[3] + a, t[4] ^ flip, 50, 50, t[7] + up * t[2]); f(T, *q, **k); T.T = t
+def speed(T, col, R): [T.cast([(x, y - 3), (x2 - 6, y - 4), (x2, y), (x2 - 6, y + 4), (x, y + 3), (x - 3, y)], [(0, 0), (2.4, 2)], col) for x, y, x2 in R]
+C = CLS
+def w_light(T): swoosh(T, '#8fd0ff', 176, 318, 52, 58, 56, 15); T.lay(); put(T, 48, 54, .92, sword, a=48, up=2)
+def w_heavy(T): put(T, 50, 48, 1.08, sword, a=180); T.lay(); put(T, 50, 52, .74, shield, '#2f6be8', up=6)
+def w_q(T): speed(T, '#8fd0ff', ((2, 28, 36), (-3, 50, 30), (4, 72, 38))); T.lay(); put(T, 60, 50, .86, shield, '#2f6be8', up=3)
+def w_e(T):
+    T.blade([(22, 2), (22, 98)], 3.6, 4, 'wood'); T.star(ngon(22, 3, 7, 6), 'gold', 5, z=3); V = [(25, 12, 0), (40, 8, 5), (58, 14, 0), (76, 9, 5), (94, 14, 1), (25, 58, 0), (40, 54, 5), (58, 60, 0), (72, 54, 5), (80, 37, 2), (94, 62, 1)]; T.mesh(V, [(0, 1, 6, 5), (1, 2, 7, 6), (2, 3, 8, 7), (3, 4, 9), (3, 9, 8), (9, 10, 8)], '#2f6be8', .03, z=1.5); T.lay(); T.gem(diamond(50, 34, 12, 16), 'gold', 5, .4, z=8); T.cast(cutbox(12, 88, 34, 99, 3), [(0, 0), (3, 4)], z=4)
+def w_r(T): burst(T, '#8fd0ff', 12, 20, 60, a=.26); T.lay(); [T.cast(p, [(0, 0), (4, 5)], 'pewter') for p in ([(6, 84), (26, 72), (44, 84), (36, 98), (8, 98)], [(56, 84), (76, 74), (96, 86), (90, 98), (62, 98)])]; T.lay(); put(T, 50, 40, .96, sword, a=180, up=6)
+def c_light(T): T.blade([(12, 96), (62, 40)], 4, 4.4, 'wood'); T.ring(70, 30, 10, [(27, 0), (24, 5), (19, 5), (16, 0)], z=3); T.lay(); T.gem(ngon(70, 30, 14, 6, .5), '#1fd6c0', 8, .4, z=6); speed(T, '#a6fff0', ((4, 22, 34), (-2, 42, 30)))
+def c_heavy(T): T.ring(50, 50, 14, [(50, 0), (47, 4), (42, 4), (39, 0)]); T.lay(); [put(T, x, y, .62, note, c, a=a) for x, y, c, a in ((50, 26, '#ffd23a', -4), (28, 62, '#1fd6c0', -10), (72, 62, '#5fe06a', 8))]
+def c_q(T): burst(T, 'gold', 12, 24, 54, a=.0); T.lay(); T.ring(50, 50, 12, [(28, 0), (25, 5), (21, 5), (18, 0)], z=4); T.gem(ngon(50, 50, 20, 8, .39), '#fff0a0', 8, .5, z=5)
+def c_e(T):
+    for s in (0, 180): T.at(*T.T[:2], T.T[2], T.T[3] + s, False, 50, 50); t = np.radians(np.linspace(196, 318, 7)); T.blade([(50 + 40 * math.cos(q), 50 + 40 * math.sin(q)) for q in t], [3, 5, 6, 6.4, 6.4, 6, 6], 5, 'gold'); T.star([(94, 14), (92, 44), (66, 34)], 'gold', 5, z=2)
+    T.lay(); T.at(*T.T[:2], T.T[2], 0, False, 50, 50); put(T, 50, 48, .8, note, '#1fd6c0', up=3)
+def c_r(T): put(T, 24, 60, .62, bell, a=8); put(T, 76, 60, .62, bell, a=-8); T.lay(); put(T, 50, 48, .92, bell, up=8)
+def r_light(T): swoosh(T, '#ffb08a', 176, 318, 52, 58, 56, 15); T.lay(); put(T, 48, 54, .92, axe, a=40, up=2)
+def r_heavy(T): put(T, 50, 52, .98, axe, a=38); T.lay(); put(T, 50, 52, .98, axe, a=-38, flip=True, up=8)
+def r_q(T): [put(T, 50, 50, 1., swoosh, '#ffb08a', a0=200, a1=292, x=50, y=50, r=50, w=20, a=a) for a in (0, 120, 240)]; T.lay(); [put(T, 50 + 25 * math.cos(q), 50 + 25 * math.sin(q), .56, axe, a=math.degrees(q) + 90) for q in (-1.57, .52, 2.62)]; T.lay(); T.gem(ngon(50, 50, 11, 6), '#ff4a2c', 7, .4, z=14)
+def r_e(T):
+    T.relief(poly('M50 0 L62 22 L74 28 L72 40 L86 52 L84 76 L70 93 L50 99 L30 93 L16 76 L16 54 L28 44 L28 28 L38 34 Z'), [(50, 30, 8), (50, 56, 15), (34, 62, 9), (68, 62, 10), (50, 82, 12)], '#ff5a28', jit=.07); T.lay(); T.relief(poly('M50 36 L58 52 L68 64 L64 82 L50 92 L36 82 L32 66 L42 56 Z'), [(50, 62, 6), (50, 78, 8)], '#ffc63a', jit=.07, z=16)
+def r_r(T): swoosh(T, '#ffb08a', 200, 300, 46, 60, 62, 14); T.lay(); [T.cast(p, [(0, 0), (4, 5)], 'pewter') for p in ([(2, 86), (24, 76), (42, 86), (34, 99), (4, 99)], [(54, 88), (76, 78), (98, 88), (92, 99), (58, 99)])]; T.lay(); put(T, 48, 48, 1.02, axe, a=128, up=6)
+def dash(T): speed(T, '#e8f2ff', ((2, 26, 30), (-4, 48, 28), (2, 70, 32))); T.relief([(38, 8), (68, 8), (66, 48), (80, 60), (96, 68), (97, 84), (36, 84), (36, 66), (40, 40)], [(54, 24, 9), (52, 52, 11), (56, 72, 10), (80, 74, 7)], 'leather', z=3); T.cast(cutbox(33, 82, 99, 93, 3), [(0, 0), (3, 3)], 'iron', z=4); T.cast(cutbox(33, 4, 73, 20, 4), [(0, 0), (4, 5)], z=6); T.blade([(37, 58), (68, 48)], 4, 4, z=11)
+def flask(T): T.relief([(40, 26), (60, 26), (62, 38), (80, 50), (87, 68), (78, 88), (62, 98), (38, 98), (22, 88), (13, 68), (20, 50), (38, 38)], [(50, 46, 9), (36, 62, 13), (62, 62, 14), (50, 82, 11), (74, 76, 6), (27, 76, 6)], 'gem:#e8232a', jit=.05); T.cast(poly('M40 24 L60 24 L62 40 L38 40 Z'), [(0, 0), (4, 4)], '#c8e4ea', z=5); T.cast(cutbox(33, 32, 67, 42, 4), [(0, 0), (4, 4)], z=8); T.cast(poly('M39 4 L61 4 L58 25 L42 25 Z'), [(0, 0), (5, 5)], 'wood', z=5)
 ICONS = dict(warden=[w_light, w_heavy, w_q, w_e, w_r], cantor=[c_light, c_heavy, c_q, c_e, c_r], reaver=[r_light, r_heavy, r_q, r_e, r_r])
 
 
-def tile(A, x, y, size, col, icon, k=1):
-    """a cut-corner enamel tile in a gilt rim, centred on x y"""
-    h = size / 2; pts = cutbox(x - h, y - h, x + h, y + h, size * .155); R = A.relief(); D, run_a, run = edge(R, pts); R.H = np.maximum.reduce([flat(D, 0, 1.4, 1.5, .8), tor(D, 3.1, 1.95, 3.0), beads(D, run_a, run, 5.9, .9, 1.15, 1.2) + flat(D, 4.8, 7, .4, .4)]).astype(np.float32); m = D > 6.4; A.shadow(D > 0, 3, 2.4, .8)
-    A.enamel(m, col, rays(A, m, x, y + size * .1), glow=.75); A.metal(R, shadow=(1.6, 1.4, .75), rough=.05, out=False)
-    for sx in (-1, 1):
-        for sy in (-1, 1): R = A.relief(); R.ell(x + sx * (h - size * .1), y + sy * (h - size * .1), 2.7, 2.7, 0, 2.6); A.metal(R, shadow=(.8, .7, .7), out=False)
-    icon(Icon(A, x, y, size * .7)); return A
-
-
+def tile(c, n, lit):
+    """96 square, frame 84. The picture may stick out over the frame a little, like a thing lying in a box"""
+    T = Toy(96, 96, 2, 3, seed=n * 3 + 1); f = ICONS[c] + [dash, flask]; P = CLS[c]; p = cutbox(6, 6, 90, 90, 13); m = T.mask(cutbox(9, 9, 87, 87, 12)); quiet = n == 6
+    if lit: X, Y = T.grid(); T.put(hx(P['glow']), nd.gaussian_filter(T.mask(p), 3.2 * T.S) * .9)
+    pool(T, m, P['lit'] if lit else ('#1f6a58' if quiet else P['mid']), P['mid'] if lit else ('#0a2a26' if quiet else P['deep']), 48, 50, 48); lattice(T, m, 48, 48, 33, P['glow'] if not quiet else '#8fe0c0', .45 if lit else .20); T.put(np.zeros(3, np.float32), np.clip(T.mask(p) - nd.gaussian_filter(T.mask(cutbox(16, 20, 80, 80, 10)), 3 * T.S), 0, 1) * (.18 if lit else .42))
+    T.cast([hewn(p, T.rng, 26, .35, 2, 2.2), cutbox(13.6, 13.6, 82.4, 82.4, 10)], BEVEL, 'gold'); T.lay(shadow=(0, 3, 3.4, .6), bright=.06 if lit else 0); T.at(48, 48, .70, 0, False, 50, 50, 5); f[n](T); T.lay(shadow=(1.2, 3, 3, .7), bright=.03); return T.image()
 def tileset(c):
-    L = ICONS[c] + [dash, flask]; W = Image.new('RGBA', (160 * len(L), 160))
-    for n, f in enumerate(L): A = Art(80, 80); tile(A, 40, 39, 72, {6: '#2a4a3c'}.get(n, CLS[c]['en']), f); W.paste(A.image(), (160 * n, 0))
-    keep(W, 'tiles_' + c, 84)
-def keep(im, name, q=82): p = os.path.join(UI, name + '.avif'); os.makedirs(UI, exist_ok=True); im.save(p, quality=q, speed=4); print(name, im.size, os.path.getsize(p) // 1024, 'KB', flush=True)
+    W = Image.new('RGBA', (192 * 7, 384)); [W.paste(tile(c, n, l), (192 * n, 192 * l)) for n in range(7) for l in (0, 1)]; keep(W, 'tiles_' + c, 78)
 
 
-def tiles():
-    for c in CLS: tileset(c)
-
-
-def crown(A, x, y, w):
-    """the broken crown with its five empty settings. x y = middle of the band"""
-    s = w / 150; f = lambda d: [[(x + (u - 75) * s, y + (v - 82) * s) for u, v in p] for p, _ in curve(d)]
-    R = A.relief(); R.poly(f('M20 78 L14 44 L26 52 L36 30 L46 52 L60 34 L70 54 L82 36 L94 52 L106 32 L118 52 L132 44 L130 78 Z'), 4 * s, 3 * s); A.metal(R, '#8a6426', '#2c180a', shadow=(2, 1.5, .7), bright=.8)
-    R = A.relief(); R.poly(f('M12 78 L4 26 L15 38 L22 20 L31 42 L38 6 L47 36 L50 30 L52 40 L57 34 L62 50 L68 46 L70 58 L75 40 L79 54 L88 -4 L98 40 L107 22 L117 44 L128 18 L135 38 L146 26 L138 78 C108 90 42 90 12 78 Z'), 4.5 * s, 3.4 * s); X, Y, _ = R.grid(); u = np.clip((X - x) / (w * .5), -1, 1); R.H = np.where(R.H > 0, R.H + w * .30 * np.sqrt(np.maximum(.02, 1 - u * u * .92)) + 1.1 * s * np.maximum(0, np.sin((X - x) / s * .42) * np.sin((Y - y) / s * .42 + (X - x) / s * .0)) ** 3, 0).astype(np.float32); A.metal(R, '#dba84c', '#4a2a12', shadow=(3, 2, .8), bright=1.15)
-    R = A.relief(); [R.stroke(p, 1.5 * s, H=1.6 * s) for p in f('M13 73 C44 84 106 84 137 73 M12 87 C42 99 108 99 138 87')]; R.poly(f('M10 72 C42 84 108 84 140 72 L139 90 C108 102 42 102 11 90 Z'), 3 * s, 2.4 * s, 'flat', 'add'); [R.ell(x + (a - 75) * s, y + (b - 82) * s, 3.6 * s, 3.6 * s, 0, 4 * s) for a, b in ((4, 26), (38, 5), (88, -5), (146, 26), (22, 19), (128, 17))]; A.metal(R, shadow=(1.4, 1.2, .8), out=False)
-    for a, b, r in ((26, 84, 6.4), (49, 88.5, 7.4), (75, 89, 10), (101, 88.5, 7.4), (124, 84, 6.4)):
-        R = A.relief(); X, Y, _ = R.grid(); d = np.hypot(X - (x + (a - 75) * s), Y - (y + (b - 82) * s)) / s; R.H = (np.maximum(tor(d, r, 1.7), tor(d, r - 2.4, .8, .7)) * s).astype(np.float32); A.metal(R, shadow=(1, .8, .7), out=False); m = d < r - 1; A.over(np.array([.012, .008, .006], np.float32), np.clip((r - .8 - d) * 2, 0, 1)); g = np.exp(-((d - (r - 2.4)) / 1.1) ** 2) * (Y > y + (b - 82) * s) * .16; A.over(lin('#e9c06a').astype(np.float32), (g * m).astype(np.float32))
-    R = A.relief(); [R.stroke(p, .9 * s, .3 * s, H=.6 * s) for p in f('M59 50 L64 62 L60 70 L66 82')]; m = R.H > 0; A.over(np.array([.02, .012, .008], np.float32), m * .85); return A
-
-
-OR = 58                                                   # radius of a vessel
-def cup(A, x, y, side, front):
-    """what holds a vessel: a gilt foot, a ring and three thorny arms"""
-    if not front:
-        R = A.relief(); X, Y, _ = R.grid(); d = np.hypot(X - x, Y - y); a = np.arctan2(Y - y, X - x); D = OR + 9 - d; R.H = np.maximum.reduce([flat(D, 0, 1.6, 1.4, .8), tor(D, 4.2, 2.7, 3.6), rope(D, a * OR, 2 * math.pi * OR, 8, 1.6, 6.5, 1.7)]).astype(np.float32); A.shadow(d < OR + 9, 5, 3, .75); A.metal(R, shadow=None, out=False); return
-    R = A.relief()
-    for t0, sg in ((62, 1), (118, -1)):
-        p = [(x + math.cos(math.radians(t0 + sg * -q)) * (OR + 6 - q * .02), y + math.sin(math.radians(t0 + sg * -q)) * (OR + 6 - q * .02)) for q in np.linspace(0, 74, 16)]; R.thorn(p, 4.2, side=-sg, every=17, size=9, H=4.5)
-    A.metal(R, shadow=(2, 1.6, .75)); R = A.relief()
-    R.ear(x - 3, y + OR + 6, 188, 46, 7, 1.0, 34, 1, 1.1); R.ear(x + 3, y + OR + 6, -8, 46, 7, 1.0, -34, 1, 1.1); A.metal(R, '#dfae50', shadow=(1.6, 1.4, .8)); R = A.relief(); R.poly([cutbox(x - 13, y + OR - 2, x + 13, y + OR + 15, 6)], 3.5, 3.6); A.metal(R, shadow=(1.6, 1.4, .8))
-
-
-BW, BH, TX = 830, 214, (171.5, 228.5, 302, 415 - 32.5 + 0, 0)
+# ---------------------------------------------------------------- the bar
+BW, BH, OX, OY, OR = 880, 236, 86, 142, 58
 def slots():
-    """centre and size of every tile on the bar, left to right"""
-    o = []; x = 415 - (4 * 58 + 3 * 78 + 6 * 6) / 2
-    for k, z in (('flask', 58), ('dash', 58), ('q', 78), ('e', 78), ('r', 78), ('light', 58), ('heavy', 58)): o.append((k, x + z / 2, 150 if z == 78 else 157, z)); x += z + 6
+    o, x = [], 440 - (4 * 64 + 3 * 84 + 6 * 8) / 2
+    for k, z in (('flask', 64), ('dash', 64), ('q', 84), ('e', 84), ('r', 84), ('light', 64), ('heavy', 64)): o.append((k, x + z / 2, 158 if z == 84 else 165, z)); x += z + 8
     return o
 def bar(c):
-    A = Art(BW, BH); en = CLS[c]['en']; X, Y, _ = A.relief().grid(); L, Rr = 78, BW - 78; y0, y1 = 112, 200
-    pts = [(L, y0 + 8), (190, y0 + 8), (206, y0 - 8), (344, y0 - 8), (356, y0 - 20), (474, y0 - 20), (486, y0 - 8), (624, y0 - 8), (640, y0 + 8), (Rr, y0 + 8), (Rr, y1 - 8), (700, y1 - 4), (684, y1 + 4), (146, y1 + 4), (130, y1 - 4), (L, y1 - 8)]
-    R = A.relief(); D, a, run = edge(R, pts); R.H = np.maximum.reduce([flat(D, 0, 1.8, 1.6, .8), tor(D, 4.4, 2.8, 3.7), beads(D, a, run, 8.6, 1.25, 1.1, 1.5) + flat(D, 7, 10.2, .5, .5)]).astype(np.float32); A.shadow(D > 0, 6, 4, .75); A.enamel(D > 9.4, INK, barleycorn(X, Y), glow=.4); A.metal(R, shadow=(2.4, 2, .8), out=False)
-    R = A.relief(); q = flat(D, 11.2, 12.6, .7, .4); R.H = q.astype(np.float32); A.metal(R, CLS[c]['line'], CLS[c]['en'], shadow=None, out=False, tarnish=.2)
-    for sd in (-1, 1):                                    # barley running out along the top from the crown
-        R = A.relief(); R.ear(415 + sd * 46, 92, -90 + sd * 66, 112, 12, 1.16, sd * 40, 1, 1.15, stem=.24); A.metal(R, '#dfae50', shadow=(2, 1.8, .8))
-    crown(A, 415, 78, 118)
-    for sd, x in ((-1, L), (1, Rr)): cup(A, x, 118, sd, False); d = np.hypot(X - x, Y - 118); A.over(mix(np.array([.010, .009, .012], np.float32), lin('#2c2a30') * .8, (ss(OR, 0, np.hypot(X - x, Y - 150)) * .8)[..., None]).astype(np.float32), np.clip((OR + .5 - d) * 2, 0, 1))
-    A.save('bar_' + c, 82); return A
-def barleycorn(X, Y, s=15): u, v = X / s, Y / s; return .32 * np.sin(2 * math.pi * (u + .18 * np.sin(v * 2 * math.pi))) * np.sin(2 * math.pi * v * .5) + .2 * np.sin(2 * math.pi * (u + v)) * np.sin(2 * math.pi * (u - v))
+    T = Toy(BW, BH, 2, 2, seed=11); P = CLS[c]; r = T.rng
+    pts = [(96, 128), (300, 128), (312, 116), (568, 116), (580, 128), (784, 128), (800, 164), (784, 200), (690, 200), (676, 208), (204, 208), (190, 200), (96, 200), (80, 164)]; m = T.mask(pts); pool(T, m, NAVY, NIGHT, 440, 150, 340)
+    T.cast([hewn(pts, r, 46, .4, 7, 3), [(98, 137), (303, 137), (315, 125), (565, 125), (577, 137), (782, 137), (794, 164), (782, 191), (686, 191), (672, 199), (208, 199), (194, 191), (98, 191), (86, 164)]], [(0, 0), (3, 4), (6, 4), (9, .4)]); T.lay(shadow=(0, 5, 7, .7))
+    for sd in (-1, 1): ear(T, 440 + sd * 58, 98, -90 + sd * 72, 5, .92, sd * 26); T.lay(shadow=(0, 3, 3, .6))
+    for sd in (-1, 1): T.at(440 + sd * 176, 82, .92, 0, sd > 0, 50, 50); T.at(440 + sd * 186, 80, .98, 0, sd > 0, 50, 50); BEAST[c](T); T.lay(shadow=(0, 3, 4, .7), line=1.1); T.at()
+    crown(T, 440, 82, 1.0)
+    for x in (OX, BW - OX): T.put(hx('#081222'), T.mask(ngon(x, OY, OR + 5, 40)))
+    T.save('bar_' + c, 80)
 def orb():
-    """what lies over the liquid: glass, shine, and the arms in front"""
-    n = 170; A = Art(n, n); x = n / 2; y = 76; X, Y, _ = A.relief().grid(); u, v = (X - x) / OR, (Y - y) / OR; r = np.hypot(u, v); m = np.clip((1 - r) * OR * 2 + .5, 0, 1); A.over(np.zeros(3, np.float32), m * (ss(.62, 1.02, r) ** 1.6 * .8)); hl = np.exp(-(((u + .30 + .25 * v) / .34) ** 2 + ((v + .56 + .12 * u) / .15) ** 2) ** 1.8) * .62 + .5 * np.exp(-(((u - .46) / .10) ** 2 + ((v + .42) / .05) ** 2)) * 0 + .34 * np.exp(-((r - .9) / .045) ** 2) * ss(-.1, .9, u * .55 + v * .8) + .20 * np.exp(-((r - .93) / .03) ** 2) * ss(.2, .9, -u * .6 - v * .7); A.over(lin('#f3f8ff').astype(np.float32), (hl * m).astype(np.float32)); cup(A, x, y, 1, True); A.save('orb', 84); return A
+    """what holds the ball: a hewn ring, four claws, a gem at the foot"""
+    T = Toy(172, 176, 2, 3, seed=5); x, y = 86, 84; X, Y = T.grid(); d = np.hypot(X - x, Y - y); T.put(np.float32([.01, .02, .05]), ss(OR - 12, OR + 3, d) * (d < OR + 4) * .62)
+    T.ring(x, y, 14, [(OR + 16, 0), (OR + 12, 5), (OR + 5, 6), (OR - 1, .5)], a=math.pi / 14, wob=.7); T.lay(shadow=(0, 4, 5, .7))
+    for a in (-135, -45, 45, 135):
+        t = math.radians(a); c, n = math.cos(t), math.sin(t); T.blade([(x + c * (OR + 25), y + n * (OR + 25)), (x + c * (OR + 9), y + n * (OR + 9)), (x + c * (OR - 9), y + n * (OR - 9))], [.4, 9, .4], [3, 9, 5], z=3)
+    lozenge(T, x, y + OR + 12, 17, RUBY, z=8, b=20); T.lay(shadow=(0, 2.4, 2.4, .6)); T.save('orb', 82)
+def orbs():
+    """the stones themselves, 128 square: empty, health, Guard, Verse, Momentum"""
+    W = Image.new('RGBA', (256 * 5, 256))
+    for i, (m, b) in enumerate((('gem:#39465e', -.17), ('gem:#e5202a', .0), ('gem:#2f86f0', .0), ('gem:#0f6f72', -.12), ('gem:#ff7a1c', .02))):
+        T = Toy(128, 128, 2, 3, seed=9); T.ball(64, 64, OR + 7, m, 1, jit=.035, flat=.8); T.lay(shadow=None, line=.55, bright=b, ao=0, grade=.16); m2 = T.mask([(52, 26), (66, 52), (50, 60), (36, 46)]); T.put(np.ones(3, np.float32), m2 * (.10 if i in (0, 3) else .34)); m3 = T.mask([(52, 26), (66, 52), (72, 32)]); T.put(np.ones(3, np.float32), m3 * (.05 if i in (0, 3) else .16)); W.paste(T.image(), (256 * i, 0))
+    keep(W, 'orbs', 80)
 
 
-def line(D, X, Y, c, r, p, H=None):                      # beads on straight edges that repeat every p, so frames can grow
-    ax = np.abs(X - WCX) > np.abs(Y - WCY); q = np.where(ax, Y, X); u = (q % p) - p / 2; return (H or r) * np.sqrt(np.maximum(0, 1 - ((D - c) ** 2 + u * u) / (r * r)))
-WCX = WCY = 100
-
-
+# ---------------------------------------------------------------- frames
 def panel():
-    """200 square, corners of 80, sides repeat every 40"""
-    A = Art(200, 200); R = A.relief(); X, Y, _ = R.grid(); D, a, run = edge(R, cutbox(8, 8, 192, 192, 15)); R.H = np.maximum.reduce([flat(D, 0, 2, 1.8, .8), tor(D, 5.2, 3.4, 4.4), flat(D, 9, 13.4, .6, .5) + line(D, X, Y, 11.2, 1.5, 4, 1.8), flat(D, 15, 16.4, .9, .5)]).astype(np.float32); A.shadow(D > 0, 4, 2, .6); m = D > 13; A.enamel(m, INK, barleycorn(X, Y, 20) * .8, glow=.0, gloss=0, edge_dark=.9); A.metal(R, shadow=(2.6, 2, .8), out=False)
-    for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
-        x, y = 100 - sx * 86, 100 - sy * 86; R = A.relief(); q = lambda t: math.degrees(math.atan2(sy * math.sin(t), sx * math.cos(t)))
-        R.ear(x + sx * 2, y + sy * 1, q(-.10), 60, 8, .95, 7 * sx * sy, 1, 1.15, stem=.24); R.ear(x + sx * 1, y + sy * 2, q(math.pi / 2 + .10), 60, 8, .95, -7 * sx * sy, 1, 1.15, stem=.24); A.metal(R, '#e2b052', shadow=(1.8, 1.5, .85)); R = A.relief(); R.poly([[(x + 13, y), (x, y + 13), (x - 13, y), (x, y - 13)]], 4, 4.4); A.metal(R, shadow=(2, 1.5, .85)); A.cut([(x + 7.4, y), (x, y + 7.4), (x - 7.4, y), (x, y - 7.4)], '#b01d18', lit=.95)
-    A.save('panel', 80)
-def sheet():
-    """the enamel inside panels, repeats every 160"""
-    n = 160; A = Art(n, n); X, Y, _ = A.relief().grid(); P = barleycorn(X, Y, 20) * .8; k = A.k; gy, gx = np.gradient(np.pad(P, 1, 'wrap') * k * .55); f = 1 + np.clip(-(gx * .5 + gy * .85), -.55, .9)[1:-1, 1:-1]; A.over((lin(INK) * (.42 * (1 + (f - 1) * 1.9))[..., None]).astype(np.float32), np.ones(P.shape, np.float32)); A.save('sheet', 70)
+    """200 square, corners of 80, straight sides in between"""
+    T = Toy(200, 200, 2, 3, seed=2); o = cutbox(8, 8, 192, 192, 24); T.cast([o, cutbox(17, 17, 183, 183, 20)], [(0, 0), (3, 4.4), (6, 4.4), (9, .4)]); T.cast([cutbox(22, 22, 178, 178, 18), cutbox(25, 25, 175, 175, 17)], [(0, 0), (1.5, 1.6), (3, 0)], 'brass'); T.lay(shadow=(0, 4, 5, .6))
+    for sx in (0, 1):
+        for sy in (0, 1):
+            f = lambda p: [(200 - u if sx else u, 200 - v if sy else v) for u, v in p]; T.cast(f([(0, 26), (10, 20), (20, 10), (26, 0), (44, 6), (76, 6), (80, 12), (76, 19), (46, 19), (19, 46), (19, 76), (12, 80), (6, 76), (6, 44)]), [(0, 0), (3.2, 5), (6, 5)], z=1); T.lay(shadow=(0, 3, 3, .6)); lozenge(T, *f([(23, 23)])[0], 13, SKY, z=6)
+    T.lay(shadow=(0, 2, 2, .6)); T.save('panel', 80)
 def finial():
-    A = Art(240, 46); R = A.relief()
-    for sd in (-1, 1): R.ear(120 + sd * 10, 25, -90 + sd * 86, 96, 11, 1.05, sd * 12, 1, 1.1, stem=.16)
-    A.metal(R, '#e2b052', shadow=(2, 1.6, .85)); R = A.relief(); f = [(120 + 24, 24), (120, 24 + 18), (120 - 24, 24), (120, 24 - 18)]; R.poly([f], 5, 5); A.metal(R, shadow=(2, 1.6, .85)); A.cut([(120 + 15, 24), (120, 24 + 11), (120 - 15, 24), (120, 24 - 11)], '#b01d18', lit=1.); A.save('finial', 82)
+    """over a panel: a stone between two ears"""
+    T = Toy(320, 76, 2, 3); y = 46
+    for sd in (-1, 1): T.blade([(160 + sd * 20, y), (160 + sd * 90, y + 4), (160 + sd * 154, y + 1)], [6, 5, .4], [5, 4, .4]); ear(T, 160 + sd * 26, y - 6, -90 + sd * 74, 4, .86, sd * 18)
+    T.lay(); lozenge(T, 160, y - 4, 30, SKY, z=8, b=34); T.lay(); T.save('finial', 82)
+def rule():
+    """a line under a title"""
+    T = Toy(420, 26, 2, 3)
+    for sd in (-1, 1): T.blade([(210 + sd * 12, 13), (210 + sd * 120, 13), (210 + sd * 206, 13)], [2.8, 2, .3], [2.6, 2, .2]); T.gem(diamond(210 + sd * 60, 13, 6, 5), 'gold', 3, .3, z=2)
+    lozenge(T, 210, 13, 12, SKY, z=3, b=11); T.lay(shadow=(0, 2, 2, .6)); T.save('rule', 84)
 def button(on):
-    W, H = 140, 56; A = Art(W, H); R = A.relief(); X, Y, _ = R.grid(); p = [(20, 6), (W - 20, 6), (W - 5, H / 2 - 1), (W - 20, H - 8), (20, H - 8), (5, H / 2 - 1)]; D, a, run = edge(R, p); R.H = np.maximum.reduce([flat(D, 0, 1.4, 1.4, .8), tor(D, 3.6, 2.4, 3.2), flat(D, 7, 8.2, .8, .5)]).astype(np.float32); A.shadow(D > 0, 2.6, 2.4, .7); A.enamel(D > 5.4, '#1f8573' if on == 'on' else '#17574c', None, glow=.5 if on == 'on' else .2, gloss=1.5 if on == 'on' else 1.); A.metal(R, '#f0c566' if on == 'on' else '#c79642', shadow=(1.6, 1.4, .75), out=False, bright=1.15 if on == 'on' else .95)
-    for x in (20, W - 20): R = A.relief(); y = H / 2 - 1; R.poly([[(x + 7.5, y), (x, y + 7.5), (x - 7.5, y), (x, y - 7.5)]], 2.6, 2.6); A.metal(R, shadow=(1.2, 1, .8), out=False); A.cut([(x + 4.6, y), (x, y + 4.6), (x - 4.6, y), (x, y - 4.6)], '#ff4a36' if on == 'on' else '#8f1f17', lit=1.7 if on == 'on' else .9)
-    A.save('button_' + on, 82)
-def chip(on):
-    """frame for pictures and choices, 80 square, corners of 24"""
-    A = Art(80, 80); R = A.relief(); X, Y, _ = R.grid(); D, a, run = edge(R, cutbox(6, 6, 74, 74, 9)); lit = on == 'on'
-    if lit: A.over(lin('#ffdf95').astype(np.float32), (np.exp(-(np.maximum(0, -D) / 3.2) ** 1.5) * .7 * (D < 2)).astype(np.float32))
-    A.shadow(D > 0, 2, 1.6, .55); A.enamel(D > 3, '#12463d', None, glow=.35, gloss=.8); R.H = np.maximum.reduce([flat(D, 0, 1.2, 1.2, .7), tor(D, 3.2, 2.1 if lit else 1.7, 2.8)]).astype(np.float32); A.metal(R, '#ffd670' if lit else '#a97f3a', shadow=(1.4, 1.2, .7), out=False, bright=1.25 if lit else .85); A.save('chip_' + on, 82)
+    """160 by 60, ends of 56"""
+    W, H = 160, 60; T = Toy(W, H, 2, 3, seed=4); lit = on == 'on'; p = [(24, 7), (W - 24, 7), (W - 6, H / 2 - 1), (W - 24, H - 9), (24, H - 9), (6, H / 2 - 1)]; q = [(26.5, 14), (W - 26.5, 14), (W - 14, H / 2 - 1), (W - 26.5, H - 16), (26.5, H - 16), (14, H / 2 - 1)]
+    if lit: T.put(hx('#6fd4ff'), nd.gaussian_filter(T.mask(p), 3 * T.S) * .95)
+    m = T.mask(p); X, Y = T.grid(); t = np.clip((Y - 8) / (H - 18), 0, 1)[..., None]; T.put((hx('#38c4fa') * (1 - t) + hx('#1668c4') * t if lit else hx('#1d4a72') * (1 - t) + hx('#0c213c') * t).astype(np.float32), m); T.fill([(24, 14), (W - 24, 14), (W - 33, 28), (33, 28)], '#ffffff', .22 if lit else .07); T.cast([p, q], [(0, 0), (2.6, 3.6), (4.6, 3.6), (7, .4)]); T.lay(shadow=(0, 3, 3, .65), bright=.07 if lit else 0)
+    for x in (22, W - 22): lozenge(T, x, H / 2 - 1, 12, SKY if lit else '#2a62b8', z=5, b=13)
+    T.lay(shadow=(0, 2, 2, .6), bright=.05 if lit else 0); T.save('button_' + on, 84)
+def chip(on, rim=False):
+    """80 square, corners of 26. rim = the frame alone, to lay over a picture"""
+    T = Toy(80, 80, 2, 3, seed=6); lit = on == 'on'; p = cutbox(6, 6, 74, 74, 12); X, Y = T.grid(); t = np.clip((Y - 8) / 64, 0, 1)[..., None]
+    if lit: T.put(hx('#6fd4ff'), nd.gaussian_filter(T.mask(p), 2.4 * T.S) * .95 * (1 - T.mask(cutbox(9, 9, 71, 71, 11)) * rim))
+    T.put((hx('#2fa9ee') * (1 - t) + hx('#1558ae') * t if lit else hx('#173f63') * (1 - t) + hx('#0b2039') * t).astype(np.float32), T.mask(p) * (not rim)); T.cast([p, cutbox(12, 12, 68, 68, 9.6)], [(0, 0), (2.2, 3), (3.8, 3), (6, .4)], 'gold' if lit else 'brass'); T.lay(shadow=(0, 2.4, 2.4, .6), bright=.05 if lit else -.04); T.save(('rim_' if rim else 'chip_') + on, 84)
 def ring(on):
-    A = Art(52, 52); X, Y, _ = A.relief().grid(); d = np.hypot(X - 26, Y - 26); lit = on == 'on'; R = A.relief()
-    if lit: A.over(lin('#ffdf95').astype(np.float32), (np.exp(-(np.maximum(0, d - 21) / 2.4) ** 1.5) * .8 * (d > 17)).astype(np.float32))
-    R.H = np.maximum(tor(d, 19, 2.6 if lit else 2, 3), 0).astype(np.float32); A.metal(R, '#ffd670' if lit else '#a97f3a', shadow=(1.4, 1.2, .6), bright=1.2 if lit else .85); hl = np.exp(-(((X - 21) / 8) ** 2 + ((Y - 15.5) / 3.4) ** 2) ** 1.5) * .42 * (d < 17); A.over(np.ones(3, np.float32), hl.astype(np.float32)); A.save('ring_' + on, 82)
+    T = Toy(56, 56, 2, 3, seed=8); lit = on == 'on'
+    if lit: T.put(hx('#8fe0ff'), nd.gaussian_filter(T.mask(ngon(28, 28, 22, 24)), 2 * T.S) * .95 * (np.hypot(T.grid()[0] - 28, T.grid()[1] - 28) > 19))
+    # a clear cut stone: only its light and shade, the colour comes from the page
+    B = Toy(56, 56, 2, 3, seed=8); B.gem(ngon(28, 28, 19, 10), '#808080', 7, .56); B.lay(shadow=None, grade=.16); g = B.rgb.mean(-1); base = .55; w = np.clip((g - base) / (1 - base), 0, 1) * .75 * B.a; b = np.clip((base - g) / base, 0, 1) * .8 * B.a; T.put(np.ones(3, np.float32), w); T.put(np.float32([.03, .02, .08]), b)
+    T.ring(28, 28, 10, [(23.5 if lit else 22.5, 0), (21.6, 3.4), (19.4, 3.4), (17, .4)], 'gold' if lit else 'brass'); T.lay(shadow=(0, 2, 2, .6), bright=.05 if lit else 0); T.save('ring_' + on, 84)
 def elite():
-    W, H = 700, 84; A = Art(W, H); cx = W / 2; R = A.relief(); X, Y, _ = R.grid(); p = [(46, 38), (206, 38), (222, 6), (W - 222, 6), (W - 206, 38), (W - 46, 38), (W - 30, 52), (W - 46, 66), (cx + 130, 66), (cx + 118, 76), (cx - 118, 76), (cx - 130, 66), (46, 66), (30, 52)]; D, a, run = edge(R, p); in1 = np.maximum(np.maximum(56 - X, X - (W - 56)), np.maximum(43 - Y, Y - 60)); in2 = np.maximum(np.abs(X - cx) - 110, np.abs(Y - 68.5) - 2.2); h = np.maximum(flat(D, 0, 1.5, 1.5, .8), tor(D, 3.4, 2.1, 3)); h = np.where(in1 < 0, 0, np.maximum(h, tor(in1, 1.6, 1.5, 2.2))); h = np.where(in2 < 0, 0, np.maximum(h, tor(in2, 1.1, 1, 1.5))); R.H = np.maximum(h, 0).astype(np.float32); m = D > 2; A.shadow(D > 0, 4, 3, .7); A.enamel(m, '#5a1712', barleycorn(X, Y, 14) * .5, glow=.3, gloss=.7); dark = np.array([.012, .008, .008], np.float32); A.over(dark, np.clip(-in1 * 2, 0, 1)); A.over(dark, np.clip(-in2 * 2, 0, 1)); A.metal(R, '#c9983f', shadow=(1.6, 1.4, .75), out=False)
-    for sd in (-1, 1): R = A.relief(); x = cx + sd * (cx - 38); R.thorn([(x + sd * 8, 52), (x - sd * 2, 40), (x - sd * 30, 30), (x - sd * 70, 27), (x - sd * 128, 29)], 3.2, side=sd, every=20, size=11, H=3.6); R.thorn([(x + sd * 8, 52), (x - sd * 2, 64), (x - sd * 28, 73), (x - sd * 64, 75), (x - sd * 110, 74)], 2.8, side=-sd, every=20, size=9, H=3.2); A.metal(R, '#a9a39a', '#28211c', shadow=(2, 1.6, .85)); R = A.relief(); R.poly([[(x + 14, 52), (x, 66), (x - 14, 52), (x, 38)]], 4, 4.4); A.metal(R, shadow=(2, 1.6, .85)); A.cut([(x + 8, 52), (x, 60), (x - 8, 52), (x, 44)], '#e0321f', lit=1.2)
-    A.save('elite', 82)
-MR = 92
-def brass():
-    """the map frame, cast like a horse brass"""
-    W, H = 292, 312; A = Art(W, H); cx, cy = 146, 158; R = A.relief(); X, Y, _ = R.grid(); d = np.hypot(X - cx, Y - cy); a = np.arctan2(Y - cy, X - cx); D = d - MR
+    """720 by 104: a steel bar between two hooked blades, a plate for the name"""
+    W, H = 720, 104; T = Toy(W, H, 2, 2, seed=7); cx = W / 2; r = T.rng
     for sd in (-1, 1):
-        q = np.hypot(X - (cx + sd * (MR + 25)), (Y - cy) * .82); R.H = np.maximum(R.H, tor(q, 10, 3.2, 3.6))
-    R.H = np.maximum(R.H, np.maximum.reduce([tor(D, 2.2, 2.6, 3.6), flat(D, 4.4, 19.6, 1.8, 1.2), rope(D, a * MR, 2 * math.pi * MR, 21.6, 2.8, 8, 3.8), flat(D, 24.2, 25.6, 1.6, .7)])).astype(np.float32)
-    for i in range(24):                                   # pierced hearts and drops, like the brasses on Hob's horse
-        t = i / 24 * 2 * math.pi + math.pi / 24; c, n = math.cos(t), math.sin(t); r0 = MR + 11.6
-        if i % 2: [R.ell(cx + c * (r0 + 1.4) - n * o, cy + n * (r0 + 1.4) + c * o, 2.7, 2.7, 0, 1, 'cut') for o in (-2.1, 2.1)]; R.poly([[(cx + c * (r0 + 1.6) - n * o, cy + n * (r0 + 1.6) + c * o) for o in (-4.6, 4.6)] + [(cx + c * (r0 - 5), cy + n * (r0 - 5))]], 1, 1, mode='cut')
-        else: R.ell(cx + c * r0, cy + n * r0, 4.6, 1.9, math.degrees(t), 1, 'cut')
-    hole = (D > 4) & (D < 20); A.shadow((D > 0) & (D < 26), 5, 3, .75); A.over((lin(INK) * .30).astype(np.float32), hole.astype(np.float32)); A.metal(R, shadow=(1.8, 1.4, .7), rough=.1)
-    R = A.relief()
-    for t, L in ((-90, 40), (-116, 34), (-64, 34)): R.ear(cx + math.cos(math.radians(t)) * (MR + 8), cy + math.sin(math.radians(t)) * (MR + 8) + 4, t, L, 6, .92, (t + 90) * .4, 1, 1.2, stem=.2)
-    A.metal(R, '#e2b052', shadow=(2, 1.6, .85)); R = A.relief(); y = cy - MR - 12; R.poly([[(cx + 13, y), (cx, y + 13), (cx - 13, y), (cx, y - 13)]], 4, 4.4); A.metal(R, shadow=(2, 1.6, .85)); A.cut([(cx + 7.6, y), (cx, y + 7.6), (cx - 7.6, y), (cx, y - 7.6)], '#b01d18', lit=1.)
-    R = A.relief(); q = [(cx - 92, cy + 124), (cx - 78, cy + 108), (cx + 78, cy + 108), (cx + 92, cy + 124), (cx + 78, cy + 140), (cx - 78, cy + 140)]; D2, a2, run = edge(R, q); R.H = np.maximum(flat(D2, 0, 1.4, 1.4, .8), tor(D2, 3.4, 2.1, 3)).astype(np.float32); A.shadow(D2 > 0, 3, 2.2, .75); A.enamel(D2 > 4.6, INK, None, glow=.25, gloss=.8); A.metal(R, shadow=(1.6, 1.4, .75), out=False)
-    g = ss(.80, 1.02, d / MR) * .72 * (D < 1.5); A.over(np.zeros(3, np.float32), g.astype(np.float32)); u, v = (X - cx) / MR, (Y - cy) / MR; hl = np.exp(-(((u + .28 + .3 * v) / .42) ** 2 + ((v + .70 + .1 * u) / .13) ** 2) ** 1.6) * .17 * (D < 0); A.over(np.ones(3, np.float32), hl.astype(np.float32)); A.save('brass', 82)
+        x = lambda u: cx + sd * u
+        T.blade([(x(306), 66), (x(336), 50), (x(348), 24), (x(322), 6), (x(280), 14)], [8, 11, 10, 7, .4], [5, 7, 6, 4, 0], 'steel', side=.35 * sd); T.blade([(x(306), 68), (x(334), 82), (x(328), 94), (x(302), 97)], [6, 7, 5, .4], [4, 5, 4, 0], 'pewter')
+    T.lay(shadow=(0, 4, 4, .7)); p = [(cx - 156, 8), (cx + 156, 8), (cx + 172, 24), (cx + 156, 42), (cx - 156, 42), (cx - 172, 24)]; pool(T, T.mask(p), '#5a1420', '#2a0a14', cx, 24, 170); T.cast([hewn(p, r, 40, .4, 3), [(cx - 153, 15), (cx + 153, 15), (cx + 163, 24.6), (cx + 153, 35), (cx - 153, 35), (cx - 163, 24.6)]], [(0, 0), (2.6, 3.6), (4.6, 3.6), (7, .4)], 'pewter'); T.lay(shadow=(0, 4, 4, .7))
+    q = [(56, 44), (W - 56, 44), (W - 30, 62), (W - 56, 80), (56, 80), (30, 62)]; hole = [(60, 52), (W - 60, 52), (W - 46, 62), (W - 60, 72), (60, 72), (46, 62)]; T.cast([hewn(q, r, 52, .4, 8, 2.8), hole], [(0, 0), (3, 4.4), (5.4, 4.4), (8, .4)], 'steel'); w = [(cx - 128, 78), (cx + 128, 78), (cx + 118, 93), (cx - 118, 93)]; T.cast([w, [(cx - 118, 81), (cx + 118, 81), (cx + 112, 88), (cx - 112, 88)]], [(0, 0), (2, 3), (3, 3), (5, .4)], 'pewter', z=1); T.lay(shadow=(0, 4, 5, .7))
+    for sd in (-1, 1): lozenge(T, cx + sd * 318, 62, 24, RUBY, 'steel', z=6, b=26)
+    lozenge(T, cx, 44, 15, RUBY, 'steel', z=7, b=14); T.lay(shadow=(0, 3, 3, .6)); T.save('elite', 80)
+MR = 94
+def brass():
+    """the map frame: a hewn gold wheel, three grains on top, a name plate below"""
+    W, H = 300, 336; T = Toy(W, H, 2, 2, seed=13); cx, cy = 150, 162; X, Y = T.grid(); d = np.hypot(X - cx, Y - cy); T.put(np.float32([.01, .03, .07]), ss(MR - 18, MR + 2, d) * (d < MR + 4) * .6)
+    for a in (-90, -122, -58): t = math.radians(a); grain(T, cx + math.cos(t) * (MR + 33), cy + math.sin(t) * (MR + 33), a + 90, 1.7 if a == -90 else 1.35, 3)
+    for sd in (-1, 1): T.blade([(cx + sd * (MR + 14), cy + 6), (cx + sd * (MR + 34), cy + 26), (cx + sd * (MR + 34), cy + 62), (cx + sd * (MR + 8), cy + 96), (cx + sd * 76, cy + 122)], [2, 7, 9, 8, 6], [3, 5, 6, 5, 4], side=.2 * sd)
+    T.lay(shadow=(0, 4, 5, .7)); T.ring(cx, cy, 18, [(MR + 25, 0), (MR + 19, 7), (MR + 9, 8), (MR + 4, 3), (MR - 1, .4)], a=math.pi / 18, wob=.9, jit=.06); T.lay(shadow=(0, 5, 6, .7))
+    for a in (0, 180): t = math.radians(a); stud(T, cx + math.cos(t) * (MR + 13), cy + math.sin(t) * (MR + 13), 14, SKY, z=7)
+    T.lay(); lozenge(T, cx, cy - MR - 14, 19, RUBY, z=9, b=22); T.lay(shadow=(0, 3, 3, .6))
+    for sd in (-1, 1): T.mesh([(cx + sd * 78, cy + 124, 0), (cx + sd * 124, cy + 112, 3), (cx + sd * 112, cy + 128, 1), (cx + sd * 124, cy + 146, 3), (cx + sd * 78, cy + 154, 0)], [(0, 1, 2, 4), (2, 3, 4)], '#1d56a8', .05)
+    T.lay(shadow=(0, 3, 3, .6)); p = [(cx - 88, cy + 112), (cx + 88, cy + 112), (cx + 102, cy + 131), (cx + 88, cy + 150), (cx - 88, cy + 150), (cx - 102, cy + 131)]; pool(T, T.mask(p), '#1d4a72', '#0c213c', cx, cy + 128, 110); T.cast([hewn(p, T.rng, 40, .4, 3), [(cx - 85, cy + 119), (cx + 85, cy + 119), (cx + 93, cy + 131), (cx + 85, cy + 143), (cx - 85, cy + 143), (cx - 93, cy + 131)]], [(0, 0), (2.6, 3.6), (4.6, 3.6), (7, .4)]); T.lay(shadow=(0, 4, 4, .7)); T.save('brass', 80)
+
+
+# ---------------------------------------------------------------- title, crests, small parts
+def font(pkg, w):
+    """our fonts come as web fonts; the outlines are read straight from them"""
+    from fontTools.ttLib import TTFont
+    return TTFont(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../node_modules/@fontsource', pkg, 'files', f'{pkg}-latin-{w}-normal.woff2'))
+def letters(text, F, size, x, y, track=0, n=3):
+    """every letter as a list of polygons, few points each, so its bevel falls into facets. x = middle, y = foot"""
+    from fontTools.pens.recordingPen import DecomposingRecordingPen
+    G, cm, U = F.getGlyphSet(), F.getBestCmap(), F['head'].unitsPerEm; k = size / U; out, at = [], 0
+    for ch in text:
+        g = G[cm[ord(ch)]]; pen = DecomposingRecordingPen(G); g.draw(pen); P, p = [], []
+        for op, a in pen.value:
+            if op == 'moveTo': p = [a[0]]
+            elif op == 'lineTo': p.append(a[0])
+            elif op == 'qCurveTo':
+                q = list(a); c = p[-1]
+                for i in range(len(q) - 1):
+                    e = q[-1] if i == len(q) - 2 else ((q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2); m = q[i]; p += [((1 - t) ** 2 * c[0] + 2 * (1 - t) * t * m[0] + t * t * e[0], (1 - t) ** 2 * c[1] + 2 * (1 - t) * t * m[1] + t * t * e[1]) for t in np.linspace(0, 1, n)[1:]]; c = e
+            elif op == 'curveTo': c = p[-1]; p += [tuple((1 - t) ** 3 * c[j] + 3 * (1 - t) ** 2 * t * a[0][j] + 3 * (1 - t) * t * t * a[1][j] + t ** 3 * a[2][j] for j in (0, 1)) for t in np.linspace(0, 1, n + 1)[1:]]
+            elif p: P.append([(at + u * k, -v * k) for u, v in (p[:-1] if p[0] == p[-1] else p)]); p = []
+        if P: out.append(P)
+        at += g.width * k + track
+    return [[[(x - (at - track) / 2 + u, y + v) for u, v in p] for p in P] for P in out]
+def grow(T, shapes, r): return nd.binary_dilation(np.maximum.reduce([T.mask(P[0]) for P in shapes]) > .5, structure=None, iterations=1) if r <= 0 else nd.distance_transform_edt(np.maximum.reduce([T.mask(P[0]) for P in shapes]) < .5) < r * T.S
 def logo():
-    W, H = 860, 290; A = Art(W, H); F = font('grenze-gotisch', 700); t = 'Hollow Crown'; y = 200; z = 138; R = A.relief()
-    for sd in (-1, 1): R.ear(W / 2 + sd * 52, 88, -90 + sd * 74, 190, 17, 1.7, sd * 20, 1, 1.15, stem=.12)
-    A.metal(R, '#dfae50', shadow=(4, 3, .8)); B = A.relief(); B.text(t, W / 2, y, z, F, 2, 2, spread=6.5); A.shadow(B.H > 0, 9, 6, .9); A.metal(B, '#7a4f1c', '#1d0f06', shadow=None, bright=.9); C = A.relief(); C.text(t, W / 2, y, z, F, 1, 1, spread=4.2); A.enamel(C.H > 0, '#0f3f37', None, glow=.1, gloss=.4); R = A.relief(); R.text(t, W / 2, y, z, F, 6, 6.5, shape='soft'); R.H = np.where(R.H > 0, R.H + .6, 0); A.metal(R, '#f0c264', '#6b3a12', shadow=(1.6, 1.6, .85), rough=.05, out=False, bright=1.2, soft=.5, tarnish=.5); crown(A, W / 2, 84, 132); A.save('logo', 86)
+    W, H = 960, 300; T = Toy(W, H, 2, 2, seed=21); cx = W / 2
+    for sd in (-1, 1): ear(T, cx + sd * 74, 86, -90 + sd * 78, 7, 1.5, sd * 30); T.lay(shadow=(0, 5, 5, .7))
+    B = letters('Hollow Crown', font('grenze', 800), 146, cx, 250, 2); m = grow(T, B, 9.6).astype(np.float32); Y = T.grid()[1]; T.put(np.float32([.01, .02, .05]), nd.gaussian_filter(shift(m, 9 * T.S, 0, 0), 5 * T.S) * .75); e = grow(T, B, 7.2)
+    for i in range(7, 0, -1): T.put(hx('#4b1c12') * (1 + .05 * i), shift(m, i * T.S, 0, 0))
+    t = np.clip((Y - 150) / 130, 0, 1)[..., None]; T.put((hx('#e9a636') * (1 - t) + hx('#a2561c') * t).astype(np.float32), m); T.put((hx('#1d4f86') * (1 - t) + hx('#0a1d3a') * t).astype(np.float32), e.astype(np.float32)); up = nd.binary_erosion(m > 0, iterations=int(.8 * T.S)); T.put(hx('#fff0a8'), (m - shift(up.astype(np.float32), int(1.2 * T.S), int(.7 * T.S), 0)).clip(0, 1) * (Y < 232) * .8)
+    for P in B: T.cast(P, [(0, 0), (4.6, 7), (30, 9)], 'gold', jit=.03)
+    T.lay(shadow=(0, 3, 2, .8), grade=.22, line=1.2, bright=.05); crown(T, cx, 92, 1.28); T.save('logo', 82)
 def crest(c):
-    A = Art(120, 132); x, y = 60, 62; f = lambda k: [[(x + (u - 50) * k, y + (v - 48) * k) for u, v in p] for p, _ in curve(SHIELD)]; R = A.relief(); D, a, run = edge(R, f(1.12)[0]); R.H = np.maximum.reduce([flat(D, 0, 1.6, 1.6, .8), tor(D, 4, 2.6, 3.6), beads(D, a, run, 7.6, 1.2, 1.1, 1.5)]).astype(np.float32); A.shadow(D > 0, 4, 3, .8); A.enamel(D > 7, CLS[c]['en'], rays(A, D > 7, x, y), glow=.8); A.metal(R, shadow=(1.8, 1.5, .8), out=False); i = Icon(A, x, y - 3, 66)
-    if c == 'warden': i.P('M50 18 C58 30 76 34 96 22 C92 48 74 58 60 58 L68 86 L50 74 L32 86 L40 58 C26 58 8 48 4 22 C24 34 42 30 50 18 Z', 'gilt', 8, 6)
-    elif c == 'cantor': note(i, 50, 34, .95, TEALS, False); note(i, 27, 62, .8, TEALS, False, -8); note(i, 73, 62, .8, TEALS, False, 8)
-    else: axe(i, 40, .84, -4, 4); axe(i, -40, .84, 4, 4, flip=True)
-    A.save('crest_' + c, 84)
+    """a pennon in the colour of the class: gilt rod, folded cloth, emblem"""
+    T = Toy(120, 132, 2, 3, seed=3); col = CLS[c]['cloth']; xs = [20, 34, 47, 60, 73, 86, 100]; hs = [0, 5, 1, 5, 1, 5, 0]; lo = [100, 108, 114, 124, 114, 108, 100]; V = [(x, 18, h) for x, h in zip(xs, hs)] + [(x, l, h) for x, h, l in zip(xs, hs, lo)]; n = 7; T.mesh(V, [(i, i + 1, n + i + 1, n + i) for i in range(6)], col, .02); T.lay(shadow=(0, 4, 4, .65))
+    for sd in (-1, 1): T.blade([(60 + sd * 40, 20), (60 + sd * 40, 99)], 3, 3)
+    [T.blade([(xs[i], lo[i] - 1), (xs[i + 1], lo[i + 1] - 1)], 3, 3) for i in range(6)]; T.cast(cutbox(10, 10, 110, 22, 5), [(0, 0), (4, 5)], z=3); [T.star(ngon(60 + sd * 52, 16, 8, 6), 'gold', 6, z=4) for sd in (-1, 1)]; T.lay(shadow=(0, 3, 3, .6)); T.at(60, 63, .60, 0, False, 50, 50, 8)
+    if c == 'warden':
+        for sd in (0, 1):
+            for i, (a, l) in enumerate(((-34, 56), (-16, 58), (4, 52), (26, 42))): T.at(60, 63, .62, 0, bool(sd), 50, 50, 8); q = math.radians(a); T.blade([(52, 46), (52 + math.cos(q) * l * .55, 46 + math.sin(q) * l * .55), (52 + math.cos(q) * l, 46 + math.sin(q) * l)], [5, 8, .6], [4, 6, 1], z=4 - i)
+        T.star([(50, 18), (60, 40), (56, 66), (50, 92), (44, 66), (40, 40)], 'gold', 9, z=5, tip=(50, 44)); T.star(ngon(50, 26, 9, 7), 'gold', 6, z=9)
+    elif c == 'cantor': put(T, 50, 48, .98, bell)
+    else: put(T, 50, 50, .98, axe, a=38); T.lay(shadow=(0, 3, 3, .7)); T.at(60, 63, .60, 0, False, 50, 50, 8); put(T, 50, 50, .98, axe, a=-38, flip=True, up=8)
+    T.lay(shadow=(0, 3, 3, .7)); T.save('crest_' + c, 82)
 def pins():
-    """studs for the map: hero, rest, people, elite, done, place. 44 each"""
-    n = 6; W = Image.new('RGBA', (88 * n, 88))
-    for k in range(n):
-        A = Art(44, 44); i = Icon(A, 22, 22, 30)
-        if k == 0: R = A.relief(); R.poly([[(22, 3), (35, 38), (22, 30), (9, 38)]], 6, 6, 'flat'); m = R.H > 0; A.shadow(m, 2, 1.4, .9); A.shadow(nd.binary_dilation(m, iterations=5), .3, 0, 1); A.metal(R, '#ffd670', shadow=None, bright=1.35, tarnish=.3); W.paste(A.image(), (0, 0)); continue
-        X, Y, _ = A.relief().grid(); d = np.hypot(X - 22, Y - 22); r = 17 if k in (1, 3) else 14; R = A.relief(); R.H = np.maximum(tor(d, r - 2, 2.3, 3), 0).astype(np.float32); A.shadow(d < r, 2, 1.4, .8); A.enamel(d < r - 2, {1: '#17786a', 2: '#a3271c', 3: '#a3271c', 4: '#4a5a50', 5: '#17574c'}[k], None, glow=.7); A.metal(R, '#8d8f86' if k == 4 else GILT, shadow=(1, .8, .7)); i = Icon(A, 22, 22, 24 if k in (1, 3) else 19)
-        if k == 1: i.P('M50 4 C62 24 72 34 66 50 C62 60 38 60 34 50 C30 36 46 26 50 4 Z', '#ffd77a', 8, 7).P('M36 62 L64 62 L64 98 L36 98 Z', '#f3ead2', 7, 6)
-        if k == 2: [i.L(d, 5.5, 3, 'steel') for d in ('M14 88 L70 28', 'M86 88 L30 28')]; i.L('M70 30 C84 18 74 4 56 6', 6, 1.5, 'steel').L('M30 30 C16 18 26 4 44 6', 6, 1.5, 'steel')
-        if k == 3: i.L('M20 96 L46 34', 5.5, 5.5, 'dark').L('M46 34 C54 20 62 18 68 28', 3, 3, 'steel').P(turn('M62 26 L80 26 L82 74 L60 74 Z', -14), 'gilt', 7, 6)
-        if k == 4: i.L('M20 54 L42 76 L82 26', 7, 6, 'steel')
-        if k == 5: i.G('M50 12 L88 50 L50 88 L12 50 Z', '#e7c06a', 1.2)
-        W.paste(A.image(), (88 * k, 0))
+    """signs for the map: hero, rest, people, elite, done, mark. 44 each"""
+    W = Image.new('RGBA', (88 * 6, 88))
+    for k in range(6):
+        T = Toy(44, 44, 2, 5, seed=k + 1); x = 22
+        if k == 0: p = [(22, 3), (37, 39), (22, 31), (7, 39)]; T.put(hx('#0a1c33'), (nd.distance_transform_edt(T.mask(p) < .5) < 2.4 * T.S).astype(np.float32)); T.mesh([(22, 3, 0), (37, 39, 0), (22, 31, 6), (7, 39, 0)], [(0, 1, 2), (0, 2, 3)], 'steel', 0, z=1); T.lay(shadow=None, bright=.12); W.paste(T.image(), (0, 0)); continue
+        col = {1: '#1f86e8', 2: '#d8242a', 3: '#d8242a', 4: '#5a6a80', 5: '#ffc22e'}[k]; r = 19 if k in (1, 3) else 15.5
+        if k == 5: lozenge(T, x, 22, 18, '#ffc22e', b=20); T.lay(shadow=(0, 2, 2, .7)); W.paste(T.image(), (88 * k, 0)); continue
+        n = 8; p = ngon(x, 22, r, n, math.pi / 8) if k != 3 else diamond(x, 22, 21); T.put(hx('#0a1c33'), (nd.distance_transform_edt(T.mask(p) < .5) < 1.6 * T.S).astype(np.float32)); T.cast(p, [(0, 0), (2.4, 3)], 'pewter' if k == 4 else 'gold'); T.lay(shadow=(0, 1.6, 1.6, .6)); q = [(x + (u - x) * .74, 22 + (v - 22) * .74) for u, v in p]; T.gem(q, col, 3, .72); T.lay(shadow=None); T.at(22, 22, r / 78 if k != 3 else .2, 0, False, 50, 50)
+        w = '#ffffff'; F = lambda P: T.cast(P, [(0, 0), (9, 4)], 'bone')
+        if k == 1: F(poly('M50 -4 L66 24 L70 44 L60 58 L40 58 L30 44 L36 28 Z')); F([(36, 66), (64, 66), (64, 104), (36, 104)])
+        if k == 2: [T.blade([(50 - s * 42, 92), (50 + s * 20, 26), (50 + s * 6, 4), (50 - s * 26, 4)], [6, 6, 8, 1], 3, 'bone') for s in (-1, 1)]
+        if k == 3: [T.blade([(50 + s * 10, 60), (50 + s * 40, 50), (50 + s * 46, 14)], [12, 11, 1], 5, 'bone') for s in (-1, 1)]; F(poly('M30 48 L70 48 L74 74 L60 82 L58 100 L42 100 L40 82 L26 74 Z'))
+        if k == 4: T.blade([(14, 52), (40, 80), (88, 20)], [7, 9, 7], 4, 'bone')
+        T.lay(shadow=(0, 1.2, 1.2, .6)); W.paste(T.image(), (88 * k, 0))
     keep(W, 'pins', 86)
 def cursors():
     for name, k in (('cursor', 1), ('cursor2', 2)):
-        A = Art(36, 36, 8); R = A.relief(); R.poly([[(4, 3), (29, 16.5), (17.6, 19), (12.4, 30)]], 3.2, 3.4, 'flat'); m = R.H > 0; A.over(np.array([.02, .012, .008], np.float32), nd.gaussian_filter(nd.binary_dilation(m, iterations=11).astype(np.float32), 2)); A.metal(R, '#f3c768', shadow=None, bright=1.3, tarnish=.3); A.cut([(9, 8), (17.5, 13.2), (13.2, 14.4), (11.2, 18.4)], '#d8301f', lit=1.4); im = A.image(8 // k * 1); im.save(os.path.join(UI, name + '.png'), optimize=True)
+        T = Toy(36, 36, 2, 4); p = [(4, 3), (30, 17), (18.4, 19.6), (13, 31)]; T.put(hx('#0a1428'), (nd.distance_transform_edt(T.mask(p) < .5) < 2 * T.S).astype(np.float32)); T.mesh([(4, 3, 0), (30, 17, 0), (18.4, 19.6, 0), (13, 31, 0), (14.4, 15.2, 6)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], 'gold', 0); T.lay(shadow=None, bright=.08); T.image(k).save(os.path.join(UI, name + '.png'), optimize=True)
     for name, k in (('aim', 1), ('aim2', 2)):
-        A = Art(44, 44, 8); X, Y, _ = A.relief().grid(); R = A.relief(); d = np.hypot(X - 22, Y - 22); R.H = tor(d, 12.5, 1.15, 1.6).astype(np.float32)
-        for q in range(4): c, n = math.cos(q * math.pi / 2), math.sin(q * math.pi / 2); R.stroke([(22 + c * 18.5, 22 + n * 18.5), (22 + c * 7, 22 + n * 7)], 2.0, .4, H=2)
-        R.ell(22, 22, 1.5, 1.5); m = R.H > 0; A.over(np.array([.02, .012, .008], np.float32), nd.gaussian_filter(nd.binary_dilation(m, iterations=9).astype(np.float32), 2) * .9); A.metal(R, '#ffd87c', shadow=None, bright=1.5, tarnish=.2); A.image(8 // k).save(os.path.join(UI, name + '.png'), optimize=True)
+        T = Toy(44, 44, 2, 4); T.ring(22, 22, 12, [(14.4, 0), (13, 2), (11.4, 0)])
+        for q in range(4): c, n = math.cos(q * math.pi / 2), math.sin(q * math.pi / 2); T.blade([(22 + c * 20, 22 + n * 20), (22 + c * 15, 22 + n * 15), (22 + c * 7, 22 + n * 7)], [.6, 3, .3], [1, 3, 0], z=1)
+        T.gem(ngon(22, 22, 2.4, 6), 'gold', 1.4); m = (T.I >= 0); T.put(hx('#0a1428'), nd.gaussian_filter((nd.distance_transform_edt(~m) < 1.5 * T.S).astype(np.float32), .3 * T.S)); T.lay(shadow=None, bright=.12); T.image(k).save(os.path.join(UI, name + '.png'), optimize=True)
     print('cursors')
 def bits():
-    """small parts: slider knob, tick box off/on, key cap, ribbon ends"""
+    """slider knob, tick box off and on; key plate"""
     W = Image.new('RGBA', (64 * 3, 64))
     for k in range(3):
-        A = Art(32, 32); R = A.relief()
-        if k == 0: R.poly([[(29, 16), (16, 29), (3, 16), (16, 3)]], 4, 4.4); A.metal(R, shadow=(1.6, 1.4, .8)); A.cut([(23.5, 16), (16, 23.5), (8.5, 16), (16, 8.5)], '#d8301f', lit=1.4)
+        T = Toy(32, 32, 2, 5)
+        if k == 0: lozenge(T, 16, 15, 14, SKY)
         else:
-            D, a, run = edge(R, cutbox(3, 3, 29, 29, 5)); R.H = np.maximum(tor(D, 2.2, 2, 2.6), 0).astype(np.float32); A.shadow(D > 0, 1.6, 1.2, .7); A.enamel(D > 2.4, '#0c332c', None, glow=.2, gloss=.6); A.metal(R, shadow=(1, .8, .7), out=False)
-            if k == 2: A.cut([(23, 16), (16, 23), (9, 16), (16, 9)], '#ff4a36', lit=1.6)
-        W.paste(A.image(), (64 * k, 0))
-    keep(W, 'bits', 86); A = Art(64, 26); R = A.relief(); D, a, run = edge(R, cutbox(2, 2, 62, 23, 5)); R.H = np.maximum(tor(D, 1.8, 1.6, 2), 0).astype(np.float32); A.shadow(D > 0, 1.4, 1.2, .7); A.enamel(D > 2, '#0b2b26', None, glow=.15, gloss=.5); A.metal(R, '#b98b3c', shadow=(1, .8, .6), out=False, bright=.95); A.save('cap', 84)
+            p = cutbox(3, 2, 29, 28, 6); T.fill(p, '#0b2039' if k == 1 else '#1a6fc8'); T.cast([p, cutbox(8, 7, 24, 23, 4)], [(0, 0), (1.8, 2.6), (3, 2.6), (5, .3)], 'brass' if k == 1 else 'gold')
+            if k == 2: T.lay(shadow=(0, 1.6, 1.6, .6)); T.gem(diamond(16, 15, 8), SKY, 4, .4)
+        T.lay(shadow=(0, 1.6, 1.6, .6)); W.paste(T.image(), (64 * k, 0))
+    keep(W, 'bits', 86); T = Toy(64, 28, 2, 4, seed=5); p = [(3, 5), (12, 2), (38, 3), (60, 2), (62, 14), (60, 24), (40, 23), (20, 25), (4, 23), (2, 12)]; T.fill(p, '#0a1c33', .96); T.cast(p, [(0, 0), (2, 1.4)], '#24548a'); T.lay(shadow=(0, 1.6, 1.6, .6)); T.save('cap', 84)
 
 
 def job(a): globals()[a[0]](*a[1:])
-JOBS = [('tileset', c) for c in CLS] + [('bar', c) for c in CLS] + [('orb',), ('panel',), ('sheet',), ('finial',), ('button', 'off'), ('button', 'on'), ('chip', 'off'), ('chip', 'on'), ('ring', 'off'), ('ring', 'on'), ('elite',), ('brass',), ('logo',)] + [('crest', c) for c in CLS] + [('pins',), ('cursors',), ('bits',)]
+JOBS = [('tileset', c) for c in CLS] + [('bar', c) for c in CLS] + [('logo',), ('orbs',), ('orb',), ('panel',), ('finial',), ('rule',), ('button', 'off'), ('button', 'on'), ('chip', 'off'), ('chip', 'on'), ('chip', 'off', True), ('chip', 'on', True), ('ring', 'off'), ('ring', 'on'), ('elite',), ('brass',)] + [('crest', c) for c in CLS] + [('pins',), ('cursors',), ('bits',)]
 if __name__ == '__main__':
     from multiprocessing import Pool
-    want = sys.argv[1:]; L = [j for j in JOBS if not want or j[0] in want or '_'.join(j) in want]
-    with Pool(min(4, len(L))) as p: p.map(job, L, 1)
+    want = sys.argv[1:]; L_ = [j for j in JOBS if not want or j[0] in want or '_'.join(map(str, j)) in want]
+    with Pool(min(4, len(L_))) as p: p.map(job, L_, 1)
