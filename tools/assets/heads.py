@@ -164,10 +164,15 @@ def comb(q, flow, L, r, lift, steps=9, taper=2.2, fall=.35, thick=.45, tip=0., r
     t = np.linspace(0, 1, steps + 1); return np.stack(C, 1), np.broadcast_to(r, (K,))[:, None] * (np.minimum(1, thick + t * 2.4) * (1 - t ** taper * .82))[None]
 
 
-def shell(g, front=.056, side=.0, nape=-.055):
+def hood(g, front=.056, side=.0, nape=-.055):
     """solid hair under the locks, so no skin shows between them. ends where the hairline does"""
     def f(q): a = np.arctan2(np.abs(q[:, 0]) / .076, q[:, 2] + .022); lim = front + (.036 - front) * ss(.55, 1.15, a) + (side - .036) * ss(1.15, 1.5, a) + (nape - side) * ss(1.75, 2.4, a); return smax(ell(q - SK_C, SK_R + g), lim - q[:, 1], .012)
     return f
+
+
+def clear(C, R, brow=.030, cheek=.0):
+    """drop locks that would hang across the eyes or down the cheeks"""
+    x, y, z = np.abs(C[..., 0]), C[..., 1], C[..., 2]; ok = ~(((z > .040) & (x < .056) & (y < brow)) | ((z > .012) & (y < cheek))).any(1); return C[ok], R[ok]
 
 
 def join(*G):
@@ -180,26 +185,26 @@ def hair(b, n):
     if n == 1:    # short, parted on one side, a little height at the front
         q, d = H(150, front=.056, side=.012, nape=-.045); fr = lambda p: ss(.00, .06, p[:, 2]) * ss(.045, .075, p[:, 1])
         fl = lambda p: col(np.where(p[:, 0] > .030, .25, -.95) * ss(.02, .08, p[:, 1]), .9 * fr(p) - 1.2 * ss(.075, .03, p[:, 1]), -.55 + .25 * fr(p))
-        C, R = comb(q, fl, (.050 + .022 * fr(q)) * U(len(q)), .0118, lambda t: .004 + .006 * t, 7, rng=rng, mess=.10); up = fr(q)[:, None] * np.linspace(0, 1, 8)[None] ** 1.3; C = C + (up * .020)[..., None] * A(-.25, 1, .15); hairpiece('hair1', C, R, .0045, cap=shell(.0055, side=.012, nape=-.045), b=b)
+        C, R = comb(q, fl, (.050 + .022 * fr(q)) * U(len(q)), .0118, lambda t: .004 + .006 * t, 7, rng=rng, mess=.10); up = fr(q)[:, None] * np.linspace(0, 1, 8)[None] ** 1.3; C = C + (up * .020)[..., None] * A(-.25, 1, .15); hairpiece('hair1', *clear(C, R, .034, -.004), .0045, cap=hood(.0055, side=.012, nape=-.045), b=b)
     elif n == 2:  # swept back, to the collar
-        q, d = H(150, front=.057); fl = lambda p: col(p[:, 0] * 3, .55 * ss(.02, .06, p[:, 2]) - 1.1 * ss(-.04, -.10, p[:, 2]) - .35, -1.); C, R = comb(q, fl, np.where(q[:, 1] > .03, .19, .115) * U(len(q)), .0122, lambda t: .005 + .012 * np.sin(np.pi * min(t * 1.3, 1)), 10, rng=rng, mess=.10, tip=.9, taper=2.6); hairpiece('hair2', C, R, .0048, cap=shell(.007), b=b, tris=6000)
+        q, d = H(150, front=.057); fl = lambda p: col(p[:, 0] * 3, .55 * ss(.02, .06, p[:, 2]) - 1.1 * ss(-.04, -.10, p[:, 2]) - .35, -1.); C, R = comb(q, fl, np.where(q[:, 1] > .03, .19, .115) * U(len(q)), .0122, lambda t: .005 + .012 * np.sin(np.pi * min(t * 1.3, 1)), 10, rng=rng, mess=.10, tip=.9, taper=2.6); hairpiece('hair2', *clear(C, R, .040, -.020), .0048, cap=hood(.007), b=b, tris=6000)
     elif n == 3:  # long and loose, parted
-        q, d = H(260, front=.058); sd = np.sign(q[:, 0] + .008 + 1e-6); C, R = grow(q + d * .002, norm(np.column_stack([sd * .75, -.25 + 0 * sd, np.where(q[:, 2] > .02, -.18, -.45)]) + d * .12 + N(len(q), .06)), (.20 + .7 * np.maximum(q[:, 1], 0) + .05 * ss(.0, -.1, q[:, 2])) * rng.uniform(.90, 1.08, len(q)), .0108, 11, 4.2, .015, .009, rng, wave=.10, taper=2.6, keep=True); hairpiece('hair3', C, R, cap=shell(.007), b=b, tris=7000, size=768)
+        q, d = H(260, front=.058); sd = np.sign(q[:, 0] + .008 + 1e-6); C, R = grow(q + d * .002, norm(np.column_stack([sd * .75, -.25 + 0 * sd, np.where(q[:, 2] > .02, -.18, -.45)]) + d * .12 + N(len(q), .06)), (.20 + .7 * np.maximum(q[:, 1], 0) + .05 * ss(.0, -.1, q[:, 2])) * rng.uniform(.90, 1.08, len(q)), .0108, 11, 4.2, .015, .009, rng, wave=.10, taper=2.6, keep=True); hairpiece('hair3', C, R, cap=hood(.007), b=b, tris=7000, size=768)
     elif n == 4:  # one heavy plait down the back
-        q, d = H(170, front=.060); C, R = grow(q + d * .002, norm(back(q) * 1.1 + d * .25 + N(len(q), .05) - A(1, 0, 0) * q[:, :1] * 5), .13 + 0 * q[:, 0], .0095, 7, .9, .0, .006, rng); t = np.linspace(0, 1, 64); path = np.stack([0 * t, -.035 - .27 * t, -.118 - .055 * np.sin(np.minimum(t * 1.5, 1) * np.pi / 2)], 1); S = []; rr = []
+        q, d = H(170, front=.060); kn = A(0, -.030, -.104); T_ = np.linspace(0, 1, 10); C = np.stack([lay(q * (1 - t) + kn * t + A(0, .055, -.02) * np.sin(np.pi * t), np.full(len(q), .005 + .009 * t)) for t in T_], 1); R = .0108 * U(len(q))[:, None] * (np.minimum(1, .5 + T_ * 2) * (1 - .35 * T_))[None]; t = np.linspace(0, 1, 64); path = np.stack([0 * t, -.035 - .27 * t, -.118 - .055 * np.sin(np.minimum(t * 1.5, 1) * np.pi / 2)], 1); S = []; rr = []
         for j in range(3): a = t * 2 * np.pi * 5.2 + j * 2.094; w = .0145 * (1 - .35 * t); c = path + np.stack([np.sin(a) * w * 1.35, 0 * t, np.sin(2 * a) * w * .55], 1); S.append(c); rr.append(.0118 * (1 - .4 * t) * np.where(t > .95, .8, 1))
-        S = np.stack(S); rr = np.stack(rr); C, R = join((C, R), *[(S[:, i * 9:(i + 1) * 9 + 1], rr[:, i * 9:(i + 1) * 9 + 1]) for i in range(7)], grow(np.repeat(path[-1:], 9, 0) + N(9, .006), A(0, -1, -.1) + N(9, .22), .06, .0065, 4, .3, 0, -.1, rng)); hairpiece('hair4', C, R, .0035, cap=shell(.005), b=b, skin=b.tail_skin(), bone=None, tris=7000, size=768)
+        S = np.stack(S); rr = np.stack(rr); C, R = join((C, R), *[(S[:, i * 9:(i + 1) * 9 + 1], rr[:, i * 9:(i + 1) * 9 + 1]) for i in range(7)], grow(np.repeat(path[-1:], 9, 0) + N(9, .006), A(0, -1, -.1) + N(9, .22), .06, .0065, 4, .3, 0, -.1, rng)); hairpiece('hair4', C, R, .0040, cap=hood(.0055), b=b, skin=b.tail_skin(), bone=None, tris=7000, size=768)
     elif n == 5:  # pulled up into a knot, two locks escaping
         q, d = H(150, front=.058, nape=-.060); kn = A(0, .098, -.092); T_ = np.linspace(0, 1, 10); C = np.stack([lay(q * (1 - t * .97) + kn * t * .97, np.full(len(q), .005 + .012 * t ** 2)) for t in T_], 1); R = .0112 * U(len(q))[:, None] * (np.minimum(1, .5 + T_ * 2) * (1 - .35 * T_))[None]
         ax = norm(kn - SK_C); e1 = norm(np.cross(ax, A(1, 0, 0))); e2 = np.cross(ax, e1); c0 = kn + ax * .026; a0 = np.arange(9) * 6.283 / 9; T2 = np.linspace(0, 1, 10); B = np.stack([np.stack([c0 + (e1 * np.cos(a + t * 3.3) + e2 * np.sin(a + t * 3.3)) * (.030 * (1 - .62 * t)) + ax * (-.014 + .040 * t - .010 * t * t) for t in T2]) for a in a0]); BR = np.broadcast_to(.0118 * (1 - .25 * T2), (9, 10))
-        tie = np.stack([kn + ax * .006 + (e1 * np.cos(a) + e2 * np.sin(a)) * .021 for a in np.linspace(0, 6.283, 10)])[None]; w0 = np.array([[s * .066, .036 - .010 * k, .030 - .012 * k] for s in (1, -1) for k in range(2)]); Wc, Wr = grow(w0, A(0, -1, .10) + w0 * A(3, 0, 0), .105, .0062, 9, .5, .03, .006, rng, wave=.16, taper=2.); hairpiece('hair5', *join((C, R), (B, BR), (tie, np.full((1, 10), .0050)), (Wc, Wr)), .0042, cap=shell(.0055, nape=-.060), b=b, tris=6400)
+        tie = np.stack([kn + ax * .006 + (e1 * np.cos(a) + e2 * np.sin(a)) * .021 for a in np.linspace(0, 6.283, 10)])[None]; w0 = np.array([[s * .066, .036 - .010 * k, .030 - .012 * k] for s in (1, -1) for k in range(2)]); Wc, Wr = grow(w0, A(0, -1, .10) + w0 * A(3, 0, 0), .105, .0062, 9, .5, .03, .006, rng, wave=.16, taper=2.); hairpiece('hair5', *join((C, R), (B, BR), (tie, np.full((1, 10), .0050)), (Wc, Wr)), .0042, cap=hood(.0055, nape=-.060), b=b, tris=6400)
     elif n == 6:  # thick curls
-        q, d = H(210, front=.054, side=.004, nape=-.058); T_ = np.linspace(0, 1, 10); x = norm(np.cross(d, N(len(q), 1.))); y = np.cross(d, x); r0 = rng.uniform(.0115, .0165, len(q)); a0 = rng.uniform(0, 6.28, len(q)); turn = rng.choice([-1., 1.], len(q)) * 7.6; top = .013 + .012 * ss(-.03, .09, q[:, 1]); C = np.stack([lay(q, top + .012 * t) + ((x * np.cos(a0 + turn * t)[:, None] + y * np.sin(a0 + turn * t)[:, None]) * (r0 * (1 - .78 * t))[:, None]) for t in T_], 1); R = np.broadcast_to(.0066 * (1 - .25 * T_), C.shape[:2]).copy(); hairpiece('hair6', C, R, .0026, cap=shell(.017, front=.058, side=.010), b=b, vox=.0034, tris=9000, strands=3., size=768)
+        q, d = H(210, front=.054, side=.004, nape=-.058); T_ = np.linspace(0, 1, 10); x = norm(np.cross(d, N(len(q), 1.))); y = np.cross(d, x); r0 = rng.uniform(.0115, .0165, len(q)); a0 = rng.uniform(0, 6.28, len(q)); turn = rng.choice([-1., 1.], len(q)) * 7.6; top = .013 + .012 * ss(-.03, .09, q[:, 1]); C = np.stack([lay(q, top + .012 * t) + ((x * np.cos(a0 + turn * t)[:, None] + y * np.sin(a0 + turn * t)[:, None]) * (r0 * (1 - .78 * t))[:, None]) for t in T_], 1); R = np.broadcast_to(.0066 * (1 - .25 * T_), C.shape[:2]).copy(); hairpiece('hair6', C, R, .0026, cap=hood(.017, front=.058, side=.010), b=b, vox=.0034, tris=9000, strands=3., size=768)
     elif n == 7:  # cut at the jaw, straight fringe
         q, d = H(230, front=.052, side=.0, nape=-.045); q = np.concatenate([q, lay(np.column_stack([rng.uniform(-.02, .02, 26), .11 + 0 * np.arange(26.), rng.uniform(-.07, .0, 26)]), np.full(26, 0.))]); fl = lambda p: col(p[:, 0] * 16, -.4 - 6 * np.maximum(.1 - p[:, 1], 0), np.where(np.abs(p[:, 0]) < .058, 1.2 * np.tanh((p[:, 2] + .035) * 40), -.10)); fr = (q[:, 2] > -.005) & (np.abs(q[:, 0]) < .052)
-        L = np.where(fr, np.clip((q[:, 1] - .036) * 1.25 + (.06 - q[:, 2]) * .55, .012, .12), np.clip((q[:, 1] + .092) * 1.18 + .02, .03, .27)); C, R = comb(q, fl, L * rng.uniform(.96, 1.04, len(q)), .0125, lambda t: .006 + .009 * t, 11, rng=rng, mess=.03, tip=-1.1, taper=5.); ok = ~((C[..., 2] > .035) & (np.abs(C[..., 0]) < .060) & (C[..., 1] < .026)).any(1); hairpiece('hair7', C[ok], R[ok], .0050, cap=shell(.009, front=.046), b=b, tris=6400)
+        L = np.where(fr, np.clip((q[:, 1] - .036) * 1.25 + (.06 - q[:, 2]) * .55, .012, .12), np.clip((q[:, 1] + .092) * 1.18 + .02, .03, .27)); C, R = comb(q, fl, L * rng.uniform(.96, 1.04, len(q)), .0125, lambda t: .006 + .009 * t, 11, rng=rng, mess=.03, tip=-1.1, taper=5.); ok = ~((C[..., 2] > .035) & (np.abs(C[..., 0]) < .060) & (C[..., 1] < .026)).any(1); hairpiece('hair7', C[ok], R[ok], .0050, cap=hood(.009, front=.046), b=b, tris=6400)
     elif n == 8:  # shaved sides, long on top, thrown to one side
-        q, d = scalp(420, lambda q: (np.abs(q[:, 0] + .004) < .046) & hairline(q, front=.056, nape=.035), 8); fr = ss(.0, .06, q[:, 2]); fl = lambda p: col(1.1, .5 * ss(.03, -.02, p[:, 0]) - 2.2 * ss(.045, .075, p[:, 0]), -.35 - 3 * p[:, 2]); C, R = comb(q, fl, (.075 + .055 * ss(.03, -.045, q[:, 0])) * U(len(q)), .0122, lambda t: .006 + .020 * np.sin(np.pi * min(.15 + t * .85, 1)), 9, rng=rng, mess=.09, taper=2.4); C = C + (fr[:, None] * np.sin(np.linspace(0, 1, 10) * 2.6)[None] * .012)[..., None] * A(0, 1, .2); hairpiece('hair8', C, R, .0046, cap=lambda q_: smin(shell(.0018, side=.0, nape=-.05)(q_), smax(shell(.008)(q_), np.abs(q_[:, 0] + .004) - .044, .006), .004), b=b)
+        q, d = scalp(420, lambda q: (np.abs(q[:, 0] + .004) < .046) & hairline(q, front=.056, nape=.035), 8); fr = ss(.0, .06, q[:, 2]); fl = lambda p: col(1.1, .5 * ss(.03, -.02, p[:, 0]) - 2.2 * ss(.045, .075, p[:, 0]), -.35 - 3 * p[:, 2]); C, R = comb(q, fl, (.075 + .055 * ss(.03, -.045, q[:, 0])) * U(len(q)), .0122, lambda t: .006 + .020 * np.sin(np.pi * min(.15 + t * .85, 1)), 9, rng=rng, mess=.09, taper=2.4); C = C + (fr[:, None] * np.sin(np.linspace(0, 1, 10) * 2.6)[None] * .012)[..., None] * A(0, 1, .2); hairpiece('hair8', *clear(C, R, .026, .006), .0046, cap=lambda q_: smin(hood(.0018, side=.0, nape=-.05)(q_), smax(hood(.008)(q_), np.abs(q_[:, 0] + .004) - .044, .006), .004), b=b)
 
 
 def beard(b, n):
@@ -212,7 +217,7 @@ def beard(b, n):
     for _ in range(40): p = p + d * np.clip(-fs(p), -.01, .01)[:, None]
     P = p - O; P = P[P[:, 1] < .012]
     def down(area, L, r, k, lift, steps=5, spread=0., fwd=.25, wave=0.):
-        q = P[area(P) > .0015]; q = q[rng.permutation(len(q))[:k]]; f = norm(np.column_stack([q[:, 0] * -4 * (1 - spread), np.full(len(q), -1.), np.full(len(q), fwd)]) + rng.normal(0, .12, (len(q), 3))); C = [on(q, .0005)]; L = L * rng.uniform(.8, 1.15, len(q)); ph = rng.uniform(0, 6.3, len(q))
+        q = P[area(P) > .0015]; q = q[rng.permutation(len(q))[:k]]; f = norm(np.column_stack([q[:, 0] * -4 * (1 - spread), np.full(len(q), -1.), np.full(len(q), fwd)]) + rng.normal(0, .12, (len(q), 3))); C = [on(q, .0005)]; L = L * rng.uniform(.8, 1.15, len(q)) * (1 if L < .02 else .22 + .78 * ss(-.005, -.075, q[:, 1])); ph = rng.uniform(0, 6.3, len(q))
         for j in range(steps): t = (j + 1) / steps; nx = C[-1] + (f + wave * np.sin(ph + j * 1.9)[:, None] * A(1, 0, 0)) * (L / steps)[:, None]; dd = fs(nx + O) - lift * t; C.append(nx + g_(nx) * np.maximum(-dd, 0)[:, None])
         t = np.linspace(0, 1, steps + 1); return np.stack(C, 1), np.broadcast_to(r * np.minimum(1, .6 + t * 2) * (1 - t ** 2 * .75), (len(q), steps + 1))
     def tache(m, reach, r, curl):
@@ -221,7 +226,7 @@ def beard(b, n):
             for k in range(m): u = k / max(m - 1, 1); x = .0015 + .002 * u + (reach * (1 - .30 * u)) * t; y = -.0385 - .0035 * u - .016 * np.sin(t * 1.6) * (1 - .1 * u) + curl * ss(.55, 1., t); G.append(on(np.column_stack([s * x, y, np.full(9, .085)]), .0018 + .0012 * u))
         return np.stack(G), np.broadcast_to(r * np.minimum(1, .75 + t) * (1 - t ** 2.4 * .8), (len(G), 9))
     if n == 1: C, R = join(down(full, .013, .0042, 700, .0035, 4), tache(4, .032, .0040, 0)); cap = under(lambda q: np.maximum(full(q), lip(q)), .0032)
-    elif n == 2: C, R = join(down(full, .066, .0088, 210, .010, 7, wave=.18), tache(4, .046, .0060, -.012)); cap = under(lambda q: np.maximum(full(q), lip(q)), .0060)
+    elif n == 2: C, R = join(down(full, .066, .0088, 210, .010, 7, wave=.18), tache(4, .046, .0060, -.012)); cap = lambda q: smax(fs(q + O) - .0025 - .0045 * ss(.0, -.06, q[:, 1]), -np.maximum(full(q), lip(q)), .004)
     else: C, R = join(down(goat, .040, .0066, 60, .006, 6), tache(4, .050, .0052, .016)); cap = under(lambda q: np.maximum(goat(q), lip(q)), .0040)
     hairpiece(f'beard{n}', C, R, .0030, cap=cap, b=b, vox=.0030, tris=5200, strands=4., size=512)
 

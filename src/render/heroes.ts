@@ -33,7 +33,7 @@ export class HeroBody {
     if (k.helm) want.push([`${k.cls}_helm`, 'head', 'gear']); if (k.hair && !k.helm) want.push([`hair${k.hair}`, k.hair === 4 ? undefined : 'head', 'hair']); if (k.beard) want.push([`beard${k.beard}`, 'head', 'hair']);
     const names = new Set(want.map((x) => x[0])); const add: [string, string | undefined, Worn['kind'], Model][] = []; for (const [m, b, kind] of want) if (!this.worn.has(m)) add.push([m, b, kind, await this.w.model(m)]); if (n !== this.wanted) return false;
     for (const [m, x] of this.worn) if (!names.has(m)) { this.crowd.remove(x.mesh); this.worn.delete(m); }
-    for (const [m, b, kind, model] of add) { const meta = model.pack.meta, tint = makeTint(!!meta.dyed, kind === 'gear' ? HOME[k.cls].cloth : `#${meta.hair ?? '6b4a30'}`, `#${meta.skin ?? 'c99272'}`); const mesh = this.crowd.add(model, b, tint); this.worn.set(m, { mesh, tint, kind }); this.scene.add(mesh); }
+    for (const [m, b, kind, model] of add) { const meta = model.pack.meta, tint = makeTint(!!meta.dyed || kind === 'hair', kind === 'gear' ? HOME[k.cls].cloth : `#${meta.hair ?? '6b4a30'}`, `#${meta.skin ?? 'c99272'}`); const mesh = this.crowd.add(model, b, tint); this.worn.set(m, { mesh, tint, kind }); this.scene.add(mesh); }
     this.look = { ...k }; this.colour(k); return true;
   }
   /** colours and build change at once, without fetching anything */

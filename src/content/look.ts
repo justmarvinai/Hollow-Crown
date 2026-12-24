@@ -7,7 +7,7 @@ export const BUILDS = [-0.007, 0, 0.008];                          // padding in
 export const TALL = [0.95, 1, 1.05];
 export const FACES = 6, HAIRS = 9, BEARDS = 4;                     // hair 0 and beard 0 are none
 export const SKINS = ['#efc6ab', '#dcab8b', '#c99272', '#a9724f', '#80512f', '#5b3822'];
-export const HUES = ['#2a201c', '#5a3a24', '#8a5a30', '#b98a4c', '#d9bd86', '#a4482a', '#8b8781', '#d8d4cc'];
+export const HUES = ['#2a201c', '#4b3527', '#7f5a38', '#b98a4c', '#d9bd86', '#a4482a', '#8b8781', '#d8d4cc'];
 export const CLOTHS = ['#2b56a3', '#1f7d7a', '#a82f24', '#4e7a35', '#6b3f86', '#c4811f', '#3a4350', '#8f2f55'];
 /** the colour each set is painted in; other colours are worked out from these */
 export const HOME: Record<Cls, { cloth: string; index: number }> = { warden: { cloth: '#2b56a3', index: 0 }, cantor: { cloth: '#1f7d7a', index: 1 }, reaver: { cloth: '#a82f24', index: 2 } };

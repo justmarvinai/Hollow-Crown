@@ -21,7 +21,7 @@ def norm(x, g=.9): return x / (np.abs(x).max() + 1e-9) * g
 def mix(d, *parts):
     """parts: (signal, gain, start)"""
     o = np.zeros(int(d * SR))
-    for s, g, at in parts: i = int(at * SR); k = min(len(s), len(o) - i); o[i:i + k] += s[:k] * g
+    for s, g, at in parts: i = int(at * SR); k = min(len(s), len(o) - i); r = min(k, int(.03 * SR)); w = np.ones(k); w[k - r:] = np.linspace(1, 0, r) ** 1.5; o[i:i + k] += s[:k] * g * w                    # every part fades out, or it clicks
     return o
 
 
@@ -77,6 +77,20 @@ def breath(d, f=(620, 1150, 2600), inhale=True): e = np.sin(np.pi * T(d) / d) **
 def bell(d, f, dec=2.2): r = np.array([.5, 1, 1.19, 1.5, 2.0, 2.52, 3.01, 4.1]); return norm(modes(d, f * r, dec * r ** -.9, np.array([.6, 1, .55, .35, .6, .3, .2, .12]), .0008) + .2 * mix(d, (crack(.05, 800, 5000), 1, 0)))
 
 
+def voice(d, f, vowel=(720, 1180, 2700), vib=.007, a=.05, r=.5, bend=0., rough=0.):
+    """someone singing: a throat's pulse train through three mouth shapes"""
+    t = T(d); w = f * (1 + bend * np.exp(-t / .07)) * (1 + vib * np.sin(2 * np.pi * 5.3 * t) * np.clip(t / .3, 0, 1)) * (1 + rough * lp(rng.normal(size=len(t)), 45) * 9); ph = 2 * np.pi * np.cumsum(w) / SR; src = sum(np.sin(h * ph + h * .7) / h ** 1.15 for h in range(1, min(28, int(9000 / f)))) + .05 * rng.normal(size=len(t))
+    return norm((sum(bp(src, q * .88, q * 1.12) * g for q, g in zip(vowel, (1, .62, .3))) + lp(src, 420) * .25) * np.minimum(t / a, 1) * np.exp(-np.maximum(t - d + r, 0) / (r * .3)))
+
+
+def tone(d, f, dec): return bell(d, f, dec) * .55 + norm(np.sin(2 * np.pi * f * T(d)) * np.exp(-T(d) / dec) * np.clip(T(d) / .004, 0, 1)) * .5
+def horn(d, f, bend=.0): t = T(d); w = f * (1 - bend * np.exp(-t / .06)) * (1 + .004 * np.sin(2 * np.pi * 5 * t)); ph = 2 * np.pi * np.cumsum(w) / SR; e = np.clip(t / .07, 0, 1) * np.clip((d - t) / .22, 0, 1); return norm(sum(np.sin(h * ph) / h * np.minimum(1, e * 9 / h) for h in range(1, 14)) * e)
+def drops(d, n, lo, hi, size=.02):
+    o = np.zeros(int(d * SR))
+    for _ in range(n): i = int(rng.random() * (len(o) - .1 * SR)); u = T(.09); f = np.exp(rng.uniform(np.log(lo), np.log(hi))); o[i:i + len(u)] += np.sin(2 * np.pi * f * (u + 2.2 * u * u)) * np.exp(-u / rng.uniform(size * .4, size)) * rng.uniform(.1, 1) ** 2
+    return o
+
+
 # ---------------------------------------------------------------- the list
 def sounds():
     S = {}
@@ -107,6 +121,31 @@ def sounds():
     S['denied'] = mix(.16, (wood(.14, 240), .6, 0), (wood(.1, 200), .4, .05)); S['tick'] = mix(.08, (wood(.07, 520), .5, 0)); S['press'] = mix(.2, (wood(.16, 300), .7, 0), (steel(.18, 2400, .6, .03), .12, .004))
     S['down'] = air(mix(1.9, (thud(.9, 100, 30, .3), 1.2, 0), (plate(.4, 380), .6, .05), (jingle(.5, 26), .35, .12), (plate(.3, 520), .4, .32), (bell(1.7, 110, 1.), .4, .1)), .3, .9)
     S['bell'] = air(mix(4.2, (bell(3.4, 392, 1.5), .8, 0), (bell(3.2, 392, 1.5), .62, .95)), .5, 1.2); S['done'] = air(mix(2.6, (bell(2.2, 294, 1.1), .35, 0), (bell(2., 440, 1.), .28, .16), (bell(2., 587, .9), .22, .32)), .4, 1.)
+    # ---- the Cantor
+    for i in range(2): S[f'staff{i}'] = mix(.42, (whoosh(.4, .12, .045, 480, 1500 + 200 * i, 520, 1.5, .5), .8, 0), (tone(.3, 1568 + 180 * i, .07) * hump(.3, .12, .07), .22, 0), (cloth(.3, .12, .06), .35, 0))
+    S['note'] = air(mix(1.1, (voice(.8, 392, a=.025, r=.5), .5, 0), (tone(1., 392, .32), .5, 0), (tone(.8, 784, .16), .16, .002)), .26)
+    S['chord'] = air(mix(1.9, *[(voice(1.5, 392 * q, (640, 1080, 2650), a=.03, r=1., bend=-.03), g, .004 * k) for k, (q, g) in enumerate(((.5, .7), (1, .6), (1.25, .5), (1.5, .5)))], *[(tone(1.6, 392 * q, .6), .26, .01 * k) for k, q in enumerate((1, 1.25, 1.5, 2))], (thud(.3, 140, 60, .06), .4, 0)), .34, .9)
+    S['boom'] = air(mix(1.3, (thud(.9, 170, 44, .2), 1.1, 0), (tone(1.2, 196, .45), .5, 0), (whoosh(.6, .03, .06, 2600, 5200, 700, .9, .4), .4, 0), (straw(.5, 200, .03, .12), .3, .01)), .26)
+    S['choir'] = air(mix(3.2, *[(voice(2.6, 196 * q * (1 + rng.uniform(-.004, .004)), (560, 950, 2550), a=.16, r=1.5), .42, .05 * k) for k, q in enumerate((1, 1.5, 2, 2.5, 3, 4))], (tone(2.6, 392, 1.1), .3, .4), (thud(.8, 120, 36, .22), .8, .46)), .42, 1.3)
+    # ---- the Reaver
+    for i in range(3): S[f'axe{i}'] = mix(.42, (whoosh(.4, .105, .036, 380, 1750 + 260 * i, 480, 1.6, .7), 1, 0), (steel(.35, 1720 + 210 * i, .75, .06) * hump(.35, .11, .05), .14, 0), (cloth(.3, .1, .05), .25, 0))
+    S['whirl'] = mix(.62, (whoosh(.6, .22, .13, 260, 1200, 340, 1.3, .9), 1, 0), (steel(.5, 1500, .8, .1) * hump(.5, .2, .1), .12, 0)); S['pull'] = air(mix(.75, (whoosh(.7, .38, .2, 2400, 900, 260, 1.4, .8)[::-1].copy(), .8, 0), (whoosh(.6, .3, .1, 220, 1300, 360, 1.4, .9), .8, .05), (thud(.3, 130, 52, .07), .7, .34)), .16)
+    S['roar'] = air(mix(1.5, (voice(1.15, 132, (640, 1080, 2500), .012, .04, .7, .22, .16), .9, 0), (voice(1.1, 99, (520, 980, 2300), .012, .05, .7, .25, .22), .6, .01), (bp(nz(1.1), 700, 3400) * hump(1.1, .22, .24), .16, 0), (thud(.7, 110, 34, .2), .8, .02)), .3)
+    # ---- the hollowed
+    for i in range(2): S[f'cloth{i}'] = cloth(.32, .09 + .02 * i, .05)
+    S['sling'] = mix(.95, *[(whoosh(.3, .1, .05, 300, 900 + 130 * k, 320, 1.9, .3), .35 + .14 * k, .02 + .19 * k) for k in range(4)]); S['release'] = mix(.4, (whoosh(.34, .05, .035, 700, 3300, 900, 1.7, .2), .9, 0), (crack(.04, 1400, 7000, .004), .4, .045))
+    S['bind'] = mix(1.3, *[(creak(.4, 340 + 60 * k, 900 + 80 * k, 30 + 9 * k), .3, .08 + .26 * k) for k in range(4)], (straw(1.2, 260, .5, .5, 1800, 7000), .35, .02), (breath(1.2, (480, 900, 2300)), .35, 0)); S['bound'] = air(mix(1.3, (straw(.9, 420, .05, .22), .8, 0), (whoosh(.7, .22, .16, 240, 1300, 500, 1.1, .7), .6, 0), (tone(1.1, 233, .5), .3, .06), (tone(1., 247, .4), .24, .1)), .3)
+    rattle = lambda d, n, f: norm(sum(mix(d, (steel(.16, f * rng.uniform(.7, 1.5), .7, .025), rng.uniform(.3, 1), rng.random() ** 1.3 * d * .75)) for _ in range(n)))
+    S['chain'] = mix(.9, (rattle(.8, 26, 1500), .55, 0), (breath(.7, (420, 820, 2000)), .5, .05)); 
+    for i in range(2): S[f'flail{i}'] = mix(.75, (whoosh(.72, .2, .08, 170, 820 + 90 * i, 210, 1.3, 1.2), 1.1, 0), (rattle(.5, 14, 1300), .28, .05), (whoosh(.4, .18, .05, 700, 1800, 600, 2., 0), .3, .02))
+    S['call'] = air(mix(1.9, (horn(1.3, 146.8, .06), .75, 0), (horn(1.25, 220.4, .05), .4, .02), (voice(1.1, 146, (420, 900, 2300), .01, .06, .6, .1, .1), .5, .02)), .42, 1.2); S['dizzy'] = air(mix(1.3, (thud(.5, 120, 40, .12), 1, 0), (wood(.4, 140), .5, 0), *[(tone(.4, 1320 * q, .12), .16, .2 + .17 * k) for k, q in enumerate((1, .84, 1, .79, .94))]), .2)
+    # ---- things in the field
+    for i in range(2): S[f'thunk{i}'] = air(mix(.5, (wood(.4, 128 + 22 * i), 1, 0), (thud(.3, 130, 58, .05), .8, 0)), .14); S[f'thud{i}'] = mix(.35, (thud(.3, 175 - 20 * i, 66, .055), 1, 0), (crack(.05, 700, 4200, .006), .4, 0), (straw(.25, 90, .02, .05), .4, .003)); S[f'crack{i}'] = air(mix(.4, (crack(.07, 900, 7500, .009), 1, 0), (wood(.25, 420 + 60 * i), .4, 0), *[(crack(.03, 1800, 7000, .003) * rng.uniform(.3, 1), .4, .02 + rng.random() * .2) for _ in range(8)]), .16)
+    S['smash'] = air(mix(1.0, (wood(.5, 118), 1, 0), (thud(.5, 140, 42, .1), 1.1, 0), (crack(.09, 500, 6000, .014), .9, 0), *[(wood(.2, rng.uniform(220, 620)) * rng.uniform(.2, .8), .5, .03 + rng.random() ** 1.5 * .6) for _ in range(16)], (steel(.5, 900, .7, .09), .16, .02)), .22)
+    S['roll'] = mix(.55, *[(wood(.2, 105 + 12 * k), .5 + .2 * (k % 2), .02 + .12 * k) for k in range(4)], (lp(nz(.55), 260) * hump(.55, .25, .16), .7, 0)); t = T(2.4); bz = sum(np.tanh(2.2 * np.sin(2 * np.pi * np.cumsum(f * (1 + .06 * np.sin(2 * np.pi * q * t) + .03 * lp(rng.normal(size=len(t)), 12) * 30)) / SR)) for f, q in ((212, 1.3), (236, 1.9), (198, .9), (251, 2.6))); S['buzz'] = norm(bp(bz, 160, 3200)) * np.clip(t / .15, 0, 1) * np.clip((2.4 - t) / 1.2, 0, 1)
+    for i in range(3): u = T(.26); f = 410 - 30 * i + 150 * np.sin(np.pi * u / .26); S[f'honk{i}'] = air(mix(.4, (norm(bp(np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) + .3 * nz(.26), 700, 2500) + .4 * bp(np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)), 1000, 1500)) * np.sin(np.pi * u / .26) ** .5, .8, 0)), .18)
+    for i in range(2): S[f'stomp{i}'] = mix(.4, (thud(.35, 100, 40, .08), 1, 0), (bp(nz(.25), 300, 1800) * env(.25, .006, .04), .3, .004), (rattle(.25, 4, 1700), .08, .02))
+    S['place'] = air(mix(2.2, (tone(1.8, 293.7, .8), .5, 0), (tone(1.7, 440, .7), .4, .13), (tone(1.6, 587.3, .7), .35, .26), (voice(1.5, 293.7, (520, 920, 2500), a=.2, r=.9), .14, .1)), .36, 1.); S['rest'] = air(mix(2.6, (tone(2.2, 220, 1.), .5, 0), (tone(2., 277.2, .9), .36, .16), (tone(2., 329.6, .9), .36, .32), (tone(1.8, 440, .8), .3, .5), (cloth(.4, .15, .1), .3, 0)), .34, 1.)
     return S
 
 
@@ -139,6 +178,9 @@ def loops():
     u = np.arange(m) / SR; dr = np.zeros(m)
     for f, g in ((73.42, 1), (110, .7), (146.83, .35)): dr += g * sum(np.sin(2 * np.pi * f * h * u * (1 + .0006 * np.sin(2 * np.pi * .19 * h * u)) + h) / h ** 1.25 for h in range(1, 12))
     dr = lp(dr, 760) * (.75 + .25 * np.sin(2 * np.pi * u * 4 / L2)) ; dr *= np.clip(u / .8, 0, 1) * np.clip((L2 + 1 - u) / 1, 0, 1); wet = np.stack([air(D[:, c], .22, .8)[:m] for c in (0, 1)], 1); O['drums'] = wet * .5 + (dr / np.abs(dr).max() * .16)[:, None], L2
+    w = []                                                               # the pond lapping at its bank, frogs left out on purpose
+    for c in (0, 1): lap = sum(hump(L + tail, at, .5) for at in np.cumsum(rng.uniform(1.1, 2.3, 16))); w.append(norm(bp(rng.normal(size=n), 260, 1300) * (.18 + .5 * lap)) * .5 + norm(drops(L + tail, 210, 500, 1900)) * .42)
+    O['water'] = (np.sqrt(fade) * np.stack(w)).T * .5, L
     return O
 
 
@@ -147,7 +189,10 @@ if __name__ == '__main__':
     for k, s in sounds().items():
         if only and k not in only: continue
         s = np.tanh(s / max(1e-9, np.abs(s).max()) * 1.15) * .86; e = np.where(np.abs(s) > .0015)[0]; s = s[:e[-1] + 200]; s[-200:] *= np.linspace(1, 0, 200); sf.write(f'{out}/{k}.mp3', s, SR, format='MP3', subtype='MPEG_LAYER_III', bitrate_mode='VARIABLE', compression_level=.45); tot += os.path.getsize(f'{out}/{k}.mp3')
-    if not only:
-        for k, (s, L) in loops().items(): s = s / max(.9, np.abs(s).max()) * .9; sf.write(f'{out}/{k}.mp3', s, SR, format='MP3', subtype='MPEG_LAYER_III', bitrate_mode='VARIABLE', compression_level=.5); info[k] = round(L, 5); tot += os.path.getsize(f'{out}/{k}.mp3')
+    if not only or 'water' in only:
+        if only: info = json.load(open(f'{out}/loops.json'))
+        for k, (s, L) in loops().items():
+            if only and k not in only: continue
+            s = s / max(.9, np.abs(s).max()) * .9; sf.write(f'{out}/{k}.mp3', s, SR, format='MP3', subtype='MPEG_LAYER_III', bitrate_mode='VARIABLE', compression_level=.5); info[k] = round(L, 5); tot += os.path.getsize(f'{out}/{k}.mp3')
         json.dump(info, open(f'{out}/loops.json', 'w'))
     print(len(os.listdir(out)), 'files', tot // 1024, 'KB', info)

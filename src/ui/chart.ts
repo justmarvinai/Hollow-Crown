@@ -5,7 +5,7 @@ import { RESTS } from '../content/packs';
 import { TEXT } from '../content/text';
 import { picture } from './art';
 
-const CELL = 4, NX = Math.ceil((MAP.x1 - MAP.x0) / CELL), NZ = Math.ceil((MAP.z1 - MAP.z0) / CELL), SEE = 17, VK = 2, SK = 8, W = MAP.x1 - MAP.x0, H = MAP.z1 - MAP.z0;
+const CELL = 4, NX = Math.ceil((MAP.x1 - MAP.x0) / CELL), NZ = Math.ceil((MAP.z1 - MAP.z0) / CELL), SEE = 22, VK = 2, SK = 8, W = MAP.x1 - MAP.x0, H = MAP.z1 - MAP.z0;
 const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export type Pin = 'you' | 'rest' | 'folk' | 'elite' | 'quiet' | 'mark'; const PIN: Record<Pin, number> = { you: 0, rest: 1, folk: 2, elite: 3, quiet: 4, mark: 5 };
 export function pin(c: CanvasRenderingContext2D, p: Pin, x: number, y: number, s: number, turn = 0) { const i = picture('pins'); c.save(); c.translate(x, y); if (turn) c.rotate(turn); c.drawImage(i, PIN[p] * 88, 0, 88, 88, -s / 2, -s / 2, s, s); c.restore(); }
