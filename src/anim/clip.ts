@@ -8,9 +8,11 @@ export type Key = {
   L?: [number, number, number]; N?: [number, number, number]; Le?: number; // left hand, shield facing + roll, elbow lift
   G?: [number, number];                         // left hand on the shaft: amount, distance along it
 };
+/** a foot in the air: x, z, height, heel (degrees), turn (degrees) */
+export type FootKey = [number, number, number, number, number?];
 /** foot steps: from, to, side, x, z, turn (degrees), lift */
 export type Step = [number, number, 'L' | 'R', number, number, number, number?];
-export type ClipDef = { dur: number; keys: Key[]; steps?: Step[]; /** feet travel with the body between these times */ air?: [number, number]; feet?: { t: number; L: [number, number, number, number]; R: [number, number, number, number] }[]; /** legs keep walking underneath */ upper?: boolean };
+export type ClipDef = { dur: number; keys: Key[]; steps?: Step[]; /** feet travel with the body between these times */ air?: [number, number]; feet?: { t: number; L: FootKey; R: FootKey }[]; /** legs keep walking underneath */ upper?: boolean };
 
 const D = Math.PI / 180;
 /** groups: first channel, scale per value, how much earlier (-) or later (+) this part moves, seconds */

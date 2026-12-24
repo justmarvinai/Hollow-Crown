@@ -1,7 +1,7 @@
 """Hollowed people of Kingsacre. Working clothes first; what is wrong with them comes second."""
 import sys
 from human import *
-from warden import cylx, cylz, RY
+from hero import cylx, cylz, RY
 
 
 def scatter(rng, piece, K, keep):

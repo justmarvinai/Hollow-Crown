@@ -1,7 +1,7 @@
 /** Many people sharing one model. Each has their own full skeleton, written into one palette texture per frame. */
 import * as THREE from 'three/webgpu';
 import { attr, type Loader, type Pack } from './assets';
-import type { Shade } from './shade';
+import type { Shade, Tint } from './shade';
 
 export type Rig = { names: string[]; parent: Int16Array; bind: Float32Array; index: Record<string, number> };
 export type Look = { c: THREE.Texture; n: THREE.Texture; m: THREE.Texture };
@@ -13,20 +13,25 @@ export async function loadModel(L: Loader, name: string): Promise<Model> {
   return { pack, look: { c, n, m }, rig: { names: b.map((x) => x.n), parent: Int16Array.from(b, (x) => x.p), bind: Float32Array.from(b.flatMap((x) => x.t)), index: Object.fromEntries(b.map((x, i) => [x.n, i])) } };
 }
 
+export type Part = { mesh: THREE.Mesh; tint: Tint | null };
 export class Crowd {
   readonly palette: Float32Array; readonly fx: Float32Array; readonly bones: number; count = 0; meshes: THREE.Mesh[] = [];
   private tex: THREE.DataTexture; private fxA: THREE.InstancedBufferAttribute;
-  constructor(sh: Shade, public body: Model, held: { model: Model; bone: string }[], readonly max: number) {
-    this.bones = body.rig.names.length; this.palette = new Float32Array(this.bones * 12 * max); this.tex = new THREE.DataTexture(this.palette, this.bones * 3, max, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true;
+  constructor(private sh: Shade, public rig: Rig, readonly max: number, parts: { model: Model; bone?: string }[] = []) {
+    this.bones = rig.names.length; this.palette = new Float32Array(this.bones * 12 * max); this.tex = new THREE.DataTexture(this.palette, this.bones * 3, max, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true;
     this.fx = new Float32Array(max * 4); for (let i = 0; i < max; i++) this.fx[i * 4 + 3] = 1; this.fxA = new THREE.InstancedBufferAttribute(this.fx, 4); this.fxA.setUsage(THREE.DynamicDrawUsage);
-    this.add(sh, body); for (const h of held) this.add(sh, h.model, h.bone);
+    for (const h of parts) this.add(h.model, h.bone);
   }
-  private add(sh: Shade, m: Model, bone?: string) {
+  /** bone = hang the whole model on one bone; otherwise it brings its own weights for this rig */
+  add(m: Model, bone?: string, tint: Tint | null = null): THREE.Mesh {
     const P = m.pack, g = new THREE.InstancedBufferGeometry(); let pos = P.get('pos') as Float32Array; const n = pos.length / 3; let si = P.get('si') as Uint8Array, sw = P.get('sw') as Uint8Array;
-    if (bone) { const b = this.body.rig.index[bone]!, t = this.body.rig.bind; pos = Float32Array.from(pos, (v, i) => v + t[b * 3 + (i % 3)]!); si = new Uint8Array(n * 4).fill(b); sw = new Uint8Array(n * 4); for (let i = 0; i < n; i++) sw[i * 4] = 255; }
-    const nor = P.get('nor'); g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: n * 3 }, (_, i) => nor[Math.floor(i / 3) * 4 + (i % 3)]! / 127), 3)); g.setAttribute('uv', attr(P.get('uv'), 2, true)); g.setAttribute('si', attr(si, 4)); g.setAttribute('sw', attr(sw, 4, true)); g.setIndex(attr(P.get('idx'), 1)); g.setAttribute('iFx', this.fxA); g.instanceCount = 0;
-    const mesh = new THREE.Mesh(g, sh.person(m.look, this.tex)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; this.meshes.push(mesh);
+    if (bone) { const b = this.rig.index[bone]!, t = this.rig.bind; pos = Float32Array.from(pos, (v, i) => v + t[b * 3 + (i % 3)]!); si = new Uint8Array(n * 4).fill(b); sw = new Uint8Array(n * 4); for (let i = 0; i < n; i++) sw[i * 4] = 255; }
+    else if ((m.rig.names.length) < this.bones) { // a tool with joints of its own: find them in this rig, hang it where its first joint is
+      const map = m.rig.names.map((x) => this.rig.index[x]!), t = this.rig.bind, b = map[0]!; si = Uint8Array.from(si, (v) => map[v]!); pos = Float32Array.from(pos, (v, i) => v + t[b * 3 + (i % 3)]!); }
+    const nor = P.get('nor'); g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: n * 3 }, (_, i) => nor[Math.floor(i / 3) * 4 + (i % 3)]! / 127), 3)); g.setAttribute('uv', attr(P.get('uv'), 2, true)); g.setAttribute('si', attr(si, 4)); g.setAttribute('sw', attr(sw, 4, true)); g.setIndex(attr(P.get('idx'), 1)); g.setAttribute('iFx', this.fxA); g.instanceCount = this.count;
+    const mesh = new THREE.Mesh(g, this.sh.person(m.look, this.tex, tint)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = this.count > 0; this.meshes.push(mesh); return mesh;
   }
+  remove(mesh: THREE.Mesh) { this.meshes = this.meshes.filter((m) => m !== mesh); mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
   /** call after writing palette rows 0..n-1 */
   flush(n: number) { this.count = n; for (const m of this.meshes) { (m.geometry as THREE.InstancedBufferGeometry).instanceCount = n; m.visible = n > 0; } if (n) { this.tex.needsUpdate = true; this.fxA.needsUpdate = true; } }
 }

@@ -154,8 +154,8 @@ def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True,
     shade = np.clip(a, 0, 1)[:, None]; C = C * (A(.52, .47, .55) + (1 - A(.52, .47, .55)) * shade ** .8)   # painterly: creases drift toward a cool brown
     im['c'][ok] = C; im['n'][ok] = Nn * .5 + .5; im['m'][ok] = M; glow[ok] = Gl; dyed[ok] = Dy; has = Dy.max() > .01
     near = ndimage.distance_transform_edt(~ok, return_distances=False, return_indices=True); fill = lambda x: x[near[0], near[1]]; b8 = lambda x: (np.clip(x, 0, 1) * 255 + .5).astype(np.uint8); os.makedirs(out, exist_ok=True)
-    Image.fromarray(*((b8(np.dstack([fill(im['c']), fill(dyed)])), 'RGBA') if has else (b8(fill(im['c'])),))).save(f'{out}/{name}_c.avif', quality=80, subsampling='4:4:4', speed=6); Image.fromarray(b8(fill(im['n']))).save(f'{out}/{name}_n.avif', quality=88, subsampling='4:4:4', speed=6)
-    Image.fromarray(b8(np.dstack([fill(im['m']), fill(glow)])), 'RGBA').save(f'{out}/{name}_m.avif', quality=74, subsampling='4:4:4', speed=6)
+    Image.fromarray(*((b8(np.dstack([fill(im['c']), fill(dyed)])), 'RGBA') if has else (b8(fill(im['c'])),))).save(f'{out}/{name}_c.avif', quality=80, subsampling='4:4:4', speed=6); Image.fromarray(b8(fill(im['n']))).save(f'{out}/{name}_n.avif', quality=76, subsampling='4:4:4', speed=6)
+    Image.fromarray(b8(np.dstack([fill(im['m']), fill(glow)])), 'RGBA').save(f'{out}/{name}_m.avif', quality=68, subsampling='4:4:4', speed=6)
     # skin
     wt = np.zeros((len(V), len(bones)), np.float32); o = 0
     for p in pieces:

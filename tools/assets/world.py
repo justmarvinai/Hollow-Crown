@@ -253,10 +253,124 @@ def bush(seed=0, R=.9, pal=('3f5f26', '7f9f3c'), k=420):
     C = np.array(C + [A(0, R * 1.1, 0)]); b = C[rg.integers(0, len(C), k)]; d = norm(rg.normal(size=(k, 3))); P = b + d * R * .42 * rg.uniform(.6, 1, (k, 1)); P[:, 1] = np.maximum(P[:, 1], .1); c = A(0, R * .75, 0); return join(st), canopy(P, norm((P - c) + d * .3), .42, rg, pal, c, R * 2)
 
 
+def sign():
+    """a finger post: three arms, none of them quite straight"""
+    g = [timber((0, -.25, 0), (.03, 2.35, .02), .13, .13, 3, WOOD * .85)]
+    for y, a, L, k in ((2.12, .25, .95, 1), (1.84, 3.5, .85, 2), (1.56, 1.75, .8, 5)):
+        d = A(np.sin(a), .03, np.cos(a)); e = A(np.cos(a), 0, -np.sin(a)) * .075; b = xf(block((.045, .19, L), WOOD * 1.25, (0, .85, 0), .012, .006, 5, k), (0, 0, 0)); v = b['v']; t = v[:, 2] / L + .5; v[:, 1] *= np.where(t > .84, np.clip((1 - t) / .16, .05, 1), 1); K = fbm(v * A(40, 30, 4) + k, 3); b['c'] = np.clip(WOOD * 1.3 * (.6 + .7 * K[:, None]), 0, 1); m = (np.abs(v[:, 1]) < .035) & (np.sin(v[:, 2] * 62 + k * 2) + np.sin(v[:, 2] * 27 + k) > .3) & (np.abs(t - .45) < .3); b['c'][m] = hexc('2a2018'); g.append(xf(b, A(.015, y, .01) + d * (L / 2 - .12) + e, a))
+    g.append(sculpt(lambda p: smin(np.maximum(np.hypot(p[:, 0], p[:, 2]) - .11 + p[:, 1] * .8, -p[:, 1]), sphere(p - A(0, .13, 0), .03), .02), (-.13, -.02, -.13), (.13, .18, .13), .012, hexc('6d7177'), (.6, .5, 0), .5, Frame(A(.03, 2.34, .02), A(.03, 3, .02)))); g.append(xf(stone((.5, .16, .46), 5, .05, .02), (0, .03, 0))); g.append(xf(stone((.26, .2, .24), 9, .05, .02), (.24, .05, .16), .7)); return join(g)
+
+
+def barn():
+    """timber frame, plaster, a great thatched roof and open doors; faces +z"""
+    g = []; X, Z, H = 5.1, 2.9, 2.9; pl = lambda sz, at, s=0: (lambda w: (w.__setitem__('c', hexc('e2d3b0') * (.72 + .42 * fbm(w['v'] * 1.6 + s, 4)[:, None]) * (1 - .35 * np.clip(.9 - (w['v'][:, 1] + sz[1] / 2), 0, 1))[:, None]), g.append(xf(w, at))))(block(sz, hexc('eadfc6'), r=.04, jit=.02, sub=10, seed=s)); T = lambda *a, **k: g.append(timber(*a, **k)); dark = WOOD * .72
+    pl((X * 2, H, .16), (0, H / 2, -Z), 1); pl((.16, H, Z * 2), (-X, H / 2, 0), 2); pl((.16, H, Z * 2), (X, H / 2, 0), 3)
+    for s in (-1, 1): pl((3.2, H, .16), (s * 3.5, H / 2, Z), 4 + s)
+    for i in range(18): g.append(xf(stone((.62 + .1 * (i % 3), .34, .3), 40 + i, .05, .02), (-X + .3 + i * .6, .12, Z + .06)) if abs(-X + .3 + i * .6) > 2 else xf(stone((.5, .3, .3), 40 + i, .05, .02), (-X - .02, .12, -Z + (i - 7) * .6), 1.57))
+    for x in (-X, -3.5, -1.9, 1.9, 3.5, X): T((x, 0, Z + .08), (x, H, Z + .08), .2, .14, x, dark)
+    for y in (1.45, H - .05): T((-X - .1, y, Z + .09), (-1.9, y, Z + .09), .17, .13, y, dark); T((1.9, y, Z + .09), (X + .1, y, Z + .09), .17, .13, y + 1, dark)
+    T((-2.1, H - .05, Z + .1), (2.1, H - .05, Z + .1), .26, .2, 7, dark)
+    for a, b in (((-X, 1.5), (-3.5, 2.8)), ((X, 1.5), (3.5, 2.8)), ((-3.5, 1.4), (-1.9, .1)), ((3.5, 1.4), (1.9, .1))): T((a[0], a[1], Z + .085), (b[0], b[1], Z + .085), .14, .11, a[0], dark)
+    for s in (-1, 1):
+        for z in (-Z, -1, 1, Z): T((s * (X + .06), 0, z), (s * (X + .06), H, z), .18, .12, z, dark)
+        T((s * (X + .06), H - .05, -Z), (s * (X + .06), H - .05, Z), .17, .12, 3, dark)
+        # gable: boards up to the ridge
+        for i in range(14): z = -2.7 + i * .415; h = max(.1, (Z + .25 - abs(z)) * 1.02); T((s * (X + .02), H, z), (s * (X + .02 + .01 * (i % 2)), H + h, z), .4, .05, i + 20, WOOD * (.8 + .06 * (i % 4)))
+        # doors, thrown open
+        for i in range(6): d = A(np.sin(1.95) * s, 0, np.cos(1.95)); o = A(s * 1.86, 0, Z + .12) + A(s * .30, 0, .95) * (i + .5) * .30; T(o + A(0, .08, 0), o + A(0, 2.66 - .02 * (i % 2), 0), .28, .055, 60 + i, WOOD * (.95 + .08 * (i % 3)), up=(.95, 0, -.30 * s))
+        o = A(s * 1.86, 0, Z + .17); e = o + A(s * .54, 0, 1.71)
+        for y in (.5, 2.2): T(o + A(-s * .05, y, 0), e + A(-s * .05, y, 0), .13, .05, y, dark)
+    # inside: dark, with straw spilling out
+    b = block((3.8, H, .1), hexc('1d1610'), r=.01, sub=2); g.append(xf(b, (0, H / 2, Z - 1.6))); fl = block((3.8, .06, 2.2), hexc('b8935a'), r=.01, sub=6); fl['c'] = fl['c'] * (.6 + .6 * fbm(fl['v'] * 6, 3)[:, None]); g.append(xf(fl, (0, .05, Z - .5)))
+    # thatch, thick at the eaves, with a woven ridge
+    eav, top = 3.75, 6.35
+    for s in (-1, 1):
+        def roof(u, v, s=s): x = (u - .5) * (11.7 + .25 * v); sag = .10 * np.sin(u * 3.14) + .06 * np.sin(u * 23 + v * 2) * v; y = top - (top - 2.45) * v - sag + .22 * np.sin(v * 3.14); z = s * (.03 + v * eav + .16 * np.sin(v * 3.14)); return np.stack([x, y, z], 1)
+        c = lambda u, v, p: THATCH * (.42 + .95 * fbm(np.stack([u * 150, v * 9, u * 0], 1), 3)[:, None]) * (.82 + .3 * fbm(p * .7, 3))[:, None]; g.append(sheet(roof, 190, 34, c, (0, 1, 0), flip=s < 0))
+        def lip(u, v, s=s): p = roof(u, u * 0 + 1.); p[:, 1] -= v * .34; p[:, 2] -= s * v * .22; return p
+        g.append(sheet(lip, 64, 5, lambda u, v, p: THATCH * .62 * (.6 + .7 * fbm(np.stack([u * 200, v * 3, u * 0], 1), 2)[:, None]), (0, 1, 0), flip=s < 0))
+        def ridge(u, v, s=s): x = (u - .5) * 11.75; w = v * (.62 + .16 * np.abs(((u * 24) % 1) - .5) * 2); return np.stack([x, top + .13 - w * .72 - .10 * np.sin(u * 3.14), s * (w * .95 + .02)], 1)
+        g.append(sheet(ridge, 140, 7, lambda u, v, p: hexc('b58a44') * (.6 + .6 * (np.sin(u * 300) * np.sin(v * 9 + u * 150) > 0))[:, None], (0, 1, 0), flip=s < 0))
+        for e in (-1, 1): T((e * 5.72, top + .02, s * .02), (e * 5.86, 2.3, s * (eav + .02)), .24, .1, e + s, dark)
+    return join(g)
+
+
+def rick():
+    """a round hay stack under a straw cap, roped and weighted"""
+    f = lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - 1.62 - .22 * np.minimum(p[:, 1], 1.5) + 1.05 * np.maximum(p[:, 1] - 1.75, 0) - .03 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 7), -p[:, 1], .05) * .8
+    col = lambda p, n: hexc('c9a052') * (.42 + .8 * fbm(np.stack([np.arctan2(p[:, 0], p[:, 2]) * 34, p[:, 1] * 5, p[:, 0] * 0], 1), 3))[:, None] * np.where(p[:, 1] > 1.78, 1.12, .92)[:, None]; g = [sculpt(f, (-2.2, -.05, -2.2), (2.2, 3.9, 2.2), .075, col, (0, .95, 0), .5)]; rg = np.random.default_rng(5)
+    for i in range(260): a = rg.uniform(0, 6.283); y = 1.62 + rg.uniform(-.12, .25); r = 1.98; b = A(np.sin(a) * r, y, np.cos(a) * r); d = A(np.sin(a) * .5, -1, np.cos(a) * .5) * rg.uniform(.18, .42); g.append(tube([b, b + d], [.018, .006], 3, hexc('dcb765') * rg.uniform(.65, 1.1)))
+    for i in range(5):
+        a = i / 5 * 6.283; pts = [A(np.sin(a) * r, y, np.cos(a) * r) for r, y in ((.05, 3.62), (.62, 3.14), (1.25, 2.54), (1.98, 1.86), (2.06, 1.45))]; g.append(tube(pts, [.024] * 5, 5, hexc('7d6236'))); g.append(xf(stone((.24, .3, .2), 70 + i, .06, .03), pts[-1] - A(0, .12, 0), a))
+    g.append(sculpt(lambda p: np.minimum(ell(p, (.13, .26, .13)), torus(p - A(0, -.12, 0), .12, .04)), (-.2, -.3, -.2), (.2, .3, .2), .03, hexc('b98f45'), (0, .95, 0), .5, Frame(A(0, 3.75, 0), A(0, 5, 0)))); return join(g)
+
+
+def apple(seed=3):
+    """short, crooked, heavy with fruit"""
+    tr, lf = oak(seed, 3.1, 2.1, .23, 760, .62, ('5c8a34', 'a9bf55')); rg = np.random.default_rng(seed); v = lf['v']; c = v.mean(0); out = [tr]; pick = rg.choice(len(v), 900, replace=False); n = 0
+    for i in pick:
+        p = v[i]; d = p - c
+        if np.linalg.norm(d * A(1, 1.3, 1)) < 1.05 or d[1] > 1.0 or n > 70: continue
+        q = p + norm(d) * .05 - A(0, .05, 0); w = rg.uniform(0, .55) ** 2; col = hexc('b3261c') * (1 - w) + hexc('d9a43a') * w; s = sculpt(lambda x: np.maximum(ell(x, (.062, .055, .062)), -(np.hypot(x[:, 0], x[:, 2]) * .9 + (.066 - x[:, 1]))), (-.08, -.08, -.08), (.08, .08, .08), .032, col, (0, .38, 0), 1, Frame(q, q + A(0, 1, 0))); out.append(s); n += 1
+    return join(out), lf
+
+
+def ladder(): return join([timber((s * .22, 0, .62), (s * .15, 3.0, -.05), .07, .05, s) for s in (-1, 1)] + [timber((-.24 + .02 * i * .4, .3 + i * .36, .56 - i * .08), (.24 - .02 * i * .4, .3 + i * .36, .56 - i * .08), .045, .045, i) for i in range(8)])
+
+
+def jetty():
+    g = []; rg = np.random.default_rng(4)
+    for i in range(15): g.append(timber((-.78 + rg.uniform(-.05, .05), .16 + rg.uniform(-.008, .008), -2.6 + i * .31), (.78 + rg.uniform(-.05, .05), .16 + rg.uniform(-.008, .008), -2.6 + i * .31 + rg.uniform(-.02, .02)), .27, .055, i, WOOD * rg.uniform(.85, 1.25)))
+    for x in (-.62, .62):
+        g.append(timber((x, .08, -2.8), (x, .08, 1.95), .12, .12, x, WOOD * .7))
+        for z in (-2.6, -.6, 1.4): g.append(timber((x * 1.12, -1.5, z), (x * 1.12, .62 if z < -1 else .3, z), .15, .15, z + x, WOOD * .75))
+    return join(g)
+
+
+def menhir(seed):
+    rg = np.random.default_rng(seed); h = 1.75 + .3 * seed; f = lambda p: smax(np.maximum(np.abs(p[:, 0] + .06 * p[:, 1]) * .92 - .34 + .06 * p[:, 1] ** 1. * (p[:, 1] > 0), np.abs(p[:, 2]) - .20 + .03 * p[:, 1] * (p[:, 1] > 0)), p[:, 1] - h + .5 * np.abs(p[:, 0] + .12), .12) + (fbm(p * 2.6 + seed * 7, 4) - .5) * .16
+    def col(p, n): k = fbm(p * 5 + seed, 4); c = hexc('a39d90') * (.6 + .65 * k)[:, None]; m = np.clip((fbm(p * 3 + 9, 3) - .5) * 7 + n[:, 1] * .6 - p[:, 1] * .25, 0, 1); c = c * (1 - m[:, None]) + MOSS * (.6 + .5 * k)[:, None] * m[:, None]; l = np.clip((fbm(p * 8 + 40, 2) - .64) * 14, 0, 1)[:, None]; return c * (1 - l) + hexc('d2b84f') * l
+    return sculpt(f, (-.6, -.3, -.4), (.6, h + .1, .4), .042, col, (0, .92, 0), .5)
+
+
+def barrel():
+    """lies on its side, axis along x, centre at the origin"""
+    R = lambda x: .335 - .20 * x ** 2; a = lambda p: np.arctan2(p[:, 2], p[:, 1]); st = lambda p: np.abs(((a(p) / 6.283 * 18) % 1) - .5) * 2
+    f = lambda p: np.maximum(np.hypot(p[:, 1], p[:, 2]) - R(p[:, 0]) + .008 * (st(p) > .92), np.abs(p[:, 0]) - .43 + .035 * (np.hypot(p[:, 1], p[:, 2]) < .265)); c = lambda p, n: hexc('8a5a30') * (.55 + .55 * fbm(np.stack([p[:, 0] * 4, np.floor(a(p) / 6.283 * 18) * 3.1, np.hypot(p[:, 1], p[:, 2]) * 9], 1), 3) + .1 * (np.floor(a(p) / 6.283 * 18) % 3))[:, None] * (1 - .5 * (st(p) > .9))[:, None]
+    g = [sculpt(f, (-.46, -.36, -.36), (.46, .36, .36), .016, c, (0, .7, 0), .45)]
+    for x in (-.37, -.17, .17, .37): g.append(sculpt(lambda p, x=x: np.maximum(np.abs(np.hypot(p[:, 1], p[:, 2]) - R(x) - .006) - .008, np.abs(p[:, 0] - x) - .026), (x - .04, -.36, -.36), (x + .04, .36, .36), .0125, hexc('5b5f66'), (.8, .42, 0), .5))
+    g.append(sculpt(lambda p: np.maximum(np.hypot(p[:, 0], p[:, 2]) - .03, np.abs(p[:, 1]) - .05), (-.04, -.06, -.04), (.04, .06, .04), .012, hexc('cfa96c'), (0, .8, 0), .5, Frame(A(0, .335, 0), A(0, 1, 0)))); return join(g)
+
+
+def hive():
+    """a straw skep on a bench"""
+    h = lambda y: .30 * np.sqrt(np.clip(1 - (np.maximum(y - .10, 0) / .44) ** 2.2, 0, 1)); f = lambda p: np.maximum(np.maximum(np.hypot(p[:, 0], p[:, 2]) - h(p[:, 1]) - .013 * np.abs(np.sin(p[:, 1] * 52 + np.arctan2(p[:, 0], p[:, 2]) * .5)), -p[:, 1]), -np.maximum(np.maximum(np.abs(p[:, 0]) - .055, p[:, 1] - .075), .18 - p[:, 2])) * .7
+    c = lambda p, n: hexc('d0a452') * (.55 + .5 * np.abs(np.sin(p[:, 1] * 52 + np.arctan2(p[:, 0], p[:, 2]) * .5)) + .35 * (fbm(np.stack([np.arctan2(p[:, 0], p[:, 2]) * 22, p[:, 1] * 40, p[:, 0] * 0], 1), 2) - .5))[:, None] * np.where((np.abs(p[:, 0]) < .06) & (p[:, 1] < .08) & (p[:, 2] > .15), .12, 1)[:, None]; g = [xf(sculpt(f, (-.35, -.01, -.35), (.35, .58, .35), .0175, c, (0, .95, 0), .5), (0, .62, 0)), sculpt(lambda p: torus(p, .05, .018), (-.08, -.03, -.08), (.08, .03, .08), .014, hexc('9a7434'), (0, .9, 0), .6, Frame(A(0, 1.17, 0), A(0, 2, .2)))]
+    for z in (-.2, .2): g.append(timber((-.46, .59, z), (.46, .59, z), .24, .05, z * 9))
+    for x in (-.36, .36): g += [timber((x, -.12, s * .24), (x * .94, .58, s * .15), .08, .07, x + s) for s in (-1, 1)]
+    return join(g)
+
+
+def goose():
+    """afloat, neck up; waterline at y = 0"""
+    body = lambda p: smin(ell(p - A(0, .07, -.02), (.155, .125, .27)), ell((p - A(0, .15, -.27)) , (.06, .04, .13)), .08); neck = lambda p: np.minimum(seg(p, A(0, .12, .20), A(0, .30, .29), .062, .038), smin(seg(p, A(0, .30, .29), A(0, .45, .25), .038, .033), ell(p - A(0, .475, .275), (.045, .042, .062)), .02)); beak = lambda p: ell(p - A(0, .462, .345), (.024, .02, .045))
+    def col(p, n): b = beak(p) < .006; e = np.hypot(p[:, 1] - .49, p[:, 2] - .30) < .011; w = np.sin(p[:, 2] * 40 - p[:, 1] * 22) * (np.abs(p[:, 0]) > .09) * (p[:, 1] > .04) * (p[:, 1] < .18); c = hexc('f1ece0') * (.90 + .07 * w + .12 * (fbm(p * 9, 2) - .5))[:, None]; c[b] = hexc('df8a2b'); c[e] = hexc('1c1712'); return c
+    return sculpt(lambda p: smin(smin(body(p), neck(p), .06), beak(p), .008) - .006 * np.abs(np.sin(p[:, 2] * 20 - p[:, 1] * 11)) * (np.abs(p[:, 0]) > .1) * (p[:, 1] > .03), (-.2, -.08, -.44), (.2, .56, .42), .0145, col, (0, .8, 0), .5)
+
+
+def lighten(g, k):
+    """fewer triangles, colours carried over from the nearest old point"""
+    import fast_simplification as fs; from scipy.spatial import cKDTree
+    v, f = fs.simplify(g['v'].astype(np.float32), g['f'].astype(np.int32), target_reduction=1 - k, agg=3); i = cKDTree(g['v']).query(v)[1]; n = smooth_normals(v, f); a = g['n'][i]; n = np.where(((n * a).sum(1) > .35)[:, None], norm(n + a * 1.2), a); return dict(v=v.astype(float), f=f.astype(int), n=n, **{q: g[q][i] for q in ('c', 'm', 'uv')})
+
+
+LIGHT = dict(wallA=.42, wallB=.42, wallC=.5, cart=.42, gate=.55, banner=.4, stook=.7, stook1=.7, barn=.85, rick=.8)
+
+
 def props():
-    o1, l1 = oak(1); o2, l2 = oak(9, 5.4, 3., .34, 1500, .95, ('5d7f2c', 'a3b445')); p, pl = poplar(); gt, iv = gate(); h1, hl1 = bush(1); h2, hl2 = bush(4, 1.15, ('46682a', '8fa840'), 520)
+    o1, l1 = oak(1); o2, l2 = oak(9, 5.4, 3., .34, 1500, .95, ('5d7f2c', 'a3b445')); p, pl = poplar(); gt, iv = gate(); h1, hl1 = bush(1); ap, apl = apple(); h2, hl2 = bush(4, 1.15, ('46682a', '8fa840'), 520)
     return dict(oakA=o1, oakA_leaf=l1, oakB=o2, oakB_leaf=l2, poplar=p, poplar_leaf=pl, gate=gt, gate_leaf=iv, bushA=h1, bushA_leaf=hl1, bushB=h2, bushB_leaf=hl2, rock0=rock(0), rock1=rock(2), rock2=rock(4), wallA=wall(3, .72, 1), wallB=wall(3, .72, 2), wallC=wall(3, .78, 3, .9),
-                fenceA=fence(3, 1), fenceB=fence(3, 2), fenceC=fence(3, 3, True), banner=banner(), stook=stook(), stook1=stook(5), cart=cart(), shrine=shrine(), flag0=flag(0), flag1=flag(2), flag2=flag(4), scarecrow=scarecrow(), chest=chest(), castle=castle(), windmill=windmill(), cottage=cottage())
+                fenceA=fence(3, 1), fenceB=fence(3, 2), fenceC=fence(3, 3, True), banner=banner(), stook=stook(), stook1=stook(5), cart=cart(), shrine=shrine(), flag0=flag(0), flag1=flag(2), flag2=flag(4), scarecrow=scarecrow(), chest=chest(), castle=castle(), windmill=windmill(), cottage=cottage(), sign=sign(), barn=barn(), rick=rick(), apple=ap, apple_leaf=apl, ladder=ladder(), jetty=jetty(), menhir0=menhir(0), menhir1=menhir(1), barrel=barrel(), hive=hive(), goose=goose())
 
 
 FAR = {'castle', 'windmill', 'cottage'}
@@ -264,7 +378,8 @@ FAR = {'castle', 'windmill', 'cottage'}
 
 def job(a):
     name, g = a; fd = os.dup(1); os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
-    if 'ao' not in g: g = bake_ao(g, 6. if name in FAR else .7, 24, True, .45 if name in ('stook', 'stook1', 'cart', 'scarecrow') else 1.)
+    if name in LIGHT: g = lighten(g, LIGHT[name])
+    if 'ao' not in g: g = bake_ao(g, 6. if name in FAR else .7, 24, True, .45 if name in ('stook', 'stook1', 'cart', 'scarecrow', 'rick', 'barn') else 1.)
     os.dup2(fd, 1); return name, g
 
 
@@ -272,7 +387,8 @@ if __name__ == '__main__':
     import os, sys, time
     from concurrent.futures import ProcessPoolExecutor
     from forge import pack
-    out = sys.argv[1] if len(sys.argv) > 1 else '../../assets/world'; os.makedirs(out, exist_ok=True); t = time.time(); W = props(); arr, meta = {}, {}
+    ONLY = os.environ.get('ONLY', '').split(',') if os.environ.get('ONLY') else None
+    out = sys.argv[1] if len(sys.argv) > 1 else '../../assets/world'; os.makedirs(out, exist_ok=True); t = time.time(); W = {k: g for k, g in props().items() if not ONLY or k in ONLY}; arr, meta = {}, {}
     with ProcessPoolExecutor(3) as ex: res = dict(ex.map(job, W.items()))
     for k, g in res.items():
         lo, hi = g['v'].min(0), g['v'].max(0); n = len(g['v']); q = lambda x, s: np.round(np.clip(x, -1 if s == 127 else 0, 1) * s)

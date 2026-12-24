@@ -10,7 +10,7 @@ export class Sound {
   /** browsers only allow sound after a click or key press */
   async wake() {
     if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; } const c = (this.ctx = new AudioContext({ latencyHint: 'interactive' })); const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 9; lim.attack.value = 0.002; lim.release.value = 0.14; this.out = c.createGain(); this.fx = c.createGain(); this.bed = c.createGain(); this.fx.connect(this.out); this.bed.connect(this.out); this.out.connect(lim); lim.connect(c.destination); this.levels();
-    await Promise.all([...this.raw].map(async ([n, b]) => { try { this.buf.set(n, await c.decodeAudioData(b)); } catch { /* one missing sound must never stop the game */ } })); this.raw.clear(); for (const n of ['wind', 'meadow', 'drums']) { const g = c.createGain(); g.gain.value = 0; g.connect(this.bed); this.loopG.set(n, g); this.loopNext.set(n, c.currentTime + 0.05); }
+    await Promise.all([...this.raw].map(async ([n, b]) => { try { this.buf.set(n, await c.decodeAudioData(b)); } catch { /* one missing sound must never stop the game */ } })); this.raw.clear(); for (const n of ['wind', 'meadow', 'drums', 'water']) { const g = c.createGain(); g.gain.value = 0; g.connect(this.bed); this.loopG.set(n, g); this.loopNext.set(n, c.currentTime + 0.05); }
   }
   levels() { if (!this.ctx) return; const t = this.ctx.currentTime; this.out.gain.setTargetAtTime(this.muted ? 0 : this.vol.master, t, 0.05); this.fx.gain.setTargetAtTime(this.vol.effects, t, 0.05); this.bed.gain.setTargetAtTime(this.vol.world, t, 0.05); }
   mute(m: boolean) { this.muted = m; this.levels(); }
@@ -20,8 +20,8 @@ export class Sound {
     const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = (o.r ?? 1) * (1 + (Math.random() - 0.5) * 2 * (o.vary ?? 0.05)); g.gain.value = v; p.pan.value = pan; s.connect(g); g.connect(p); p.connect(this.fx); s.start(now + (o.delay ?? 0));
   }
   /** keep the beds going; heat = how much of a fight is on */
-  beds(heat: number, gust: number) {
-    const c = this.ctx; if (!c || c.state !== 'running') return; const set = (n: string, v: number, k: number) => this.loopG.get(n)?.gain.setTargetAtTime(v, c.currentTime, k); set('wind', 0.42 + gust * 0.25, 1.2); set('meadow', 2.6 * (1 - heat * 0.8), 1.6); set('drums', heat * 0.75, heat > 0.3 ? 0.8 : 2.4);
+  beds(heat: number, gust: number, pond = 99) {
+    const c = this.ctx; if (!c || c.state !== 'running') return; const set = (n: string, v: number, k: number) => this.loopG.get(n)?.gain.setTargetAtTime(v, c.currentTime, k); set('water', 0.9 * clamp(1 - pond / 13), 0.8); set('wind', 0.42 + gust * 0.25, 1.2); set('meadow', 2.6 * (1 - heat * 0.8), 1.6); set('drums', heat * 0.75, heat > 0.3 ? 0.8 : 2.4);
     for (const [n, L] of Object.entries(loops as Record<string, number>)) { const at = this.loopNext.get(n); if (at === undefined || at > c.currentTime + 0.4) continue; const b = this.buf.get(n); if (!b) continue; const s = c.createBufferSource(); s.buffer = b; s.connect(this.loopG.get(n)!); const w = Math.max(at, c.currentTime); s.start(w); this.loopNext.set(n, w + L); }
   }
 }

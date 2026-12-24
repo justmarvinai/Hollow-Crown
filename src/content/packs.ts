@@ -1,0 +1,23 @@
+/** Who stands where in the Field. Every pack is a small question: who first, from where, with what? */
+import { roadX, type PlaceId } from '../sim/field';
+import type { FoeKind } from './moves';
+export type PackDef = { id: string; place: PlaceId | null; x: number; z: number; face?: number; foes: [FoeKind, number, number, number?][]; /** joins from this many days on */ later?: [number, FoeKind, number, number][] };
+const N = Math.PI;
+export const PACKS: PackDef[] = [
+  // press: a few people cutting grass by the road
+  { id: 'road', place: null, x: 3.6, z: 20, foes: [['harvester', 0, 0, 1.4], ['harvester', 0.4, 2.3, 1.5], ['harvester', 0.1, -2.2, 1.4]], later: [[1, 'harvester', 1.6, 1], [2, 'levy', -2.4, 0]] },
+  // a row of reapers, the wall behind them
+  { id: 'barley', place: 'barley', x: 29.4, z: 9.6, foes: [['harvester', 0.3, -4.4, 1.5], ['harvester', 0, -2.2, 1.5], ['harvester', 0.4, 2.4, 1.6], ['harvester', 0.1, 4.6, 1.5], ['harvester', 2.2, 0.2, 1.5]], later: [[1, 'binder', 5.5, 1], [2, 'harvester', 2.6, 5]] },
+  // spears in front, stones from behind, bees everywhere
+  { id: 'orchard', place: 'orchard', x: -36, z: 7.4, foes: [['levy', 1.6, -1.2, 1.5], ['levy', 1.6, 1.4, 1.5], ['birdscarer', -9.2, 0.2, 1.5]], later: [[1, 'birdscarer', -8.4, 6.4], [2, 'levy', 2.6, 0]] },
+  // nobody left standing stays down for long
+  { id: 'candles', place: 'candles', x: -36.6, z: -28, foes: [['harvester', 2.6, 1.6, 2.4], ['harvester', -2.2, 2.4, 3.4], ['harvester', 3, -1.6, 1.6], ['harvester', -3, -0.6, 4.4], ['binder', 0, -2, 0]], later: [[1, 'harvester', 0.4, 3.6], [2, 'levy', 4, 0.4]] },
+  { id: 'gate', place: 'gate', x: roadX(-37), z: -37, face: 0, foes: [['levy', -1.7, 1.6, 0], ['levy', 1.7, 1.6, 0], ['levy', 0, 0.2, 0], ['birdscarer', -3.6, -4.2, 0.2], ['levy', 3.4, -1.2, 0]], later: [[1, 'birdscarer', 4.4, -4.4], [2, 'binder', 0, -4.8]] },
+  // two slingers across the water
+  { id: 'pond', place: 'pond', x: -14.4, z: 25, foes: [['harvester', 0.6, 1.6, 3.2], ['harvester', -1.8, 0.8, 3.0], ['birdscarer', -14.6, -1.4, 1.2], ['birdscarer', -8.6, -3.4, 2.4]], later: [[1, 'harvester', 1.6, -0.6], [2, 'binder', -6, -4]] },
+  { id: 'scarecrow', place: 'barley', x: 42.5, z: 27, foes: [['harvester', -1.6, -2, N], ['harvester', 1.4, -2.4, N], ['levy', -3, 0.6, N], ['levy', 2.8, 0.4, N], ['binder', 0, 2.8, N]], later: [[1, 'harvester', 0, -3.4], [2, 'birdscarer', 4, 4]] },
+  // Wat, still at work
+  { id: 'floor', place: 'floor', x: 35, z: -26, face: 0, foes: [['thresher', 0, -1.2, 0.5]], later: [[1, 'harvester', 6, 2], [1, 'harvester', -6, 1], [2, 'birdscarer', 7.4, -6]] },
+];
+/** places to catch your breath. Both fill the flasks, and you get up at the last one you used */
+export const RESTS = [{ id: 'cart' as const, x: -3.2, z: 37.6, r: 2.6 }, { id: 'candles' as const, x: -37, z: -30.7, r: 2.4 }];

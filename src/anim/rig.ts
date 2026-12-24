@@ -15,13 +15,14 @@ export const CH = {
 export const NCH = 27;
 export type Pose = Float64Array;
 export type Foot = { p: V; yaw: number; pitch: number; toe: number };   // p = ankle projected to the sole; pitch + = heel up; toe = how much toes stay flat
-export type Hold = { edge: V; tip: number; shield: boolean };           // edge = direction of the cutting edge in the bind pose
+/** edge = direction of the cutting edge in the bind pose; edge2 = the same for a second weapon in the left hand */
+export type Hold = { edge: V; tip: number; shield: boolean; edge2?: V };
 
 const EL: V = [0.819, 0.573, 0], ZF: V = [0, 0, 1];
 export class Skeleton {
-  q: Q[]; p: V[]; readonly n: number; private b: V[]; private I: Record<string, number>; drop = 0; edge: V = [0, -1, 0]; private arm1: number; private arm2: number; readonly leg1: number; readonly leg2: number;
-  constructor(public def: RigDef, public hold: Hold) {
-    this.n = def.names.length; this.I = def.index; this.b = Array.from({ length: this.n }, (_, i) => [def.bind[i * 3]!, def.bind[i * 3 + 1]!, def.bind[i * 3 + 2]!]); this.q = this.b.map(() => [0, 0, 0, 1]); this.p = this.b.map((x) => [...x]);
+  q: Q[]; p: V[]; readonly n: number; private b: V[]; private I: Record<string, number>; drop = 0; edge: V = [0, -1, 0]; private edgeL: V = [0, -1, 0]; private arm1: number; private arm2: number; readonly leg1: number; readonly leg2: number;
+  constructor(public def: RigDef, public hold: Hold, readonly size = 1) {
+    this.n = def.names.length; this.I = def.index; this.b = Array.from({ length: this.n }, (_, i) => [def.bind[i * 3]! * size, def.bind[i * 3 + 1]! * size, def.bind[i * 3 + 2]! * size]); this.q = this.b.map(() => [0, 0, 0, 1]); this.p = this.b.map((x) => [...x]);
     const L = (a: string, c: string) => len(sub(this.bind(a), this.bind(c))); this.arm1 = L('armR', 'foreR'); this.arm2 = L('foreR', 'handR'); this.leg1 = L('thighR', 'shinR'); this.leg2 = L('shinR', 'footR');
   }
   bind(n: string) { return this.b[this.I[n]!]!; }
@@ -34,7 +35,7 @@ export class Skeleton {
   point(bone: string, bindPos: V): V { const i = this.I[bone]!; return add(this.p[i]!, rot(this.q[i]!, sub(bindPos, this.b[i]!))); }
 
   /** root = ground point, yaw = facing, feet in world space. extra = recoil added on top (bend, twist, side) */
-  solve(P: Pose, root: V, yaw: number, L: Foot, R: Foot, dt: number, extra: V = [0, 0, 0], edgeHint: V | null = null) {
+  solve(P: Pose, root: V, yaw: number, L: Foot, R: Foot, dt: number, extra: V = [0, 0, 0], edgeHint: V | null = null, edgeHintL: V | null = null) {
     const I = this.I, F = qy(yaw), c = (k: keyof typeof CH) => P[CH[k]]!; const B = this.bind('pelvis');
     // hips first, low enough for planted feet to reach
     let hip = add(root, rot(F, [c('px'), B[1] + c('py'), c('pz')])); const pq = qmul(F, euler(c('pp') + extra[0] * 0.25, c('pw') + extra[1] * 0.2, c('pr') + extra[2] * 0.3)); const max = (this.leg1 + this.leg2) * 0.992; let need = 0; const ank = (f: Foot, s: string) => this.ankle(f, s);
@@ -48,6 +49,8 @@ export class Skeleton {
     let e0 = perp(this.edge, blade); const fore0 = norm(sub(gR, add(this.point('chest', this.bind('armR')), rot(F, [-0.1, -0.22, -0.05])))); const nat = perp(fore0, blade, e0); e0 = edgeHint ? perp(mix(nat, edgeHint, Math.min(1, len(edgeHint))), blade, e0) : nat; this.edge = perp(mix(this.edge, e0, 1 - Math.exp(-26 * dt)), blade, e0);
     const hr = frame(ZF, this.hold.edge, blade, this.edge); this.arm('R', gR, hr, c('rs'), F);
     let gL = mad(piv, dirW(c('la'), c('le')), c('lr')), nl = dirW(c('na'), c('ne')); const up = perp(rot(xq, [Math.sin(c('nr')), Math.cos(c('nr')), 0]), nl, [0, 0, 1]); let hl = frame(EL, ZF, nl, up); const g = c('grip');
+    if (this.hold.edge2) { // a second weapon: N is where it points, its edge leads the swing
+      const f1 = norm(sub(gL, add(this.point('chest', this.bind('armL')), rot(F, [0.1, -0.22, -0.05])))), n1 = perp(f1, nl, this.edgeL), w = edgeHintL ? perp(mix(n1, edgeHintL, Math.min(1, len(edgeHintL))), nl, this.edgeL) : n1; this.edgeL = perp(mix(this.edgeL, w, 1 - Math.exp(-26 * dt)), nl, w); hl = frame(ZF, this.hold.edge2, nl, this.edgeL); }
     if (g > 0) { const on = mad(gR, blade, c('gd')), sd = norm(sub(on, this.point('chest', this.bind('armL')))), hq2 = frame(ZF, [0.573, -0.819, 0], blade, perp(sd, blade)); gL = mix(gL, on, g); hl = nlerp(hl, hq2, g); }
     this.arm('L', gL, hl, c('ls'), F); this.leg('L', L, pq); this.leg('R', R, pq);
   }
@@ -64,12 +67,14 @@ export class Skeleton {
     const u0 = norm(sub(this.bind(sh), this.bind(th))), f0 = norm(sub(this.bind(fo), this.bind(sh))), h0: V = [1, 0, 0], u = norm(sub(k.mid, o)), w = norm(sub(k.end, k.mid)); let h = cross(k.side, u); h = norm(h, [1, 0, 0]); h = mul(h, Math.sign(dot(h, rot(pq, [1, 0, 0]))) || 1);
     this.q[this.I[th]!] = frame(u0, h0, u, h); this.child(sh, th); this.q[this.I[sh]!] = frame(f0, h0, w, h); const q = qmul(qy(f.yaw), qx(f.pitch)); this.child(fo, sh, q); this.child('toe' + s, fo, nlerp(q, qmul(qy(f.yaw), qx(Math.min(0, f.pitch))), f.toe));
   }
-  tip(k: number): V { return this.point('gripR', add(this.bind('gripR'), [0, 0, k])); }
-  /** write skin matrices: rows of [R, p - R * bind] */
+  tip(k: number): V { return this.point('gripR', add(this.bind('gripR'), [0, 0, k * this.size])); }
+  tipL(k: number): V { return this.point('gripL', add(this.bind('gripL'), [0, 0, k * this.size])); }
+  /** write skin matrices: rows of [size * R, p - R * bind], where bind already carries the size */
   write(out: Float32Array, o: number) {
+    const S = this.size;
     for (let i = 0; i < this.n; i++, o += 12) {
       const [x, y, z, w] = this.q[i]!, p = this.p[i]!, b = this.b[i]!; const a = 1 - 2 * (y * y + z * z), c = 2 * (x * y - z * w), d = 2 * (x * z + y * w), e = 2 * (x * y + z * w), f = 1 - 2 * (x * x + z * z), g = 2 * (y * z - x * w), h = 2 * (x * z - y * w), j = 2 * (y * z + x * w), k = 1 - 2 * (x * x + y * y);
-      out[o] = a; out[o + 1] = c; out[o + 2] = d; out[o + 3] = p[0] - (a * b[0] + c * b[1] + d * b[2]); out[o + 4] = e; out[o + 5] = f; out[o + 6] = g; out[o + 7] = p[1] - (e * b[0] + f * b[1] + g * b[2]); out[o + 8] = h; out[o + 9] = j; out[o + 10] = k; out[o + 11] = p[2] - (h * b[0] + j * b[1] + k * b[2]);
+      out[o] = a * S; out[o + 1] = c * S; out[o + 2] = d * S; out[o + 3] = p[0] - (a * b[0] + c * b[1] + d * b[2]); out[o + 4] = e * S; out[o + 5] = f * S; out[o + 6] = g * S; out[o + 7] = p[1] - (e * b[0] + f * b[1] + g * b[2]); out[o + 8] = h * S; out[o + 9] = j * S; out[o + 10] = k * S; out[o + 11] = p[2] - (h * b[0] + j * b[1] + k * b[2]);
     }
   }
 }

@@ -63,6 +63,24 @@ def fan(x, y, a0, a1, n, r0, R, tip=.35):
     d = np.minimum((1 - np.abs(f)) * wd, Ri - tip * wd * f * f * 1.6 - r); d = np.minimum(d, r - r0); ins = (d > 0) & (t > 0) & (t < n); return np.where(ins, np.maximum(ss(.0052, .0034, d), ss(.0020, .0010, np.abs(f) * wd) * (r < Ri * .86)), 0), np.where(ins, ss(0, .002, d), 0)
 
 
+def bird(x, y, s=1., w=.016, n=7):
+    """a windhover with its wings spread, half a wingspan = s. returns outline, inside"""
+    x = np.asarray(x) / s; y = np.asarray(y) / s; X = np.abs(x); O = np.zeros(len(x)); I = np.zeros(len(x))
+    def put(d, l=None):                                              # d > 0 inside, later shapes lie on top
+        nonlocal O, I; k = d > 0; o = ss(w * 1.35, w * .75, d); O = np.where(k, np.maximum(o, 0 if l is None else l), O); I = np.where(k, 1., I)
+    def leaf(ax, ay, bx, by, wd, px=None, stem=True):
+        px = X if px is None else px; dx, dy = bx - ax, by - ay; L = np.hypot(dx, dy); t = ((px - ax) * dx + (y - ay) * dy) / L / L; q = ((px - ax) * dy - (y - ay) * dx) / L; prof = np.sqrt(np.clip(1 - (np.clip(t - .5, 0, 1) / .5) ** 2, 0, 1)) * wd * np.clip(.7 + t, .7, 1); d = np.minimum(prof - np.abs(q), np.minimum(t, 1 - t) * L + (t < .1) * .05); put(np.where((t > -.02) & (t < 1), d, -1), ss(w * .7, w * .3, np.abs(q)) * (t < .84) if stem else None)
+    for i in (2, 1, 0): a = i * .17; leaf(.02, -.30, .02 + np.sin(a) * .62, -.30 - np.cos(a) * .60, .088)                 # tail
+    R = [(.13, .10), (.20, .22), (.28, .34), (.36, .45), (.43, .53), (.48, .57), (.52, .60)]; Q = [(.17, -.36), (.29, -.35), (.42, -.29), (.56, -.18), (.72, -.02), (.89, .16), (1.0, .40)]
+    for (ax, ay), (bx, by) in zip(R[:n], Q[:n]): leaf(ax, ay, bx, by, .102)
+    P = [(.06, .16), (.17, .30), (.29, .46), (.40, .60), (.55, .68)]; d = np.full(len(x), 9.)                          # the arm of the wing
+    for (ax, ay), (bx, by) in zip(P[:-1], P[1:]): dx, dy = bx - ax, by - ay; t = np.clip(((X - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1); d = np.minimum(d, np.hypot(X - ax - t * dx, y - ay - t * dy) - (.115 - .055 * np.clip((ax + t * dx - .06) / .5, 0, 1)))
+    put(-d); O = np.maximum(O, ss(w * .7, w * .3, np.abs(d + .055)) * (d < 0))
+    put((1 - np.hypot(x / (.145 - .02 * (y < -.1)), (y + .06) / .36)) * .14); sc = (np.abs(np.mod(y * 9 + (np.mod(np.floor(X * 16), 2)) * .5, 1) - .5) < .13) & (np.hypot(x / .1, (y + .06) / .28) < 1); O = np.maximum(O, sc * .55)
+    put(.105 - np.hypot(x - .01, y - .37)); put(np.minimum(.092 - np.hypot(x - .095, y - .322), np.minimum(x - .085, y - .292 + .25 * (x - .09)))); O = np.maximum(O, ss(.026, .018, np.hypot(x - .04, y - .39)))
+    return np.clip(O, 0, 1), I
+
+
 def ear(x, y, L=.1):
     """an ear of barley standing on (0,0)"""
     m = line(x, .0016) * (y > -.02) * (y < L * .9); n = 6

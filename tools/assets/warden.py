@@ -22,7 +22,7 @@ def chest(b):
     # --- breastplate: a deep chest, a hard waist, two wings rising from the keel ---
     bd = lambda p: smin(smin(smin(ell(p - A(0, 1.355, .014), (.205, .172, .146)), ell(p - A(0, 1.17, .016), (.146, .13, .118)), .07), ell(p - A(0, 1.30, .075), (.13, .125, .088)), .05), np.maximum(rbox(p - A(0, 1.27, .14), (.003, .17, .05), .003), ell(p - A(0, 1.27, .055), (.2, .2, .137))), .045)
     def bc(p): x, y = np.abs(p[:, 0]), p[:, 1]; return np.maximum(np.maximum(1.108 - .055 * np.exp(-(x / .06) ** 2) - y, .088 - np.hypot(x - .245, y - 1.445)), np.maximum(.10 - np.hypot(x, (y - 1.555) * .95), -.035 - p[:, 2]))
-    wing = lambda p: fan(np.abs(p[:, 0]) - .006, p[:, 1] - 1.19, .20, 1.50, 5, .035, lambda t: .222 - .085 * t, .5)
+    wing = lambda p: bird(p[:, 0], p[:, 1] - 1.348, .188, .015)
     def born(p): o, i = wing(p); y = p[:, 1]; ch = np.maximum(line(y - 1.166 + .55 * np.abs(p[:, 0]), .0035), line(y - 1.150 + .55 * np.abs(p[:, 0]), .0016)) * (np.abs(p[:, 0]) < .115); return np.maximum(o * (bc(p) < -.014), ch) * (p[:, 2] > 0)
     add(plate('breast', 'chest', bd, bc, (-.26, 1.03, -.06), (.26, 1.55, .26), rim=.0095, vox=.006, tris=3000, orn=born, field=lambda p: wing(p)[1] * (bc(p) < -.014) * (p[:, 2] > 0), bump=lambda p: .0045 * wing(p)[1] * (bc(p) < -.014) * (p[:, 2] > 0), base=ST, density=1.25, width=.005))
     bk = lambda p: smin(ell(p - A(0, 1.345, -.03), (.2, .185, .135)), ell(p - A(0, 1.16, -.014), (.144, .13, .112)), .07); kc = lambda p: np.maximum(np.maximum(1.10 - p[:, 1], p[:, 1] - 1.50), np.maximum(p[:, 2] + .03, .086 - np.hypot(np.abs(p[:, 0]) - .245, p[:, 1] - 1.445)))
@@ -77,7 +77,7 @@ def legs(b):
     # --- belt, buckle, pouch ---
     bel = lambda p: (np.hypot(p[:, 0] / .204, (p[:, 2] - .006) / .172) - 1) * .185; dip = lambda p: 1.012 - .034 * np.minimum(np.abs(p[:, 0]) * 2 - .3, 1) * 0 - .02 * np.cos(np.arctan2(p[:, 0], p[:, 2]))
     add(Piece('belt', hide('5a3422', orn=lambda l: beads(np.arctan2(l[:, 0], l[:, 2]) * .185, l[:, 1] - dip(l), .034, .008)), 'pelvis', lambda p: smax(shell(bel(p), .0065), np.abs(p[:, 1] - dip(p)) - .025, .004), (-.24, .92, -.21), (.24, 1.08, .21), .006, 1100, None, lambda p: .0015 * ss(.003, .001, np.abs(np.abs(p[:, 1] - dip(p)) - .018)) + .003 * beads(np.arctan2(p[:, 0], p[:, 2]) * .185, p[:, 1] - dip(p), .034, .008), density=1.2))
-    o = A(0, .990, .183); fb = Frame(o, o + A(0, 1, 0), (0, -.05, 1)); add(plate('buckle', 'pelvis', lambda p: p[:, 2] + .9 * np.hypot(p[:, 0], p[:, 1]) ** 2 - .008, lambda p: np.hypot(p[:, 0], p[:, 1]) - .044, (-.06, -.06, -.02), (.06, .06, .025), th=.005, rim=.0072, vox=.0035, tris=900, frame=fb, orn=lambda p: np.maximum(fan(np.abs(p[:, 0]), p[:, 1] + .024, .1, 1.5, 4, .008, lambda t: .052 - .02 * t)[0], line(np.hypot(p[:, 0], p[:, 1]) - .034, .0012)), field=lambda p: np.ones(len(p)), density=1.7, wear=.6))
+    o = A(0, .990, .183); fb = Frame(o, o + A(0, 1, 0), (0, -.05, 1)); add(plate('buckle', 'pelvis', lambda p: p[:, 2] + .9 * np.hypot(p[:, 0], p[:, 1]) ** 2 - .008, lambda p: np.hypot(p[:, 0], p[:, 1]) - .044, (-.06, -.06, -.02), (.06, .06, .025), th=.005, rim=.0072, vox=.0035, tris=900, frame=fb, orn=lambda p: np.maximum(bird(p[:, 0], p[:, 1] - .001, .037, .04)[0], line(np.hypot(p[:, 0], p[:, 1]) - .034, .0012)), field=lambda p: np.ones(len(p)), density=1.7, wear=.6))
     pc = A(-.186, .925, .07); add(Piece('pouch', hide('6a4128'), 'pelvis', lambda p: np.minimum(rbox((p - pc) @ RY(-1.15), (.046, .05, .03), .02), smax(rbox((p - pc - A(0, .02, 0)) @ RY(-1.15) - A(0, 0, .012), (.05, .034, .024), .012), -(p[:, 1] - pc[1] + .008), .01)), pc - .09, pc + .09, .0048, 520))
     # --- cloth: mail, then a split coat, then the tabard ---
     circ = .24 * 6.283; mhem = lambda u: .06 * np.abs(np.sin(u * 16 * np.pi))
@@ -89,7 +89,7 @@ def legs(b):
         W, H = .235, .62 * v1; pt = lambda u: .16 * np.abs(2 * u - 1)
         def edge(q, H=H, W=W): return np.minimum(np.minimum(q[:, 0], 1 - q[:, 0]) * W * (1 + .35 * q[:, 1]), (1 - q[:, 1]) * H * (1 - pt(q[:, 0])))
         def xy(q, H=H, W=W): return (q[:, 0] - .5) * W * (1 + .35 * q[:, 1]), q[:, 1] * H * (1 - pt(q[:, 0]))
-        def th(x, edge=edge, xy=xy, H=H): q = x['uv']; X, Y = xy(q); e = edge(q); o_, _ = fan(np.abs(X), -(Y - H * .52), .12, 1.7, 5, .012, lambda t: .115 - .05 * t); return np.maximum.reduce([line(e - .009, .0042), line(e - .0215, .0014), o_ * (e > .024) * 1.])
+        def th(x, edge=edge, xy=xy, H=H): q = x['uv']; X, Y = xy(q); e = edge(q); o_, _ = bird(X, -(Y - H * .44), .088, .022); return np.maximum.reduce([line(e - .009, .0042), line(e - .0215, .0014), o_ * (e > .024) * 1.])
         def ac(x, edge=edge, xy=xy, H=H): q = x['uv']; X, Y = xy(q); k = np.zeros(len(q)); return np.maximum.reduce([ss(.013, .011, np.abs(Y - H * s - .5 * np.abs(X) * -1)) for s in (.70, .79)]) * (edge(q) > .024)
         add(panel(f'tabard{i}', b, fabric(BLUE, accent=ac, thread=th, dirt=.3), uc - .092, uc + .092, .0, v1, hem=pt, lift=.022, folds=1., amp=.008, res=(27, 26), thick=.010, relief=lambda q, p, H=H, W=W: weave(q[:, 0] * W, q[:, 1] * H, .0042, .0004) + .0018 * np.maximum(line(np.minimum(q[:, 0], 1 - q[:, 0]) * W - .009, .0042), 0), density=1.25, taper=-.25))
     # --- hip feathers and legs ---
@@ -109,7 +109,7 @@ def boots(b):
     for c, g in SIDE.items():
         fk = limbf(b, 'shin' + c, 'foot' + c); Q = lambda p, g=g: out(p, g)
         kn = lambda p: smin(ell(p - A(0, -.006, .018), (.078, .082, .078)), np.maximum(rbox(p - A(0, 0, .096), (.003, .066, .03), .003), ell(p, (.12, .1, .118))), .03); kc = lambda p: np.maximum(np.abs(p[:, 1] + .004 * np.cos(p[:, 0] * 40)) - .068, -p[:, 2] - .012)
-        add(plate('poleyn' + c, 'shin' + c, kn, kc, (-.12, -.1, -.06), (.12, .1, .15), rim=.0074, vox=.0056, tris=1700, frame=fk, orn=lambda p: fan(np.abs(p[:, 0]), p[:, 1] + .055, .10, 1.2, 4, .02, lambda t: .115 - .03 * t)[0] * (p[:, 2] > .02), base=ST, density=1.25))
+        add(plate('poleyn' + c, 'shin' + c, kn, kc, (-.12, -.1, -.06), (.12, .1, .15), rim=.0074, vox=.0056, tris=1700, frame=fk, orn=lambda p: bird(p[:, 0], p[:, 1] - .002, .072, .03)[0] * (p[:, 2] > .02), base=ST, density=1.25))
         for i in range(3):                                              # a small wing outside each knee
             a = .35 + .55 * i; o = A(-g * .074, .0, .0); d = A(-g * .42, -np.cos(a) * 1.0, -np.sin(a) * .95); f0 = Frame(o, o + d, (-g, 0, .2)); Lf = .098 - .012 * i; add(Piece(f'kw{i}{c}', metal(base=GILT, trimc=GILT), 'shin' + c, lambda p, f0=f0, Lf=Lf: ell(f0.to(p) - A(0, Lf * .5, -.002 * 1), (.0225, Lf * .58, .006)), (-.17, -.13, -.13), (.17, .13, .08), .0046, 420, fk, lambda p, f0=f0: (lambda q: -.0014 * line(q[:, 0], .0016) + .0008 * np.sin((np.abs(q[:, 0]) - q[:, 1] * .8) / .0036 * np.pi))(f0.to(p)), density=1.2))
         gr = lambda p: smin(smin(rcone(p - A(0, .06, 0), .074, .056, .33), ell(p - A(0, .14, -.022), (.069, .12, .072)), .03), np.maximum(rbox(p - A(0, .2, .068), (.0025, .17, .028), .002), rcone(p, .1, .074, .4)), .03); gc = lambda p: np.maximum(.052 - .02 * np.exp(-(p[:, 0] / .03) ** 2) * (p[:, 2] > 0) - p[:, 1], p[:, 1] - .375)
@@ -196,7 +196,7 @@ def shield(b):
     K = 1.13
     def edge(p): x, y = np.abs(p[:, 0]) / K, p[:, 1] / K + .02; top = y - .30 - .055 * np.exp(-(x / .055) ** 2) + .05 * np.sin(np.clip(x / .28, 0, 1) * np.pi) - .02 * ss(.2, .285, x); side = np.where(y > .02, x - .285 - .015 * ss(.2, .3, y), np.hypot(x + .33, y - .02) - .615); return np.maximum(top, side) * K * .9
     face = lambda p: p[:, 2] + .95 * p[:, 0] ** 2 + .25 * np.maximum(-p[:, 1], 0) ** 2 - .035
-    wing = lambda p: fan(np.abs(p[:, 0]), p[:, 1] + .15, .06, 1.50, 7, .055, lambda t: .37 - .165 * t, .5)
+    wing = lambda p: bird(p[:, 0], p[:, 1] - .028, .262, .014)
     fr = lambda p: face(p) > .001
     def orn(p): e = edge(p); return np.maximum.reduce([wing(p)[0] * (e < -.052), line(e + .046, .0024), beads(ang2(p), e + .034, .022, .0062)]) * fr(p)
     def ang2(p): return np.arctan2(p[:, 0], p[:, 1] + .1) * .3
@@ -206,7 +206,6 @@ def shield(b):
         l = x['l']; c, m, r, g, d_ = metal(base='c3cdd8', orn=orn, field=fld, rough=.36)(x); w = wood(x); bk = (face(l) < -.002)[:, None]; c = np.where(bk, w[0], c); bk = bk[:, 0]; chip = ss(.66, .72, noise(l, 17, 3, 8) * .75 + .3 * noise(l, 60, 2, 3)) * (d_ > .5); return mixc(c, hexc('8d99a8'), chip), np.where(bk, 0, np.maximum(m, chip)), np.where(bk, .7, r), 0, np.where(bk, 0, d_ * (1 - chip))
     S = [Piece('board', paint, 'gripL', lambda p: smax(shell(face(p), .0095), edge(p), .006), (-.36, -.48, -.16), (.36, .42, .07), .0085, 2600, f, lambda p: .0035 * wing(p)[1] * fr(p) * (edge(p) < -.052) + .0022 * orn(p) + .0008 * wing(p)[1] * np.sin((np.hypot(p[:, 0], p[:, 1] + .15)) / .005 * np.pi) * 0, density=1.45, cull=False),
          Piece('rim', metal(base=GILT), 'gripL', lambda p: np.hypot(face(p), np.maximum(np.abs(edge(p)) - .012, 0)) - .0145, (-.37, -.5, -.18), (.37, .43, .08), .0072, 3600, f, lambda p: .0015 * rope(ang2(p), face(p), .024, .012), density=1.05),
-         Piece('boss', metal(base=GILT, field=lambda l: ss(.029, .028, np.hypot(l[:, 0], l[:, 1] + .13)), fieldc=BLUE), 'gripL', lambda p: np.minimum(smax(ell(p - A(0, -.13, .024), (.062, .062, .036)), -(np.hypot(np.hypot(p[:, 0], p[:, 1] + .13) - .035, p[:, 2] - .06) - .010), .003), ell(p - A(0, -.13, .046), (.029, .029, .022))), (-.09, -.22, -.02), (.09, -.04, .09), .0048, 900, f, density=1.5),
          Piece('straps', hide(), 'gripL', lambda p: smax(shell(ell(p, (.085, .2, .105)), .005), np.maximum(np.abs(p[:, 1]) - .022, p[:, 2] + .005), .004), (-.11, -.05, -.13), (.11, .05, .02), .006, 400, f)]
     forge('shield', S, [('gripL', None, A(0, 0, 0))], OUT[0], 1024)
 

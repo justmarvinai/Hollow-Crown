@@ -57,7 +57,7 @@ def chest(b):
 
 def legs(b):
     J, P = b.J, []; add = lambda *x: P.extend(x); circ = 1.65
-    for c, g in SIDE.items(): add(limb('hose' + c, b, 'thigh' + c, 'shin' + c, .092, .062, fabric(INK, dye=False), b.limb_skin(['thigh' + c, 'shin' + c], .07), (.3, .096, .004), None, 700))
+    for c, g in SIDE.items(): add(limb('hose' + c, b, 'thigh' + c, 'shin' + c, .092, .062, fabric('2f6f6b', dirt=.3), b.limb_skin(['thigh' + c, 'shin' + c], .07), (.3, .096, .004), None, 700))
     # under-robe: cream, long, deep folds
     ut = lambda x: np.maximum(line((1 - x['uv'][:, 1]) * .80 - .012, .0075), line((1 - x['uv'][:, 1]) * .80 - .030, .0018))
     u = panel('robe', b, fabric(CR, thread=ut, dye=False, dirt=.45), 0, 1, 0, 1.30, folds=13, amp=.013, res=(161, 26), thick=.009, relief=lambda q, p: weave(q[:, 0] * circ, q[:, 1] * .8, .0045, .0004) + .0015 * ut(dict(uv=q)) + .003 * np.sin(q[:, 0] * 2 * np.pi * 52), density=1.); u.closed = True; add(u)
