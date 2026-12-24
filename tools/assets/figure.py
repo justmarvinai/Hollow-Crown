@@ -44,6 +44,12 @@ class Relief:
         s.x0, s.y0 = x0, y0; s.shape = (int((y1 - y0) * RES), int((w - x0) * RES)); s.h = np.zeros(s.shape, np.float32); s.dark = np.zeros(s.shape, np.float32); s.lit = np.zeros(s.shape, np.float32); s.masks = {}
         s.X, s.Y = np.meshgrid(np.arange(s.shape[1]) / RES + x0, np.arange(s.shape[0]) / RES + y0)
 
+    def span(s, y0, y1, r):
+        """cloth stretched across the middle: the sharp valley between two mirrored halves becomes a round one, r wide"""
+        for j, y in enumerate(s.Y[:, 0]):
+            k = r * float(ss(y0 - 4, y0 + 4, y) * ss(y1 + 4, y1 - 4, y))
+            if k > .05: s.h[j] = np.interp(np.hypot(s.X[j], k), s.X[j], s.h[j])
+
     def inside(s, P, n=14):
         """signed distance to a closed curve in sheet pixels, positive inside"""
         from PIL import Image, ImageDraw
