@@ -1,4 +1,5 @@
 /** Turns a compact pose description into a full skeleton. Knows nothing about time or about the renderer. */
+import { TAU, wrap } from '../sim/math';
 import { add, cross, euler, frame, mad, mix, mul, nlerp, norm, perp, qmul, qx, qy, reach, rot, sph, sub, len, dot, type Q, type V } from './v3';
 
 export type RigDef = { names: string[]; parent: ArrayLike<number>; bind: ArrayLike<number>; index: Record<string, number> };
@@ -67,12 +68,12 @@ export class Skeleton {
     const hq = qmul(F, euler(c('hp') + extra[0] * 0.55, c('hw') + extra[1] * 0.45, c('hr') + extra[2] * 0.6)); this.child('neck', 'chest', nlerp(q, hq, 0.5)); this.child('head', 'neck', hq);
     // arms
     const piv = this.point('chest', [0, this.bind('armL')[1] - 0.035 * this.size, 0]), far = this.far, xq = qmul(F, euler(extra[0], extra[1], extra[2])); const dirW = (a: number, el: number) => rot(xq, sph(a, el));
-    const lev = this.hold.level, down = rot(xq, [0, -1, 0]), ahead = rot(xq, [0, 0, 1]), g = c('grip'); let blade = this.clear(dirW(c('ba'), c('be')), root[1], mad(piv, dirW(c('ra'), c('re')), c('rr') * far)); let gR = mad(piv, dirW(c('ra'), c('re')), c('rr') * far), on: V | null = null, hq2: Q | null = null;
+    const lev = this.hold.level, down = rot(xq, [0, -1, 0]), ahead = rot(xq, [0, 0, 1]), g = c('grip'); let blade = this.clear(dirW(c('ba'), c('be')), root[1], mad(piv, dirW(c('ra'), c('re')), c('rr') * far), 'R', yaw, dt); let gR = mad(piv, dirW(c('ra'), c('re')), c('rr') * far), on: V | null = null, hq2: Q | null = null;
     if (g > 0) { // both hands on one shaft. The second hand has to reach it, so the whole weapon comes closer when it can't
       const sL = this.point('chest', this.bind('armL')); for (let i = 0; i < 2; i++) { on = mad(gR, blade, c('gd') * this.size); const sd = norm(sub(on, sL)); hq2 = frame(ZF, [0.573, -0.819, 0], blade, lev ? perp([0, -1, 0], blade, ahead) : perp(sd, blade)); const w = sub(sub(on, rot(hq2, sub(this.bind('gripL'), this.bind('handL')))), sL), l = len(w), over = l - (this.arm1 + this.arm2) * 1.02; if (over <= 0) break; gR = mad(gR, w, (-over / l) * g); } on = mad(gR, blade, c('gd') * this.size); blade = this.clear(blade, root[1], gR); }
     let e0 = perp(this.edge, blade); const fore0 = norm(sub(gR, add(this.point('chest', this.bind('armR')), rot(F, [-0.1, -0.22, -0.05])))); const nat = perp(fore0, blade, e0); e0 = edgeHint ? perp(mix(nat, edgeHint, Math.min(1, len(edgeHint))), blade, e0) : nat; this.edge = perp(mix(this.edge, e0, 1 - Math.exp(-26 * dt)), blade, e0);
     const hr = frame(ZF, this.hold.edge, blade, lev ? perp(down, blade, ahead) : this.edge); this.arm('R', gR, hr, c('rs'), F, dt, this.armed ? 1 : 0);
-    let gL = mad(piv, dirW(c('la'), c('le')), c('lr') * far), nl = dirW(c('na'), c('ne')); if (this.hold.edge2) nl = this.clear(nl, root[1], gL); const up = perp(rot(xq, [Math.sin(c('nr')), Math.cos(c('nr')), 0]), nl, [0, 0, 1]); let hl = frame(EL, ZF, nl, up);
+    let gL = mad(piv, dirW(c('la'), c('le')), c('lr') * far), nl = dirW(c('na'), c('ne')); if (this.hold.edge2) nl = this.clear(nl, root[1], gL, 'L', yaw, dt); const up = perp(rot(xq, [Math.sin(c('nr')), Math.cos(c('nr')), 0]), nl, [0, 0, 1]); let hl = frame(EL, ZF, nl, up);
     if (this.hold.edge2) { // a second weapon: N is where it points, its edge leads the swing
       const f1 = norm(sub(gL, add(this.point('chest', this.bind('armL')), rot(F, [0.1, -0.22, -0.05])))), n1 = perp(f1, nl, this.edgeL), w = edgeHintL ? perp(mix(n1, edgeHintL, Math.min(1, len(edgeHintL))), nl, this.edgeL) : n1; this.edgeL = perp(mix(this.edgeL, w, 1 - Math.exp(-26 * dt)), nl, w); hl = frame(ZF, this.hold.edge2, nl, lev ? perp(down, nl, ahead) : this.edgeL); }
     if (on && hq2) { gL = mix(gL, on, g); hl = nlerp(hl, hq2, g); }
@@ -118,8 +119,14 @@ export class Skeleton {
   tip(k: number): V { return this.point('gripR', add(this.bind('gripR'), [0, 0, k * this.size])); }
   tipL(k: number): V { return this.point('gripL', add(this.bind('gripL'), [0, 0, k * this.size])); }
   /** a weapon that would go deep into the ground is held a little flatter instead. Six centimetres are fine: that is where it struck */
-  private clear(b: V, ground: number, hand: V): V {
-    const L = this.hold.tip * this.size, B = (this.hold.butt ?? 0) * this.size, low = ground - 0.06; let y = b[1]; if (hand[1] + y * L < low) y = Math.max(-1, (low - hand[1]) / L); else if (B > 0 && hand[1] - y * B < low) y = Math.min(1, (hand[1] - low) / B); if (y === b[1]) return b; const h = Math.hypot(b[0], b[2]), k = Math.sqrt(Math.max(0, 1 - y * y)); return h > 1e-4 ? [(b[0] / h) * k, y, (b[2] / h) * k] : b;
+  private side = { R: { a: 0, way: 0 }, L: { a: 0, way: 0 } };
+  private clear(b: V, ground: number, hand: V, s: 'R' | 'L' | null = null, yaw = 0, dt = 0): V {
+    const L = this.hold.tip * this.size, B = (this.hold.butt ?? 0) * this.size, low = ground - 0.06; let y = b[1]; if (hand[1] + y * L < low) y = Math.max(-1, (low - hand[1]) / L); else if (B > 0 && hand[1] - y * B < low) y = Math.min(1, (hand[1] - low) / B); const h = Math.hypot(b[0], b[2]), k = Math.sqrt(Math.max(0, 1 - y * y));
+    if (s) { // straight down is where the ground stops it, and just past that it would point the other way. It swings round the outside of the body instead of jumping there
+      const w = this.side[s], to = Math.atan2(b[0], b[2]), d = wrap(to - w.a); if (!w.way && y !== b[1] && h < 0.8 && Math.abs(d) > 1) w.way = Math.abs(d) < 2 || Math.sin(w.a + d / 2 - yaw) > 0 === (s === 'L') ? Math.sign(d) : -Math.sign(d);
+      if (w.way) { const left = (((to - w.a) * w.way) % TAU + TAU) % TAU, step = 24 * dt; if (left > step && left < TAU - 0.7) { w.a = wrap(w.a + step * w.way); return [Math.sin(w.a) * k, y, Math.cos(w.a) * k]; } w.way = 0; } if (h > 0.05) w.a = to;
+    }
+    if (y === b[1]) return b; return h > 1e-4 ? [(b[0] / h) * k, y, (b[2] / h) * k] : b;
   }
   /** write skin matrices: rows of [size * R, p - R * bind], where bind already carries the size. fit = twelve numbers per bone that first bring a point from the mannequin the armour was made on to this body */
   write(out: Float32Array, o: number, fit: Float32Array | null = null) {

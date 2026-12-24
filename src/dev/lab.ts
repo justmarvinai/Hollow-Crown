@@ -8,7 +8,8 @@ import { Fight, type Input } from '../sim/fight';
 import { Gear, make, rarity, type Item, type Worn } from '../sim/gear';
 import { rng } from '../sim/math';
 import type { Rarity } from '../content/items';
-import { DEFAULT, TALL, type Look } from '../content/look';
+import { CLASSES, DEFAULT, TALL, type Look } from '../content/look';
+import { choices, SKILL_KEYS } from '../content/abilities';
 import { WEAPONS } from '../content/items';
 import { ARMS, ARM_IDS } from '../content/arms';
 import { MOVES } from '../content/moves';
@@ -44,5 +45,6 @@ export function lab(game: Game) {
   function loot(n: number, seed = 5, lvl = 2, boost = 3) { const r = rng(seed), g = game.fight.gear; for (let i = 0; i < n; i++) g.add(make(r, { lvl, rare: rarity(r, boost), party: [g.cls] })); }
   /** the plainest weapon of each type */
   const ARMBASE = Object.fromEntries(ARM_IDS.map((a) => [a, Object.keys(WEAPONS).find((b) => WEAPONS[b]!.arm === a)!]));
-  return { ARMBASE, ARMS, WEAPONS, MOVES, loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
+  const SKILLS = Object.fromEntries(CLASSES.map((c) => [c, SKILL_KEYS.map((k) => choices(c, k))]));
+  return { ARMBASE, SKILLS, ARMS, WEAPONS, MOVES, loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
 }
