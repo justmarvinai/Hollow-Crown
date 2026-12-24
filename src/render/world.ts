@@ -5,7 +5,7 @@ import { ss } from '../sim/math';
 import { attr, type Pack } from './assets';
 import { Flora } from './flora';
 import { airborne } from './post';
-import { SUN_DIR, type Shade } from './shade';
+import { softEdge, SUN_DIR, type Shade } from './shade';
 
 const NOON: [number, number, number] = [-0.74, 0.6, -0.32], EVE: [number, number, number] = [-0.86, 0.3, 0.42];
 export type Quality = { density: number; shadow: number; samples: number; ao: boolean; bloom: boolean; dpr: number };
@@ -58,7 +58,7 @@ export class Loose {
 
 export function buildWorld(sh: Shade, P: { flora: Pack; props: Pack; loot: Pack }, q: Quality, at: [number, number]) {
   const scene = new THREE.Scene(); const sun = new THREE.DirectionalLight('#ffd49a', 5.2), hemi = new THREE.HemisphereLight('#a9cbff', '#8f8c4e', 1.15), fill = new THREE.DirectionalLight('#dfe8ff', 0.95); fill.position.set(3, 14, 12);
-  sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); const c = sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 110; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.2; scene.add(sun, sun.target, hemi, fill);
+  sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); const c = sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 110; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.2; (sun.shadow as any).filterNode = softEdge(q.shadow); scene.add(sun, sun.target, hemi, fill);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), sh.sky()); sky.frustumCulled = false; sky.renderOrder = -1; const flora = new Flora(sh, P.flora, q.density, at[0], at[1]), loose = new Loose(sh, P.props, P.loot), pond = water(sh), still = props(sh, P.props); if (q.ao) airborne(pond); scene.add(sky, terrain(sh), pond, flora.group, still, loose.group);
   const R = new THREE.Vector3(), Up = new THREE.Vector3(), t = new THREE.Vector3(); const axes = () => { R.crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIR).normalize(); Up.crossVectors(SUN_DIR, R).normalize(); }; axes(); const tex = 52 / q.shadow;
   /** noon for playing, a low warm sun for the title and for making a character */

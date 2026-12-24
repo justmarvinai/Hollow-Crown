@@ -3,7 +3,7 @@
 python icons.py [name …] [out=folder]   renders each one (all of them take about two minutes) and puts the sheet together: assets/ui/items.avif
 The order is the order in src/ui/icons.ts: six sets of five pieces, nine weapons, eight charms, then the sealed sack and a handful of coins.
 """
-import os, sys, json, gzip, struct
+import os, re, sys, json, gzip, struct
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -40,6 +40,34 @@ def turn(p, rx, ry, rz):
     return p
 
 
+# pieces that show the hand or arm inside them borrow it from the man's body: these regions of it, and what colour a glove has in the game
+INSIDE = dict(cantor_hands=['palm', 'finger', 'wrist'], reaver_hands=['palm', 'finger', 'wrist'], gleaner_hands=['palm', 'finger', 'wrist'], reaver_chest=['shoulder', 'upper'])
+GLOVE = dict(re.findall(r"(\w+_hands): '(#\w{6})'", open(os.path.join(HERE, '../../src/content/fit.ts')).read()))
+
+
+def worn(B, fit):
+    """armour brought from the mannequin it was made on to the body that wears it, the way the game does it"""
+    p = np.array(B['pos'], float).reshape(-1, 3); F = np.array(fit, float).reshape(-1, 3, 4); w = B['sw'].reshape(-1, 4) / 255; w /= w.sum(1, keepdims=True); M = np.einsum('vk,vkij->vij', w, F[B['si'].reshape(-1, 4)]); return np.einsum('vij,vj->vi', M[..., :3], p) + M[..., 3]
+
+
+def hem(m, p):
+    """how far (mm) a point of the left hand is inside a fingerless glove. The same as hem() in crowd.ts"""
+    at = lambda n: np.array(next(b['t'] for b in m['bones'] if b['n'] == n + 'L')); nm = lambda v: v / np.linalg.norm(v); E, T = [], []
+    for f, k, cut in (('thumb', 1, .004), ('index', 0, .026), ('middle', 0, .026), ('ring', 0, .025), ('little', 0, .022)): o = at(f'{f}{k}'); d = nm(at(f'{f}{k + 1}') - o); t = (p - o) @ d; E.append(np.linalg.norm(p - o - np.clip(t, -.03, .09)[:, None] * d, axis=1)); T.append(cut - t)
+    v = np.array(T)[np.argmin(E, 0), np.arange(len(p))]; h = at('hand'); return np.minimum(v, (p - h) @ nm(h - at('fore')) + .04) * 1000, (p - h) @ nm(at('middle0') - h) * 1000 + p[:, 2] * 260
+
+
+def fist(m, B):
+    """the left hand closed the way rig.ts closes it round a handle. Without the thumb's own turn: it gets a plain bend"""
+    bones = {b['n']: i for i, b in enumerate(m['bones'])}; at = lambda n: np.array(m['bones'][bones[n + 'L']]['t']); nm = lambda v: v / np.linalg.norm(v); p = B['pos'].reshape(-1, 3); w = B['sw'].reshape(-1, 4) / 255; w = w / w.sum(1, keepdims=True); si = B['si'].reshape(-1, 4)
+    along = nm(at('middle0') - at('hand')); side = at('index0') - at('little0'); side = nm(side - along * (side @ along)); back = np.cross(side, along); back = back * (1 if back[0] > 0 else -1); M = np.tile(np.eye(4), (len(m['bones']), 1, 1))
+    def spin(ax, deg): a = np.radians(deg); K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
+    for f, bend, ax in [('index', (64, 56, 52), 0), ('middle', (67, 55, 50), 0), ('ring', (66, 51, 55), 0), ('little', (56, 44, 48), 0), ('thumb', (18, 34, 40), 1)]:
+        ax = nm(np.cross(along, -back)) if not ax else nm(np.cross(at('thumb2') - at('thumb1'), at('middle1') - at('thumb1'))); T = np.eye(4)
+        for k, d in enumerate(bend): j = f'{f}{k}'; R = np.eye(4); R[:3, :3] = spin(ax, d); R[:3, 3] = at(j) - R[:3, :3] @ at(j); T = T @ R; M[bones[j + 'L']] = T
+    V = np.einsum('vk,vkij->vij', w, M[si]); return np.einsum('vij,vj->vi', V[:, :3, :3], p) + V[:, :3, 3]
+
+
 def parts(name):
     """[(model path, points, faces, uv)] as seen from the front: x right, y up, z towards you"""
     g = []
@@ -51,7 +79,12 @@ def parts(name):
         elif k == 'boots':
             add(f'{s}_{k}', lambda p, F: (p - (.055, 0, 0), half(p, F, True))); add(f'{s}_{k}', lambda p, F: (p + (.055, 0, -.0), half(p, F, False)))
         else: add(f'{s}_{k}', lambda p, F: (p, F[np.abs(p[F][..., 0]).max(1) < .43] if k == 'chest' else F))
-        g[:] = [(a, turn(turn(p, 0, -az, 0), el, 0, 0), F, u) for a, p, F, u in g]
+        if f'{s}_{k}' in INSIDE:
+            m, b = read(f'{PEOPLE}/m_body.bin'); g[0] = (g[0][0], worn(read(f'{PEOPLE}/{s}_{k}.bin')[1], m['fit']), *g[0][2:]); q = fist(m, b) if k == 'hands' else b['pos'].reshape(-1, 3)
+            for r in INSIDE[f'{s}_{k}']:
+                a, n = m['regions'][r]; F = b['idx'][a:a + n].reshape(-1, 3).astype(int); uv = b['uv'].reshape(-1, 2) / 65535; F = half(q, F, True) if k == 'hands' else F; g += [(f'{PEOPLE}/m_body', q, F, uv)] if r != 'wrist' else []
+                if k == 'hands': g.append((f'{PEOPLE}/m_body', q + b['nor'].reshape(-1, 4)[:, :3] / 127 * .0028, F, uv, (GLOVE[f'{s}_{k}'], s == 'gleaner', *hem(m, b['pos'].reshape(-1, 3)))))
+        g[:] = [(a, turn(turn(p, 0, -az, 0), el, 0, 0), *r) for a, p, *r in g]
     elif name in ARMS:
         for i, (m, rz, x, y, k) in enumerate(ARMS[name]):
             def pose(p, F):
@@ -76,9 +109,9 @@ def render(names, out):
     import bpy
     from mathutils import Vector
     for name in names:
-        bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = 20; s.cycles.use_denoising = True; s.render.film_transparent = True; g = parts(name) if name not in LOOT else loot(name); used = np.concatenate([p[np.unique(F)] for _, p, F, _ in g])
+        bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = 20; s.cycles.use_denoising = True; s.render.film_transparent = True; g = parts(name) if name not in LOOT else loot(name); used = np.concatenate([p[np.unique(F)] for _, p, F, *_ in g])
         lo, hi = used.min(0), used.max(0); c = (lo + hi) / 2; span = max(hi[0] - lo[0], hi[1] - lo[1]) * 1.06; books = {}
-        for path, p, F, uv in g:
+        for path, p, F, uv, *own in g:
             flat = path is None; col = uv
             q = (p - c) / span; me = bpy.data.meshes.new('m'); me.from_pydata(np.stack([q[:, 0], -q[:, 2], q[:, 1]], 1).tolist(), [], F.tolist()); me.update(); u = me.uv_layers.new(name='u'); u.data.foreach_set('uv', (uv[F.ravel()] if not flat else np.zeros((F.size, 2))).astype(np.float32).ravel()); me.polygons.foreach_set('use_smooth', np.ones(len(F), bool)); o = bpy.data.objects.new('o', me); s.collection.objects.link(o)
             m = bpy.data.materials.new('m'); m.use_nodes = True; nt = m.node_tree; b = next(x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'); L = nt.links.new
@@ -90,7 +123,13 @@ def render(names, out):
                 me.materials.append(m); continue
             T = {k: np.asarray(Image.open(f'{path}_{k}.avif').convert('RGBA'), np.float32) / 255 for k in 'cm'}
             def tex(k, a): im = bpy.data.images.new(k, a.shape[1], a.shape[0], float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(a.astype(np.float32).ravel()); n = nt.nodes.new('ShaderNodeTexImage'); n.image = im; return n
-            C = lin(T['c'][..., :3]); skin = np.asarray(Image.fromarray((T['m'][..., 3] * 255).astype(np.uint8)).resize(C.shape[1::-1]), np.float32)[..., None] / 255; C = C * (1 - skin) + C.mean(-1, keepdims=True) * np.float32([.42, .27, .20]) * skin; gr = C.mean(-1, keepdims=True); C = np.clip(gr + (C - gr) * 1.25, 0, 1); cn = tex('c', np.dstack([C, C[..., :1] * 0 + 1])); r = tex('m', T['m']); L(cn.outputs[0], b.inputs['Base Color']); sp = nt.nodes.new('ShaderNodeSeparateColor'); L(r.outputs[0], sp.inputs[0]); L(sp.outputs[1], b.inputs['Roughness']); L(sp.outputs[2], b.inputs['Metallic']); L(cn.outputs[0], b.inputs['Emission Color']); L(r.outputs[1], b.inputs['Emission Strength']); me.materials.append(m)
+            C = lin(T['c'][..., :3]); skin = np.asarray(Image.fromarray((T['m'][..., 3] * 255).astype(np.uint8)).resize(C.shape[1::-1]), np.float32)[..., None] / 255; C = C * (1 - skin) + C.mean(-1, keepdims=True) * (lin(np.float32([int(own[0][0][i:i + 2], 16) / 255 for i in (1, 3, 5)])) * 2.2 if own else np.float32([.42, .27, .20])) * skin; gr = C.mean(-1, keepdims=True); C = np.clip(gr + (C - gr) * 1.25, 0, 1); cn = tex('c', np.dstack([C, C[..., :1] * 0 + 1])); r = tex('m', T['m']); L(cn.outputs[0], b.inputs['Base Color']); sp = nt.nodes.new('ShaderNodeSeparateColor'); L(r.outputs[0], sp.inputs[0]); L(sp.outputs[1], b.inputs['Roughness']); L(sp.outputs[2], b.inputs['Metallic']); L(cn.outputs[0], b.inputs['Emission Color']); L(r.outputs[1], b.inputs['Emission Strength']); me.materials.append(m)
+            if own: # cut the glove off at its hem, darken the turned edge, and lay the linen in strips
+                _, wound, h, u = own[0]; q = me.color_attributes.new('hem', 'FLOAT_COLOR', 'POINT'); q.data.foreach_set('color', np.c_[h, u, h * 0, h * 0 + 1].astype(np.float32).ravel()); a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'hem'; sp = nt.nodes.new('ShaderNodeSeparateColor'); L(a.outputs[0], sp.inputs[0])
+                def calc(op, x, y): n = nt.nodes.new('ShaderNodeMath'); n.operation = op; L(x, n.inputs[0]); n.inputs[1].default_value = y; return n.outputs[0]
+                dark = calc('ADD', calc('MULTIPLY', calc('GREATER_THAN', sp.outputs[0], 2.8), .35), .65)
+                if wound: n = nt.nodes.new('ShaderNodeMath'); n.operation = 'MULTIPLY'; L(dark, n.inputs[0]); L(calc('SUBTRACT', calc('MULTIPLY', calc('LESS_THAN', calc('FRACT', calc('DIVIDE', sp.outputs[1], 12.5), 0), .84), .5), -.5), n.inputs[1]); dark = n.outputs[0]
+                mx = nt.nodes.new('ShaderNodeVectorMath'); mx.operation = 'SCALE'; L(cn.outputs[0], mx.inputs[0]); L(dark, mx.inputs['Scale']); L(mx.outputs[0], b.inputs['Base Color']); L(mx.outputs[0], b.inputs['Emission Color']); L(calc('GREATER_THAN', sp.outputs[0], 0), b.inputs['Alpha'])
         w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.62, .76, 1, 1); bg.inputs[1].default_value = 1.0
         for e, col, rot in ((4.6, (1, .90, .74), (.75, -.55, -.35)), (2.2, (.45, .72, 1), (1.15, .9, 2.5))): l = bpy.data.lights.new('s', 'SUN'); l.energy = e; l.angle = .08; l.color = col; o = bpy.data.objects.new('s', l); o.rotation_euler = rot; s.collection.objects.link(o)
         s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = -.22

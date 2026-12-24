@@ -70,7 +70,7 @@ tests/        rules tests
 | Draw calls | 600. M1 with 16 enemies: about 110 |
 | Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
-| First load to title | 20 MB. **M3: 17.2 MB**, plus 2.2 MB of sound and 5.5 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
+| First load to title | 20 MB. **M3 with the new bodies: 17.4 MB**, plus 2.2 MB of sound and 5.5 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
 | Each region | 18 MB, loaded in the background |
 | Whole game | 150 MB |
 
@@ -108,6 +108,13 @@ You run Vercel yourself. The project's side of the deal: `npm run build` at the 
 | Bounced light in screen space | Softer, richer shade | Ultra, if it earns its cost |
 
 Anything not marked is unproven on WebGL2 and gets tested when a region needs it. What fails or costs too much is dropped, not faked.
+
+**Bodies and armour.** Both base bodies share one skeleton of 108 bones, 30 of them in the fingers, and are bound in an A-pose. The man has 14,634 triangles with head and hair, the woman 14,660; the target was 8,000 to 15,000. The T-pose is only a test of the joints: laid over the T-pose on the sheets, more than 90% of the outline matches.
+
+- A body file lists its **regions** (neck, chest, palm, shin …). What lies under armour is not drawn, so it can't poke through and costs nothing (`src/content/fit.ts`).
+- All armour is made on one mannequin. Each body carries a small matrix per bone (**fit**) that brings a piece from the mannequin to that body while it is drawn. New armour is built once and fits both.
+- Hair and beards know the skull they were made on (**seat**) and are moved to the other one.
+- `Crowd.add` also decides at loading what follows the forearm and what follows the hand, and `Crowd.hem` turns the body's own hand into a fingerless glove.
 
 **The hero in the bag** is the same model in the same scene, 420 m above the field, with a backdrop of its own (`src/app/room.ts`). The camera is shifted with `setViewOffset` so that the hero stands in the page's empty box at any window shape. The field is not drawn while the page is open.
 

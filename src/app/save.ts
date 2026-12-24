@@ -3,7 +3,7 @@ import { checkLook, type Look } from '../content/look';
 import type { PlaceId } from '../sim/field';
 import { checkOwned, type Owned } from '../sim/gear';
 
-export const VERSION = 2, SLOTS = 6;
+export const VERSION = 3, SLOTS = 6;
 export type Character = { id: string; look: Look; day: number; home: 'cart' | 'candles'; seen: PlaceId[]; /** squares of the map already walked */ walked: string; mark: [number, number] | null; /** what they wear and carry */ gear: Owned; /** chests already opened today */ opened: PlaceId[]; secs: number; at: number };
 export type SaveFile = { v: number; last: string | null; list: Character[] };
 const KEY = 'hollow-crown.save', IDS: PlaceId[] = ['gate', 'floor', 'barley', 'orchard', 'pond', 'candles'];
@@ -13,6 +13,8 @@ export const MOVE: Record<number, (s: any) => any> = {
   0: (s) => ({ v: 1, last: s?.look ? 'first' : null, list: s?.look ? [{ id: 'first', look: s.look }] : [] }),
   // before loot: nobody owned anything. The missing gear becomes the class's own set when the list is read
   1: (s) => ({ ...s, v: 2 }),
+  // before the two bodies: six faces in one row, his and hers by turns. Now each body has three of its own
+  2: (s) => ({ ...s, v: 3, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => { const f = c?.look?.face; return Number.isInteger(f) && f >= 0 && f < 6 ? { ...c, look: { ...c.look, body: f % 2, face: f >> 1 } } : c; }) }),
 };
 const places = (x: unknown): PlaceId[] => (Array.isArray(x) ? x : []).filter((p) => IDS.includes(p));
 const num = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? x : d);

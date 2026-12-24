@@ -81,11 +81,22 @@ Every region has three sets, one per weight. All classes can wear all of them. W
 ## Shape
 
 - **From above, a character is a head, shoulders and a back.** Put identity there.
-- Heroes are built larger than life: shoulders 25% wider, hands, boots and weapons a third bigger, narrow waist. M1's Warden had true proportions and looked like a toy.
+- Heroes are built larger than life: broad shoulders, narrow waist, strong hands, big boots and weapons. The exact measure is your two model sheets, see below.
 - Each class and enemy must be recognisable as a solid black shape at 100 px tall.
 - Hollowed people keep their work clothes. What is wrong with them is posture, pace and flowers.
 - No blood and no gore. Straw, petals, splinters, dust, sparks.
 - Stone is hand-cut and a bit crooked. Nothing has a perfectly straight, razor-sharp edge.
+
+## The two base bodies
+
+One man and one woman, modelled as closely as possible after the two sheets in `visual_art_examples/character_base_models/`. **This is the one exception to "inspiration only"**: silhouette, proportions, faces and muscles follow the sheets on purpose. The pictures themselves are only looked at and measured. No pixel of them is in the game.
+
+- **Skin is painted in soft planes**: warm light on top of a muscle, a cooler, darker line in the valleys. The planes are in the colour map and in the normals, so they hold up in any light.
+- **Faces**: strong brows as solid shapes, calm eyes with a dark upper lid, a straight nose with a flat bridge. The woman has the painted lid and the full lips of her sheet. The outline of that paint is measured in millimetres (`LINER` in `visage.py`). Measure it on the sheet again if you change it; guessing by eye did not work. Three faces per body: the one from the sheet, a broader one (an older man, a freckled woman) and a slim one with blue eyes.
+- **Hair is a few big locks with a clear direction.** Hairstyles 9 (swept back) and 10 (bun) come from the sheets. Ten styles and three beards fit both heads.
+- **The base clothes** are teal with a gold edge and keep that colour on every skin.
+- **Hands are real hands.** They close round a handle and hang open when empty. A wrist never bends further than a wrist can: the hand rolls round the handle and leaves the weapon where the move wants it.
+- **Cuffs belong to the forearm**, plates on the back of the hand to the hand, and leather bends in between. Fingerless gloves end in a clean hem past the knuckles.
 
 ## Light
 

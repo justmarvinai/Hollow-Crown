@@ -95,11 +95,10 @@ def boots(b):
 def hands(b):
     J, P = b.J, []; add = lambda *x: P.extend(x)
     for c, g in SIDE.items():
-        w, G = J['hand' + c], J['grip' + c]; d = norm(G - w); fh = Frame(w, w + d, (0, 0, 1)); gx = fh.to(G[None])[0]; k = 1.20; gl = hide('2b4a4c'); sk = bare()
-        def paint(x, gx=gx, g=g): l = (x['l'] - gx) / k; m = ss(.016, .020, l[:, 1])[:, None]; a, b_ = gl(x), sk(x); return a[0] * (1 - m) + b_[0] * m, 0, a[2] * (1 - m[:, 0]) + b_[2] * m[:, 0], m[:, 0], 0
-        add(hand('hand' + c, b, c, paint, k, tris=2200))
+        w, G = J['hand' + c], J['grip' + c]; d = norm(G - w); fh = Frame(w, w + d, (0, 0, 1)); # the glove itself is the body's own palm in another colour (GLOVE in fit.ts)
         cs = lambda p: rcone(p + A(0, .085, 0), .056, .047, .085); add(plate('cuff' + c, 'hand' + c, cs, lambda p: np.maximum(-.085 - p[:, 1], p[:, 1] + .010), (-.08, -.12, -.08), (.08, .02, .08), th=.004, rim=.0055, vox=.0048, tris=1000, frame=fh, base=GILT, orn=None, field=lambda p: 1 - scrolls(np.arctan2(p[:, 0], p[:, 2]) * .052, p[:, 1] + .047, .036, .0022), fieldc=TL, density=1.3))
-        o = gx + A(-g * .040, -.030, 0) * k; add(Piece('stud' + c, metal(base=GILT, field=lambda l, o=o: ss(.0125, .0115, np.hypot(l[:, 1] - o[1], l[:, 2] - o[2])), fieldc=TL), 'hand' + c, lambda p, o=o: np.minimum(ell(p - o, (.007, .020, .020)), ell(p - o + A(g * .003, 0, 0), (.009, .0125, .0125))), o - .035, o + .035, .0034, 320, fh, density=1.5))
+        o = A(g * .629, 1.030, .042); fs = Frame(o, o + A(g * .41, .87, -.26), (0, 0, 1))      # the back of the real hand, brought back to the mannequin
+        add(Piece('stud' + c, metal(base=GILT, field=lambda l: ss(.0125, .0115, np.hypot(l[:, 0], l[:, 2])), fieldc=TL), 'hand' + c, lambda p: np.minimum(ell(p, (.020, .0075, .020)), ell(p - A(0, .003, 0), (.0125, .0095, .0125))), A(-.03, -.02, -.03), A(.03, .02, .03), .0034, 320, fs, density=1.5))
     return P
 
 

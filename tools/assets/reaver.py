@@ -69,10 +69,9 @@ def chest(b):
     bskin = lambda p: b.sk_cloak(np.column_stack([np.full(len(p), .80), .10 + .62 * T[CR(p)[0]]])); lo, hi = cp.min(0) - .09, cp.max(0) + .09
     tipc = lambda x: (lambda c: (mixc(c[0], hexc('f2e6d2') * (.7 + .5 * noise(x['p'], 50, 2))[:, None], ss(.72, .80, T[CR(x['p'])[0]] + .06 * noise(x['p'], 30, 2))), *c[1:]))(FP()(x)); add(Piece('brush', tipc, bskin, brush, lo, hi, .0078, 1800, None, lambda p: fur_relief(p, 40, .010), density=1.0, edge=.012))
     add(tufts('brushtuft', b, bskin, brush, lo, hi, 700, (.045, .080), (.0065, .011), A(0, -1., -.1), lambda x: (lambda t, w: (mixc(mixc(hexc('6a2a14'), hexc(FTIP), t * (.5 + .5 * x['uv'][:, 1])), hexc('f2e6d2') * .9, w), 0, .85, 0))(ss(0, 1, x['uv'][:, 0]), ss(.70, .78, T[CR(x['p'])[0]])), 5))
-    # --- arms: bare, one band each ---
+    # --- arms: the body's own, one band each ---
     for c, g in SIDE.items():
         def arm(p, d, L): return smin(smin(d, ell(p - A(0, L * .36, .018), (.056, .088, .050)), .03), ell(p - A(0, L * .46, -.022), (.050, .085, .044)), .03)
-        add(limb('arm' + c, b, 'arm' + c, 'fore' + c, .066, .048, bare(), b.limb_skin(['arm' + c, 'fore' + c]), (.02, .078, 0), None, 1300, extra=lambda p, d, L: arm(p, d, L))); add(limb('fore' + c, b, 'fore' + c, 'hand' + c, .049, .034, bare(), b.limb_skin(['arm' + c, 'fore' + c]), (.26, .058, 0), None, 900))
         ab = limbf(b, 'arm' + c, 'fore' + c); y0 = .185; sf = lambda p, L=ab.L: arm(p, rcone(p, .066, .048, L), L) - .005; add(Piece('band' + c, hide(LD, orn=lambda l: beads(np.arctan2(l[:, 0], l[:, 2]) * .06, l[:, 1] - y0, .024, .0065), ornc=BRONZE), 'arm' + c, lambda p, sf=sf: smax(shell(sf(p), .005), np.abs(p[:, 1] - y0) - .020, .004), (-.1, .13, -.1), (.1, .24, .1), .0055, 520, ab, lambda p: .003 * beads(np.arctan2(p[:, 0], p[:, 2]) * .06, p[:, 1] - y0, .024, .0065), density=1.2)); add(Piece('ragtie' + c, fabric(RD, dirt=0, fade=0), 'arm' + c, lambda p, sf=sf: smax(shell(sf(p) - .002, .006), np.abs(p[:, 1] - y0 - .045 - .1 * p[:, 0]) - .013, .005), (-.1, .19, -.1), (.1, .27, .1), .0055, 420, ab, lambda p: .003 * np.sin(p[:, 1] * 420 + p[:, 0] * 60), density=1.1))
     return P
 
@@ -138,9 +137,7 @@ def hands(b):
         fe = limbf(b, 'fore' + c, 'hand' + c); L = fe.L; va = lambda p: rcone(p - A(0, .055, 0), .066, .048, L - .07); vc = lambda p: np.maximum(.048 - p[:, 1], p[:, 1] - L + .008)
         add(Piece('bracer' + c, hide(LT), 'fore' + c, lambda p: np.minimum(smax(va(p), vc(p), .004), np.minimum(roll(va(p), .048 - p[:, 1], .0085), roll(va(p), p[:, 1] - L + .008, .007))), (-.09, .02, -.09), (.09, L + .03, .09), .0056, 1100, fe, lambda p: .002 * ss(.004, .001, np.abs(np.abs(np.arctan2(p[:, 0], p[:, 2])) - 2.6) * .06)))
         ip = lambda p: va(p) - .007; ic = lambda p, g=g: np.maximum(np.maximum(.075 - p[:, 1], p[:, 1] - L + .035), .020 + .10 * (p[:, 1] - .07) * 0 - (-g * p[:, 0])); add(plate('bplate' + c, 'fore' + c, ip, ic, (-.1, .04, -.1), (.1, L, .1), rim=.0060, vox=.0052, tris=1000, frame=fe, base=IRON, trimc=BRONZE, orn=lambda p: line(p[:, 2], .0024), bump=lambda p: .002 * (noise(p, 34, 2, 4) - .5), density=1.25)); add(Piece('bspike' + c, metal(base='8b929c', wear=1.3), 'fore' + c, lambda p, g=g: spikes(out(p, g), [(A(.060 - .10 * (y - .1), y, 0), A(1, -.35, 0), .046, .0125) for y in (.10, .145, .19)]), (-.13, .05, -.03), (.13, .22, .03), .0046, 600, fe))
-        w, G = J['hand' + c], J['grip' + c]; d = norm(G - w); fh = Frame(w, w + d, (0, 0, 1)); gx = fh.to(G[None])[0]; k = 1.26; gl = hide(LD); sk = bare()
-        def paint(x, gx=gx): l = (x['l'] - gx) / k; m = ss(.014, .018, l[:, 1])[:, None]; a, b_ = gl(x), sk(x); return a[0] * (1 - m) + b_[0] * m, 0, a[2] * (1 - m[:, 0]) + b_[2] * m[:, 0], m[:, 0], 0
-        add(hand('hand' + c, b, c, paint, k, tris=2200))
+        w, G = J['hand' + c], J['grip' + c]; d = norm(G - w); fh = Frame(w, w + d, (0, 0, 1)); gx = fh.to(G[None])[0]; k = 1.26
         def kn(p, g=g, gx=gx): q = (p - gx) / k; return np.minimum.reduce([ell(q - A(-g * .035, .018, .033 - i * .0215), (.011, .013, .0105)) for i in range(4)]) * k
         add(Piece('stud' + c, metal(base=BRONZE), 'hand' + c, kn, gx + A(-.08, -.02, -.08), gx + A(.08, .07, .08), .0040, 700, fh, density=1.2))
     return P

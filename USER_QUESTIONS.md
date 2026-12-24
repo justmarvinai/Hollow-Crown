@@ -25,7 +25,7 @@ All 22 questions from M0 are answered. The original wording is in Git history. N
 | Q19 | Sound | Music, effects and short shouts; no spoken lines |
 | Q20 | Controller | Out of scope for now |
 | Q21 | My additions | Field work: yes. Weapon decides the clicks: yes. World change after the ending: **small version only** |
-| Q22 | References | `visual_art_examples/`, purely as inspiration. Never copied. |
+| Q22 | References | `visual_art_examples/`, purely as inspiration. Never copied. **Exception, by your request after M3:** the two sheets in `character_base_models/` are the model for our two base bodies, as close as possible |
 
 **On the world change:** rebuilding the kingdom would be far too much work. The small version swaps settings every region already has (light, weather, plant colours, flower density) and adds new conversations in town. It comes in M13. If you'd rather not have it, it can be dropped without touching anything else.
 

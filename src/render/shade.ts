@@ -16,8 +16,8 @@ export function noiseTexture() {
 }
 
 export type Tex = Record<'noise' | 'leaf' | 'clouds' | 'turfC' | 'turfN' | 'pathC' | 'pathN' | 'soilC' | 'soilN', THREE.Texture>;
-export type Tint = { dyed: boolean; dyeFrom: Node; dyeTo: Node; skinFrom: Node; skinTo: Node; /** metres of extra padding, for broad and lean builds */ girth: Node; /** gilded edges in another metal: colour, how much of it, how rough, how much it shines by itself */ trim: Node; trimV: Node };
-export const makeTint = (dyed: boolean, dyeFrom: string, skinFrom: string): Tint => ({ dyed, dyeFrom: uniform(C(dyeFrom)), dyeTo: uniform(C(dyeFrom)), skinFrom: uniform(C(skinFrom)), skinTo: uniform(C(skinFrom)), girth: uniform(0), trim: uniform(C('#d2a044')), trimV: uniform(new THREE.Vector3(0, 1, 0)) });
+export type Tint = { dyed: boolean; /** how much brighter than its base a dyed spot may get. Kept low on faces, where the rim of a brow is half skin */ most: Node; dyeFrom: Node; dyeTo: Node; skinFrom: Node; skinTo: Node; /** metres of extra padding, for broad and lean builds */ girth: Node; /** a bare body: hands, feet and neck keep their size */ soft?: boolean; /** a glove: the hand is cut off at a hem, and may be wound with strips of linen */ hem?: boolean; wrap: Node; /** metres the hips draw in under a coat worn without trousers */ tuck: Node; /** gilded edges in another metal: colour, how much of it, how rough, how much it shines by itself */ trim: Node; trimV: Node };
+export const makeTint = (dyed: boolean, dyeFrom: string, skinFrom: string): Tint => ({ dyed, most: uniform(99), dyeFrom: uniform(C(dyeFrom)), dyeTo: uniform(C(dyeFrom)), skinFrom: uniform(C(skinFrom)), skinTo: uniform(C(skinFrom)), girth: uniform(0), tuck: uniform(0), wrap: uniform(0), trim: uniform(C('#d2a044')), trimV: uniform(new THREE.Vector3(0, 1, 0)) });
 export type Uni = ReturnType<typeof makeUniforms>;
 export function makeUniforms() {
   return {
@@ -110,12 +110,12 @@ export class Shade {
   // ---------- people ----------
   /** the player's colours: cloth keeps its light and shade and takes a new colour, skin and hair shift as a whole */
   private tinted(c: Node, skin: Node, t: Tint): Node {
-    const w = vec3(0.2126, 0.7152, 0.0722), lum = (x: Node) => dot(x, w); let a: Node = c.rgb; if (t.dyed) { const k = lum(c.rgb).div(max(lum(t.dyeFrom), 0.004)), to = t.dyeTo.mul(k); a = mix(a, mix(to, vec3(lum(to)), saturate(k.sub(1.6).mul(0.35))), c.a); } return mix(a, a.mul(t.skinTo).div(max(t.skinFrom, vec3(0.01))), skin);
+    const w = vec3(0.2126, 0.7152, 0.0722), lum = (x: Node) => dot(x, w); let a: Node = c.rgb; if (t.dyed) { const k = min(lum(c.rgb).div(max(lum(t.dyeFrom), 0.004)), t.most), to = t.dyeTo.mul(k); a = mix(a, mix(to, vec3(lum(to)), saturate(k.sub(1.6).mul(0.35))), c.a); } return mix(a, a.mul(t.skinTo).div(max(t.skinFrom, vec3(0.01))), skin);
   }
   /** GPU skinning from a palette texture: one row per person, three texels per bone. iFx = flash, unravel, glow, tone */
-  person(t: { c: THREE.Texture; n: THREE.Texture; m: THREE.Texture }, palette: THREE.Texture, tint: Tint | null = null, turned = 0) {
-    const si = attribute('si', 'vec4'), sw = attribute('sw', 'vec4'), fx = varying(attribute('iFx', 'vec4')), row = int(instanceIndex); const r = [vec4(0).toVar(), vec4(0).toVar(), vec4(0).toVar()] as Node[];
-    const skin = Fn(() => { for (const c of ['x', 'y', 'z', 'w'] as const) { const b = int(si[c].add(0.5)).mul(3), w = sw[c]; for (let i = 0; i < 3; i++) r[i].addAssign(textureLoad(palette, ivec2(b.add(i), row)).mul(w)); } const p = vec4(tint ? positionLocal.add(normalLocal.mul(tint.girth)) : positionLocal, 1); return vec3(dot(r[0], p), dot(r[1], p), dot(r[2], p)); });
+  person(t: { c: THREE.Texture; n: THREE.Texture; m: THREE.Texture }, palette: THREE.Texture, tint: Tint | null = null, turned = 0, /** first row to read: armour made on the mannequin has rows of its own */ from = 0) {
+    const si = attribute('si', 'vec4'), sw = attribute('sw', 'vec4'), fx = varying(attribute('iFx', 'vec4')), row = int(instanceIndex).add(from); const r = [vec4(0).toVar(), vec4(0).toVar(), vec4(0).toVar()] as Node[];
+    const skin = Fn(() => { for (const c of ['x', 'y', 'z', 'w'] as const) { const b = int(si[c].add(0.5)).mul(3), w = sw[c]; for (let i = 0; i < 3; i++) r[i].addAssign(textureLoad(palette, ivec2(b.add(i), row)).mul(w)); } const p = vec4(tint ? positionLocal.add(normalLocal.mul(tint.soft ? tint.girth.mul(attribute('gw', 'vec2').x).sub(tint.tuck.mul(attribute('gw', 'vec2').y)) : tint.girth)) : positionLocal, 1); return vec3(dot(r[0], p), dot(r[1], p), dot(r[2], p)); });
     const m = new THREE.MeshStandardNodeMaterial(); m.positionNode = skin(); const v = r.map((x) => varying(x.xyz)); const n0 = texture(t.n, uv()).xyz.mul(2).sub(1), cs = Math.cos(turned), sn = Math.sin(turned), nt = turned ? vec3(n0.x.mul(cs).add(n0.z.mul(sn)), n0.y, n0.z.mul(cs).sub(n0.x.mul(sn))) : n0, nw = normalize(vec3(dot(v[0], nt), dot(v[1], nt), dot(v[2], nt)));
     const o0 = tint ? vec4(texture(t.m, uv()).rgb, 0) : texture(t.m, uv()), a0 = tint ? this.tinted(texture(t.c, uv()), texture(t.m, uv()).a, tint) : texture(t.c, uv()).rgb;
     // how fine a piece is shows in its gilded edges: everything that is metal and golden takes the colour of its rarity
@@ -124,10 +124,21 @@ export class Shade {
     const V = normalize(cameraPosition.sub(positionWorld)), fres = pow(saturate(dot(nw, V)).oneMinus(), 3); const n1 = texture(this.tx.noise, uv().mul(5)).g, un = fx.y, edge = sst(un.sub(0.02), un.add(0.07), n1.mul(0.9).add(0.05));
     m.normalNode = transformDirection(nw, cameraViewMatrix); const lift = mix(1.22, 1.06, o.b); m.colorNode = mix(alb.mul(lift), vec3(0.95, 0.7, 0.25), step(0.001, un).mul(edge.oneMinus()).mul(0.8)).mul(this.cloudLight()).mul(fx.w); m.aoNode = o.r.mul(0.6).add(0.4); m.roughnessNode = clamp(o.g, 0.27, 1); m.metalnessNode = o.b.mul(0.92);
     const rim = alb.add(0.04).mul(this.U.sun).mul(fres).mul(saturate(nw.y.mul(0.55).add(0.55))).mul(fx.w.mul(2.2).sub(1.05)).mul(o.r); const sd = this.U.sunDir, thin = saturate(dot(nw, sd).negate().add(0.25)).mul(sst(0.6, 0.82, o.g)).mul(o.b.oneMinus()).mul(o.r.mul(0.5).add(0.5)); /* polished metal mirrors a painted sky and field, so steel stays bright when it faces away from the sun */ const mr = V.negate().add(nw.mul(dot(nw, V).mul(2))), mir = mix(vec3(0.46, 0.48, 0.4), mix(vec3(1.0, 0.93, 0.82), vec3(0.5, 0.68, 1.0), sst(0.08, 0.75, mr.y)), sst(-0.35, 0.12, mr.y)).mul(alb.add(0.05)).mul(o.b).mul(mix(0.52, 0.66, o.r)).mul(sst(0.75, 0.25, o.g).mul(0.66).add(0.2)).mul(this.cloudLight()).mul(fx.w); m.emissiveNode = rim.add(mir).add(shine).add(alb.mul(this.U.sun).mul(thin).mul(0.42)).add(alb.mul(o.a).mul(fx.z.mul(2.4).add(1.1))).add(vec3(1, 0.9, 0.72).mul(fx.x).mul(fres.mul(1.5).add(0.16).add(alb.mul(1.3)))).add(vec3(1.0, 0.62, 0.12).mul(step(0.001, un)).mul(sst(0.12, 0, edge.sub(0.5).abs())).mul(1.6));
-    m.maskNode = n1.greaterThan(un.mul(1.02).sub(0.01)); return m;
+    // smooth round limbs catch their own shadow in a dotted pattern unless the test starts a little off the skin, further where the light only grazes it
+    const graze = saturate(dot(nw, this.U.sunDir)).oneMinus(); m.receivedShadowPositionNode = positionWorld.add(nw.mul(graze.mul(0.034).add(0.004))).add(this.U.sunDir.mul(0.012));
+    m.maskNode = n1.greaterThan(un.mul(1.02).sub(0.01));
+    if (tint?.hem) { // the turned edge is a little darker, and strips of linen lie over each other like roof tiles
+      const h = varying(attribute('hem', 'vec2')), s = fract(h.y.div(12.5)), w = tint.wrap.mul(sst(0.8, 0.98, s).add(sst(0.07, 0, s))); m.maskNode = (m.maskNode as Node).and(h.x.greaterThan(0)); m.colorNode = (m.colorNode as Node).mul(mix(0.55, 1, sst(0, 1.1, h.x))).mul(mix(0.8, 1, sst(2.6, 3.1, h.x))).mul(w.mul(0.55).oneMinus()); m.roughnessNode = float(0.86); }
+    return m;
   }
 }
 
+/** Soft shadow edges without grain: a five by five tent over the shadow map in nine reads. The built-in one scatters its reads at random, which shows as dots on smooth skin. */
+export const softEdge = (size: number) => T.Fn(({ depthTexture, shadowCoord }: any) => {
+  const { floor, texture, vec2, vec3 } = T, uv: Node = shadowCoord.xy.mul(size), at: Node = floor(uv.add(0.5)).toVar(), f: Node = uv.add(0.5).sub(at).toVar(), base: Node = at.sub(0.5).toVar();
+  const w = (s: Node) => vec3(s.mul(-3).add(4), 7, s.mul(3).add(1)).toVar(), o = (s: Node, k: Node) => vec3(s.mul(-2).add(3).div(k.x).sub(2), s.add(3).div(7), s.div(k.z).add(2)).toVar(), wx = w(f.x), wy = w(f.y), ox = o(f.x, wx), oy = o(f.y, wy); let sum: Node = T.float(0);
+  for (const i of ['x', 'y', 'z'] as const) for (const j of ['x', 'y', 'z'] as const) sum = sum.add(texture(depthTexture, base.add(vec2(ox[i], oy[j])).div(size)).compare(shadowCoord.z).mul(wx[i].mul(wy[j]))); return sum.div(144);
+});
 /** Soft wrapped sunlight plus light shining through from behind. Both respect shadows. */
 class PlantLight extends (THREE as any).PhongLightingModel {
   constructor(private trans: number, private sunDir: Node) { super(false); }

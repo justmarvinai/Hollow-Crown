@@ -18,13 +18,35 @@ export type Foot = { p: V; yaw: number; pitch: number; toe: number };   // p = a
 /** edge = direction of the cutting edge in the bind pose; edge2 = the same for a second weapon in the left hand */
 export type Hold = { edge: V; tip: number; shield: boolean; edge2?: V };
 
-const EL: V = [0.819, 0.573, 0], ZF: V = [0, 0, 1];
+const EL: V = [0.819, 0.573, 0], ZF: V = [0, 0, 1], DEG = Math.PI / 180;
+/** how far each finger bends at its three joints, in degrees, round a handle and at rest */
+const FINGERS: [string, V, V][] = [['index', [64, 56, 52], [9, 16, 9]], ['middle', [67, 55, 50], [13, 21, 12]], ['ring', [66, 51, 55], [16, 25, 14]], ['little', [56, 44, 48], [19, 27, 16]]];
+/** where the three parts of a closed thumb point: along the hand, toward the thumb's side, toward the back of the hand */
+const THUMB: V[] = [[0.028, 0.026, -0.024], [0.028, 0.004, -0.019], [0.027, -0.006, -0.01]];
 export class Skeleton {
-  q: Q[]; p: V[]; readonly n: number; private b: V[]; private I: Record<string, number>; drop = 0; edge: V = [0, -1, 0]; private edgeL: V = [0, -1, 0]; private arm1: number; private arm2: number; readonly leg1: number; readonly leg2: number;
+  q: Q[]; p: V[]; readonly n: number; private b: V[]; private I: Record<string, number>; /** false while the weapons are put away */ armed = true; drop = 0; edge: V = [0, -1, 0]; private edgeL: V = [0, -1, 0]; private arm1: number; private arm2: number; readonly leg1: number; readonly leg2: number;
+  /** how closed each hand is: right, left. want = where it is heading */
+  close: [number, number] = [1, 1]; want: [number, number] = [1, 1]; /** 0 = arms as the pose says, 1 = hanging */ rest = 0; private far: number; private fing: Record<'L' | 'R', { along: V; side: V; back: V; axis: V; bones: { i: number; par: number; open: number; shut: number }[]; thumb: { i: number; par: number; q: Q }[] }> | null = null;
   constructor(public def: RigDef, public hold: Hold, readonly size = 1) {
     this.n = def.names.length; this.I = def.index; this.b = Array.from({ length: this.n }, (_, i) => [def.bind[i * 3]! * size, def.bind[i * 3 + 1]! * size, def.bind[i * 3 + 2]! * size]); this.q = this.b.map(() => [0, 0, 0, 1]); this.p = this.b.map((x) => [...x]);
     const L = (a: string, c: string) => len(sub(this.bind(a), this.bind(c))); this.arm1 = L('armR', 'foreR'); this.arm2 = L('foreR', 'handR'); this.leg1 = L('thighR', 'shinR'); this.leg2 = L('shinR', 'footR');
+    // poses were drawn for arms 55 cm long. Other bodies reach a little less far, so their elbows bend the same way
+    this.far = this.I.index0R === undefined ? 1 : (this.arm1 + this.arm2) / (0.55 * size); if (this.I.index0R !== undefined) this.fing = { L: this.grasp('L'), R: this.grasp('R') };
   }
+  /** the directions of one hand and the bones of its fingers */
+  private grasp(s: 'L' | 'R') {
+    const I = this.I, b = (n: string) => this.bind(n + s), along = norm(sub(b('middle0'), b('hand'))), side = perp(norm(sub(b('index0'), b('little0'))), along), back0 = cross(side, along), back = s === 'L' ? mul(back0, dot(back0, [1, 0, 0]) < 0 ? -1 : 1) : mul(back0, dot(back0, [-1, 0, 0]) < 0 ? -1 : 1), axis = norm(cross(along, mul(back, -1)));
+    const bones = FINGERS.flatMap(([n, shut, open]) => [0, 1, 2].map((k) => ({ i: I[n + k + s]!, par: k ? I[n + (k - 1) + s]! : I['hand' + s]!, open: open[k]! * DEG, shut: shut[k]! * DEG }))), end = [b('thumb1'), b('thumb2'), add(b('thumb2'), sub(b('thumb2'), b('thumb1')))];
+    const thumb = THUMB.map((t, k) => ({ i: I['thumb' + k + s]!, par: k ? I['thumb' + (k - 1) + s]! : I['hand' + s]!, q: frameTo(norm(sub(end[k]!, b('thumb' + k))), norm(add(add(mul(along, t[0]), mul(side, t[1])), mul(back, t[2])))) })); return { along, side, back, axis, bones, thumb };
+  }
+  /** fingers follow the hand and curl by how closed it is */
+  private curl(s: 'L' | 'R', c: number) {
+    const f = this.fing![s], hq = this.rotOf('hand' + s); let turn = 0;
+    f.bones.forEach((b, n) => { turn = (n % 3 ? turn : 0) + b.open + (b.shut - b.open) * c; const k = Math.sin(turn / 2); this.p[b.i] = add(this.p[b.par]!, rot(this.q[b.par]!, sub(this.b[b.i]!, this.b[b.par]!))); this.q[b.i] = qmul(hq, [f.axis[0] * k, f.axis[1] * k, f.axis[2] * k, Math.cos(turn / 2)]); });
+    for (const b of f.thumb) { this.p[b.i] = add(this.p[b.par]!, rot(this.q[b.par]!, sub(this.b[b.i]!, this.b[b.par]!))); this.q[b.i] = qmul(hq, nlerp([0, 0, 0, 1], b.q, 0.25 + 0.75 * c)); }
+  }
+  /** after the hands are in place */
+  hands(dt: number) { if (!this.fing) return; const k = 1 - Math.exp(-13 * dt); for (const i of [0, 1] as const) this.close[i] += (this.want[i] - this.close[i]) * k; this.curl('R', this.close[0]); this.curl('L', this.close[1]); }
   bind(n: string) { return this.b[this.I[n]!]!; }
   at(n: string) { return this.p[this.I[n]!]!; }
   rotOf(n: string) { return this.q[this.I[n]!]!; }
@@ -44,17 +66,35 @@ export class Skeleton {
     let q = pq; const e = euler((c('sb') + extra[0]) / 3, (c('st') + extra[1]) / 3, (c('ss') + extra[2]) / 3); for (const [n, par] of [['spine1', 'pelvis'], ['spine2', 'spine1'], ['chest', 'spine2']] as const) { q = qmul(q, e); this.child(n, par, q); }
     const hq = qmul(F, euler(c('hp') + extra[0] * 0.55, c('hw') + extra[1] * 0.45, c('hr') + extra[2] * 0.6)); this.child('neck', 'chest', nlerp(q, hq, 0.5)); this.child('head', 'neck', hq);
     // arms
-    const piv = this.point('chest', [0, 1.42 * (B[1] / 0.955), 0]), xq = qmul(F, euler(extra[0], extra[1], extra[2])); const dirW = (a: number, el: number) => rot(xq, sph(a, el));
-    const blade = dirW(c('ba'), c('be')); const gR = mad(piv, dirW(c('ra'), c('re')), c('rr'));
+    const piv = this.point('chest', [0, this.bind('armL')[1] - 0.035 * this.size, 0]), far = this.far, xq = qmul(F, euler(extra[0], extra[1], extra[2])); const dirW = (a: number, el: number) => rot(xq, sph(a, el));
+    const blade = dirW(c('ba'), c('be')); const gR = mad(piv, dirW(c('ra'), c('re')), c('rr') * far);
     let e0 = perp(this.edge, blade); const fore0 = norm(sub(gR, add(this.point('chest', this.bind('armR')), rot(F, [-0.1, -0.22, -0.05])))); const nat = perp(fore0, blade, e0); e0 = edgeHint ? perp(mix(nat, edgeHint, Math.min(1, len(edgeHint))), blade, e0) : nat; this.edge = perp(mix(this.edge, e0, 1 - Math.exp(-26 * dt)), blade, e0);
-    const hr = frame(ZF, this.hold.edge, blade, this.edge); this.arm('R', gR, hr, c('rs'), F);
-    let gL = mad(piv, dirW(c('la'), c('le')), c('lr')), nl = dirW(c('na'), c('ne')); const up = perp(rot(xq, [Math.sin(c('nr')), Math.cos(c('nr')), 0]), nl, [0, 0, 1]); let hl = frame(EL, ZF, nl, up); const g = c('grip');
+    const hr = frame(ZF, this.hold.edge, blade, this.edge); this.arm('R', gR, hr, c('rs'), F, dt, this.armed ? 1 : 0);
+    let gL = mad(piv, dirW(c('la'), c('le')), c('lr') * far), nl = dirW(c('na'), c('ne')); const up = perp(rot(xq, [Math.sin(c('nr')), Math.cos(c('nr')), 0]), nl, [0, 0, 1]); let hl = frame(EL, ZF, nl, up); const g = c('grip');
     if (this.hold.edge2) { // a second weapon: N is where it points, its edge leads the swing
       const f1 = norm(sub(gL, add(this.point('chest', this.bind('armL')), rot(F, [0.1, -0.22, -0.05])))), n1 = perp(f1, nl, this.edgeL), w = edgeHintL ? perp(mix(n1, edgeHintL, Math.min(1, len(edgeHintL))), nl, this.edgeL) : n1; this.edgeL = perp(mix(this.edgeL, w, 1 - Math.exp(-26 * dt)), nl, w); hl = frame(ZF, this.hold.edge2, nl, this.edgeL); }
     if (g > 0) { const on = mad(gR, blade, c('gd')), sd = norm(sub(on, this.point('chest', this.bind('armL')))), hq2 = frame(ZF, [0.573, -0.819, 0], blade, perp(sd, blade)); gL = mix(gL, on, g); hl = nlerp(hl, hq2, g); }
-    this.arm('L', gL, hl, c('ls'), F); this.leg('L', L, pq); this.leg('R', R, pq);
+    if (this.fing) { // nothing to hold: the arms hang beside the body, hands as they grew
+      this.rest += ((this.armed ? 0 : 1) - this.rest) * (1 - Math.exp(-7 * dt)); const k = this.rest, w = k * k * (3 - 2 * k); if (k > 0.002) { const cq = this.rotOf('chest'); for (const s of ['R', 'L'] as const) {
+        const sg = s === 'L' ? 1 : -1, sh = this.point('chest', this.bind('arm' + s)), dn = norm(rot(nlerp(F, cq, 0.35), [sg * 0.2, -1, 0.07])), a0 = norm(sub(this.bind('hand' + s), this.bind('arm' + s))), hq0 = qmul(frameTo(rot(F, a0), dn), F), g0 = add(mad(sh, dn, (this.arm1 + this.arm2) * 0.965), rot(hq0, sub(this.bind('grip' + s), this.bind('hand' + s)))); if (s === 'R') this.arm('R', mix(gR, g0, w), nlerp(hr, hq0, w), c('rs') * (1 - w), F, 0, 0); else { gL = mix(gL, g0, w); hl = nlerp(hl, hq0, w); } } }
+    }
+    const both = this.armed ? (this.hold.shield || this.hold.edge2 ? 1 : g) : 0; this.arm('L', gL, hl, c('ls') * (1 - this.rest), F, dt, both); this.want = [this.armed ? 1 : 0, both]; this.hands(dt); this.leg('L', L, pq); this.leg('R', R, pq);
   }
-  private arm(s: 'L' | 'R', grip: V, hq: Q, swivel: number, F: Q) {
+  /** how far each hand has rolled round the handle, and how much of that it holds on to */
+  private roll = { L: 0, R: 0 };
+  /** Real wrists don't fold back on themselves. A hand round a handle can take hold from any side, so it rolls round it until it lines up with the forearm; what it holds stays where the pose wants it. An empty hand simply bends less. */
+  private wrist(s: 'L' | 'R', grip: V, hq: Q, swivel: number, F: Q, dt: number, held: number): Q {
+    const a = this.fing![s].along, z = rot(hq, [0, 0, 1]), al = rot(hq, a), ap = norm(sub(al, mul(z, dot(al, z)))), side = cross(z, ap); const turned = () => { const k = this.roll[s] / 2; return qmul([z[0] * Math.sin(k), z[1] * Math.sin(k), z[2] * Math.sin(k), Math.cos(k)], hq); };
+    if (held > 0) { this.place(s, grip, turned(), swivel, F); const f = norm(sub(this.at('hand' + s), this.at('fore' + s))), x = dot(f, ap), y = dot(f, side), flat = Math.min(1, Math.hypot(x, y)), off = Math.atan2(y, x), free = 0.45, want = held * Math.sign(off) * Math.max(0, Math.abs(off) - free); let d = want - this.roll[s]; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); this.roll[s] += d * (1 - Math.exp(-42 * flat * dt)); this.roll[s] -= Math.PI * 2 * Math.round(this.roll[s] / (Math.PI * 2)); }
+    let h = turned(); this.place(s, grip, h, swivel, F); const f = norm(sub(this.at('hand' + s), this.at('fore' + s))), v = rot(h, a), t = Math.acos(Math.max(-1, Math.min(1, dot(f, v)))), more = Math.max(0, t - 0.7), give = more * (1 - held) + held * 0.5 * (1 - Math.exp(-more / 0.5)); // a handle may lie across the palm by up to half a radian
+    if (give > 0) h = qmul(nlerp([0, 0, 0, 1], frameTo(v, f), give / t), h);
+    return h;
+  }
+  private arm(s: 'L' | 'R', grip: V, hq: Q, swivel: number, F: Q, dt: number, held: number) {
+    if (!this.fing) return this.place(s, grip, hq, swivel, F);
+    this.place(s, grip, this.wrist(s, grip, hq, swivel, F, dt, held), swivel, F); if (held > 0) this.q[this.I['grip' + s]!] = hq;
+  }
+  private place(s: 'L' | 'R', grip: V, hq: Q, swivel: number, F: Q) {
     const sg = s === 'L' ? 1 : -1, cl = 'clav' + s, ar = 'arm' + s, fo = 'fore' + s, ha = 'hand' + s; const wrist = sub(grip, rot(hq, sub(this.bind('grip' + s), this.bind(ha)))); this.child(cl, 'chest'); const cq = this.rotOf('chest'), cp = this.at(cl);
     const d0 = norm(rot(cq, sub(this.bind(ar), this.bind(cl)))), to = norm(sub(wrist, cp)); this.q[this.I[cl]!] = qmul(nlerp([0, 0, 0, 1], frameTo(d0, to), 0.2), cq); this.child(ar, cl);
     const o = this.at(ar); const pole = rot(nlerp(F, cq, 0.6), norm([sg * (0.45 + swivel), -0.75 + swivel * 0.75, -0.45])); const k = reach(o, wrist, this.arm1, this.arm2, pole);
@@ -69,12 +109,15 @@ export class Skeleton {
   }
   tip(k: number): V { return this.point('gripR', add(this.bind('gripR'), [0, 0, k * this.size])); }
   tipL(k: number): V { return this.point('gripL', add(this.bind('gripL'), [0, 0, k * this.size])); }
-  /** write skin matrices: rows of [size * R, p - R * bind], where bind already carries the size */
-  write(out: Float32Array, o: number) {
-    const S = this.size;
-    for (let i = 0; i < this.n; i++, o += 12) {
+  /** write skin matrices: rows of [size * R, p - R * bind], where bind already carries the size. fit = twelve numbers per bone that first bring a point from the mannequin the armour was made on to this body */
+  write(out: Float32Array, o: number, fit: Float32Array | null = null) {
+    const S = this.size, n = fit ? fit.length / 12 : this.n;
+    for (let i = 0; i < n; i++, o += 12) {
       const [x, y, z, w] = this.q[i]!, p = this.p[i]!, b = this.b[i]!; const a = 1 - 2 * (y * y + z * z), c = 2 * (x * y - z * w), d = 2 * (x * z + y * w), e = 2 * (x * y + z * w), f = 1 - 2 * (x * x + z * z), g = 2 * (y * z - x * w), h = 2 * (x * z - y * w), j = 2 * (y * z + x * w), k = 1 - 2 * (x * x + y * y);
-      out[o] = a * S; out[o + 1] = c * S; out[o + 2] = d * S; out[o + 3] = p[0] - (a * b[0] + c * b[1] + d * b[2]); out[o + 4] = e * S; out[o + 5] = f * S; out[o + 6] = g * S; out[o + 7] = p[1] - (e * b[0] + f * b[1] + g * b[2]); out[o + 8] = h * S; out[o + 9] = j * S; out[o + 10] = k * S; out[o + 11] = p[2] - (h * b[0] + j * b[1] + k * b[2]);
+      const R = [a, c, d, e, f, g, h, j, k]; for (let r = 0; r < 3; r++) {
+        const u = R[r * 3]!, v = R[r * 3 + 1]!, q = R[r * 3 + 2]!, t = p[r]! - (u * b[0] + v * b[1] + q * b[2]), O = o + r * 4;
+        if (!fit) { out[O] = u * S; out[O + 1] = v * S; out[O + 2] = q * S; out[O + 3] = t; } else for (let m = 0; m < 4; m++) out[O + m] = S * (u * fit[i * 12 + m]! + v * fit[i * 12 + 4 + m]! + q * fit[i * 12 + 8 + m]!) + (m === 3 ? t : 0);
+      }
     }
   }
 }

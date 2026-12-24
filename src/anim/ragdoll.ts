@@ -39,5 +39,6 @@ export class Ragdoll {
       if (s === 'R') { const bl = norm(sub(P[15]!, P[8]!)); set('handR', frame([0, 0, 1], sk.hold.edge, bl, [0, -1, 0.01]), P[8]!); } else set('handL', fq, P[5]!); kid('grip' + s, 'hand' + s);
       const l = s === 'L' ? 9 : 12, t0 = norm(sub(b('shin'), b('thigh'))), s0 = norm(sub(b('foot'), b('shin'))), t = norm(sub(P[l + 1]!, P[l]!)), w = norm(sub(P[l + 2]!, P[l + 1]!)); let k = cross(w, t); const px = rot(pq, X); k = len(k) > 0.08 && dot(k, px) > 0 ? norm(k) : px; const sq = frame(s0, X, w, k); set('thigh' + s, frame(t0, X, t, k), P[l]!); set('shin' + s, sq, P[l + 1]!); set('foot' + s, sq, P[l + 2]!); kid('toe' + s, 'foot' + s); void sg;
     }
+    sk.want = [1, 0.3]; sk.hands(DT);
   }
 }

@@ -4,6 +4,19 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### Two new base bodies
+Modelled after the two character sheets you uploaded, as close as I could get them.
+
+- **A man and a woman**, each with their own build, face and muscles. Until now there was one mannequin body under everything. You choose between them on the creation page.
+- **Three faces each**: the one from your sheet, a broader one (an older man, a freckled woman) and a slim one with blue eyes.
+- **Two new hairstyles** from the sheets, the swept-back one and the bun. They swap when you switch the body. All ten styles and the three new beards fit both heads.
+- **Hands with fingers** that close round a handle and relax when they are empty.
+- **All six armour sets, every weapon and every move work on both bodies.** On the creation page you can take the armour off to see the body.
+- **Wrists bend like wrists.** In fast strikes the hand used to fold back on the forearm. Now it rolls round the handle, and the weapon still swings exactly as before.
+- Cuffs and bracers follow the forearm, fingerless gloves have a clean edge, and the pictures of gloves in the bag show the new hands.
+- The suggested name suits the body. A name you typed yourself stays.
+- Characters you already have get the matching body and a face close to their old one. Have a look at them on the title.
+
 ### M3: Loot
 People drop things now, and you wear what you find.
 

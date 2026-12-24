@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M3 (Loot) is finished and waits for the user's test. The user is also still testing M2 and may send notes. Do not start M4 until they say GO.**
+**Current state: M3 (Loot) is finished. After it the two base bodies were rebuilt from the user's model sheets. Everything waits for the user's test; notes on M2 and M3 may still come. Do not start M4 until they say GO.**
 
 ## Read first
 
@@ -24,7 +24,7 @@ Single-player browser ARPG: real-time field combat, turn-based boss duels, brigh
 3. **`sim/` never imports three.js, the DOM, `render/` or `ui/`.** It must run in Node.
 4. **Content is data** in `src/content/`. Player-facing text never sits inline in code.
 5. **All assets are made here**, by script. Nothing downloaded or bought, fonts under open licences excepted.
-6. **`visual_art_examples/` is inspiration only.** Never copy, trace, recolour, load or ship anything from it, and don't reuse its motifs. Our own are listed in ART.md.
+6. **`visual_art_examples/` is inspiration only.** Never copy, trace, recolour, load or ship anything from it, and don't reuse its motifs. Our own are listed in ART.md. One exception, asked for by the user: the two sheets in `character_base_models/` are the model for our two bodies, as close as possible. The pictures themselves still never ship.
 7. **Look at what you made.** Any visual change needs a screenshot you have actually viewed, at the real camera distance. Any new move needs a filmstrip and a true-speed clip.
 8. **Red ground shapes are only ever enemy attacks.** See the reserved colours in ART.md.
 9. Dependencies are pinned and need a reason in TECH.md.
@@ -61,6 +61,8 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 |---|---|
 | Interface pieces, icons, title, orbs | `python ui.py [piece …]` (all of it takes half a minute; `facet.py` is the carving) |
 | The map | `node ../mapdata.mjs map.json && python map.py map.json` after any change to the field |
+| The two bodies and six faces | `python bodies.py …` (shapes in `figure.py` and `visage.py`, skin in `base.py`; each script says how at the top) |
+| Hair 1 to 8, beards | `python heads.py hair3 [folder]`, `python beards.py 2 [folder]`. Hair 9 and 10 come from `bodies.py` |
 | Portraits in the creation page | `tools/heads.mjs`, then `thumbs.py`, after any change to faces or hair |
 | People, armour, props | their own script, then `pack.py` on the folder, then `slim.py` **once** on the new textures |
 | Pictures of items | `python icons.py [name …]`, after any change to armour, weapons or charms |
@@ -106,6 +108,10 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - `HC.shot()` has its own camera. For the picture a player sees, use `HC.play` and `page.screenshot`.
 - The title keeps running while something loads behind it. Anything that sets up a game must hold it (`held` in `game.ts`), or the title takes hero and camera back.
 - Long glows (`shape` 10 and 11) point along their speed. With no speed at all they collapse, so give them `vy: 0.01`.
+- Close-ups of the hero: stand far away and use a long lens (`HC.near([2, .7, 1.8], q, 8)`). Closer than about a metre the camera cuts the model open.
+- Texture islands of a few texels bake black. `forge.py` gives them the shade of their neighbours (`mend`); keep it when changing the baking.
+- Armour stays in the mannequin's space. To place something on the real hand or head, bring the point back through the inverse of the body's `fit` matrix, as the stud in `cantor.py` does.
+- The hero's left hand has the positive x. Pictures of gloves show the left one.
 - Capture independent views in parallel, at low size and density while iterating.
 
 ## Finishing work

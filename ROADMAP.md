@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M3, ready for your test.** M4 starts when you say GO.
+**Now: M3 and the two new base bodies, ready for your test.** M4 starts when you say GO.
 
 ## Part one: make it feel right
 
@@ -36,6 +36,7 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 - [x] The first six armour sets, nine weapon looks, eight charms, sixteen legendary powers
 - [x] Bag and character pages with your live hero, and Hob's cart to sell and buy
 - [x] Saves grow to hold what you carry, and can leave as a file
+- [x] Added by you: two new base bodies, a man and a woman, modelled after your sheets, with all armour, hair and moves fitted to them
 
 **Done when** you can tell what you're wearing from the normal camera, and you want one more drop.
 

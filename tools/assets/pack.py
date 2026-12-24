@@ -31,7 +31,9 @@ def tidy(B, meta):
         c = pos.reshape(n, ps)[:, :3].astype(float)[f].mean(1); c = (c - c.min(0)) / (np.ptp(c, 0).max() + 1e-9); q = (c * 1023).astype(np.uint64); key = np.zeros(len(f), np.uint64)
         for bit in range(10):
             for a in range(3): key |= ((q[:, a] >> np.uint64(bit)) & np.uint64(1)) << np.uint64(3 * bit + a)
-        f = f[np.argsort(key, kind='stable')]; u, first = np.unique(f, return_index=True); order = u[np.argsort(first)]; new = np.full(n, -1, np.int64); new[order] = np.arange(len(order)); f = new[f]; B[k] = f.reshape(-1).astype(np.uint16 if len(order) < 65536 else np.uint32)
+        if k == 'idx' and 'regions' in meta: part = np.zeros(len(f), int); [part.__setitem__(slice(a // 3, (a + c) // 3), i) for i, (a, c) in enumerate(meta['regions'].values())]; f = f[np.lexsort((key, part))]     # a body is cut into parts that can be left out
+        else: f = f[np.argsort(key, kind='stable')]
+        u, first = np.unique(f, return_index=True); order = u[np.argsort(first)]; new = np.full(n, -1, np.int64); new[order] = np.arange(len(order)); f = new[f]; B[k] = f.reshape(-1).astype(np.uint16 if len(order) < 65536 else np.uint32)
         for j in list(B):
             if j != k and group(B, j) == p and len(B[j]) % n == 0: s = len(B[j]) // n; B[j] = B[j].reshape(n, s)[order].reshape(-1)
 

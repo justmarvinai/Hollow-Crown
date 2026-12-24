@@ -124,8 +124,8 @@ def chain(p, joints, band):
     return np.stack(w, 1)
 
 
-def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True, origin=None):
-    """bones: list of (name, parent, bind position). Writes <name>.bin, <name>_c/_n/_m.avif. origin: save relative to this point"""
+def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True, origin=None, occluder=None):
+    """bones: list of (name, parent, bind position). Writes <name>.bin, <name>_c/_n/_m.avif. origin: save relative to this point. occluder: (v, f) of something that only casts shade"""
     if FAST: size = min(size, 900)
     t0 = time.time(); say = lambda *a: log and print(f'[{name}] {time.time() - t0:5.1f}s', *a, flush=True); ix = {b[0]: i for i, b in enumerate(bones)}
     for p in pieces:
@@ -150,7 +150,11 @@ def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True,
         s = own == k
         if s.any(): Nn[s], C[s], M[s, 2], M[s, 1], Gl[s], Dy[s] = p.bake(qp[s], np_[s])
     say('painted')
-    ao = ao_image(v, idx, n, uv, size, ao_dist, 10 if FAST else 24); st = np.array([p.ao for p in pieces])[own]; a = np.clip(ao[ok], 0, 1); a = 1 - (1 - a) * st; M[:, 0] = a; say('shade baked')
+    ao = ao_image(v, idx, n, uv, size, ao_dist, 10 if FAST else 24, occluder); st = np.array([p.ao for p in pieces])[own]; a = np.clip(ao[ok], 0, 1)
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.spatial import cKDTree
+    e = np.concatenate([idx[:, :2], idx[:, 1:]]); ch = connected_components(coo_matrix((np.ones(len(e)), e.T), (len(v), len(v))), False)[1][idx[T, 0]]; tiny = np.bincount(ch)[ch] < 260
+    if tiny.any() and not tiny.all(): a[tiny] = np.percentile(a[~tiny][cKDTree(qp[~tiny]).query(qp[tiny], k=60)[1]], 75, axis=1)           # islands of a few pixels are missed by the shade bake and came out black
+    a = 1 - (1 - a) * st; M[:, 0] = a; say('shade baked')
     shade = np.clip(a, 0, 1)[:, None]; C = C * (A(.52, .47, .55) + (1 - A(.52, .47, .55)) * shade ** .8)   # painterly: creases drift toward a cool brown
     im['c'][ok] = C; im['n'][ok] = Nn * .5 + .5; im['m'][ok] = M; glow[ok] = Gl; dyed[ok] = Dy; has = Dy.max() > .01
     near = ndimage.distance_transform_edt(~ok, return_distances=False, return_indices=True); fill = lambda x: x[near[0], near[1]]; b8 = lambda x: (np.clip(x, 0, 1) * 255 + .5).astype(np.uint8); os.makedirs(out, exist_ok=True)
@@ -166,10 +170,23 @@ def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True,
             for j, b in enumerate(names): wt[o:o + k, ix[b]] += w[:, j]
         o += k
     wt = wt[vm]; top = np.argsort(-wt, 1)[:, :4]; tw = np.take_along_axis(wt, top, 1); tw /= tw.sum(1, keepdims=True); tb = np.round(tw * 255).astype(int); tb[:, 0] += 255 - tb.sum(1)
+    uv = mend(uv, idx, v, n, size)
     if origin is not None: v = v - origin
     pack(f'{out}/{name}.bin', dict(bones=[dict(n=b[0], p=ix.get(b[1], -1), t=[round(float(x), 5) for x in b[2]]) for b in bones], tris=len(idx), **(meta or {})),
          pos=v.astype(np.float32), nor=(np.clip(np.column_stack([n, 0 * n[:, 0]]), -1, 1) * 127).round().astype(np.int8), uv=(np.clip(uv, 0, 1) * 65535).round().astype(np.uint16), si=top.astype(np.uint8), sw=tb.astype(np.uint8), idx=idx.astype(np.uint16 if len(v) < 65536 else np.uint32))
     say('done', os.path.getsize(f'{out}/{name}.bin') // 1024, 'KB mesh,', sum(os.path.getsize(f'{out}/{name}_{k}.avif') for k in 'cnm') // 1024, 'KB textures')
+
+
+def mend(uv, idx, v, n, size, small=60):
+    """slivers that got an island of a few pixels show their neighbours' colours as thin lines. They take one spot of the nearest large island instead"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.spatial import cKDTree
+    e = np.concatenate([idx[:, :2], idx[:, 1:]]); ch = connected_components(coo_matrix((np.ones(len(e)), e.T), (len(v), len(v))), False)[1]; q = uv[idx] * size; a, b = q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]; area = np.bincount(ch[idx[:, 0]], .5 * np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]), ch.max() + 1); tiny = area < small; big = ~tiny[ch]
+    if big.all() or not big.any(): return uv
+    uv = uv.copy(); T = cKDTree(np.column_stack([v[big], n[big] * .004])); at = np.where(big)[0]
+    for c in np.where(tiny)[0]:
+        k = ch == c
+        if k.any(): uv[k] = uv[at[T.query(np.r_[v[k].mean(0), norm(n[k].mean(0)) * .004])[1]]]
+    return uv
 
 
 def pack(path, meta, **arr):
@@ -180,12 +197,14 @@ def pack(path, meta, **arr):
     with open(path, 'wb') as f: f.write(struct.pack('<I', len(j)) + j + b''.join(bl))
 
 
-def ao_image(v, f, n, uv, size, dist, spp=24):
+def ao_image(v, f, n, uv, size, dist, spp=24, occluder=None):
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = spp; w = bpy.data.worlds.new('w'); s.world = w; w.light_settings.distance = dist
     me = bpy.data.meshes.new('m'); me.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).tolist(), [], f.tolist()); me.update(); u = me.uv_layers.new(name='u'); u.data.foreach_set('uv', np.column_stack([uv[f.ravel(), 0], uv[f.ravel(), 1]]).astype(np.float32).ravel())
     me.normals_split_custom_set_from_vertices(np.stack([n[:, 0], -n[:, 2], n[:, 1]], 1).tolist()); o = bpy.data.objects.new('o', me); s.collection.objects.link(o); S = size // 2; img = bpy.data.images.new('a', S, S, float_buffer=True)
-    m = bpy.data.materials.new('m'); m.use_nodes = True; t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; m.node_tree.nodes.active = t; me.materials.append(m); bpy.context.view_layer.objects.active = o; o.select_set(True); s.render.bake.margin = 6; bpy.ops.object.bake(type='AO')
+    m = bpy.data.materials.new('m'); m.use_nodes = True; t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; m.node_tree.nodes.active = t; me.materials.append(m); bpy.context.view_layer.objects.active = o; o.select_set(True)
+    if occluder is not None: ov, of = occluder; om = bpy.data.meshes.new('q'); om.from_pydata(np.stack([ov[:, 0], -ov[:, 2], ov[:, 1]], 1).tolist(), [], of.tolist()); om.update(); s.collection.objects.link(bpy.data.objects.new('q', om))
+    s.render.bake.margin = 6; bpy.ops.object.bake(type='AO')
     a = np.empty(S * S * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(S, S, 4)[..., 0]; a = ndimage.median_filter(a, 3); return np.clip(ndimage.zoom(a, size / S, order=1), 0, 1)
 
 
@@ -196,7 +215,7 @@ def preview(path, outpng, views=((20, 8),), size=(420, 640), spp=20, target=(0, 
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = spp; s.cycles.use_denoising = True; s.render.film_transparent = False
     root = {}
     for pth in (path, *extra):
-        me_, bf = unpack(pth + '.bin'); root = root or {b['n']: b['t'] for b in me_['bones']}; v = bf['pos'] + (np.array(root[me_['bones'][0]['n']]) if len(me_['bones']) == 1 else 0); f = bf['idx'].reshape(-1, 3); uv = bf['uv'] / 65535; T = {k: np.asarray(Image.open(f'{pth}_{k}.avif').convert('RGBA'), np.float32) / 255 for k in 'cnm'}
+        me_, bf = unpack(pth + '.bin'); root = root or {b['n']: b['t'] for b in me_['bones']}; v = bf['pos'] + (np.array(root[me_['bones'][0]['n']]) if len(me_['bones']) == 1 and not me_.get('body') else 0); f = bf['idx'].reshape(-1, 3); uv = bf['uv'] / 65535; T = {k: np.asarray(Image.open(f'{pth}_{k}.avif').convert('RGBA'), np.float32) / 255 for k in 'cnm'}
         me = bpy.data.meshes.new('m'); me.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).tolist(), [], f.tolist()); me.update(); u = me.uv_layers.new(name='u'); u.data.foreach_set('uv', uv[f.ravel()].astype(np.float32).ravel()); me.polygons.foreach_set('use_smooth', np.ones(len(f), bool))
         o = bpy.data.objects.new('o', me); s.collection.objects.link(o); m = bpy.data.materials.new('m'); m.use_nodes = True; nt = m.node_tree; b = next(x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'); L = nt.links.new
         def tex(k, cs):
