@@ -1,13 +1,12 @@
-"""The interface kit: tiles, bar, crown, orbs, frames, buttons, title. Drawn with facet.py like cut and painted toys, saved to assets/ui/.
+"""The carved parts of the interface: ability signs, animals, crown, pennons, logo, orbs, pins. Drawn with facet.py like cut and painted toys, saved to assets/ui/.
 
 python ui.py [piece …]      no piece = everything
-The rose window is carved from the numbers in src/ui/rose.ts: node ../rosedata.mjs rose.json first, then ROSE=rose.json python ui.py rose
+Frames, buttons, pointers and lines are not here: they are vectors in src/ui/cut.ts.
 """
 import sys
 from facet import *
 CLS = dict(warden=dict(deep='#0b2352', mid='#1c4fae', lit='#2f8bff', glow='#8fd0ff', gem='#2f8bff', cloth='#2458c8'), cantor=dict(deep='#07343c', mid='#0f7f80', lit='#1fd0be', glow='#a6fff0', gem='#1fd6c0', cloth='#0f8a84'), reaver=dict(deep='#431018', mid='#a3261c', lit='#ff5a34', glow='#ffc09a', gem='#ff4a2c', cloth='#b52a20'))
 NAVY, NIGHT, SKY, RUBY = '#123455', '#0a1c33', '#2fb8f4', '#e8232a'
-BEVEL = [(0, 0), (2.6, 3.4), (5, 3.4), (7.6, .4)]
 rgb = lambda c: hx(c) if isinstance(c, str) else c
 
 
@@ -215,40 +214,23 @@ HANDS = dict(warden=['shield', 'mace', 'star', 'hammers', 'great'], cantor=['mac
 SHEET = {c: [(a, i) for a in HANDS[c] for i in (0, 1)] + NINE[c] + ['dash', 'flask'] for c in CLS}
 
 
-def tile(c, n, lit):
-    """96 square, frame 84. The picture may stick out over the frame a little, like a thing lying in a box"""
-    T = Toy(96, 96, 2, 3, seed=n * 3 + 1); P = CLS[c]; p = cutbox(6, 6, 90, 90, 13); m = T.mask(cutbox(9, 9, 87, 87, 12)); w = SHEET[c][n]; quiet = w == 'flask'; pale = dict(warden='#8fd0ff', cantor='#a6fff0', reaver='#ffb08a')[c]
-    if lit: X, Y = T.grid(); T.put(hx(P['glow']), nd.gaussian_filter(T.mask(p), 3.2 * T.S) * .9)
-    pool(T, m, P['lit'] if lit else ('#1f6a58' if quiet else P['mid']), P['mid'] if lit else ('#0a2a26' if quiet else P['deep']), 48, 50, 48); lattice(T, m, 48, 48, 33, P['glow'] if not quiet else '#8fe0c0', .45 if lit else .20); T.put(np.zeros(3, np.float32), np.clip(T.mask(p) - nd.gaussian_filter(T.mask(cutbox(16, 20, 80, 80, 10)), 3 * T.S), 0, 1) * (.18 if lit else .42))
-    T.cast([hewn(p, T.rng, 26, .35, 2, 2.2), cutbox(13.6, 13.6, 82.4, 82.4, 10)], BEVEL, 'gold'); T.lay(shadow=(0, 3, 3.4, .6), bright=.06 if lit else 0); T.at(48, 48, .70, 0, False, 50, 50, 5)
+def tile(c, n):
+    """96 square, only the thing itself. The frame and the light behind it come from src/ui/cut.ts and style.css"""
+    T = Toy(96, 96, 2, 3, seed=n * 3 + 1); w = SHEET[c][n]; pale = dict(warden='#8fd0ff', cantor='#a6fff0', reaver='#ffb08a')[c]; T.at(48, 48, .74, 0, False, 50, 50, 5)
     if w in ('dash', 'flask'): globals()[w](T)
     else: (ARM[w[0]][w[1]] if isinstance(w, tuple) else SKILL[w])(T, pale)
-    T.lay(shadow=(1.2, 3, 3, .7), bright=.03); return T.image()
+    T.lay(shadow=(0, 2.4, 3, .6), bright=.05); return T.image()
 def tileset(c):
-    """eight in a row, 144 each; the lit ones in the lower half"""
-    L_ = SHEET[c]; R = -(-len(L_) // 8); W = Image.new('RGBA', (144 * 8, 144 * R * 2)); [W.paste(tile(c, n, l).resize((144, 144), Image.LANCZOS), (144 * (n % 8), 144 * (n // 8 + l * R))) for n in range(len(L_)) for l in (0, 1)]; keep(W, 'tiles_' + c, 74)
+    """eight in a row, 144 each"""
+    L_ = SHEET[c]; R = -(-len(L_) // 8); W = Image.new('RGBA', (144 * 8, 144 * R)); [W.paste(tile(c, n).resize((144, 144), Image.LANCZOS), (144 * (n % 8), 144 * (n // 8))) for n in range(len(L_))]; keep(W, 'tiles_' + c, 76)
+def beast(c):
+    """the animal that sits beside the bar"""
+    T = Toy(136, 150, 2, 3, seed=4); T.at(64, 86, 1.02, 0, False, 50, 50); BEAST[c](T); T.lay(shadow=(0, 3, 4, .6), line=1.1); T.save('beast_' + c, 82)
+def crownlet():
+    """the broken crown on the bar"""
+    T = Toy(170, 120, 2, 3, seed=8); crown(T, 85, 82, 1.02); T.save('crown', 84)
 # ---------------------------------------------------------------- the bar
-BW, BH, OX, OY, OR = 880, 236, 86, 142, 58
-def slots():
-    o, x = [], 440 - (4 * 64 + 3 * 84 + 6 * 8) / 2
-    for k, z in (('flask', 64), ('dash', 64), ('q', 84), ('e', 84), ('r', 84), ('light', 64), ('heavy', 64)): o.append((k, x + z / 2, 158 if z == 84 else 165, z)); x += z + 8
-    return o
-def bar(c):
-    T = Toy(BW, BH, 2, 2, seed=11); P = CLS[c]; r = T.rng
-    pts = [(96, 128), (300, 128), (312, 116), (568, 116), (580, 128), (784, 128), (800, 164), (784, 200), (690, 200), (676, 208), (204, 208), (190, 200), (96, 200), (80, 164)]; m = T.mask(pts); pool(T, m, NAVY, NIGHT, 440, 150, 340)
-    T.cast([hewn(pts, r, 46, .4, 7, 3), [(98, 137), (303, 137), (315, 125), (565, 125), (577, 137), (782, 137), (794, 164), (782, 191), (686, 191), (672, 199), (208, 199), (194, 191), (98, 191), (86, 164)]], [(0, 0), (3, 4), (6, 4), (9, .4)]); T.lay(shadow=(0, 5, 7, .7))
-    for sd in (-1, 1): ear(T, 440 + sd * 58, 98, -90 + sd * 72, 5, .92, sd * 26); T.lay(shadow=(0, 3, 3, .6))
-    for sd in (-1, 1): T.at(440 + sd * 176, 82, .92, 0, sd > 0, 50, 50); T.at(440 + sd * 186, 80, .98, 0, sd > 0, 50, 50); BEAST[c](T); T.lay(shadow=(0, 3, 4, .7), line=1.1); T.at()
-    crown(T, 440, 82, 1.0)
-    for x in (OX, BW - OX): T.put(hx('#081222'), T.mask(ngon(x, OY, OR + 5, 40)))
-    T.save('bar_' + c, 80)
-def orb():
-    """what holds the ball: a hewn ring, four claws, a gem at the foot"""
-    T = Toy(172, 176, 2, 3, seed=5); x, y = 86, 84; X, Y = T.grid(); d = np.hypot(X - x, Y - y); T.put(np.float32([.01, .02, .05]), ss(OR - 12, OR + 3, d) * (d < OR + 4) * .62)
-    T.ring(x, y, 14, [(OR + 16, 0), (OR + 12, 5), (OR + 5, 6), (OR - 1, .5)], a=math.pi / 14, wob=.7); T.lay(shadow=(0, 4, 5, .7))
-    for a in (-135, -45, 45, 135):
-        t = math.radians(a); c, n = math.cos(t), math.sin(t); T.blade([(x + c * (OR + 25), y + n * (OR + 25)), (x + c * (OR + 9), y + n * (OR + 9)), (x + c * (OR - 9), y + n * (OR - 9))], [.4, 9, .4], [3, 9, 5], z=3)
-    lozenge(T, x, y + OR + 12, 17, RUBY, z=8, b=20); T.lay(shadow=(0, 2.4, 2.4, .6)); T.save('orb', 82)
+OR = 58
 def orbs():
     """the stones themselves, 128 square: empty, health, Guard, Verse, Momentum"""
     W = Image.new('RGBA', (256 * 5, 256))
@@ -258,64 +240,6 @@ def orbs():
 
 
 # ---------------------------------------------------------------- frames
-def panel():
-    """200 square, corners of 80, straight sides in between"""
-    T = Toy(200, 200, 2, 3, seed=2); o = cutbox(8, 8, 192, 192, 24); T.cast([o, cutbox(17, 17, 183, 183, 20)], [(0, 0), (3, 4.4), (6, 4.4), (9, .4)]); T.cast([cutbox(22, 22, 178, 178, 18), cutbox(25, 25, 175, 175, 17)], [(0, 0), (1.5, 1.6), (3, 0)], 'brass'); T.lay(shadow=(0, 4, 5, .6))
-    for sx in (0, 1):
-        for sy in (0, 1):
-            f = lambda p: [(200 - u if sx else u, 200 - v if sy else v) for u, v in p]; T.cast(f([(0, 26), (10, 20), (20, 10), (26, 0), (44, 6), (76, 6), (80, 12), (76, 19), (46, 19), (19, 46), (19, 76), (12, 80), (6, 76), (6, 44)]), [(0, 0), (3.2, 5), (6, 5)], z=1); T.lay(shadow=(0, 3, 3, .6)); lozenge(T, *f([(23, 23)])[0], 13, SKY, z=6)
-    T.lay(shadow=(0, 2, 2, .6)); T.save('panel', 80)
-def finial():
-    """over a panel: a stone between two ears"""
-    T = Toy(320, 76, 2, 3); y = 46
-    for sd in (-1, 1): T.blade([(160 + sd * 20, y), (160 + sd * 90, y + 4), (160 + sd * 154, y + 1)], [6, 5, .4], [5, 4, .4]); ear(T, 160 + sd * 26, y - 6, -90 + sd * 74, 4, .86, sd * 18)
-    T.lay(); lozenge(T, 160, y - 4, 30, SKY, z=8, b=34); T.lay(); T.save('finial', 82)
-def rule():
-    """a line under a title"""
-    T = Toy(420, 26, 2, 3)
-    for sd in (-1, 1): T.blade([(210 + sd * 12, 13), (210 + sd * 120, 13), (210 + sd * 206, 13)], [2.8, 2, .3], [2.6, 2, .2]); T.gem(diamond(210 + sd * 60, 13, 6, 5), 'gold', 3, .3, z=2)
-    lozenge(T, 210, 13, 12, SKY, z=3, b=11); T.lay(shadow=(0, 2, 2, .6)); T.save('rule', 84)
-def button(on):
-    """160 by 60, ends of 56"""
-    W, H = 160, 60; T = Toy(W, H, 2, 3, seed=4); lit = on == 'on'; p = [(24, 7), (W - 24, 7), (W - 6, H / 2 - 1), (W - 24, H - 9), (24, H - 9), (6, H / 2 - 1)]; q = [(26.5, 14), (W - 26.5, 14), (W - 14, H / 2 - 1), (W - 26.5, H - 16), (26.5, H - 16), (14, H / 2 - 1)]
-    if lit: T.put(hx('#6fd4ff'), nd.gaussian_filter(T.mask(p), 3 * T.S) * .95)
-    m = T.mask(p); X, Y = T.grid(); t = np.clip((Y - 8) / (H - 18), 0, 1)[..., None]; T.put((hx('#38c4fa') * (1 - t) + hx('#1668c4') * t if lit else hx('#1d4a72') * (1 - t) + hx('#0c213c') * t).astype(np.float32), m); T.fill([(24, 14), (W - 24, 14), (W - 33, 28), (33, 28)], '#ffffff', .22 if lit else .07); T.cast([p, q], [(0, 0), (2.6, 3.6), (4.6, 3.6), (7, .4)]); T.lay(shadow=(0, 3, 3, .65), bright=.07 if lit else 0)
-    for x in (22, W - 22): lozenge(T, x, H / 2 - 1, 12, SKY if lit else '#2a62b8', z=5, b=13)
-    T.lay(shadow=(0, 2, 2, .6), bright=.05 if lit else 0); T.save('button_' + on, 84)
-def chip(on, rim=False):
-    """80 square, corners of 26. rim = the frame alone, to lay over a picture"""
-    T = Toy(80, 80, 2, 3, seed=6); lit = on == 'on'; p = cutbox(6, 6, 74, 74, 12); X, Y = T.grid(); t = np.clip((Y - 8) / 64, 0, 1)[..., None]
-    if lit: T.put(hx('#6fd4ff'), nd.gaussian_filter(T.mask(p), 2.4 * T.S) * .95 * (1 - T.mask(cutbox(9, 9, 71, 71, 11)) * rim))
-    T.put((hx('#2fa9ee') * (1 - t) + hx('#1558ae') * t if lit else hx('#173f63') * (1 - t) + hx('#0b2039') * t).astype(np.float32), T.mask(p) * (not rim)); T.cast([p, cutbox(12, 12, 68, 68, 9.6)], [(0, 0), (2.2, 3), (3.8, 3), (6, .4)], 'gold' if lit else 'brass'); T.lay(shadow=(0, 2.4, 2.4, .6), bright=.05 if lit else -.04); T.save(('rim_' if rim else 'chip_') + on, 84)
-def ring(on):
-    T = Toy(56, 56, 2, 3, seed=8); lit = on == 'on'
-    if lit: T.put(hx('#8fe0ff'), nd.gaussian_filter(T.mask(ngon(28, 28, 22, 24)), 2 * T.S) * .95 * (np.hypot(T.grid()[0] - 28, T.grid()[1] - 28) > 19))
-    # a clear cut stone: only its light and shade, the colour comes from the page
-    B = Toy(56, 56, 2, 3, seed=8); B.gem(ngon(28, 28, 19, 10), '#808080', 7, .56); B.lay(shadow=None, grade=.16); g = B.rgb.mean(-1); base = .55; w = np.clip((g - base) / (1 - base), 0, 1) * .75 * B.a; b = np.clip((base - g) / base, 0, 1) * .8 * B.a; T.put(np.ones(3, np.float32), w); T.put(np.float32([.03, .02, .08]), b)
-    T.ring(28, 28, 10, [(23.5 if lit else 22.5, 0), (21.6, 3.4), (19.4, 3.4), (17, .4)], 'gold' if lit else 'brass'); T.lay(shadow=(0, 2, 2, .6), bright=.05 if lit else 0); T.save('ring_' + on, 84)
-def elite():
-    """720 by 104: a steel bar between two hooked blades, a plate for the name"""
-    W, H = 720, 104; T = Toy(W, H, 2, 2, seed=7); cx = W / 2; r = T.rng
-    for sd in (-1, 1):
-        x = lambda u: cx + sd * u
-        T.blade([(x(306), 66), (x(336), 50), (x(348), 24), (x(322), 6), (x(280), 14)], [8, 11, 10, 7, .4], [5, 7, 6, 4, 0], 'steel', side=.35 * sd); T.blade([(x(306), 68), (x(334), 82), (x(328), 94), (x(302), 97)], [6, 7, 5, .4], [4, 5, 4, 0], 'pewter')
-    T.lay(shadow=(0, 4, 4, .7)); p = [(cx - 156, 8), (cx + 156, 8), (cx + 172, 24), (cx + 156, 42), (cx - 156, 42), (cx - 172, 24)]; pool(T, T.mask(p), '#5a1420', '#2a0a14', cx, 24, 170); T.cast([hewn(p, r, 40, .4, 3), [(cx - 153, 15), (cx + 153, 15), (cx + 163, 24.6), (cx + 153, 35), (cx - 153, 35), (cx - 163, 24.6)]], [(0, 0), (2.6, 3.6), (4.6, 3.6), (7, .4)], 'pewter'); T.lay(shadow=(0, 4, 4, .7))
-    q = [(56, 44), (W - 56, 44), (W - 30, 62), (W - 56, 80), (56, 80), (30, 62)]; hole = [(60, 52), (W - 60, 52), (W - 46, 62), (W - 60, 72), (60, 72), (46, 62)]; T.cast([hewn(q, r, 52, .4, 8, 2.8), hole], [(0, 0), (3, 4.4), (5.4, 4.4), (8, .4)], 'steel'); w = [(cx - 128, 78), (cx + 128, 78), (cx + 118, 93), (cx - 118, 93)]; T.cast([w, [(cx - 118, 81), (cx + 118, 81), (cx + 112, 88), (cx - 112, 88)]], [(0, 0), (2, 3), (3, 3), (5, .4)], 'pewter', z=1); T.lay(shadow=(0, 4, 5, .7))
-    for sd in (-1, 1): lozenge(T, cx + sd * 318, 62, 24, RUBY, 'steel', z=6, b=26)
-    lozenge(T, cx, 44, 15, RUBY, 'steel', z=7, b=14); T.lay(shadow=(0, 3, 3, .6)); T.save('elite', 80)
-MR = 94
-def brass():
-    """the map frame: a hewn gold wheel, three grains on top, a name plate below"""
-    W, H = 300, 336; T = Toy(W, H, 2, 2, seed=13); cx, cy = 150, 162; X, Y = T.grid(); d = np.hypot(X - cx, Y - cy); T.put(np.float32([.01, .03, .07]), ss(MR - 18, MR + 2, d) * (d < MR + 4) * .6)
-    for a in (-90, -122, -58): t = math.radians(a); grain(T, cx + math.cos(t) * (MR + 33), cy + math.sin(t) * (MR + 33), a + 90, 1.7 if a == -90 else 1.35, 3)
-    for sd in (-1, 1): T.blade([(cx + sd * (MR + 14), cy + 6), (cx + sd * (MR + 34), cy + 26), (cx + sd * (MR + 34), cy + 62), (cx + sd * (MR + 8), cy + 96), (cx + sd * 76, cy + 122)], [2, 7, 9, 8, 6], [3, 5, 6, 5, 4], side=.2 * sd)
-    T.lay(shadow=(0, 4, 5, .7)); T.ring(cx, cy, 18, [(MR + 25, 0), (MR + 19, 7), (MR + 9, 8), (MR + 4, 3), (MR - 1, .4)], a=math.pi / 18, wob=.9, jit=.06); T.lay(shadow=(0, 5, 6, .7))
-    for a in (0, 180): t = math.radians(a); stud(T, cx + math.cos(t) * (MR + 13), cy + math.sin(t) * (MR + 13), 14, SKY, z=7)
-    T.lay(); lozenge(T, cx, cy - MR - 14, 19, RUBY, z=9, b=22); T.lay(shadow=(0, 3, 3, .6))
-    for sd in (-1, 1): T.mesh([(cx + sd * 78, cy + 124, 0), (cx + sd * 124, cy + 112, 3), (cx + sd * 112, cy + 128, 1), (cx + sd * 124, cy + 146, 3), (cx + sd * 78, cy + 154, 0)], [(0, 1, 2, 4), (2, 3, 4)], '#1d56a8', .05)
-    T.lay(shadow=(0, 3, 3, .6)); p = [(cx - 88, cy + 112), (cx + 88, cy + 112), (cx + 102, cy + 131), (cx + 88, cy + 150), (cx - 88, cy + 150), (cx - 102, cy + 131)]; pool(T, T.mask(p), '#1d4a72', '#0c213c', cx, cy + 128, 110); T.cast([hewn(p, T.rng, 40, .4, 3), [(cx - 85, cy + 119), (cx + 85, cy + 119), (cx + 93, cy + 131), (cx + 85, cy + 143), (cx - 85, cy + 143), (cx - 93, cy + 131)]], [(0, 0), (2.6, 3.6), (4.6, 3.6), (7, .4)]); T.lay(shadow=(0, 4, 4, .7)); T.save('brass', 80)
-
-
 # ---------------------------------------------------------------- title, crests, small parts
 def font(pkg, w):
     """our fonts come as web fonts; the outlines are read straight from them"""
@@ -385,69 +309,8 @@ def cursors():
         for q in range(4): c, n = math.cos(q * math.pi / 2), math.sin(q * math.pi / 2); T.blade([(22 + c * 20, 22 + n * 20), (22 + c * 15, 22 + n * 15), (22 + c * 7, 22 + n * 7)], [.6, 3, .3], [1, 3, 0], z=1)
         T.gem(ngon(22, 22, 2.4, 6), 'gold', 1.4); m = (T.I >= 0); T.put(hx('#0a1428'), nd.gaussian_filter((nd.distance_transform_edt(~m) < 1.5 * T.S).astype(np.float32), .3 * T.S)); T.lay(shadow=None, bright=.12); T.image(k).save(os.path.join(UI, name + '.png'), optimize=True)
     print('cursors')
-def bits():
-    """slider knob, tick box off and on; key plate"""
-    W = Image.new('RGBA', (64 * 3, 64))
-    for k in range(3):
-        T = Toy(32, 32, 2, 5)
-        if k == 0: lozenge(T, 16, 15, 14, SKY)
-        else:
-            p = cutbox(3, 2, 29, 28, 6); T.fill(p, '#0b2039' if k == 1 else '#1a6fc8'); T.cast([p, cutbox(8, 7, 24, 23, 4)], [(0, 0), (1.8, 2.6), (3, 2.6), (5, .3)], 'brass' if k == 1 else 'gold')
-            if k == 2: T.lay(shadow=(0, 1.6, 1.6, .6)); T.gem(diamond(16, 15, 8), SKY, 4, .4)
-        T.lay(shadow=(0, 1.6, 1.6, .6)); W.paste(T.image(), (64 * k, 0))
-    keep(W, 'bits', 86); T = Toy(64, 28, 2, 4, seed=5); p = [(3, 5), (12, 2), (38, 3), (60, 2), (62, 14), (60, 24), (40, 23), (20, 25), (4, 23), (2, 12)]; T.fill(p, '#0a1c33', .96); T.cast(p, [(0, 0), (2, 1.4)], '#24548a'); T.lay(shadow=(0, 1.6, 1.6, .6)); T.save('cap', 84)
-
 # ---------------------------------------------------------------- the rose window
-def rose():
-    """stone tracery with a gilt rim. The glass shows through and is drawn by the page"""
-    import json
-    R = json.load(open(os.environ['ROSE'])); W = R['side']; c = W / 2; T = Toy(W, W, 2, 2, seed=31); P = lambda p: [(c + u, c + v) for u, v in p]; ci = lambda r, n, a=0: ngon(c, c, r, n, a); (b0, b1), rim = R['band'], R['rim']
-    band = T.mask([ci(b1 + 1, 90), ci(b0 - 1, 90)]); pool(T, band, NAVY, NIGHT, c, c, 460)
-    # the stone: one plate with a hole for every pane
-    T.cast([ci(b0 - 4, 72)] + [P(p['edge']) for p in R['panes']] + [ngon(c + b['at'][0], c + b['at'][1], b['r'] - 5, 14) for b in R['bosses']] + [ci(R['hub'] - 6, 24)], [(0, 0), (1.6, 3.2), (3.4, 4.4)], 'pewter', jit=.05); T.lay(shadow=(0, 3, 4, .6), bright=.04)
-    # gold on the edges that matter: rim, hub, the three ribs, the last panes
-    T.cast([hewn(ci(rim, 60), T.rng, 60, .4, 6, 2.4), ci(b1, 60)], [(0, 0), (4, 6), (9, 6), (13, .6)]); T.cast([ci(b0, 60), ci(b0 - 8, 60)], [(0, 0), (2.6, 4), (5, 4), (8, .4)], z=2); T.cast([ci(R['hub'] + 8, 24), ci(R['hub'] - 6, 24)], [(0, 0), (4, 6), (8, 6), (13, .5)], z=2); T.lay(shadow=(0, 3, 4, .65))
-    for a in R['lights']:
-        q = a + math.pi / 3; e = lambda r, w=0: (c + r * math.cos(q) - w * math.sin(q), c + r * math.sin(q) + w * math.cos(q)); T.blade([e(R['hub'] + 6), e(200), e(b0 - 4)], [4.6, 5, 5.6], [6, 6.6, 7], z=3); T.lay(shadow=(0, 2, 3, .6))
-        for r in (139, 209, 279, 347): lozenge(T, *e(r), 8.6, SKY, z=8)
-        lozenge(T, *e((b0 + b1) / 2 + 1), 22, RUBY, z=9, b=20); T.lay(shadow=(0, 2.4, 3, .6))
-    for b in R['bosses']: T.ring(c + b['at'][0], c + b['at'][1], 14, [(b['r'] + 4, 0), (b['r'] + 1, 5), (b['r'] - 3, 5), (b['r'] - 6.4, .5)], a=math.pi / 14, z=4)
-    for p in R['panes']:
-        if p['key']:
-            o = np.array(P(p['edge'])); d = np.roll(o, -1, 0) - o; n = np.stack([d[:, 1], -d[:, 0]], 1) / (np.linalg.norm(d, axis=1)[:, None] + 1e-9); n = n * (1 if area([tuple(q) for q in o]) > 0 else -1); m = n + np.roll(n, 1, 0); m /= np.linalg.norm(m, axis=1)[:, None]; T.cast([[tuple(q) for q in o + m * 5.4], [tuple(q) for q in o - m * 1.2]], [(0, 0), (2.4, 4.4), (4.6, 4.4), (6.6, 1)], z=4)
-    T.lay(shadow=(0, 2.4, 3, .6)); T.save('rose', 66)
-def xp():
-    """the strip under the bar: a channel with ten marks, a plate for the level in the middle"""
-    W, H = 660, 40; T = Toy(W, H, 2, 3, seed=17); y = 20; o = [(26, y - 9), (W - 26, y - 9), (W - 14, y), (W - 26, y + 9), (26, y + 9), (14, y)]; i = [(27, y - 4.6), (W - 27, y - 4.6), (W - 21, y), (W - 27, y + 4.6), (27, y + 4.6), (21, y)]; T.cast([o, i], [(0, 0), (1.8, 2.8), (3, 2.8), (4.6, .3)]); T.lay(shadow=(0, 2, 2.4, .65))
-    for k in range(1, 10):
-        if k != 5: x = 27 + (W - 54) * k / 10; T.cast([(x - 1.3, y - 5), (x + 1.3, y - 5), (x + 1.3, y + 5), (x - 1.3, y + 5)], [(0, 0), (1, 1)], 'brass')
-    T.lay(shadow=None); p = [(W / 2 - 24, y - 15), (W / 2 + 24, y - 15), (W / 2 + 38, y), (W / 2 + 24, y + 15), (W / 2 - 24, y + 15), (W / 2 - 38, y)]; pool(T, T.mask(p), '#1d4a72', '#0c213c', W / 2, y, 44); T.cast([p, [(W / 2 - 22, y - 10.6), (W / 2 + 22, y - 10.6), (W / 2 + 31.6, y), (W / 2 + 22, y + 10.6), (W / 2 - 22, y + 10.6), (W / 2 - 31.6, y)]], [(0, 0), (2, 3), (3.4, 3), (5.4, .4)]); T.lay(shadow=(0, 2, 2.6, .6)); T.save('xp', 82)
-
-
 # ---------------------------------------------------------------- places for things: the better the thing, the more the frame has going on
-TIER = [('pewter', '#5c6a80', '#1c2536', '#aebdd2'), ('brass', '#4fa83c', '#0f3320', '#a4ee84'), ('steel', '#2f86e8', '#0b2450', '#9fd4ff'), ('gold', '#9a55e8', '#2a1050', '#dcb4ff'), ('gold', '#ff9c1e', '#5a2006', '#ffe08a')]
-def cell(k):
-    """108 square, the window is 84. k: 0 empty, 1 to 5 the rarities, 6 the thing you point at"""
-    T = Toy(108, 108, 2, 3, seed=20 + k); c = 54; W = lambda r, cut: cutbox(c - r, c - r, c + r, c + r, cut)
-    if k == 6: m = T.mask(W(46, 13)); T.put(hx('#6fd4ff'), nd.gaussian_filter(m, 3.4 * T.S) * 1. * (1 - T.mask(W(40, 11)))); T.cast([W(47, 14), W(41, 11.5)], [(0, 0), (2, 3.4), (3.6, 3.4), (6, .4)], SKY); T.lay(shadow=None, bright=.12); return T.image()
-    if k == 0: m = T.mask(W(41, 11)); pool(T, m, '#12304c', '#081626', c, c, 46); T.put(np.zeros(3, np.float32), np.clip(m - nd.gaussian_filter(T.mask(W(37, 9)), 3 * T.S), 0, 1) * .5); T.cast([W(42, 12), W(38, 10)], [(0, 0), (1.4, 1.8), (2.4, 1.8), (4, .3)], 'navy'); T.lay(shadow=(0, 1.6, 1.6, .4), bright=.10); return T.image()
-    r = k - 1; metal, mid, deep, hot = TIER[r]; cut = (9, 11, 15, 12, 14)[r]
-    if r == 4:
-        [T.blade([(c + 38 * math.cos(q), c + 38 * math.sin(q)), (c + (52.5 if i % 2 else 49) * math.cos(q), c + (52.5 if i % 2 else 49) * math.sin(q))], [4.4, .3], [4, .2], 'gold') for i, q in enumerate(np.linspace(0, 2 * math.pi, 24, endpoint=False) + math.pi / 24)]; T.lay(shadow=(0, 2, 3, .6), glow=('#ffb43c', 3, .8))
-    p = W(43, cut); m = T.mask(p); pool(T, m, mid, deep, c, c - 4, 50); lattice(T, m, c, c, 34, hot, .10 + .05 * r); T.put(np.zeros(3, np.float32), np.clip(m - nd.gaussian_filter(T.mask(W(37, cut)), 3 * T.S), 0, 1) * .34)
-    w = (3.2, 3.8, 4.4, 5., 5.6)[r]; T.cast([hewn(p, T.rng, 30, .3, 2 if r < 3 else 0, 2), W(43 - w - 2.6, cut - 2)], [(0, 0), (w * .5, 3.4), (w * .8, 3.4), (w + 1.6, .4)], metal); T.lay(shadow=(0, 2.6, 2.8, .6), bright=.05 if r > 2 else 0)
-    if r == 1: [stud(T, c + sd * 42, c, 6.2, hot, 'brass', 6, z=4) for sd in (-1, 1)]
-    if r == 2: [lozenge(T, c, c + sd * 42, 9.6, hot, 'steel', z=4, b=8) for sd in (-1, 1)]
-    if r == 3:
-        for sx in (-1, 1):
-            for sy in (-1, 1): T.blade([(c + sx * 22, c + sy * 44), (c + sx * 38, c + sy * 40), (c + sx * 44, c + sy * 22)], [.4, 4.6, .4], [.4, 4.6, .4], 'gold', z=3); lozenge(T, c + sx * 39, c + sy * 39, 8.4, hot, z=6)
-    if r == 4:
-        for sx in (-1, 1): lozenge(T, c + sx * 38, c + 38, 8.4, hot, z=6); T.blade([(c + sx * 7, c - 43), (c + sx * 24, c - 46), (c + sx * 40, c - 40), (c + sx * 45, c - 24)], [4, 4.4, 5, .4], [4, 4.6, 5, .3], 'gold', z=4)
-        for x, h in ((-9, 5), (0, 8), (9, 5)): T.blade([(c + x, c - 40), (c + x * 1.25, c - 44 - h)], [4.6, .4], [5, 1], 'gold', z=6)
-        lozenge(T, c, c - 41, 7.6, RUBY, z=9)
-    T.lay(shadow=(0, 1.8, 2, .6), bright=.05); return T.image()
-def cells():
-    W = Image.new('RGBA', (216 * 7, 216)); [W.paste(cell(k), (216 * k, 0)) for k in range(7)]; keep(W, 'cells', 82)
 def marks():
     """small signs on a thing: better, worse, locked, junk, new"""
     W = Image.new('RGBA', (64 * 5, 64))
@@ -462,7 +325,7 @@ def marks():
 
 
 def job(a): globals()[a[0]](*a[1:])
-JOBS = [('tileset', c) for c in CLS] + [('bar', c) for c in CLS] + [('logo',), ('orbs',), ('orb',), ('panel',), ('finial',), ('rule',), ('button', 'off'), ('button', 'on'), ('chip', 'off'), ('chip', 'on'), ('chip', 'off', True), ('chip', 'on', True), ('ring', 'off'), ('ring', 'on'), ('elite',), ('brass',)] + [('crest', c) for c in CLS] + [('pins',), ('cursors',), ('bits',), ('cells',), ('marks',), ('xp',)] + [('rose',)] * ('ROSE' in os.environ)
+JOBS = [('tileset', c) for c in CLS] + [('beast', c) for c in CLS] + [('crest', c) for c in CLS] + [('crownlet',), ('logo',), ('orbs',), ('pins',), ('cursors',), ('marks',)]
 if __name__ == '__main__':
     from multiprocessing import Pool
     want = sys.argv[1:]; L_ = [j for j in JOBS if not want or j[0] in want or '_'.join(map(str, j)) in want]

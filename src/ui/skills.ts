@@ -1,5 +1,4 @@
-/** The rose window: 45 panes of glass, nine abilities, three keys. The frame is a picture (tools/assets/ui.py rose), the glass is drawn here, facet by facet */
-import './skills.css';
+/** The rose window: 45 panes of glass, nine abilities, three keys. Glass and gold are drawn here, facet by facet, as sharp as the screen allows */
 import { ABILITIES, choices, SKILL_KEYS, type AbilityId, type SkillKey } from '../content/abilities';
 import type { Cls } from '../content/look';
 import { LEVELS, LIGHTS, NODES, OPENS } from '../content/nodes';
@@ -8,12 +7,11 @@ import { ABILITY_TEXT, LIGHT_TEXT, PANE_TEXT, TREE_TEXT as T } from '../content/
 import type { Fight } from '../sim/fight';
 import { clamp } from '../sim/math';
 import { picture, tile, tileAt } from './art';
-import { BAND, HUB, LIGHT_AT, SIDE, windowOf, type Boss, type Pane, type Pt } from './rose';
+import { button, cap, h, rule, swap, type Kid } from './kit';
+import { BAND, HUB, LIGHT_AT, RIM, SIDE, windowOf, type Boss, type Pane, type Pt } from './rose';
 import { signOf } from './signs';
 
 export type SkillsOn = { fight: () => Fight; /** near Hob's cart, where panes can be taken out */ cart: () => boolean; changed: () => void; sound: (n: string, v?: number, r?: number) => void; pence: (n: number) => string };
-type Kid = Node | string | null | undefined | false;
-const h = (tag: string, cls = '', ...kids: Kid[]) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of kids) if (k) e.append(k); return e; };
 type C3 = [number, number, number]; type What = { pane: string } | { skill: AbilityId } | null; const TAU = Math.PI * 2;
 /** glass of the three lights */
 const GLASS: Record<Cls, [C3, C3, C3]> = { warden: [[44, 120, 246], [255, 178, 44], [226, 52, 74]], cantor: [[24, 200, 178], [122, 104, 246], [120, 214, 70]], reaver: [[250, 128, 40], [232, 44, 52], [214, 58, 170]] };
@@ -25,9 +23,9 @@ export class SkillPage {
   private get g() { return this.on.fight().grow; }
   /** the two halves of the page */
   open(): HTMLElement[] {
-    const cls = (this.cls = this.g.cls); this.w = windowOf(cls); this.hot = null; this.sure = false; this.cv = h('canvas', 'rose') as HTMLCanvasElement; this.card = h('div', 'tells'); this.side = h('div', 'known'); this.root = h('div', 'panel tree', this.side, h('div', 'rule'), this.card);
+    const cls = (this.cls = this.g.cls); this.w = windowOf(cls); this.hot = null; this.sure = false; this.cv = h('canvas', 'rose') as HTMLCanvasElement; this.card = h('div', 'tells'); this.side = h('div', 'known'); this.root = h('div', 'panel tree tiltr', this.side, rule('vee'), this.card);
     this.cv.onpointermove = (e) => { const w = this.under(e); if (JSON.stringify(w) !== JSON.stringify(this.hot)) { this.hot = w; if (w) this.on.sound('tick', 0.16, 1.2); this.tell(); } }; this.cv.onpointerleave = () => { this.hot = null; this.tell(); }; this.cv.onclick = () => this.act();
-    this.fill(); cancelAnimationFrame(this.live); requestAnimationFrame(() => this.size()); this.last = performance.now(); const f = (t: number) => { if (!this.cv.isConnected && t - this.last > 400) return; if (this.cv.isConnected) { this.frame(Math.min(0.05, (t - this.last) / 1000)); this.last = t; } this.live = requestAnimationFrame(f); }; this.live = requestAnimationFrame(f); return [h('div', 'glasshouse', this.cv), this.root];
+    this.fill(); cancelAnimationFrame(this.live); requestAnimationFrame(() => this.size()); this.last = performance.now(); const f = (t: number) => { if (!this.cv.isConnected && t - this.last > 400) return; if (this.cv.isConnected) { this.frame(Math.min(0.05, (t - this.last) / 1000)); this.last = t; } this.live = requestAnimationFrame(f); }; this.live = requestAnimationFrame(f); return [h('div', 'glasshouse', h('i', 'halo'), this.cv), this.root];
   }
   shut() { cancelAnimationFrame(this.live); this.hot = null; }
   /** as many points as the picture has on the screen, so the lead stays sharp */
@@ -42,9 +40,17 @@ export class SkillPage {
   /** everything that stands still until something changes */
   private paint() {
     const c = this.base.getContext('2d')!, n = this.base.width, g = this.g; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); c.setTransform(n / SIDE, 0, 0, n / SIDE, n / 2, n / 2);
-    for (const p of this.w.panes) this.glass(c, p); this.hub(c); c.drawImage(picture('rose'), -SIDE / 2, -SIDE / 2, SIDE, SIDE); for (const b of this.w.bosses) this.boss(c, b);
-    for (let l = 0; l < 3; l++) { const s = T.spent(g.in(l), LIGHT_TEXT[LIGHTS[this.cls][l]!]![0]); this.around(c, s, LIGHT_AT[l]!, (BAND[0] + BAND[1]) / 2 + 1); }
+    c.save(); c.beginPath(); c.arc(0, 0, RIM, 0, TAU); c.fillStyle = 'rgba(7,20,42,.86)'; c.fill(); const w = c.createLinearGradient(0, -RIM, 0, RIM); w.addColorStop(0, 'rgba(30,96,160,.5)'); w.addColorStop(1, 'rgba(12,40,80,.5)'); c.fillStyle = w; c.fill(); c.restore();
+    for (const p of this.w.panes) this.glass(c, p); this.hub(c); for (const p of this.w.panes) this.gold(c, p.edge, p.key ? 4.2 : 2.6, g.can(p.id) === 'have' ? 1 : p.key ? 0.86 : 0.6);
+    for (const [r, z, k] of [[RIM - 4, 6, 1], [BAND[0], 2, 0.8], [BAND[1], 1.4, 0.55], [HUB, 5, 1], [HUB - 8, 1.2, 0.6]] as const) this.gold(c, Array.from({ length: 72 }, (_, i): Pt => [Math.cos((i / 72) * TAU) * r, Math.sin((i / 72) * TAU) * r]), z, k);
+    for (const a of LIGHT_AT) { const q = a + Math.PI / 3, x = Math.cos(q), y = Math.sin(q); for (const r of [139, 209, 279, 347]) this.stud(c, x * r, y * r, 7); this.stud(c, (x * (BAND[0] + BAND[1])) / 2, (y * (BAND[0] + BAND[1])) / 2, 17, true); } for (const b of this.w.bosses) this.boss(c, b);
+    for (let l = 0; l < 3; l++) { const N = LIGHT_TEXT[LIGHTS[this.cls][l]!]![0], s = g.in(l) ? T.spent(g.in(l), N) : N; this.around(c, s, LIGHT_AT[l]!, (BAND[0] + BAND[1]) / 2 + 1); }
   }
+  /** a gold line with a lit and a dark side, like every line of the interface */
+  private gold(c: CanvasRenderingContext2D, P: Pt[], w: number, k = 1) {
+    c.lineJoin = 'round'; this.path(c, P); c.strokeStyle = `rgba(5,13,28,${0.75 * k})`; c.lineWidth = w + 3; c.stroke(); for (const [d, col] of [[w * 0.22, '#a4561c'], [0, '#eba632'], [-w * 0.24, '#ffe58a']] as const) { c.save(); c.translate(d * 0.5, d); this.path(c, P); c.globalAlpha = k; c.strokeStyle = col; c.lineWidth = d ? w * 0.42 : w * 0.8; c.stroke(); c.restore(); }
+  }
+  private stud(c: CanvasRenderingContext2D, x: number, y: number, r: number, ruby = false) { const D: Pt[] = [[x, y - r * 1.15], [x + r, y], [x, y + r * 1.15], [x - r, y]], C = ruby ? ['#ff8f86', '#c01c2c', '#7a0f1c', '#e8404a'] : ['#cfe6ff', '#4a93f6', '#1f4fb4', '#7db8ff']; c.save(); this.path(c, D.map(([a, b]): Pt => [x + (a - x) * 1.5, y + (b - y) * 1.5])); c.fillStyle = '#0a1c33'; c.fill(); this.gold(c, D.map(([a, b]): Pt => [x + (a - x) * 1.32, y + (b - y) * 1.32]), r * 0.3); [0, 1, 2, 3].forEach((i) => { c.beginPath(); c.moveTo(x, y); c.lineTo(...D[i]!); c.lineTo(...D[(i + 1) % 4]!); c.closePath(); c.fillStyle = C[i]!; c.fill(); }); c.restore(); }
   /** one pane: cut into facets, bright when it is yours */
   private glass(c: CanvasRenderingContext2D, p: Pane) {
     const g = this.g, w = g.can(p.id), have = w === 'have', can = w === 'yes', C = GLASS[this.cls][p.light]!, k = have ? 0 : can ? -0.38 : w === 'swap' ? -0.55 : -0.72, E = p.edge, m = E.length, seed = p.id.length * 7 + p.id.charCodeAt(0) + p.light * 31; const base: C3 = have ? C : (C.map((v, i) => v * (can ? 0.62 : 0.32) + NIGHT[i]! * (can ? 0.38 : 0.68)) as C3); void k;
@@ -55,8 +61,9 @@ export class SkillPage {
   }
   private hub(c: CanvasRenderingContext2D) { const g = this.g, n = g.points; for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, b = ((i + 1) / 12) * TAU; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * HUB, Math.sin(a) * HUB); c.lineTo(Math.cos(b) * HUB, Math.sin(b) * HUB); c.closePath(); c.fillStyle = mix(n ? [38, 110, 170] : [22, 58, 98], -0.1 + 0.25 * -Math.sin((a + b) / 2) + (i % 2) * 0.05); c.fill(); } c.textAlign = 'center'; c.lineJoin = 'round'; const t = (s: string, y: number, z: number, col: string, f = 'Grenze') => { c.font = `800 ${z}px '${f}'`; c.lineWidth = z * 0.18; c.strokeStyle = '#06101f'; c.strokeText(s, 0, y); c.fillStyle = col; c.fillText(s, 0, y); }; t(String(n), 14, 62, n ? '#ffe08a' : '#a9c3de'); t(T.left(n), 36, 17, '#ffffff', 'Alegreya Sans'); }
   private boss(c: CanvasRenderingContext2D, b: Boss) {
-    const g = this.g, own = g.owns(b.id), on = Object.values(g.keys).includes(b.id), t = tileAt(this.cls, b.id), S = picture('tiles_' + this.cls), z = S.naturalWidth / 8, r = b.r - 4, [x, y] = b.at; c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); c.fillStyle = '#0a1c33'; c.fillRect(x - r, y - r, r * 2, r * 2); c.filter = own ? 'none' : 'grayscale(.9) brightness(.5)'; const e = z * 0.15; c.drawImage(S, t.x * z + e, (on ? t.lit : t.y) * z + e, z - 2 * e, z - 2 * e, x - r, y - r, r * 2, r * 2); c.filter = 'none'; c.restore();
-    if (on) { c.strokeStyle = '#8fe0ff'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, b.r + 5, 0, TAU); c.stroke(); } if (!own) { c.font = "800 25px 'Grenze'"; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = '#06101f'; const s = String(ABILITIES[b.id].lvl); c.strokeText(s, x, y + 9); c.fillStyle = '#fff'; c.fillText(s, x, y + 9); }
+    const g = this.g, own = g.owns(b.id), on = Object.values(g.keys).includes(b.id), t = tileAt(this.cls, b.id), S = picture('tiles_' + this.cls), z = S.naturalWidth / 8, r = b.r, [x, y] = b.at, ring = Array.from({ length: 12 }, (_, i): Pt => [x + Math.cos(((i + 0.5) / 12) * TAU) * r, y + Math.sin(((i + 0.5) / 12) * TAU) * r]); c.save(); if (on) { const l = c.createRadialGradient(x, y, r * 0.7, x, y, r * 1.5); l.addColorStop(0, 'rgba(110,212,255,.75)'); l.addColorStop(1, 'rgba(110,212,255,0)'); c.fillStyle = l; c.fillRect(x - r * 1.6, y - r * 1.6, r * 3.2, r * 3.2); }
+    this.path(c, ring); const f = c.createLinearGradient(0, y - r, 0, y + r); f.addColorStop(0, on ? '#38bdf8' : own ? '#1d4f86' : '#12243c'); f.addColorStop(1, on ? '#0f5ea8' : own ? '#0b2442' : '#0a1626'); c.fillStyle = f; c.fill(); c.filter = own ? 'none' : 'grayscale(.9) brightness(.45)'; c.drawImage(S, t.x * z, t.y * z, z, z, x - r * 0.86, y - r * 0.86, r * 1.72, r * 1.72); c.filter = 'none'; this.gold(c, ring, 4.4, own ? 1 : 0.6); c.restore();
+    if (!own) { c.font = "700 24px 'Grenze'"; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = '#06101f'; const s = String(ABILITIES[b.id].lvl); c.strokeText(s, x, y + 8); c.fillStyle = '#fff'; c.fillText(s, x, y + 8); }
   }
   /** a word that follows the rim */
   private around(c: CanvasRenderingContext2D, s: string, mid: number, r: number) { c.font = "700 21px 'Grenze'"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const low = Math.sin(mid) > 0.2, gap = 1.4, W = [...s].map((q) => c.measureText(q).width + gap), all = W.reduce((a, b) => a + b, 0); let a = mid - ((low ? -1 : 1) * all) / 2 / r; [...s].forEach((q, i) => { const d = W[i]! / r, at = a + ((low ? -1 : 1) * d) / 2; a += (low ? -1 : 1) * d; c.save(); c.translate(Math.cos(at) * r, Math.sin(at) * r); c.rotate(at + (low ? -Math.PI / 2 : Math.PI / 2)); c.lineWidth = 4; c.strokeStyle = '#06101f'; c.strokeText(q, 0, 0); c.fillStyle = '#ffe08a'; c.fillText(q, 0, 0); c.restore(); }); c.textBaseline = 'alphabetic'; }
@@ -71,28 +78,28 @@ export class SkillPage {
 
   // ---------- the right half
   private fill() {
-    const g = this.g, most = g.lvl >= LEVELS.cap, bar = h('div', 'xpb', h('i')); (bar.firstChild as HTMLElement).style.width = `${most ? 100 : (g.xp / g.need) * 100}%`; const rows = SKILL_KEYS.map((k) => h('div', 'krow', h('b', 'cap', TEXT.keys[k]), ...choices(this.cls, k).map((a) => this.pick(a, k))));
-    this.side.replaceChildren(h('div', 'lvl', h('h2', '', T.level(g.lvl)), h('span', 'pts' + (g.points ? ' some' : ''), T.points(g.points))), bar, h('p', 'soft', most ? T.most : T.next(g.xp, g.need)), ...rows); this.tell();
+    const g = this.g, most = g.lvl >= LEVELS.cap, bar = h('div', 'xpb', h('i')); (bar.firstChild as HTMLElement).style.width = `${most ? 100 : (g.xp / g.need) * 100}%`; const rows = SKILL_KEYS.map((k) => h('div', 'krow', cap(TEXT.keys[k]), ...choices(this.cls, k).map((a) => this.pick(a, k))));
+    this.side.replaceChildren(h('div', 'lvl', h('h1', '', T.level(g.lvl)), h('span', 'pts' + (g.points ? ' some' : ''), T.points(g.points))), bar, h('p', 'soft', most ? T.most : T.next(g.xp, g.need)), ...rows); this.tell();
   }
   private pick(a: AbilityId, k: SkillKey) {
-    const g = this.g, own = g.owns(a), on = g.keys[k] === a, b = h('button', 'pick' + (on ? ' on' : own ? '' : ' far') + (g.news.includes(a) ? ' news' : ''), h('span', 'tile' + (on ? ' ready' : ''), h('u')), h('span', '', ABILITY_TEXT[a][0])) as HTMLButtonElement; b.type = 'button'; b.querySelector('u')!.setAttribute('style', tile(this.cls, a)); if (!own) b.querySelector('.tile')!.append(h('em', '', String(ABILITIES[a].lvl)));
+    const g = this.g, own = g.owns(a), on = g.keys[k] === a, b = h('button', 'pick' + (on ? ' on' : own ? '' : ' far') + (g.news.includes(a) ? ' news' : ''), h('span', 'tile' + (on ? ' ready' : ''), h('i'), h('u')), h('span', '', ABILITY_TEXT[a][0])) as HTMLButtonElement; b.type = 'button'; b.querySelector('u')!.setAttribute('style', tile(this.cls, a)); if (!own) b.querySelector('.tile')!.append(h('em', '', String(ABILITIES[a].lvl)));
     b.onpointerenter = () => { this.hot = { skill: a }; this.on.sound('tick', 0.16, 1.2); this.tell(); }; b.onpointerleave = () => { this.hot = null; this.tell(); }; b.onfocus = b.onpointerenter as () => void; b.onclick = () => { this.hot = { skill: a }; this.act(); }; return b;
   }
   /** the card: what the thing under the pointer does, and what it takes */
   private tell() {
-    const w = this.hot, g = this.g, line = (t: string, c = '') => h('p', c, t), N = (id: string) => PANE_TEXT[id]![0]; if (w && 'skill' in w) { const A = ABILITIES[w.skill], [n, d] = ABILITY_TEXT[w.skill], key = TEXT.keys[A.key], on = g.keys[A.key] === w.skill; if (g.owns(w.skill)) g.known.add(w.skill); this.card.replaceChildren(h('h2', '', n), line(d, 'says'), h('div', 'grow'), line(on ? T.on(key) : !g.owns(w.skill) ? T.learnt(A.lvl) : this.cold(A.key) ? T.busy : T.put(key), on ? 'set on' : g.owns(w.skill) ? 'do' : 'soft')); return; }
+    const w = this.hot, g = this.g, line = (t: string, c = '') => h('p', c, t), N = (id: string) => PANE_TEXT[id]![0]; if (w && 'skill' in w) { const A = ABILITIES[w.skill], [n, d] = ABILITY_TEXT[w.skill], key = TEXT.keys[A.key], on = g.keys[A.key] === w.skill; if (g.owns(w.skill)) g.known.add(w.skill); swap(this.card, h('h2', '', n), line(d, 'says'), h('div', 'grow'), line(on ? T.on(key) : !g.owns(w.skill) ? T.learnt(A.lvl) : this.cold(A.key) ? T.busy : T.put(key), on ? 'set on' : g.owns(w.skill) ? 'do' : 'soft')); return; }
     if (w) { const n = NODES[w.pane]!, [t, d] = PANE_TEXT[n.id]!, L = LIGHT_TEXT[LIGHTS[this.cls][n.light]!]![0], why = g.can(n.id), out: Kid[] = [h('h2', '', t), line(n.key ? `${L}. ${T.key}` : n.up ? `${L}. ${T.changes(ABILITY_TEXT[n.up][0])}` : L, 'soft kind'), line(d, 'says')]; if (n.twin && why !== 'have' && why !== 'swap') out.push(line(T.orr(N(n.twin)), 'soft')); out.push(h('div', 'grow')); const cost = line(T.cost(n.cost), 'soft');
-      if (why === 'have') out.push(line(T.taken, 'set on')); else if (why === 'swap') out.push(line(T.swap(N(n.twin!)), 'do')); else if (why === 'yes') out.push(cost, line(T.click, 'do')); else out.push(cost, line(why === 'ring' ? T.opens(OPENS[n.ring - 1]!, L) : why === 'ability' ? T.learnt(ABILITIES[n.up!].lvl) : why === 'keystone' ? T.oneKey : T.poor, 'lose')); this.card.replaceChildren(...(out.filter(Boolean) as Node[])); return; }
-    const p = g.cost, coins = this.on.fight().gear.coins, near = this.on.cart(), wash = h('button', 'b', this.sure ? T.yes : T.wash) as HTMLButtonElement; wash.disabled = !g.spent || !near || coins < p; wash.onclick = () => { if (!this.sure) { this.sure = true; this.on.sound('press'); this.tell(); return; } this.sure = false; this.on.fight().gear.coins -= p; g.wash(); this.on.sound('unpane', 0.8); this.on.sound('coin', 0.5); this.on.changed(); this.paint(); this.fill(); };
-    const no = this.sure && (h('button', 'b', T.no) as HTMLButtonElement); if (no) no.onclick = () => { this.sure = false; this.on.sound('press'); this.tell(); }; this.card.replaceChildren(...([...LIGHTS[this.cls].map((l, i) => { const e = h('p', 'lightline', h('strong', '', LIGHT_TEXT[l]![0]), h('span', '', LIGHT_TEXT[l]![1])); e.style.setProperty('--c', mix(GLASS[this.cls][i]!, 0)); return e; }), h('div', 'grow'), h('p', 'soft', !g.spent ? T.about : this.sure ? T.washSure : near ? T.washAt(this.on.pence(p)) : T.washFar), g.spent > 0 && h('div', 'acts', wash, no)].filter(Boolean) as Node[]));
+      if (why === 'have') out.push(line(T.taken, 'set on')); else if (why === 'swap') out.push(line(T.swap(N(n.twin!)), 'do')); else if (why === 'yes') out.push(cost, line(T.click, 'do')); else out.push(cost, line(why === 'ring' ? T.opens(OPENS[n.ring - 1]!, L) : why === 'ability' ? T.learnt(ABILITIES[n.up!].lvl) : why === 'keystone' ? T.oneKey : T.poor, 'lose')); swap(this.card, ...out); return; }
+    const p = g.cost, coins = this.on.fight().gear.coins, near = this.on.cart(), wash = button(this.sure ? T.yes : T.wash, () => { if (!this.sure) { this.sure = true; this.on.sound('press'); this.tell(); return; } this.sure = false; this.on.fight().gear.coins -= p; g.wash(); this.on.sound('unpane', 0.8); this.on.sound('coin', 0.5); this.on.changed(); this.paint(); this.fill(); }, { off: !g.spent || !near || coins < p, quiet: true });
+    const no = this.sure && button(T.no, () => { this.sure = false; this.tell(); }); swap(this.card, ...LIGHTS[this.cls].map((l, i) => { const e = h('p', 'lightline', h('strong', '', LIGHT_TEXT[l]![0]), h('span', '', LIGHT_TEXT[l]![1])); e.style.setProperty('--c', mix(GLASS[this.cls][i]!, 0)); return e; }), h('div', 'grow'), h('p', 'soft', !g.spent ? T.about : this.sure ? T.washSure : near ? T.washAt(this.on.pence(p)) : T.washFar), g.spent > 0 && h('div', 'acts', wash, no));
   }
   /** an ability can only be swapped when its key is ready, or everything would be ready all the time */
   private cold(k: SkillKey) { const f = this.on.fight(); return !f.loan && f.hero.cd[k] > 0.05; }
-  /** click, or E */
+  /** click, or F */
   act() {
     const w = this.hot, g = this.g, no = () => this.on.sound('denied', 0.4); if (!w) return; if ('skill' in w) { const k = ABILITIES[w.skill].key; if (g.keys[k] === w.skill) return; if (this.cold(k) || !g.put(w.skill)) return no(); this.on.sound('press', 0.5); this.on.sound('charged', 0.35); this.on.changed(); this.paint(); this.fill(); return; }
     const why = g.can(w.pane), twin = NODES[w.pane]!.twin; if (why === 'have') return; if (!g.set(w.pane)) return no(); if (why === 'swap' && twin) this.on.sound('unpane', 0.4, 1.2); this.lit.set(w.pane, 0); this.on.sound('pane', 0.8, 0.94 + 0.07 * NODES[w.pane]!.ring); this.on.changed(); this.paint(); this.fill();
   }
   private go(dx: number, dy: number) { const L: { w: What; at: Pt }[] = [...this.w.panes.map((p) => ({ w: { pane: p.id } as What, at: p.at })), ...this.w.bosses.map((b) => ({ w: { skill: b.id } as What, at: b.at }))], cur = L.find((q) => JSON.stringify(q.w) === JSON.stringify(this.hot))?.at ?? [0, 0]; let best = 1e9, to: What = null; for (const q of L) { const x = q.at[0] - cur[0], y = q.at[1] - cur[1], f = x * dx + y * dy, s = Math.abs(x * dy) + Math.abs(y * dx); if (f < 6 || s > f * 1.5) continue; if (f + s * 2 < best) { best = f + s * 2; to = q.w; } } if (to) { this.hot = to; this.on.sound('tick', 0.2); this.tell(); } }
-  key(c: string): boolean { const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, Pt>)[c]; if (d) { this.go(...d); return true; } if (c === 'KeyE' || c === 'Enter') { if (c === 'Enter' && document.activeElement instanceof HTMLButtonElement) return false; this.act(); return true; } return false; }
+  key(c: string): boolean { const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, Pt>)[c]; if (d) { this.go(...d); return true; } if (c === 'KeyF' || c === 'Enter') { if (c === 'Enter' && document.activeElement instanceof HTMLButtonElement) return false; this.act(); return true; } return false; }
 }

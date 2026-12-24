@@ -11,6 +11,7 @@ export const BAG_TEXT = {
 
   // ---------- pages
   tabs: { bag: 'Bag', char: 'Character', skills: 'Skills', stall: "Hob's cart", rack: "Hob's rack" }, close: 'Close',
+  core: { health: 'Health', harm: 'Damage', grit: 'Toughness', crit: 'Critical', rate: 'Speed', dash: 'Dash' }, numbers: 'All numbers', who: (c: string, l: number, d: string) => `${c}. Level ${l}. ${d}`,
   filter: { all: 'All', weapon: 'Weapons', armour: 'Armour', charm: 'Charms' }, sort: { new: 'Newest', rare: 'Rarest', kind: 'By kind', gain: 'Better first' }, order: 'Order',
   empty: 'Nothing here yet. People drop things when they go down, and there are chests near most places.', none: 'Nothing of that kind.',
   pieces: 'Pieces of each set',
@@ -24,7 +25,7 @@ export const BAG_TEXT = {
   lose: 'You give up', pace: ['Slow, hits hard', 'Quick, hits softer'], cm: 'cm of dash', hp: 'health',
 weightNote: { heavy: 'Heavy. Shortens your dash a little', medium: 'Medium', light: 'Light. Lengthens your dash a little' }, use: 'Point at a thing to see what it does. It is tried on for you.',
   act: { wear: 'Put on', off: 'Take off', lock: 'Lock', unlock: 'Unlock', junk: 'Junk', keep: 'Not junk', sell: 'Sell', buy: 'Buy' }, locked: 'Locked. It can neither be sold nor marked as junk.',
-  click: 'Right-click puts a thing on.', clickStall: 'Right-click buys or sells.', stays: 'You can swap this for something else, not take it off.',
+  click: 'Right-click puts a thing on.', clickStall: 'Right-click buys or sells.', wearing: 'Worn', stays: 'You can swap this for something else, not take it off.',
 
   // ---------- all of it together
   sum: 'All of it together', about: { harm: 'What a plain blow does, critical hits and speed counted in.', grit: 'How much it takes to put you down.' }, health: 'Health', soak: (x: number) => `You take ${pc(1 - x)} less from every blow.`, moveSpeed: 'Walking speed', rows: {
@@ -44,7 +45,7 @@ weightNote: { heavy: 'Heavy. Shortens your dash a little', medium: 'Medium', lig
   looks: 'Looks', helm: 'Show the helmet', dye: 'My cloth colour on everything', critBase: CRIT.base,
 
   // ---------- the cart. Hob is away and has left a note
-  stall: 'For sale', sack: 'Sealed sack', sackLine: 'One thing. He says he has not looked.', sold: 'Gone', theNote: 'A note, pinned to the box', box: 'Just sold', boxNote: 'You can have these back for the same money.', junk: (n: number, p: number) => (n ? `Sell junk (${n}) for ${pence(p)}` : 'No junk to sell'), poor: 'Not enough money', tomorrow: 'New things tomorrow.',
+  stall: 'For sale', sack: 'Sealed sack', sackShort: 'One thing, unopened', noneSold: 'What you sell lies here for a while.', sackLine: 'One thing. He says he has not looked.', sold: 'Gone', theNote: 'A note, pinned to the box', box: 'Just sold', boxNote: 'You can have these back for the same money.', junk: (n: number, p: number) => (n ? `Sell junk (${n}) for ${pence(p)}` : 'No junk to sell'), poor: 'Not enough money', tomorrow: 'New things tomorrow.',
   notes: ['Gone to look at a mule. Prices are on the things. Money goes in the tin, and I know how much is in it.', 'Back soon. The mule was lame. I buy anything that is not nailed down.', 'If a man asks for me, I moved to the coast.', 'The sacks are sealed because I like surprises too. No returns on sacks.', 'Someone has been paying in buttons. I know it was you, Joan.', 'Still not back. Eat the cheese, it will not last.'],
   file: { save: 'Save to a file', load: 'Load from a file', done: (n: string) => `${n} is back`, bad: 'That file has no character in it', full: 'There is no room for another character' },
 };

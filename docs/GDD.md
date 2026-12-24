@@ -241,7 +241,7 @@ All numbers live in `src/content/items.ts`, the arithmetic in `src/sim/gear.ts`,
 - **Fourteen traits**, one on every epic piece, tied to its slot. **Twenty-eight legendary powers**: at least one on every weapon type, the rest on armour and charms.
 - **Six chests**, one per place, full again each day. Not while somebody is fighting you.
 - **Level of a find** = the level of whoever dropped it.
-- **A day in the field** leaves 7 to 15 things. The bag holds 40.
+- **A day in the field** leaves 7 to 15 things. The bag holds 42.
 - **Pence** come from people, chests and selling. One coin, no change to count.
 - **Hob's cart** buys everything and sells four things a day at five times what he pays, plus sealed sacks. What you sold can be had back for the same money until you leave the game. He is away and has left a note; you meet him in M6.
 - **Damage and toughness** on every item card are the real thing: average damage of a plain blow with speed and critical hits counted in, and how much it takes to put you down. The green arrow means that the two together go up.

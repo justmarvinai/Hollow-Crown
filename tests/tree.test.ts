@@ -20,7 +20,7 @@ describe('the rose window', () => {
 describe('the pictures on the bar', () => {
   it('come in the order the picture script writes them', () => {
     const py = readFileSync('tools/assets/ui.py', 'utf8'), hands = /^HANDS = dict\((.*?)\);/m.exec(py)![1]!, skills = [.../^SKILL = dict\((.*)\)$/m.exec(py)![1]!.matchAll(/(\w+)=(?!\()/g)].map((m) => m[1]!);
-    CLS.forEach((c, n) => { const arms = [...new RegExp(`${c}=\\[(.*?)\\]`).exec(hands)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!); expect(sheetOf(c)).toEqual([...arms.flatMap((a) => [`light.${a}`, `heavy.${a}`]), ...skills.slice(n * 9, n * 9 + 9), 'dash', 'flask']); const L = sheetOf(c); expect(tileAt(c, L[L.length - 1]!).rows).toBe(Math.ceil(L.length / 8) * 2); });
+    CLS.forEach((c, n) => { const arms = [...new RegExp(`${c}=\\[(.*?)\\]`).exec(hands)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!); expect(sheetOf(c)).toEqual([...arms.flatMap((a) => [`light.${a}`, `heavy.${a}`]), ...skills.slice(n * 9, n * 9 + 9), 'dash', 'flask']); const L = sheetOf(c); expect(tileAt(c, L[L.length - 1]!).rows).toBe(Math.ceil(L.length / 8)); });
   });
 });
 describe('saves from before levels', () => {

@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M4 (Arsenal) is finished and waits for the user's test; notes on M2 and M3 may still come. Do not start M5 until they say GO.**
+**Current state: M5 (Harrow Cross) is being built. The renderer and the interface were rebuilt just before it.**
 
 ## Read first
 
@@ -72,7 +72,7 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 
 | To change | Run in `tools/assets/` |
 |---|---|
-| Interface pieces, icons, title, orbs | `python ui.py [piece …]` (all of it takes half a minute; `facet.py` is the carving) |
+| Signs on the bar, animals, crown, logo, orbs, pins | `python ui.py [piece …]` (all of it takes half a minute; `facet.py` is the carving). Frames, buttons and lines are vectors in `src/ui/cut.ts` and need no script |
 | The map | `node ../mapdata.mjs map.json && python map.py map.json` after any change to the field |
 | The two bodies and six faces | `python bodies.py …` (shapes in `figure.py` and `visage.py`, skin in `base.py`; each script says how at the top) |
 | Hair 1 to 8, beards | `python heads.py hair3 [folder]`, `python beards.py 2 [folder]`. Hair 9 and 10 come from `bodies.py` |
@@ -80,7 +80,6 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | People, armour, props | their own script, then `pack.py` on the folder, then `slim.py` **once** on the new textures |
 | Pictures of items | `python icons.py [name …]`, after any change to armour, weapons or charms |
 | The twelve weapons of M4 | `python arsenal.py <name> <folder>`, then `pack.py`, then `slim.py` once |
-| Frame of the rose window | `node ../rosedata.mjs rose.json`, then `ROSE=rose.json python ui.py rose`, after any change to `src/ui/rose.ts` |
 | Chest, bundles, the stand, Hob's yard (`yard.py`) | `python loot.py <folder>`, copy `loot.bin` to `assets/world/`, then `pack.py` it |
 | Sound | `python sound.py [folder] [names]` |
 
@@ -136,6 +135,8 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - Moves that carry the body without a speed of its own (slides, vaults, charges) let feet jump unless `Actor` limits them by the distance really travelled. It does; keep it.
 - Long weapons can't pass through the ground, so `rig.ts` swings them round the outside. Poses that point a pole straight down near the ground get that detour.
 - Enemy strength grows faster than linearly (`harder` in `fight.ts`). After any change to gear, panes or levels, check with bots at several levels, holding the button as well as playing well.
+- `font:` in CSS also resets the kind of figures. `style.css` puts them right for everything with one rule; canvas text can't have it.
+- Pages of the own kind (`bag`, `skills`, …) use `Q`, `E` for tabs and `F` to act. Don't bind them to anything else there.
 - Vitest swallows `console.log`. Write tables to a file.
 
 ## Finishing work

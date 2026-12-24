@@ -4,6 +4,17 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### Before M5: a new interface
+Every page is new, built after your example pictures: deep blue, very fine gold lines, tilted panels, bright blue for what you point at.
+- **Title screen** with a big card that shows a picture of your own hero, and a row of signs below.
+- **Bag, character, skills and Hob** share one layout: things on the left, your hero in the middle, numbers on the right. The item card opens on the far side, so it never covers what you point at.
+- **On screen while you play**: two faceted stones held by the animals of your class, eight-sided ability signs with their keys on cloth tags, level and experience under the broken crown, a round map in a gold ring.
+- **Creation** has a page each for body, face, hair, beard and colours. The camera comes closer by itself for the face.
+- **Settings** have four pages with a sentence about every row.
+- **Smoother**: pointers glide, pages come and go in a third of a second, and nothing animates that would cost frames.
+- **Keys**: `Q` and `E` turn pages in menus, `F` puts on, buys and takes. That was `E` before.
+- The bag holds 42 things.
+
 ### Before M5: a smooth picture
 - **The black flashes are gone.** The game lowered its resolution when it got slow and wiped the screen each time it did. It now changes size without the screen ever being empty.
 - **A steady rhythm.** The game measures your monitor and your graphics card and settles on a pace it can keep, for example an even 90 on a 180 Hz screen instead of something between 70 and 140.

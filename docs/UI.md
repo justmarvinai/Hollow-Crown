@@ -1,48 +1,53 @@
 # Interface
 
-Inspired by the kind of crafted, metal-and-gem fantasy interfaces in `visual_art_examples/ui/`. **Nothing in that folder is to be copied, traced, recoloured or shipped.**
+Close to the interfaces in `visual_art_examples/ui/`, as you asked, in everything that makes a style: the deep blue, the thin gold, the light, the tilt, the empty space, the kind of parts and where they sit. Built from nothing by our own scripts, with our own motifs. The pictures in that folder are never traced, cut up or shipped.
 
-## The look: a carved toy
+## The look
 
-*(Rebuilt in M2. You liked the examples better than the first two attempts, and you were right: ours was thin, dark and fussy.)*
+*(Third version, made before M5. The second one had the right colours, but thick frames and no air. The examples are mostly empty dark blue with very fine gold.)*
 
-Everything on screen looks cut from stone, brass and glass by somebody who enjoys it. Big flat facets, thick bevels, each facet lit on its own. Bold white lettering. Plain deep-blue panels, so the gold and the gems have something to stand on.
+| The examples | Ours |
+|---|---|
+| Deep teal-blue behind every full page, a building one can only guess, small drifting lights | A castle of towers in mist, a rose window in thin lines that turns once in four minutes, drifting lights (`veil.ts`) |
+| Two thin bevelled gold lines with cut corners. Stones only at corners and ends | The same, drawn as vectors with one light from the upper left (`cut.ts`), so they are sharp on every monitor |
+| What is selected is bright blue with a gem pointer beside it | The same everywhere: rows, tabs, tiles, list entries |
+| Panels left and right lean towards you, the hero stands between them | Bag, character, skills, Hob, creation |
+| Tabs in the middle at the top between two small key caps | `Q` and `E` turn the pages in every menu that has tabs |
+| An item card with a plate on top, a big picture, one big number, an inset with the rest | The same. It opens over the panel on the far side, never over the hero or the thing you point at |
+| Big "continue" card and a row of signs with ribbons on the title screen | The same, with a picture of your own hero on the card |
+| Faceted orbs, stone animals, octagon skills, key letters on cloth tags | The same with a falcon, a hare with a handbell and a fox, one pair for each class |
+| A name, a number and one thin line for the big enemy | The same, with steel hooks and a red stone |
 
-| They show | Worth learning | Ours |
-|---|---|---|
-| Low, chunky facets everywhere | Shapes read at any size, and nothing looks printed | One script, `tools/assets/facet.py`, cuts every piece the same way: same light, same bevel, same shadow |
-| Navy panels in thick gold | Calm middle, rich edge | Navy panels with cut corners, brass bars, blue gems, a pair of barley ears on top |
-| Statues holding the skill bar | Your class has a face even when you look at the bar | Pewter animals from Estmere's fields: a **falcon** for the Warden, a **hare with a handbell** for the Cantor, a **fox** for the Reaver |
-| Faceted orbs with a flat liquid line | You can read health without reading the number | The same, with something of your class inside: a notch at the cost of Judgement, four cut notes, a flame |
-| Bright cyan for the thing you point at | You never wonder what is selected | Bright blue fill, gold rim, soft glow |
-| Clear flat maps with bold icons | A map is for finding things | The field as a toy board: facet meadow, little trees and roofs, unseen ground in night blue |
-| One strong ornament per frame | Identity | The broken crown on the bar and the title, hooks on the elite's bar, pennons for the classes |
+One blue for all classes. Your class shows in the animals, in the right-hand stone and in the pennon.
 
-The rose window for skills came with M4. Still to come in the same style: portrait cards for the company (M6), the procession along the top of a duel (M7).
+## Ours alone
 
-## The crown
+The **broken crown** sits on the bar above your level, and on the title. Barley ears, the rose window, falcon, hare and fox. The right-hand stone shows your class: Guard fills it, Verse lights four notes, Momentum burns higher the longer you keep going.
 
-The centre of the bottom bar is a **broken crown with five empty settings**. Every officer you defeat puts one gem back. By the end of the story the thing you have been looking at for twelve hours is whole, and you know what it does. Health fills a glass vessel on the left, the class resource one on the right, and the ability tiles sit between them.
+## Motion
 
-Each class has its own right-hand vessel: Guard fills like blue glass, Verse lights four notes, Momentum burns higher the longer you keep going.
-
-Tiles and the glow around a ready ability take your class colour: blue for Warden, teal for Cantor, red for Reaver. Panels stay navy for everybody.
+- A page comes in 300 ms with its parts a few hundredths apart, and leaves in 170 ms.
+- The pointer glides from row to row. Tabs light up from the middle. The contents of a panel change without the panel moving.
+- Buttons grow by 3% and light up. Arrows step outwards. Cards on the title lift their sign.
+- Only position, size, turn and transparency are ever animated. Everything else would make the browser lay the page out again and cost frames. A test watches this.
+- While a full page covers the field, the field isn't drawn at all. Behind the pause menu it is drawn a few times a second, because it stands still.
 
 ## Rules
 
 1. **In a fight, look at the fight.** The HUD never covers the middle 60% of the screen.
 2. Text on a solid backing, or white with a thick dark outline. Never plain on grass.
 3. One ornament per panel. Small things such as tooltips, slots and list rows are plain.
-4. Metal here is **bright brass that never glows**. Glowing gold belongs to crownwort alone. A lit or ready thing glows in blue or in its class colour.
-5. Rarity is shown by colour *and* by frame shape, so it works for colour-blind players.
+4. Metal here is **bright gold that never glows**. Glowing gold belongs to crownwort alone. A lit or ready thing glows blue.
+5. Rarity is shown by colour *and* by the small sign under the picture, so it works for colour-blind players.
 6. Every number in a comparison says better or worse in plain words or with an arrow.
-7. Everything reacts: hover lifts, press sinks, equip clinks in the sound of its material. Panels open in 200 ms or less and never make you wait.
+7. Everything reacts: hover lights up, press sinks, equip clinks in the sound of its material. Nothing ever makes you wait: a page can be used while it is still coming in.
 8. No menu more than two steps from the game.
 
 ## Type
 
-- Titles, buttons, names and numbers: **Grenze**, 600 to 800, white with a dark outline. It has the weight of a carved letter and a little blackletter in its bones.
-- Text: **Alegreya Sans**, tabular figures.
+- Menus: **Alegreya Sans**, 700 and 800, white. Titles in capitals.
+- Everything on screen while you play, and banners: **Grenze**, 600 to 800, white with a dark edge. It has the weight of a carved letter.
+- Figures all stand on the line and have the same width (`lining-nums tabular-nums`). Second voice: warm gold for notes, light blue for labels.
 - Both have open licences and are bundled with the game.
 - Smallest text 15 px at 1080p, with a scale slider from 80% to 150%.
 
@@ -50,21 +55,23 @@ Tiles and the glow around a ready ability take your class colour: blue for Warde
 
 | Screen | Key | Notes |
 |---|---|---|
-| HUD | | Crown bar, party top left, round map with the place and the day top right, elite bar top centre, place names on a ribbon. `Z` switches the small map between near and wide |
-| Bag | B | Live hero on a stand with eight slots, a card, the bag. **Point at a thing and the hero wears it**, the card says what you gain and give up. Right-click puts it on. `E` acts, `L` locks, `X` marks junk, arrows move. Below the bag: how many pieces of each set you have |
+| HUD | | Bar with two stones, level and experience above it, party top left, round map with the place and the day top right, elite bar top centre, names of places in gold below it. `Z` switches the small map between near and wide |
+| Bag | B | The bag on the left, the live hero with eight slots, who you are on the right. **Point at a thing and the hero wears it**, the card says what you gain and give up. Right-click or `F` puts it on, `L` locks, `X` marks junk, arrows move |
 | Character | C | Every number explained in a sentence, the sets, what your gear can do, helmet and cloth switches. Same layout for companions later |
-| Hob's cart | F at the cart | His note, four things and sealed sacks with prices, your bag. Right-click buys or sells, one button sells all junk, the last sold things can be had back |
+| Hob's cart | F at the cart | Your bag, the hero, and on the right his note, four things and sealed sacks with prices. Right-click buys or sells, one button sells all junk, the last sold things can be had back |
 | On the ground | Alt | Name plates over good finds, over everything while Alt is held. They stack and never cover each other. A green arrow says better than what you wear. What you pick up is listed at the right edge for a moment |
 | Skills | K | The rose window: 45 panes of coloured glass in three lights, abilities set into it as medallions. Point at a pane and the panel says what it does and what it needs; click sets it. Next to it the nine abilities, three rows of three, click puts one on its key. A yellow mark says new. Arrow keys walk from pane to pane |
 | Hob's rack | F at the rack | Every weapon type your class can use, all nine abilities, and your hero on the stand holding what you picked. All of it is lent |
 | Journal | J | Quests, people, places, enemies met |
 | Map | M | A toy board of the region, drawn from the same data the game uses. Unseen ground is night blue and clears as you walk; one mark of your own |
-| Menu | Esc | Settings, save slots, export |
+| Menu | Esc | A column at the left, the field stays visible |
+| Settings | | Four pages: picture, fighting, sound, controls. A sentence at the right explains the row you are on |
+| Characters | | Everyone you play with a picture, taken when you close the bag. Save to a file, load, delete |
 | Duel | | Procession, party cards, commands beside the acting character, boss intent |
 | Results | | After a duel: what dropped, who levelled, best moment |
 | Title, creation, loading | | The title shows your own character looking at the castle |
 
-**Character creation**: one page, one live model standing in a field at sunset. Class first, because it changes the pose and the clothes. Then body, face, hair, beard, colours, cloth colour, name. A button for a surprise. Under two minutes, or as long as you like.
+**Character creation**: one live model standing in a field at sunset. On the left name and class, because the class changes the pose and the clothes. On the right one page each for body, face, hair, beard and colours. The camera comes closer by itself for the face. A button for a surprise. Under two minutes, or as long as you like.
 
 ## Screen shapes
 
@@ -85,4 +92,6 @@ Duels and story scenes are composed for 21:9 *and* 16:9: important things stay i
 
 ## Making a piece
 
-`tools/assets/ui.py` holds the whole kit, one function a piece: `python ui.py` makes everything in half a minute, `python ui.py bar_warden chip` only those. Ability tiles sit in one sheet per class, eight in a row, made by `python ui.py`; the order in `src/ui/art.ts` and in `ui.py` must match. The frame of the rose window is carved from the same numbers the game uses: `node tools/rosedata.mjs rose.json`, then `ROSE=rose.json python ui.py rose`. Run both after any change to `src/ui/rose.ts`. Sizes are in units of a tenth of a rem, saved at twice that, so a 160 × 60 button is 16 × 6 rem in `style.css`. Frames that stretch keep their ends: the cut widths are written in each function's first line.
+- **Frames, buttons, pointers, lines** are vectors in `src/ui/cut.ts`: short functions that return a drawing, laid under names like `--c-panel` when the game starts. `kit.ts` has the parts pages are put together from (buttons, tabs, sliders, switches, lists), `style.css` says how they look, `hud.css` and `own.css` do the same for play and for the bag. 1 rem is ten pixels at 1080p.
+- **Pictures that have to look carved** come from `tools/assets/ui.py`: ability signs, animals, crown, pennons, logo, orbs, map pins, cursors. `python ui.py` makes everything in half a minute, `python ui.py beast crownlet` only those. Ability signs sit in one sheet per class, eight in a row; the order in `src/ui/art.ts` and in `ui.py` must match.
+- The rose window for skills is drawn by `skills.ts` from the numbers in `rose.ts`.

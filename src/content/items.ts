@@ -120,7 +120,7 @@ export const CHEST = { n: [2, 3], coins: [9, 20], /** better odds than a pocket 
 export const DRY = { after: 9, step: 0.16, gold: 26, goldStep: 0.2 };
 /** share of drops that help somebody in your company */
 export const LEAN = 0.7;
-export const BAG = 40;
+export const BAG = 42;
 /** Hob charges this many times what he pays. A sealed sack holds one thing, and he won't say what */
 export const STALL = { goods: 4, price: 5, sack: 25, sackGrow: 0.25, boost: 1.35 };
 export const HAND = 2.3;                                              // metres: how far you reach for things on the ground
