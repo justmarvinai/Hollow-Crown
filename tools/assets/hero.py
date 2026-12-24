@@ -216,7 +216,7 @@ def bell(name, skin, o, r=.02, paint=None, up=(0, 1, 0), tris=420, density=1.4):
     """one small bell hanging from its crown at o. The smallest are solid: their walls would be thinner than the sculpting grid"""
     f = Frame(np.asarray(o, float), np.asarray(o, float) - np.asarray(up, float), (0, 0, 1))
     def fn(p):
-        q = p / r; h = np.hypot(q[:, 0], q[:, 2]); y = q[:, 1]; R = .42 + .30 * ss(.25, .9, y) + .42 * ss(1.1, 2.05, y); d = smax((h - R) * .85, np.maximum(.18 - y, y - 2.0), .12); d = smax(d, -np.maximum((h - R + .16) * .85, .5 - y), .05) if r > .025 else d; d = np.minimum(d, np.hypot(h - .84, (y - 1.92)) - .10); d = np.minimum(d, sphere(q - A(0, 1.95, 0), .24)); return np.minimum(d, np.hypot(np.hypot(q[:, 0], q[:, 1] - .06) - .20, q[:, 2]) - .09) * r
+        q = p / r; h = np.hypot(q[:, 0], q[:, 2]); y = q[:, 1]; R = .42 + .30 * ss(.25, .9, y) + .42 * ss(1.1, 2.05, y); d = smax((h - R) * .85, np.maximum(.18 - y, y - 2.0), .12); d = smax(d, -np.maximum((h - R + .16) * .85, .5 - y), .05) if r > .04 else d; d = np.minimum(d, np.hypot(h - .84, (y - 1.92)) - .10); d = np.minimum(d, sphere(q - A(0, 1.95, 0), .24)); return np.minimum(d, np.hypot(np.hypot(q[:, 0], q[:, 1] - .06) - .20, q[:, 2]) - .09) * r
     return Piece(name, paint or metal(base=GILT, trimc='8a5a1c', orn=lambda l: np.maximum(line(l[:, 1] - .8 * r, .05 * r, .03 * r), line(l[:, 1] - 1.5 * r, .05 * r, .03 * r))), skin, fn, A(-1.25, -.4, -1.25) * r, A(1.25, 2.4, 1.25) * r, max(.16 * r, .0024), tris, f, density=density)
 
 

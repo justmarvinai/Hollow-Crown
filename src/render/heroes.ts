@@ -1,44 +1,47 @@
 /** Puts a hero together from separate parts, fetched only when somebody actually wears them. */
 import * as THREE from 'three/webgpu';
-import { BUILDS, CLOTHS, HOME, HUES, SKINS, type Cls, type Look } from '../content/look';
+import { fit, type Shown } from '../content/fit';
+import type { Rarity } from '../content/items';
+import { BUILDS, CLOTHS, HUES, SKINS, type Look } from '../content/look';
+import type { Worn } from '../sim/gear';
 import { Loader } from './assets';
 import { Crowd, loadModel, type Model } from './crowd';
 import { makeTint, type Shade, type Tint } from './shade';
 
-export const GEAR: Record<Cls, { parts: string[]; held: [string, string][] }> = {
-  warden: { parts: ['chest', 'hands', 'legs', 'boots'], held: [['sword', 'gripR'], ['shield', 'gripL']] },
-  cantor: { parts: ['chest', 'hands', 'legs', 'boots'], held: [['staff', 'gripR']] },
-  reaver: { parts: ['chest', 'hands', 'legs', 'boots'], held: [['axe', 'gripR'], ['axe2', 'gripL']] },
-};
-type Worn = { mesh: THREE.Mesh; tint: Tint; kind: 'gear' | 'head' | 'hair' };
+type Part = { mesh: THREE.Mesh; tint: Tint; kind: 'gear' | 'head' | 'hair'; m: string; is?: Shown };
+/** the metal of the gilded edges: colour, how much of it, roughness, light of its own */
+export const TRIM: Record<Rarity | -1, [string, number, number, number]> = { [-1]: ['#d2a044', 0, 1, 0], 0: ['#8a6a44', 0.8, 1.5, 0], 1: ['#d2a044', 0, 1, 0], 2: ['#dfe8f5', 1, 0.8, 0], 3: ['#ffc24a', 0.75, 0.62, 0.3], 4: ['#ff9d2e', 0.85, 0.6, 0.9] };
 
 export class Wardrobe {
   private models = new Map<string, Promise<Model>>();
   constructor(readonly sh: Shade, private L: Loader = new Loader(() => {})) {}
-  model(n: string) { let m = this.models.get(n); if (!m) this.models.set(n, (m = loadModel(this.L, n))); return m; }
-  /** fetch everything a look needs, in parallel */
-  async fetch(k: Look) { const g = GEAR[k.cls]; await Promise.all([...g.parts.map((p) => this.model(`${k.cls}_${p}`)), k.helm ? this.model(`${k.cls}_helm`) : null, ...g.held.map(([n]) => this.model(n)), this.model(`face${k.face}`), k.hair ? this.model(`hair${k.hair}`) : null, k.beard ? this.model(`beard${k.beard}`) : null]); }
+  model(n: string) { let m = this.models.get(n); if (!m) { m = loadModel(this.L, n); m.catch(() => this.models.delete(n)); this.models.set(n, m); } return m; }
 }
+const heads = (k: Look, f: ReturnType<typeof fit>): [string, string, string | undefined, Part['kind']][] => {
+  const out: [string, string, string | undefined, Part['kind']][] = [['face', `face${k.face}`, 'head', 'head']];
+  // hair and beards that would come through a helmet are tucked away under it
+  if (k.hair && !f.helm) out.push(['hair', `hair${k.hair}`, k.hair === 4 ? undefined : 'head', 'hair']); if (k.beard && !f.closed) out.push(['beard', `beard${k.beard}`, 'head', 'hair']); return out;
+};
 
 /** One hero in the world: a crowd of one (or more, in the lab) whose parts can be swapped while it stands there. */
 export class HeroBody {
-  crowd!: Crowd; private worn = new Map<string, Worn>(); private wanted = 0; look!: Look;
+  crowd!: Crowd; private parts = new Map<string, Part>(); private wanted = 0; look!: Look; private bare = false;
   constructor(private w: Wardrobe, private scene: THREE.Object3D, private max = 1) {}
-  /** returns false when a newer request overtook this one */
-  async wear(k: Look): Promise<boolean> {
-    const n = ++this.wanted; await this.w.fetch(k); if (n !== this.wanted) return false; const g = GEAR[k.cls]; const base = await this.w.model(`${k.cls}_chest`);
-    if (!this.crowd) this.crowd = new Crowd(this.w.sh, base.rig, this.max);
-    // long hair that would come through a helmet is tucked away under it; only the plait hangs out
-    const want: [string, string | undefined, Worn['kind']][] = [...g.parts.map((p) => [`${k.cls}_${p}`, undefined, 'gear'] as [string, undefined, 'gear']), ...g.held.map(([m, b]) => [m, b, 'gear'] as [string, string, 'gear']), [`face${k.face}`, 'head', 'head']];
-    if (k.helm) want.push([`${k.cls}_helm`, 'head', 'gear']); if (k.hair && !k.helm) want.push([`hair${k.hair}`, k.hair === 4 ? undefined : 'head', 'hair']); if (k.beard) want.push([`beard${k.beard}`, 'head', 'hair']);
-    const names = new Set(want.map((x) => x[0])); const add: [string, string | undefined, Worn['kind'], Model][] = []; for (const [m, b, kind] of want) if (!this.worn.has(m)) add.push([m, b, kind, await this.w.model(m)]); if (n !== this.wanted) return false;
-    for (const [m, x] of this.worn) if (!names.has(m)) { this.crowd.remove(x.mesh); this.worn.delete(m); }
-    for (const [m, b, kind, model] of add) { const meta = model.pack.meta, tint = makeTint(!!meta.dyed || kind === 'hair', kind === 'gear' ? HOME[k.cls].cloth : `#${meta.hair ?? '6b4a30'}`, `#${meta.skin ?? 'c99272'}`); const mesh = this.crowd.add(model, b, tint); this.worn.set(m, { mesh, tint, kind }); this.scene.add(mesh); }
-    this.look = { ...k }; this.colour(k); return true;
+  /** without `worn` it shows the class's own set as painted. Returns false when a newer request overtook this one */
+  async wear(k: Look, worn?: Worn): Promise<boolean> {
+    const n = ++this.wanted, f = fit(k, worn), H = heads(k, f), want: [string, string, string | undefined, Part['kind'], Shown?][] = [...f.shown.map((s) => [s.key, s.m, s.bone, 'gear', s] as [string, string, string | undefined, 'gear', Shown]), ...H];
+    const M = await Promise.all(want.map((x) => this.w.model(x[1]))); if (n !== this.wanted) return false; const base = M[want.findIndex((x) => x[0] === 'chest')]!;
+    if (!this.crowd) this.crowd = new Crowd(this.w.sh, base.rig, this.max); const names = new Map(want.map((x) => [x[0], x[1]]));
+    for (const [key, p] of this.parts) if (names.get(key) !== p.m) { this.crowd.remove(p.mesh); this.parts.delete(key); }
+    want.forEach(([key, m, bone, kind, is], i) => { const old = this.parts.get(key); if (old) { old.is = is; return; } const model = M[i]!, meta = model.pack.meta, tint = makeTint(!!meta.dyed || kind === 'hair', kind === 'gear' ? is!.cloth : `#${meta.hair ?? '6b4a30'}`, `#${meta.skin ?? 'c99272'}`), mesh = this.crowd.add(model, bone, tint, is?.at); this.parts.set(key, { mesh, tint, kind, m, is }); this.scene.add(mesh); });
+    this.look = { ...k }; this.colour(k); this.arms(!this.bare); return true;
   }
-  /** colours and build change at once, without fetching anything */
   /** puts the weapons away while the camera is on the face */
-  arms(on: boolean) { const L = this.look && GEAR[this.look.cls].held; if (L) for (const [m] of L) { const x = this.worn.get(m); if (x) x.mesh.visible = on; } }
-  colour(k: Look) { this.look = { ...this.look, ...k }; for (const x of this.worn.values()) { x.tint.dyeTo.value.set(x.kind === 'gear' ? CLOTHS[k.cloth]! : HUES[k.hue]!); x.tint.skinTo.value.set(SKINS[k.skin]!); x.tint.girth.value = x.kind === 'gear' ? BUILDS[k.build]! : 0; } }
+  arms(on: boolean) { this.bare = !on; for (const p of this.parts.values()) if (p.is?.held) p.mesh.visible = on; }
+  /** colours and build change at once, without fetching anything */
+  colour(k: Look) {
+    this.look = { ...this.look, ...k };
+    for (const p of this.parts.values()) { const t = p.tint, s = p.is; if (p.kind === 'gear') t.dyeTo.value.set(s!.mine ? CLOTHS[k.cloth]! : s!.cloth); else t.dyeTo.value.set(HUES[k.hue]!); t.skinTo.value.set(SKINS[k.skin]!); t.girth.value = p.kind === 'gear' && !s!.held && !s!.at ? BUILDS[k.build]! : 0; const [c, a, r, g] = TRIM[s?.rare ?? -1]; t.trim.value.set(c); t.trimV.value.set(a, r, g); }
+  }
   get meshes() { return this.crowd.meshes; }
 }

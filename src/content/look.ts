@@ -1,7 +1,7 @@
 /** Who you are: class, build, face, hair and colours. Shared by character creation, saves and rendering. */
 export type Cls = 'warden' | 'cantor' | 'reaver';
 export const CLASSES: Cls[] = ['warden', 'cantor', 'reaver'];
-export type Look = { cls: Cls; name: string; build: number; tall: number; face: number; hair: number; beard: number; skin: number; hue: number; cloth: number; helm: boolean };
+export type Look = { cls: Cls; name: string; build: number; tall: number; face: number; hair: number; beard: number; skin: number; hue: number; cloth: number; helm: boolean; /** your colour on everything you wear, not only on your own class's set */ dye?: boolean };
 
 export const BUILDS = [-0.007, 0, 0.008];                          // padding in metres: lean, even, broad
 export const TALL = [0.95, 1, 1.05];
@@ -20,5 +20,5 @@ const pick = (n: number, r: () => number) => Math.floor(r() * n);
 export function surprise(cls: Cls, r: () => number = Math.random): Look { return { cls, name: '', build: pick(3, r), tall: pick(3, r), face: pick(FACES, r), hair: pick(HAIRS, r), beard: r() < 0.55 ? 0 : 1 + pick(BEARDS - 1, r), skin: pick(SKINS.length, r), hue: pick(HUES.length, r), cloth: r() < 0.5 ? HOME[cls].index : pick(CLOTHS.length, r), helm: false }; }
 export function checkLook(x: any): Look | null {
   if (!x || !CLASSES.includes(x.cls)) return null; const n = (v: any, max: number, d: number) => (Number.isInteger(v) && v >= 0 && v < max ? v : d), d = DEFAULT[x.cls as Cls];
-  return { cls: x.cls, name: String(x.name ?? '').slice(0, 18), build: n(x.build, 3, 1), tall: n(x.tall, 3, 1), face: n(x.face, FACES, d.face), hair: n(x.hair, HAIRS, d.hair), beard: n(x.beard, BEARDS, 0), skin: n(x.skin, SKINS.length, d.skin), hue: n(x.hue, HUES.length, d.hue), cloth: n(x.cloth, CLOTHS.length, d.cloth), helm: !!x.helm };
+  return { cls: x.cls, name: String(x.name ?? '').slice(0, 18), build: n(x.build, 3, 1), tall: n(x.tall, 3, 1), face: n(x.face, FACES, d.face), hair: n(x.hair, HAIRS, d.hair), beard: n(x.beard, BEARDS, 0), skin: n(x.skin, SKINS.length, d.skin), hue: n(x.hue, HUES.length, d.hue), cloth: n(x.cloth, CLOTHS.length, d.cloth), helm: !!x.helm, ...(x.dye ? { dye: true } : {}) };
 }

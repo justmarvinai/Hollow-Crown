@@ -1,0 +1,107 @@
+/** Everything you can find, wear and carry, as numbers. Names and lines are in text/items.ts, the arithmetic is in sim/gear.ts. */
+import type { Cls } from './look';
+
+export type Kind = 'weapon' | 'helm' | 'chest' | 'hands' | 'legs' | 'boots' | 'charm';
+export type Slot = Exclude<Kind, 'charm'> | 'charm1' | 'charm2';
+export const SLOTS: Slot[] = ['weapon', 'helm', 'chest', 'hands', 'legs', 'boots', 'charm1', 'charm2'];
+export const KINDS: Kind[] = ['weapon', 'helm', 'chest', 'hands', 'legs', 'boots', 'charm'];
+export const kindOf = (s: Slot): Kind => (s === 'charm1' || s === 'charm2' ? 'charm' : s);
+
+/** 0 common, 1 uncommon, 2 rare, 3 epic, 4 legendary. Mythical items come from officers and arrive with them */
+export type Rarity = 0 | 1 | 2 | 3 | 4;
+export const RARITIES: Rarity[] = [0, 1, 2, 3, 4];
+/** the colour of each rarity: ribbons, names, frames */
+export const TONE: Record<Rarity, string> = { 0: '#e6e0d2', 1: '#86d66e', 2: '#5cabff', 3: '#c58bff', 4: '#ffb43c' };
+
+// ------------------------------------------------------------------ armour
+export type SetId = 'warden' | 'cantor' | 'reaver' | 'tithe' | 'carter' | 'gleaner';
+export type Weight = 'heavy' | 'medium' | 'light';
+/** cloth = the colour the cloth has before a player picks their own */
+export const SETS: Record<SetId, { weight: Weight; cloth: string; two: [StatId, number]; /** a closed helmet hides a beard too */ closed?: boolean }> = {
+  warden: { weight: 'heavy', cloth: '#2b56a3', two: ['dash', 12] }, tithe: { weight: 'heavy', cloth: '#2f6242', two: ['ward', 10], closed: true },
+  reaver: { weight: 'medium', cloth: '#a82f24', two: ['crit', 5] }, carter: { weight: 'medium', cloth: '#3f6a94', two: ['flask', 15] },
+  cantor: { weight: 'light', cloth: '#1f7d7a', two: ['cool', 6] }, gleaner: { weight: 'light', cloth: '#cf3f26', two: ['find', 15] },
+};
+export const SET_IDS = Object.keys(SETS) as SetId[];
+/** armour at level 1 for a medium piece, and what weight does to it. Every heavy piece shortens the dash, every light one lengthens it */
+export const ARMOUR: Record<'helm' | 'chest' | 'hands' | 'legs' | 'boots', number> = { helm: 8, chest: 14, hands: 6, legs: 10, boots: 6 };
+export const WEIGHT: Record<Weight, { armour: number; dash: number }> = { heavy: { armour: 1.3, dash: -0.02 }, medium: { armour: 1, dash: 0 }, light: { armour: 0.7, dash: 0.02 } };
+/** you take SOAK / (SOAK + armour) of a blow */
+export const SOAK = 300;
+
+// ------------------------------------------------------------------ weapons
+/** held = models and the bones they hang on. swing = how fast, hit = how hard, compared with the class's first weapon. cloth = its paint, if it has any */
+export type WeaponBase = { cls: Cls; held: [string, string][]; swing: number; hit: number; cloth?: string };
+export const WEAPONS: Record<string, WeaponBase> = {
+  sword: { cls: 'warden', held: [['sword', 'gripR'], ['shield', 'gripL']], swing: 1, hit: 1, cloth: '#2b56a3' },
+  share: { cls: 'warden', held: [['share', 'gripR'], ['lid', 'gripL']], swing: 0.94, hit: 1.09, cloth: '#2f6242' },
+  leaf: { cls: 'warden', held: [['leaf', 'gripR'], ['fan', 'gripL']], swing: 1.07, hit: 0.94, cloth: '#cf3f26' },
+  staff: { cls: 'cantor', held: [['staff', 'gripR']], swing: 1, hit: 1, cloth: '#1f7d7a' },
+  crook: { cls: 'cantor', held: [['crook', 'gripR']], swing: 1.07, hit: 0.94 },
+  lantern: { cls: 'cantor', held: [['lantern', 'gripR']], swing: 0.94, hit: 1.09 },
+  axes: { cls: 'reaver', held: [['axe', 'gripR'], ['axe2', 'gripL']], swing: 1, hit: 1, cloth: '#a82f24' },
+  hooks: { cls: 'reaver', held: [['hookR', 'gripR'], ['hookL', 'gripL']], swing: 1.07, hit: 0.94 },
+  mauls: { cls: 'reaver', held: [['maulR', 'gripR'], ['maulL', 'gripL']], swing: 0.94, hit: 1.09 },
+};
+/** damage at level 1. Moves are balanced for exactly this */
+export const EDGE = 40;
+
+// ------------------------------------------------------------------ charms: small things tied to the belt, each good for one thing
+export const CHARMS: Record<string, [StatId, number]> = { feather: ['move', 2], dolly: ['vit', 8], brass: ['ward', 4], holed: ['crit', 3], key: ['find', 6], whistle: ['cool', 3], bell: ['flask', 8], token: ['back', 6] };
+
+// ------------------------------------------------------------------ stats
+export type StatId = 'def' | 'int' | 'str' | 'vit' | 'ward' | 'crit' | 'critd' | 'back' | 'cool' | 'move' | 'rate' | 'flask' | 'kill' | 'find' | 'dash';
+export const MAIN: Record<Cls, StatId> = { warden: 'def', cantor: 'int', reaver: 'str' };
+/** what a good roll is worth at level 1, what each level adds, and where it can appear */
+export const STATS: Record<StatId, { base: number; per: number; on: Kind[] }> = {
+  def: { base: 9, per: 3, on: KINDS }, int: { base: 9, per: 3, on: KINDS }, str: { base: 9, per: 3, on: KINDS }, vit: { base: 8, per: 3, on: KINDS },
+  ward: { base: 7, per: 0.5, on: ['helm', 'chest', 'hands', 'legs', 'boots'] }, crit: { base: 4, per: 0.25, on: ['weapon', 'helm', 'hands', 'charm'] }, critd: { base: 14, per: 1, on: ['weapon', 'hands', 'charm'] }, back: { base: 9, per: 0.7, on: ['weapon', 'hands', 'charm'] },
+  cool: { base: 5, per: 0.3, on: ['helm', 'charm'] }, move: { base: 5, per: 0.2, on: ['boots'] }, rate: { base: 5, per: 0.25, on: ['weapon', 'hands'] }, flask: { base: 9, per: 0.6, on: ['chest', 'legs', 'charm'] }, kill: { base: 3, per: 1, on: ['weapon', 'chest', 'legs', 'charm'] }, find: { base: 7, per: 0.5, on: ['helm', 'boots', 'charm'] }, dash: { base: 9, per: 0.6, on: ['legs', 'boots'] },
+};
+export const STAT_IDS = Object.keys(STATS) as StatId[];
+/** shown with a percent sign */
+export const PERCENT = new Set<StatId>(['ward', 'crit', 'critd', 'back', 'cool', 'move', 'rate', 'flask', 'find', 'dash']);
+/** one point of your class's own stat = half a percent of damage. One point of Vitality = two health */
+export const POINT = { main: 0.005, vit: 2 };
+/** nobody gets more than this out of all their gear together */
+export const CAP: Partial<Record<StatId, number>> = { crit: 50, cool: 40, move: 25, rate: 30, dash: 60, ward: 60 };
+export const CRIT = { base: 5, dmg: 50 };
+
+// ------------------------------------------------------------------ rarity
+export const RARE: Record<Rarity, { stats: [number, number]; /** how much better the piece itself is */ grade: number; /** how good its stats are */ roll: number; weight: number; coins: number }> = {
+  0: { stats: [0, 1], grade: 1, roll: 0.85, weight: 44, coins: 2 }, 1: { stats: [2, 2], grade: 1.05, roll: 0.92, weight: 30, coins: 5 }, 2: { stats: [3, 3], grade: 1.1, roll: 1, weight: 17.5, coins: 12 }, 3: { stats: [4, 4], grade: 1.16, roll: 1.08, weight: 6.5, coins: 30 }, 4: { stats: [4, 4], grade: 1.22, roll: 1.16, weight: 2, coins: 90 },
+};
+/** each level makes the piece itself this much better */
+export const GROW = { edge: 0.1, armour: 0.12, coins: 0.25 };
+
+// ------------------------------------------------------------------ traits: one on every epic piece
+export type TraitId = 'opener' | 'finisher' | 'steady' | 'clear' | 'padded' | 'mending' | 'busy' | 'grip' | 'rooted' | 'stride' | 'spring' | 'slip' | 'dregs' | 'crumbs';
+export const TRAITS: Record<TraitId, { on: Kind; v: number; w?: number }> = {
+  opener: { on: 'weapon', v: 0.35 }, finisher: { on: 'weapon', v: 0.3, w: 0.25 }, steady: { on: 'helm', v: 0.25, w: 0.3 }, clear: { on: 'helm', v: 0.5 }, padded: { on: 'chest', v: 0.5, w: 8 }, mending: { on: 'chest', v: 0.012, w: 5 }, busy: { on: 'hands', v: 1, w: 3 }, grip: { on: 'hands', v: 0.15 },
+  rooted: { on: 'legs', v: 0.5 }, stride: { on: 'legs', v: 0.15 }, spring: { on: 'boots', v: 0.3, w: 1.5 }, slip: { on: 'boots', v: 4 }, dregs: { on: 'charm', v: 2 }, crumbs: { on: 'charm', v: 2 },
+};
+export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
+
+// ------------------------------------------------------------------ legendary pieces: each has its own name and changes a rule
+export type PowerId = 'ringing' | 'ram' | 'standard' | 'verdict' | 'sixth' | 'encore' | 'skipping' | 'descant' | 'banked' | 'undertow' | 'twice' | 'redder' | 'bees' | 'cooper' | 'third' | 'notyet';
+/** base = what it is made from: set.kind, a weapon or a charm. cls = only drops for this class. v = the number in its sentence */
+export const POWERS: Record<PowerId, { base: string; cls?: Cls; v: number }> = {
+  ringing: { base: 'share', cls: 'warden', v: 4 }, ram: { base: 'tithe.chest', cls: 'warden', v: 1 }, standard: { base: 'warden.helm', cls: 'warden', v: 0.2 }, verdict: { base: 'tithe.hands', cls: 'warden', v: 0.5 },
+  sixth: { base: 'lantern', cls: 'cantor', v: 6 }, encore: { base: 'cantor.helm', cls: 'cantor', v: 0.55 }, skipping: { base: 'holed', cls: 'cantor', v: 4 }, descant: { base: 'gleaner.chest', cls: 'cantor', v: 2 },
+  banked: { base: 'reaver.chest', cls: 'reaver', v: 8 }, undertow: { base: 'reaver.legs', cls: 'reaver', v: 4.2 }, twice: { base: 'mauls', cls: 'reaver', v: 0.6 }, redder: { base: 'reaver.hands', cls: 'reaver', v: 1.5 },
+  bees: { base: 'gleaner.helm', v: 2 }, cooper: { base: 'carter.hands', v: 2 }, third: { base: 'carter.boots', v: 3 }, notyet: { base: 'token', v: 1 },
+};
+export const POWER_IDS = Object.keys(POWERS) as PowerId[];
+
+// ------------------------------------------------------------------ where it all comes from
+/** chance that someone leaves something behind, how many things, and pence */
+export const DROPS = { harvester: { p: 0.13, n: 1, coins: [1, 3] }, levy: { p: 0.2, n: 1, coins: [2, 4] }, birdscarer: { p: 0.17, n: 1, coins: [1, 4] }, binder: { p: 0.42, n: 1, coins: [3, 7] }, thresher: { p: 1, n: 3, coins: [24, 40] } } as const;
+export const CHEST = { n: [2, 3], coins: [9, 20], /** better odds than a pocket */ boost: 1.7 }, ELITE = { boost: 2.6 };
+/** after this many things without an epic the odds start to climb, by this much for each one more */
+export const DRY = { after: 9, step: 0.16, gold: 26, goldStep: 0.2 };
+/** share of drops that help somebody in your company */
+export const LEAN = 0.7;
+export const BAG = 40;
+/** Hob charges this many times what he pays. A sealed sack holds one thing, and he won't say what */
+export const STALL = { goods: 4, price: 5, sack: 25, sackGrow: 0.25, boost: 1.35 };
+export const HAND = 2.3;                                              // metres: how far you reach for things on the ground

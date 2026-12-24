@@ -36,7 +36,7 @@ export class Vessel {
   }
   notes(dt: number, on: (number | null)[], choir: number) {
     this.t += dt; this.begin(); const c = this.c, t = this.t; this.stone('verse'); if (choir) { c.fillStyle = `rgba(120,255,230,${0.24 + 0.1 * Math.sin(t * 5)})`; c.fillRect(-64, -64, 128, 128); }
-    for (let i = 0; i < 4; i++) { const lit = on[i] !== null && on[i] !== undefined; this.glow[i]! += ((lit ? 1 : 0) - this.glow[i]!) * (1 - Math.exp(-14 * dt)); const k = this.glow[i]!, x = -31 + i * 20.6, y = 13 - i * 13 + Math.sin(t * 2.2 + i) * 1.6 * k, C = TONES[lit ? on[i]! : i]!; if (k > 0.03) { const q = c.createRadialGradient(x, y, 1, x, y, 26); q.addColorStop(0, rgb(C, 0.6 * k)); q.addColorStop(1, rgb(C, 0)); c.fillStyle = q; c.fillRect(x - 26, y - 26, 52, 52); } this.note(x, y, 9.4 * (0.86 + 0.24 * k + (lit ? 0.5 * (1 - k) : 0)), C, k); }
+    const N = on.length, z = N > 4 ? 0.74 : 1; for (let i = 0; i < N; i++) { const lit = on[i] !== null && on[i] !== undefined; this.glow[i] ??= 0; this.glow[i]! += ((lit ? 1 : 0) - this.glow[i]!) * (1 - Math.exp(-14 * dt)); const k = this.glow[i]!, x = -31 + (i * 61.8) / (N - 1), y = 13 - (i * 39) / (N - 1) + Math.sin(t * 2.2 + i) * 1.6 * k, C = TONES[(lit ? on[i]! : i) % 4]!; if (k > 0.03) { const q = c.createRadialGradient(x, y, 1, x, y, 26); q.addColorStop(0, rgb(C, 0.6 * k)); q.addColorStop(1, rgb(C, 0)); c.fillStyle = q; c.fillRect(x - 26, y - 26, 52, 52); } this.note(x, y, 9.4 * z * (0.86 + 0.24 * k + (lit ? 0.5 * (1 - k) : 0)), C, k); }
     c.restore();
   }
   fire(dt: number, want: number, blood: number, cut: number) {

@@ -5,18 +5,18 @@ import { CHORD, FOES, HEROES, MOVES, NOTE } from '../src/content/moves';
 import { PACKS, RESTS } from '../src/content/packs';
 import { BOUNDS, height, PLACES, pondD, resolve, SOLIDS, THINGS } from '../src/sim/field';
 import { Fight, STEP } from '../src/sim/fight';
+import { might, starter } from '../src/sim/gear';
 import { wrap } from '../src/sim/math';
 import type { Cls } from '../src/content/look';
 import { careful, careless, none, play, trial, TROUBLE } from './bots';
 
-const LEAST = Math.min(...CLASSES.map((c) => HEROES[c].hp));
 /** one enemy who never attacks, two metres away */
 const duel = (cls: Cls = 'warden', dz = 2) => { const g = new Fight(2, cls, false); g.hero.x = 14; g.hero.z = 22; g.hero.face = 0; const f = g.bring([['harvester', 14, 22 + dz]])[0]!; f.rest = 999; return { g, f }; };
 const at = (dz = 2) => ({ ...none(), ax: 14, az: 22 + dz }), tap = (k: string) => ({ ...at(), press: { [k]: true } });
 
 describe('fair fights', () => {
   it('shows every enemy attack for at least 0.45 s', () => { for (const f of Object.values(FOES)) for (const a of Object.values(f.attacks)) { expect(a.at).toBeGreaterThanOrEqual(0.45); if (!a.spin) expect(a.lock).toBeLessThanOrEqual(a.at); } });
-  it('never lets one blow take a third of anyone\'s health', () => { for (const f of Object.values(FOES)) for (const a of Object.values(f.attacks)) expect(a.dmg * 1.1).toBeLessThan(LEAST / 3); });
+  it('never lets one blow take a third of anyone\'s health', () => { for (const c of CLASSES) { const m = might(c, starter(c)); for (const f of Object.values(FOES)) for (const a of Object.values(f.attacks)) expect(a.dmg * 1.06 * m.soak).toBeLessThan(m.health / 3); } });
   it('never has more than four attackers and one slinger', () => { const g = new Fight(5, 'warden', false); g.hero.x = 14; g.hero.z = 22; g.hero.max = g.hero.hp = 1e6; g.bring([...Array(9)].map((_, i) => ['harvester', 14 + Math.sin(i) * 6, 22 + Math.cos(i) * 6] as const).concat([['birdscarer', 14, 31], ['birdscarer', 20, 30]] as never) as never); let most = 0, sling = 0; play(g, 30, careless, (q) => { const L = q.foes.filter((f) => f.state === 'attack' || f.state === 'press'); most = Math.max(most, L.filter((f) => f.kind === 'harvester').length); sling = Math.max(sling, L.filter((f) => f.kind === 'birdscarer').length); }); expect(most).toBeGreaterThan(1); expect(most).toBeLessThanOrEqual(4); expect(sling).toBe(1); });
   it('dash passes through a blow, for every class', () => { for (const c of CLASSES) { const { g, f } = duel(c); g.step({ ...tap('dash'), mx: 1 }); for (let n = 0; n < 10; n++) g.step(at()); expect(g.hurt(50, 1, 0, true, f)).toBe(false); expect(g.hero.hp).toBe(g.hero.max); } });
   it('starts every fight within reach and out of walls', () => { for (const p of [...PACKS.flatMap((q) => q.foes.map((f) => ({ x: q.x + f[1], z: q.z + f[2], n: q.id }))), ...PACKS.flatMap((q) => (q.later ?? []).map((f) => ({ x: q.x + f[2], z: q.z + f[3], n: `${q.id} later` }))), ...RESTS.map((r) => ({ x: r.x + (r.id === 'cart' ? 1.8 : 0), z: r.z + (r.id === 'cart' ? -1 : 2.2), n: r.id }))]) { const c = { x: p.x, z: p.z }; resolve(c, 0.4); expect(Math.hypot(c.x - p.x, c.z - p.z), `${p.n} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`).toBeLessThan(0.35); } });

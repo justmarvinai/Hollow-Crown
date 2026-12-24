@@ -1,0 +1,125 @@
+"""Chests and the things that lie on the ground until somebody picks them up.
+
+python loot.py [out folder]     writes loot.bin
+Parts ending in _tie are drawn in the colour of the item's rarity.
+"""
+import sys
+from world import *
+
+OAK, IRON, BRASS, LINEN, GREEN, STRAW = (hexc(h) for h in ('86592f', '62666e', 'dba845', 'e0d3b4', '2f7048', 'e2bd62'))
+M_IRON, M_BRASS = (.85, .42, 0), (.95, .30, 0); W, D, H = .98, .62, .46              # the coffer's outer size
+
+
+def planks(p, ax, w, seed=0):
+    """oak boards that run along x, stacked along `ax`"""
+    i = np.floor(p[:, ax] / w + seed); k = np.sin(i * 91.7 + seed * 7) * 43758.5 % 1; gr = fbm(np.stack([p[:, 0] * 5 + k * 30, p[:, 1] * 46, p[:, 2] * 46], 1), 3); gap = np.abs(p[:, ax] / w + seed - np.round(p[:, ax] / w + seed)) * w
+    return (OAK * (.62 + .30 * k)[:, None] * (.60 + .80 * gr)[:, None]) * (1 - .62 * (gap < .0085))[:, None]
+
+
+def sheaf():
+    """a tied wheatsheaf in brass, about 0.2 high, flat on the xy plane"""
+    def f(p):
+        d = 9 + 0 * p[:, 0]
+        for a in (-.62, -.31, 0, .31, .62):
+            b, h = A(np.sin(a) * .018, -.012, 0), A(np.sin(a) * .078, np.cos(a) * .070, 0); d = np.minimum(d, seg(p, b, h, .0042)); fr = Frame(h, h + (h - b)); q = fr.to(p); d = np.minimum(d, ell(q - A(0, .014, 0), (.0135, .030, .009)) + .0016 * np.sin(q[:, 1] * 420 + np.abs(q[:, 0]) * 260)); d = np.minimum(d, seg(p, b, A(np.sin(a) * .058, -.078, 0), .0042))
+        return np.minimum(d, rbox(p - A(0, -.012, 0), (.021, .010, .009), .006))
+    return sculpt(f, (-.09, -.09, -.012), (.09, .125, .012), .0050, hexc('f0c45e'), (.7, .36, 0), .30)
+
+
+def band(x, w=.034, over=.012):
+    """an iron strap around the box at x"""
+    g = [xf(block((w * 2, H + .01, over), IRON, M_IRON, .006, .001, 3), (x, H / 2, D / 2 + over * .4)), xf(block((w * 2, H + .01, over), IRON, M_IRON, .006, .001, 3), (x, H / 2, -D / 2 - over * .4)), xf(block((w * 2, over, D + .02), IRON, M_IRON, .005, .001, 2), (x, .004, 0))]
+    for y in (.07, H * .5, H - .07): g.append(sculpt(lambda p: ell(p, (.018, .018, .012)), (-.02, -.02, -.014), (.02, .02, .014), .009, BRASS, M_BRASS, .5, None)); g[-1] = xf(g[-1], (x, y, D / 2 + over * .95))
+    return g
+
+
+def coffer():
+    def box(p): o = rbox(p - A(0, H / 2, 0), (W / 2, H / 2, D / 2), .014); i = rbox(p - A(0, H / 2 + .06, 0), (W / 2 - .042, H / 2, D / 2 - .042), .01); return np.maximum(o, -i) + .004 * (np.abs(p[:, 1] / .115 - np.round(p[:, 1] / .115)) * .115 < .006)
+    def col(p, n):
+        c = planks(p, 1, .115); return np.where((p[:, 1] > .05)[:, None] & (rbox(p - A(0, H / 2, 0), (W / 2 - .03, H, D / 2 - .03), .01) < 0)[:, None], c * .55, c)
+    g = [sculpt(box, (-W / 2 - .01, -.01, -D / 2 - .01), (W / 2 + .01, H + .01, D / 2 + .01), .0165, col, (0, .62, 0), .5)]
+    u = lambda a, b, n: np.linspace(a, b, n)
+    def paint(u, v, p): k = fbm(p * A(9, 34, 9) + 3, 3); w = (k > .60) | (np.minimum(np.minimum(u, 1 - u) * .60, np.minimum(v, 1 - v) * .29) < .012 + .03 * np.maximum(k - .45, 0)); return np.where(w[:, None], OAK * (.45 + .7 * k)[:, None], GREEN * (.80 + .55 * k)[:, None])
+    g.append(sheet(lambda u, v: np.stack([(u - .5) * .60, H * .5 - (v - .5) * .29, 0 * u + D / 2 + .0035], 1), 61, 30, paint, (0, .55, 0)))
+    for s in (-1, 1): g += [xf(block((.60, .012, .010), BRASS, M_BRASS, .003, .001, 3), (0, H * .5 + s * .142, D / 2 + .005)), xf(block((.012, .29, .010), BRASS, M_BRASS, .003, .001, 3), (s * .297, H * .5, D / 2 + .005)), xf(sheaf(), (s * .185, H * .5 - .012, D / 2 + .008))]
+    for x in (-.40, .40): g += band(x)
+    for sx in (-1, 1):
+        for sz in (-1, 1): g.append(xf(block((.11, .055, .11), OAK * .7, (0, .7, 0), .014, .002, 2), (sx * (W / 2 - .07), -.018, sz * (D / 2 - .07))))
+        g.append(sculpt(lambda p: np.maximum(torus(p[:, [1, 0, 2]] * A(1, 1, 1), .058, .011), p[:, 1] - .02), (-.02, -.08, -.08), (.02, .03, .08), .009, IRON, M_IRON, .5, Frame(A(sx * (W / 2 + .018), H * .66, 0), A(sx * (W / 2 + .018), H * .66 + 1, 0))))
+    st = lambda p, n: STRAW * (.45 + .8 * fbm(p * A(60, 40, 14), 2))[:, None]; g.append(sculpt(lambda p: np.maximum(p[:, 1] - .30 - .05 * np.sin(p[:, 0] * 9) * np.cos(p[:, 2] * 11) - .035 * fbm(p * 30, 2), rbox(p - A(0, .2, 0), (W / 2 - .035, .2, D / 2 - .035), .01)), (-W / 2, .20, -D / 2), (W / 2, .42, D / 2), .021, st, (0, .9, 0), .4))
+    rng = np.random.default_rng(5)
+    for _ in range(26): a, b = rng.uniform(-.36, .36), rng.uniform(-.2, .2); g.append(xf(coin(rng.uniform(.9, 1.2)), (a, .345 + .05 * np.sin(a * 9) * np.cos(b * 11) + rng.uniform(-.006, .012), b), rng.uniform(0, 6), 1.6))
+    return join(g)
+
+
+def coffer_lid():
+    """origin on the hinge: the lid turns about x and reaches towards +z"""
+    R = D / 2 + .012; f = lambda p: np.hypot(p[:, 1] * 1.32, p[:, 2] - R); out = lambda p: np.maximum(np.maximum(f(p) - R, -p[:, 1]), np.abs(p[:, 0]) - W / 2 - .008); a = lambda p: np.arctan2(p[:, 1] * 1.32, p[:, 2] - R)
+    def fn(p): s = a(p) / np.pi * 7; return np.maximum(out(p), -np.maximum(np.maximum(f(p) - R + .045, -.02 - p[:, 1]), np.abs(p[:, 0]) - W / 2 + .038)) + .004 * (np.abs(s - np.round(s)) < .05)
+    def col(p, n): s = a(p) / np.pi * 7; k = np.sin(np.floor(s) * 77.7) * 43758.5 % 1; gr = fbm(np.stack([p[:, 0] * 5 + k * 30, s * 9, p[:, 2] * 0], 1), 3); return OAK * (.66 + .32 * k)[:, None] * (.60 + .82 * gr)[:, None] * (1 - .6 * (np.abs(s - np.round(s)) < .055))[:, None] * np.where(f(p) < R - .03, .55, 1)[:, None]
+    g = [sculpt(fn, (-W / 2 - .02, -.005, -.02), (W / 2 + .02, R / 1.32 + .02, 2 * R + .02), .0165, col, (0, .62, 0), .5)]
+    for x in (-.40, .40):
+        g.append(xf(sculpt(lambda p: np.maximum(np.maximum(np.abs(f(p) - R - .007) - .0075, -p[:, 1]), np.abs(p[:, 0]) - .034), (-.04, -.005, -.03), (.04, R / 1.32 + .03, 2 * R + .03), .0095, IRON, M_IRON, .45), (x, 0, 0)))
+        for t in (.42, .5 * np.pi, np.pi - .42): g.append(xf(sculpt(lambda p: ell(p, (.018, .018, .018)), (-.02,) * 3, (.02,) * 3, .009, BRASS, M_BRASS, .5), (x, np.sin(t) * (R + .012) / 1.32, R + np.cos(t) * (R + .012))))
+    g.append(xf(sculpt(lambda p: smax(rbox(p, (.072, .088, .014), .012), .013 - np.hypot(p[:, 0], p[:, 1] + .030), .004) + .006 * (np.abs(np.hypot(p[:, 0], p[:, 1] - .034) - .024) < .005), (-.08, -.10, -.02), (.08, .10, .02), .0070, BRASS, M_BRASS, .6), (0, -.014, 2 * R + .010))); g.append(xf(block((.032, .11, .02), IRON, M_IRON, .006, .001, 2), (0, .10, 2 * R - .012)))
+    return join(g)
+
+
+def coin(s=1.): return sculpt(lambda p: np.maximum(np.hypot(p[:, 0], p[:, 2]) - .017 * s, np.abs(p[:, 1]) - .0030 + .0012 * (np.abs(np.hypot(p[:, 0], p[:, 2]) - .0125 * s) < .0016)), (-.02 * s, -.004, -.02 * s), (.02 * s, .004, .02 * s), .0022, lambda p, n: np.where((np.hypot(p[:, 0], p[:, 2]) > .0140 * s)[:, None], hexc('f2d488'), hexc('d9ab4e')), (.95, .3, 0), .24)
+def coins():
+    rng = np.random.default_rng(2); g = []
+    for i in range(9): r, a = .045 * np.sqrt(i), i * 2.4; g.append(tilt(xf(coin(1.5), s=1.35), rng.uniform(-.35, .35), rng.uniform(-.35, .35), (np.cos(a) * r, .016 + .010 * (i < 4) + .008 * (i % 3), np.sin(a) * r)))
+    return join(g)
+
+
+def tilt(g, rx, rz, t): cx, sx, cz, sz = np.cos(rx), np.sin(rx), np.cos(rz), np.sin(rz); return xf(g, t, R=np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]) @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]]))
+def linen(k=1.): return lambda p, n: LINEN * k * (.70 + .30 * fbm(p * 7, 3) + .16 * fbm(p * A(120, 30, 120), 2))[:, None] * (.84 + .22 * np.clip(n[:, 1], -1, 1))[:, None]
+
+
+def bow(R=.055, t=.013, up=0., tail=.13):
+    """a flat bow with two tails"""
+    g = []
+    for s in (-1, 1):
+        g.append(sheet(lambda u, v, s=s: np.stack([s * (np.sin(u * np.pi) * R * 1.9), up + .004 + np.sin(u * 2 * np.pi) * R * .42 + R * .42 * np.sin(u * np.pi), (v - .5) * R * (.35 + 1.0 * np.sin(u * np.pi))], 1), 11, 3, (1, 1, 1), (0, .55, 0)))
+        g.append(sheet(lambda u, v, s=s: np.stack([s * (.012 + u * tail * .75) + (v - .5) * R * .62 * .7, up + .010 * np.sin(u * 5 + s) + .004 - u * .012, .018 + u * tail * .85 - s * (v - .5) * R * .62 * .7], 1), 8, 3, (1, 1, 1), (0, .55, 0)))
+    g.append(sculpt(lambda p: ell(p - A(0, up + .012, 0), (.018, .014, .020)), (-.02, up - .005, -.022), (.02, up + .03, .022), .0075, A(1, 1, 1), (0, .55, 0), .5)); return join(g)
+
+
+def bundle():
+    """armour, folded into a linen sheet; corners stick out"""
+    f = lambda p: rbox(p - A(0, .12, 0), (.23, .115, .17), .085) + .010 * np.sin(p[:, 0] * 21 + np.sin(p[:, 2] * 17) * 1.4) * np.cos(p[:, 2] * 15) - .020 * np.exp(-(np.minimum(np.abs(p[:, 0]), np.abs(p[:, 2])) / .020) ** 2) * -1 * .9
+    g = [sculpt(f, (-.27, -.01, -.21), (.27, .27, .21), .013, linen(), (0, .92, 0), .5)]
+    for x, z, a in ((.215, .155, .6), (-.215, .155, -.6), (.215, -.155, 2.5), (-.215, -.155, -2.5)): g.append(sculpt(lambda p: rcone(p, .036, .012, .085) + .006 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 4), (-.05, -.05, -.05), (.05, .11, .05), .010, linen(.95), (0, .92, 0), .5, Frame(A(x * .86, .055, z * .84), A(x * 1.25, .035, z * 1.35))))
+    return join(g)
+
+
+def bundle_tie():
+    s = lambda p: rbox(p - A(0, .12, 0), (.23, .115, .17), .085); g = [sculpt(lambda p: np.maximum(np.abs(s(p) + .002) - .007, np.minimum(np.abs(p[:, 0]), np.abs(p[:, 2])) - .017), (-.25, 0, -.19), (.25, .26, .19), .0095, A(1, 1, 1), (0, .55, 0), .5), xf(bow(), (0, .238, 0), .5)]; return join(g)
+
+
+def parcel():
+    """a weapon, rolled in linen; hilt and tip show. It lies along x"""
+    r = lambda x: .050 + .014 * np.exp(-((x + .28) / .12) ** 2) - .012 * ss_(.2, .5, x)
+    g = [sculpt(lambda p: np.maximum(np.hypot(p[:, 1] - .058, p[:, 2] * .72) - r(p[:, 0]) + .005 * np.sin(p[:, 0] * 90 + np.arctan2(p[:, 1] - .058, p[:, 2]) * 2), np.abs(p[:, 0]) - .43), (-.45, -.02, -.12), (.45, .15, .12), .0125, linen(), (0, .92, 0), .5)]
+    g.append(sculpt(lambda p: np.minimum(cyl(p - A(0, .10, 0), .017, .10), ell(p - A(0, .215, 0), (.028, .026, .028))), (-.04, -.02, -.04), (.04, .25, .04), .009, lambda p, n: np.where((p[:, 1] > .185)[:, None], BRASS, hexc('6a3b22')), (.35, .45, 0), .5, Frame(A(-.41, .058, 0), A(-1.4, .075, 0)))); g.append(sculpt(lambda p: rbox(p, (.018, .018, .105), .012), (-.02, -.02, -.12), (.02, .02, .12), .009, BRASS, M_BRASS, .5, Frame(A(-.435, .062, 0), A(-.435, 1.06, 0))))
+    g.append(sculpt(lambda p: np.maximum(np.abs(p[:, 0]) * 1.5 + np.maximum(p[:, 1] - .02, 0) * .32 - .034, np.maximum(np.abs(p[:, 2]) - .008, np.maximum(-p[:, 1], p[:, 1] - .13))), (-.04, 0, -.012), (.04, .13, .012), .007, hexc('ccd5df'), (.95, .26, 0), .5, Frame(A(.42, .058, 0), A(1.4, .05, 0), (0, 1, 0)))); return join(g)
+
+
+def ss_(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def parcel_tie():
+    g = [sculpt(lambda p, x=x: np.hypot(np.maximum(np.abs(p[:, 0] - x) - .012, 0), np.hypot(p[:, 1] - .058, p[:, 2] * .72) - (.050 + .014 * np.exp(-((x + .28) / .12) ** 2) - .012 * ss_(.2, .5, x)) - .004) - .0075, (x - .03, -.02, -.12), (x + .03, .15, .12), .0095, A(1, 1, 1), (0, .55, 0), .5) for x in (-.24, .26)]; g.append(xf(bow(.050, tail=.11), (-.24, .126, 0), .3)); return join(g)
+
+
+def pouch():
+    """a charm, in a little bag"""
+    f = lambda p: np.minimum(smin(ell(p - A(0, .070, 0), (.092, .076, .088)), rcone(p - A(0, .13, 0), .028, .050, .055), .05) + .006 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 9) * ss_(.06, .15, p[:, 1]), 9 + 0 * p[:, 0]); return join([sculpt(f, (-.11, -.01, -.11), (.11, .25, .11), .0105, lambda p, n: hexc('9a5b32') * (.62 + .7 * fbm(p * 14, 3))[:, None], (0, .75, 0), .5)])
+
+
+def pouch_tie(): return join([sculpt(lambda p: torus(p - A(0, .142, 0), .036, .0105), (-.06, .12, -.06), (.06, .17, .06), .008, A(1, 1, 1), (0, .55, 0), .5), xf(tilt(bow(.036, tail=.075), 1.05, 0, (0, .142, .042)), (0, 0, 0), .35)])
+
+
+if __name__ == '__main__':
+    out = sys.argv[1] if len(sys.argv) > 1 else '../../assets/world'; from concurrent.futures import ProcessPoolExecutor
+    G = dict(chest=coffer(), chest_lid=coffer_lid(), bundle=bundle(), bundle_tie=bundle_tie(), parcel=parcel(), parcel_tie=parcel_tie(), pouch=pouch(), pouch_tie=pouch_tie(), coins=coins())
+    with ProcessPoolExecutor(2) as ex: res = dict(ex.map(job, [(k, lighten(g, dict(chest=.62, chest_lid=.45, bundle=.6, bundle_tie=.8, parcel=.7).get(k, 1)) if k in ('chest_lid', 'bundle', 'parcel') else g) for k, g in G.items()]))
+    write(f'{out}/loot.bin', res); print(os.path.getsize(f'{out}/loot.bin') // 1024, 'KB', {k: len(g['f']) for k, g in res.items()})

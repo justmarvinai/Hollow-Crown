@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { read, Saves, SLOTS, VERSION } from '../src/app/save';
+import { pack, read, Saves, SLOTS, unpack, VERSION } from '../src/app/save';
 import { DEFAULT } from '../src/content/look';
+import { Gear, make, starter } from '../src/sim/gear';
+import { rng } from '../src/sim/math';
 const box = (start: string | null = null) => { let v = start; return { getItem: () => v, setItem: (_: string, x: string) => { v = x; }, get raw() { return v; } }; };
 
 describe('saves', () => {
@@ -9,4 +11,14 @@ describe('saves', () => {
   it('brings the first format up to date', () => { const f = read(JSON.stringify({ look: { ...DEFAULT.cantor, name: 'Nell' } })); expect(f.v).toBe(VERSION); expect(f.list[0]).toMatchObject({ look: { cls: 'cantor', name: 'Nell' }, day: 0, home: 'cart' }); expect(f.last).toBe('first'); });
   it('repairs what makes no sense', () => { const f = read(JSON.stringify({ v: 1, last: 'gone', list: [{ id: 'a', look: { ...DEFAULT.warden, face: 99, name: 'x'.repeat(60) }, day: -3, home: 'moon', seen: ['pond', 'atlantis'], mark: ['a', 1] }] })); expect(f.last).toBe('a'); expect(f.list[0]).toMatchObject({ day: 0, home: 'cart', seen: ['pond'], mark: null }); expect(f.list[0]!.look.face).toBe(DEFAULT.warden.face); expect(f.list[0]!.look.name.length).toBe(18); });
   it('deleting moves on to the next one', () => { const s = new Saves(box()); s.add(DEFAULT.warden); const b = s.add(DEFAULT.cantor); expect(s.last).toBe(b); s.drop(b.id); expect(s.last?.look.cls).toBe('warden'); for (let i = 0; i < SLOTS - 1; i++) s.add(DEFAULT.reaver); expect(s.full).toBe(true); });
+  it('gives characters from before loot the set they were wearing', () => { const f = read(JSON.stringify({ v: 1, last: 'a', list: [{ id: 'a', look: { ...DEFAULT.reaver, name: 'Peck' }, day: 4, home: 'candles', seen: ['pond'], walked: 'xy', mark: null, secs: 90, at: 5 }] })), c = f.list[0]!; expect(f.v).toBe(2); expect(c).toMatchObject({ day: 4, home: 'candles', walked: 'xy', secs: 90, opened: [] }); expect(c.gear).toMatchObject({ worn: starter('reaver'), bag: [], coins: 0 }); });
+  it('keeps everything you own', () => {
+    const b = box(), s = new Saves(b), c = s.add({ ...DEFAULT.cantor, name: 'Nell' }), g = new Gear('cantor', c.gear), r = rng(4); for (let i = 0; i < 12; i++) g.add(make(r, { lvl: 1 + (i % 3), rare: (i % 5) as 0, party: ['cantor'] })); g.wear(g.bag.find((i) => i.base in { staff: 1, crook: 1, lantern: 1 } || i.base.includes('.'))!.id); g.lock(g.bag[2]!.id); g.junk(g.bag[3]!.id); g.coins = 77; g.open(0, 9); g.firsts.push('thresher'); g.luck = { dry: 4, gold: 11 };
+    c.gear = g.owned; c.opened = ['floor']; s.write(); const t = new Saves(b).last!; expect(t).toEqual(c); expect(new Gear('cantor', t.gear).might()).toEqual(g.might());
+  });
+  it('throws out items that make no sense and keeps the rest', () => {
+    const good = make(rng(2), { lvl: 1, rare: 2, party: ['warden'] }), f = read(JSON.stringify({ v: 2, last: 'a', list: [{ id: 'a', look: DEFAULT.warden, gear: { worn: { weapon: { ...good, base: 'staff' }, chest: { base: 'moon.chest' }, charm1: { ...good, base: 'token', id: 5 } }, bag: [good, { base: 'spoon' }, null, { ...good, rare: 77, lvl: -3, stats: [['luck', 9], ['vit', 'x'], ['vit', 6]], power: 'ram' }], coins: 'lots' } }] })).list[0]!.gear;
+    expect(f.worn.weapon!.base).toBe('sword'); expect(f.worn.chest!.base).toBe('warden.chest'); expect(f.worn.helm).toBeUndefined(); expect(f.worn.charm1!.base).toBe('token'); expect(f.bag.length).toBe(2); expect(f.bag[1]).toMatchObject({ lvl: 1, stats: [['vit', 6]] }); expect(new Set(f.bag.map((i) => i.id)).size).toBe(2); expect(f.coins).toBe(0);
+  });
+  it('moves a character to another computer as a file', () => { const a = new Saves(box()), c = a.add({ ...DEFAULT.warden, name: 'Hew' }); c.gear.coins = 31; const file = pack(c), b = new Saves(box()), n = b.take(unpack(file)!)!; expect(n).toMatchObject({ look: { name: 'Hew' }, gear: { coins: 31 } }); expect(b.last).toBe(n); expect(unpack('hello')).toBeNull(); while (!b.full) b.take(unpack(file)!); expect(b.take(unpack(file)!)).toBeNull(); });
 });

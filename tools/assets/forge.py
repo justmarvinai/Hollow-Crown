@@ -190,7 +190,7 @@ def ao_image(v, f, n, uv, size, dist, spp=24):
 
 
 # ---------- look at the result ----------
-def preview(path, outpng, views=((20, 8),), size=(420, 640), spp=20, target=(0, .95, 0), span=2.25, extra=()):
+def preview(path, outpng, views=((20, 8),), size=(420, 640), spp=20, target=(0, .95, 0), span=2.25, extra=(), floor=0.):
     """Cycles turntable of a forged model in its bind pose"""
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = spp; s.cycles.use_denoising = True; s.render.film_transparent = False
@@ -204,7 +204,7 @@ def preview(path, outpng, views=((20, 8),), size=(420, 640), spp=20, target=(0, 
         c = tex('c', lambda x: np.dstack([lin(x[..., :3]), x[..., 3:] * 0 + 1])); r = tex('m', lambda x: x); n = tex('n', lambda x: np.dstack([x[..., 0], 1 - x[..., 2], x[..., 1], x[..., 3] * 0 + 1]))
         L(c.outputs[0], b.inputs['Base Color']); sp = nt.nodes.new('ShaderNodeSeparateColor'); L(r.outputs[0], sp.inputs[0]); L(sp.outputs[1], b.inputs['Roughness']); L(sp.outputs[2], b.inputs['Metallic']); nm = nt.nodes.new('ShaderNodeNormalMap'); nm.space = 'OBJECT'; L(n.outputs[0], nm.inputs['Color']); L(nm.outputs[0], b.inputs['Normal'])
         L(c.outputs[0], b.inputs['Emission Color']); L(r.outputs[1], b.inputs['Emission Strength']); me.materials.append(m)
-    bpy.ops.mesh.primitive_plane_add(size=30); gm = bpy.data.materials.new('g'); gm.use_nodes = True; next(x for x in gm.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (.13, .17, .06, 1); bpy.context.object.data.materials.append(gm)
+    bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, floor)); gm = bpy.data.materials.new('g'); gm.use_nodes = True; next(x for x in gm.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (.13, .17, .06, 1); bpy.context.object.data.materials.append(gm)
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.55, .7, 1, 1); bg.inputs[1].default_value = .75
     sun = bpy.data.lights.new('s', 'SUN'); sun.energy = 4.2; sun.angle = .02; sun.color = (1, .87, .68); so = bpy.data.objects.new('s', sun); so.rotation_euler = (.85, .25, -.75); s.collection.objects.link(so); s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'
     cam = bpy.data.cameras.new('c'); cam.lens = 85; cam.sensor_width = 36; cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 24; co = bpy.data.objects.new('c', cam); s.collection.objects.link(co); s.camera = co; s.render.resolution_x, s.render.resolution_y = size; ims = []

@@ -5,6 +5,7 @@ import { barley, height } from '../sim/field';
 import type { Ev } from '../sim/fight';
 import { clamp } from '../sim/math';
 import type { Col } from '../render/fx';
+import { GLEAM } from './finds';
 import { PITCH } from './lively';
 import { EMBER, GILT, LIGHT, STEEL, TEAL, type Show } from './show';
 
@@ -39,7 +40,7 @@ export function react(w: Show, e: Ev) {
     case 'pull': { fx.decals.arc(h.x, h.z, 0, Math.PI, PULL.radius, { kind: 1, life: 0.34, prog: 0, alpha: 0.7, col: [1, 0.9, 0.8], id: -11 }); for (let i = 0; i < 44; i++) { const a = Math.random() * 6.28, r = PULL.radius * (0.55 + Math.random() * 0.45), v = -r / 0.3; fx.glows.add({ x: h.x + Math.sin(a) * r, y: here[1] - 0.6 + Math.random() * 1.2, z: h.z + Math.cos(a) * r, vx: Math.sin(a) * v, vz: Math.cos(a) * v, size: 0.03, len: 5, c: [1, 0.86, 0.7], a: 0.8, g: 0, drag: 0.5, life: 0.3, age: -0.1, shape: 10 }); } for (let i = 0; i < 22; i++) { const a = Math.random() * 6.28, r = 2 + Math.random() * 4, x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r; if (w.soft(x, z)) fx.scraps(w.at(x, z, 0.2), [-Math.sin(a), 0.4, -Math.cos(a)], 2, barley(x, z) > 0.5 ? 'barley' : 'grass', 8, 0.1, 1.6); } M.blow(h.x, h.z, PULL.radius, -1); break; }
     case 'blood': if (e.on) { S.play('roar', { v: 0.8 }); fx.ring(here, 4, 1, EMBER, 0.35); w.roll(h.x, h.z, 4, 0.4, 0.8, PALE); fx.star(w.at(h.x, h.z, 1.5), 1.8, 1.5, EMBER, 0.2); for (let i = 0; i < 26; i++) fx.glow([here[0] + (Math.random() - 0.5), here[1] - 0.8 + Math.random() * 1.6, here[2] + (Math.random() - 0.5)], 0.16, 1.4, EMBER, 0.7, 1.8); w.shake(0.35); w.zoomKick = 0.05; w.st.post.hurt.value = 0.3; } break;
     case 'leap': { const p = w.at(e.x, e.z, 0.1); fx.dust(p, 12, 0.6, 3, [0, 0, 0], 0.45); if (w.soft(e.x, e.z)) fx.scraps(p, [0, 0.8, 0], 14, 'grass', 3.4, 1, 3); M.press(e.x, e.z, 0.9, 0.9); break; }
-    case 'again': S.play('charged', { v: 0.6, vary: 0, r: 0.9 }); fx.ring(here, 2.4, 0.8, EMBER, 0.4); w.slow = Math.max(w.slow, 0.12); break;
+    case 'again': S.play('charged', { v: 0.6, vary: 0, r: 0.9 }); fx.ring(here, 2.4, 0.8, e.key === 'r' ? EMBER : C.high, 0.4); w.slow = Math.max(w.slow, 0.12); break;
 
     // ---- enemies
     case 'tele': { const d = FOES[e.kind].attacks[e.attack]!, f = g.foes.find((q) => q.id === e.id); if (!f) break; const o = { x: f.x, z: f.z }; if (e.attack === 'sling') S.play('sling', { ...o, v: 0.55 }); else if (e.attack === 'bind') S.play('bind', { ...o, v: 0.8 }); else if (e.kind === 'thresher') S.play('chain', { ...o, v: 0.75, r: e.attack === 'whirl' ? 0.8 : 1 }); else S.play(d.heavy ? 'warn' : 'draw', { ...o, v: d.heavy ? 0.7 : 0.45, r: e.kind === 'levy' ? 0.92 : e.kind === 'binder' ? 1.25 : 1.05 }); if (e.kind === 'thresher' && d.heavy) S.play('warn', { ...o, v: 0.8, r: 0.75 }); break; }
@@ -62,6 +63,17 @@ export function react(w: Show, e: Ev) {
     case 'smash': { const p = w.at(e.x, e.z, 0.5); fx.scraps(p, [0, 0.6, 0], 34, 'chip', 6, 1, 4); fx.scraps(p, [0, 0.4, 0], 20, 'straw', 5, 1, 3); fx.dust(p, 10, 0.8, 3.6, [0, 0, 0], 0.4); fx.star(p, 1.2, 0.9, PALE, 0.12); w.roll(e.x, e.z, BARREL.burst * 1.3, 0.3, 0.6, [1, 0.92, 0.78]); M.press(e.x, e.z, 1.4, 0.9); S.play('smash', { v: 0.95, x: e.x, z: e.z }); w.shake(0.32); w.live.scare(e.x, e.z, 14); break; }
     case 'hive': { const p = w.at(e.x, e.z, 0.9); fx.scraps(p, [0, 0.7, 0], 26, 'straw', 3.4, 1, 3); fx.dust(p, 5, 0.5, 1.4); S.play('thunk', { v: 0.7, r: 1.3, x: e.x, z: e.z }); S.play('buzz', { v: 0.8, x: e.x, z: e.z }); break; }
     case 'sting': fx.star(w.at(e.x, e.z, 1.3), 0.35, 0.8, [1.2, 0.9, 0.3], 0.1); break;
+
+    // ---- what your gear does
+    case 'dodge': S.play('charged', { v: 0.22, vary: 0, r: 1.5 }); fx.ring(w.at(e.x, e.z, 1), 1.3, 0.35, C.high, 0.25); break;
+    case 'toll': { S.play('bell', { v: 0.7, r: 1.35, vary: 0 }); w.roll(e.x, e.z, e.r * 1.2, 0.5, 1, GILT); fx.ring(w.at(e.x, e.z, 1.2), e.r * 1.6, 0.8, GILT, 0.4); M.blow(e.x, e.z, e.r, 0.8, 1.6); w.shake(0.3); break; }
+    case 'notyet': { S.play('perfect', { v: 0.9, r: 0.7, vary: 0 }); S.play('bell', { v: 0.6, r: 0.7, vary: 0 }); w.slow = Math.max(w.slow, 0.5); fx.star(here, 3, 1.6, GILT, 0.3); w.roll(e.x, e.z, 4.5, 0.6, 1, GILT); w.shake(0.6); for (let i = 0; i < 30; i++) fx.glow([here[0] + (Math.random() - 0.5), here[1] - 0.8 + Math.random() * 1.4, here[2] + (Math.random() - 0.5)], 0.15, 1.3, GILT, 0.9, 1.6); break; }
+
+    // ---- finds and chests
+    case 'drop': S.play('cloth', { v: 0.22, r: 1.3, x: e.x, z: e.z }); break;
+    case 'chest': { const p = w.at(e.x, e.z, 0.65); S.play('lid', { v: 0.85, x: e.x, z: e.z, vary: 0.02 }); fx.dust(p, 6, 0.45, 1.2, [0, 0, 0], 0.3); fx.star(p, 1.8, 1.1, [1.4, 1.05, 0.5], 0.3, 0); for (let i = 0; i < 26; i++) fx.glow([p[0] + (Math.random() - 0.5) * 0.9, p[1], p[2] + (Math.random() - 0.5) * 0.5], 0.1, 1.2, [1.4, 1.05, 0.5], 0.7 + Math.random() * 0.7, 1 + Math.random() * 1.8); w.nudge([0, -1, 0], 0.05); break; }
+    case 'took': { const p = w.at(e.x, e.z, 0.4); if (!e.item) { S.play('coin', { v: 0.45 }); fx.star(p, 0.4, 0.9, [1.4, 1.1, 0.5], 0.14); break; } S.play('take', { v: 0.6, r: 1 + e.item.rare * 0.05 }); const c = GLEAM[e.item.rare]; for (let i = 0; i < 6 + e.item.rare * 5; i++) { const k = 0.32 + Math.random() * 0.12; fx.glows.add({ x: p[0] + (Math.random() - 0.5) * 0.4, y: p[1], z: p[2] + (Math.random() - 0.5) * 0.4, vx: (h.x - e.x) / k, vy: 0.9 / k, vz: (h.z - e.z) / k, size: 0.1, a: 1.2, c, g: 0, drag: 0, spin: 0, life: k, shape: 0 }); } break; }
+    case 'full': case 'watched': S.play('denied', { v: 0.45 }); break;
 
     // ---- the field
     case 'pack': if (e.state === 'done') { w.slow = Math.max(w.slow, 0.26); S.play('done', { v: 0.45, vary: 0, delay: 0.25 }); } else if (e.state === 'fight') S.play('bell', { v: 0.28, vary: 0, r: 0.8 }); break;
@@ -98,5 +110,6 @@ function hit(w: Show, e: Extract<Ev, { t: 'hit' }>) {
   const n = heavy ? 26 : e.force === 'medium' ? 16 : spin ? 7 : 13; fx.scraps(p, d, n, 'straw', heavy ? 5.2 : 3.6, 0.7, heavy ? 3 : 2); fx.scraps(p, d, heavy ? 9 : spin ? 2 : 4, 'petal', heavy ? 3.6 : 2.6, 0.9, 2.2); if (e.kill) fx.scraps(p, d, 12, 'petal', 4, 1, 3); const c: Col = sung ? [0.9, 1.05, 0.8] : axe ? [1.1, 0.88, 0.68] : PALE; fx.star(p, e.move === 'judgement' ? 0.7 : heavy ? 1.15 : spin ? 0.5 : 0.66, heavy ? 1.3 : 0.95, c, heavy ? 0.13 : 0.09); fx.sparks(p, d, heavy ? 12 : spin ? 3 : 5, heavy ? 8 : 5.5, sung ? TEAL : undefined); if (heavy) fx.ring(p, 1.5, 0.55, [1, 0.95, 0.85], 0.22);
   if (axe && !sung) { const a = Math.atan2(e.dx, e.dz) + (e.side || 0.4); fx.glows.add({ x: p[0], y: p[1], z: p[2], vx: Math.sin(a) * 7, vy: 1.5 * Math.sign(e.side || 1), vz: Math.cos(a) * 7, size: 0.05, len: 9, c: [1.3, 1.0, 0.75], a: 1.6, g: 0, drag: 6, life: 0.12, shape: 10 }); }
   const o = { x: e.x, z: e.z, delay: wait }; if (/^(chain3|rush|rushEnd|barrel|stone)$/.test(e.move)) S.play('bash', { ...o, v: 0.85 }); else if (sung) S.play('thud', { ...o, v: 0.55 }); else if (heavy) S.play('crush', { ...o, v: /judge|heads/.test(e.move) ? 0.5 : 0.95, r: axe ? 1.12 : 1 }); else if (staff) S.play('thud', { ...o, v: 0.75, r: 1.1 }); else if (e.move !== 'slam') S.play('cut', { ...o, v: spin ? 0.5 : 0.72, r: axe ? 1.12 : 1 }); if (e.kill) S.play('stir', { ...o, v: 0.6, delay: wait + 0.1 });
-  w.shake(heavy ? 0.3 : e.force === 'medium' ? 0.2 : spin ? 0.05 : 0.11, [e.dx, 0, e.dz], heavy ? 0.16 : spin ? 0.03 : 0.07); w.say({ x: e.x, y: height(e.x, e.z) + (big ? 2.6 : 1.95), z: e.z, text: String(e.dmg), big: heavy || e.kill, kind: e.back ? 'back' : 'hit' });
+  if (e.crit) { S.play('crit', { ...o, v: spin ? 0.35 : 0.6 }); fx.star(p, heavy ? 1.7 : 1.15, 1.5, [1.45, 1.1, 0.45], 0.14); fx.sparks(p, d, 8, 7.5, GILT); }
+  w.shake((e.crit ? 0.08 : 0) + (heavy ? 0.3 : e.force === 'medium' ? 0.2 : spin ? 0.05 : 0.11), [e.dx, 0, e.dz], heavy ? 0.16 : spin ? 0.03 : 0.07); w.say({ x: e.x, y: height(e.x, e.z) + (big ? 2.6 : 1.95), z: e.z, text: String(e.dmg), big: heavy || e.kill || !!e.crit, kind: e.crit ? 'crit' : e.back ? 'back' : 'hit' });
 }

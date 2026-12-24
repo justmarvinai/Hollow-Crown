@@ -5,6 +5,8 @@ import { isHero, makeActor, type Kind } from '../anim/people';
 import { height } from '../sim/field';
 import type { Game } from '../app/game';
 import { Fight, type Input } from '../sim/fight';
+import { Gear, type Item, type Worn } from '../sim/gear';
+import type { Rarity } from '../content/items';
 import { DEFAULT, TALL, type Look } from '../content/look';
 
 const DT = 1 / 120;
@@ -29,8 +31,10 @@ export function lab(game: Game) {
   const run = (v: number, dir = 0) => (t: number) => ({ x: Math.sin(dir) * v * t, z: Math.cos(dir) * v * t });
   function shot(e = [0, 13.3, 9.3], t = [0, 0.9, -0.4], fov = 34) { const y = height(0, 0); stage.cam.fov = fov; stage.cam.position.set(e[0]!, e[1]! + y, e[2]!); stage.cam.lookAt(t[0]!, t[1]! + y, t[2]!); stage.cam.updateProjectionMatrix(); stage.render(focus, 0.016); }
   /** dress as someone else and start a new fight */
-  async function wear(look: Look, field = true) { await stage.hero.wear(look); const f = new Fight(11, look.cls, field); game.begin(f); first = true; }
+  async function wear(look: Look, field = true, worn?: Worn) { await stage.hero.wear(look, worn); const f = new Fight(11, look.cls, field, 0, worn ? new Gear(look.cls, { worn }) : undefined); game.begin(f); first = true; }
   /** look at the hero from close by, wherever they stand */
   function near(e: number[], t: number[], fov = 30) { const p = game.show.heroP; stage.cam.fov = fov; stage.cam.position.set(p[0] + e[0]!, p[1] + e[1]!, p[2] + e[2]!); stage.cam.lookAt(p[0] + t[0]!, p[1] + t[1]!, p[2] + t[2]!); stage.cam.updateProjectionMatrix(); stage.render(new THREE.Vector3(p[0], p[1] + 0.9, p[2]), 0.001); }
-  return { idle, near, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
+  /** a whole outfit in one word per slot: outfit('sword', 'tithe', 3) or outfit('share', ['tithe', 'carter', 'warden', 'warden', 'gleaner'], [3, 2, 0, 0, 4], 'key', 'bell') */
+  function outfit(weapon: string, sets: string | string[], rare: Rarity | Rarity[] = 0, ...charms: string[]): Worn { let id = 1; const q = (base: string, r: Rarity): Item => ({ id: id++, base, rare: r, lvl: 1, q: 50, stats: [] }), S = (i: number) => (Array.isArray(sets) ? sets[i]! : sets), R = (i: number) => (Array.isArray(rare) ? rare[i]! : rare); return { weapon: q(weapon, R(0)), ...Object.fromEntries((['helm', 'chest', 'hands', 'legs', 'boots'] as const).map((k, i) => [k, q(`${S(i)}.${k}`, R(i))])), ...Object.fromEntries(charms.map((c, i) => [`charm${i + 1}`, q(c, R(0))])) } as Worn; }
+  return { idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
 }

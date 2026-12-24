@@ -44,19 +44,22 @@ function props(sh: Shade, pack: Pack) {
   return out;
 }
 
-/** things that move: barrels, hives, geese */
+/** things that move, open or get picked up. The ribbons of finds (…_tie) take a colour of their own */
+const LOOSE = { barrel: 32, hive: 12, goose: 6, chest: 6, chest_lid: 6, bundle: 40, bundle_tie: 40, parcel: 24, parcel_tie: 24, pouch: 24, pouch_tie: 24, coins: 30 };
+export type LooseKind = keyof typeof LOOSE;
 export class Loose {
-  readonly group = new THREE.Group(); private sets = new Map<string, THREE.InstancedMesh>(); private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ'); private p = new THREE.Vector3(); private s = new THREE.Vector3();
-  constructor(sh: Shade, pack: Pack) { const mat = sh.kit(); for (const [k, n] of [['barrel', 32], ['hive', 12], ['goose', 6]] as const) { const im = new THREE.InstancedMesh(propGeo(pack, k), mat, n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.count = 0; this.sets.set(k, im); this.group.add(im); } }
+  readonly group = new THREE.Group(); private sets = new Map<string, THREE.InstancedMesh>(); private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ'); private p = new THREE.Vector3(); private s = new THREE.Vector3(); private c = new THREE.Color();
+  constructor(sh: Shade, props: Pack, loot: Pack) { const mat = sh.kit(), silk = sh.kit(); for (const [k, n] of Object.entries(LOOSE)) { const tie = k.endsWith('_tie'), im = new THREE.InstancedMesh(propGeo(k in loot.meta.props ? loot : props, k), tie ? silk : mat, n); if (tie) for (let i = 0; i < n; i++) im.setColorAt(i, this.c.set('#ffffff')); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.count = 0; this.sets.set(k, im); this.group.add(im); } }
   begin() { for (const s of this.sets.values()) s.count = 0; }
-  put(k: 'barrel' | 'hive' | 'goose', x: number, y: number, z: number, ry: number, rx = 0, rz = 0, s = 1) { const im = this.sets.get(k)!; if (im.count >= im.instanceMatrix.count) return; im.setMatrixAt(im.count++, this.m.compose(this.p.set(x, y, z), this.q.setFromEuler(this.e.set(rx, ry, rz)), this.s.setScalar(s))); }
+  put(k: LooseKind, x: number, y: number, z: number, ry: number, rx = 0, rz = 0, s = 1, tone?: string) { const im = this.sets.get(k)!; if (im.count >= im.instanceMatrix.count) return; if (tone && im.instanceColor) { im.setColorAt(im.count, this.c.set(tone)); im.instanceColor.needsUpdate = true; } im.setMatrixAt(im.count++, this.m.compose(this.p.set(x, y, z), this.q.setFromEuler(this.e.set(rx, ry, rz)), this.s.setScalar(s))); }
   end() { for (const s of this.sets.values()) { s.visible = s.count > 0; s.instanceMatrix.needsUpdate = true; } }
+  static readonly kinds = Object.keys(LOOSE) as LooseKind[];
 }
 
-export function buildWorld(sh: Shade, P: { flora: Pack; props: Pack }, q: Quality, at: [number, number]) {
+export function buildWorld(sh: Shade, P: { flora: Pack; props: Pack; loot: Pack }, q: Quality, at: [number, number]) {
   const scene = new THREE.Scene(); const sun = new THREE.DirectionalLight('#ffd49a', 5.2), hemi = new THREE.HemisphereLight('#a9cbff', '#8f8c4e', 1.15), fill = new THREE.DirectionalLight('#dfe8ff', 0.95); fill.position.set(3, 14, 12);
   sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); const c = sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 110; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.2; scene.add(sun, sun.target, hemi, fill);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), sh.sky()); sky.frustumCulled = false; sky.renderOrder = -1; const flora = new Flora(sh, P.flora, q.density, at[0], at[1]), loose = new Loose(sh, P.props), pond = water(sh), still = props(sh, P.props); if (q.ao) airborne(pond); scene.add(sky, terrain(sh), pond, flora.group, still, loose.group);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), sh.sky()); sky.frustumCulled = false; sky.renderOrder = -1; const flora = new Flora(sh, P.flora, q.density, at[0], at[1]), loose = new Loose(sh, P.props, P.loot), pond = water(sh), still = props(sh, P.props); if (q.ao) airborne(pond); scene.add(sky, terrain(sh), pond, flora.group, still, loose.group);
   const R = new THREE.Vector3(), Up = new THREE.Vector3(), t = new THREE.Vector3(); const axes = () => { R.crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIR).normalize(); Up.crossVectors(SUN_DIR, R).normalize(); }; axes(); const tex = 52 / q.shadow;
   /** noon for playing, a low warm sun for the title and for making a character */
   const evening = (on: boolean) => { const U = sh.U; SUN_DIR.set(...(on ? EVE : NOON)).normalize(); U.sunDir.value.copy(SUN_DIR); axes(); U.eve.value = on ? 1 : 0; (U.sun.value as THREE.Color).set(on ? '#ffb469' : '#ffd8a2'); (U.fogC.value as THREE.Color).set(on ? '#d9b3a4' : '#b4cdea'); (U.fogS.value as THREE.Color).set(on ? '#ffbe7a' : '#ffe2b4'); sun.color.set(on ? '#ffae62' : '#ffd49a'); sun.intensity = on ? 5.6 : 5.2; hemi.color.set(on ? '#c3b2d8' : '#a9cbff'); hemi.intensity = on ? 1.05 : 1.15; fill.color.set(on ? '#ffd9b8' : '#dfe8ff'); fill.intensity = on ? 1.1 : 0.95; };

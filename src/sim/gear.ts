@@ -1,0 +1,111 @@
+/** What a character owns and what it does for them. Pure arithmetic: no graphics, no words. */
+import { ARMOUR, BAG, CAP, CHARMS, CRIT, DRY, EDGE, GROW, kindOf, KINDS, LEAN, MAIN, PERCENT, POINT, POWER_IDS, POWERS, RARE, SETS, SET_IDS, SLOTS, SOAK, STALL, STATS, STAT_IDS, TRAITS, TRAIT_IDS, WEAPONS, WEIGHT, type Kind, type PowerId, type Rarity, type SetId, type Slot, type StatId, type TraitId } from '../content/items';
+import type { Cls } from '../content/look';
+import { HEROES } from '../content/moves';
+import { clamp, rng, type Rng } from './math';
+
+export type Item = { id: number; /** a weapon, a charm, or set.kind */ base: string; rare: Rarity; lvl: number; /** how well this one is made, 0 to 100 */ q: number; stats: [StatId, number][]; trait?: TraitId; power?: PowerId; lock?: boolean; junk?: boolean; fresh?: boolean };
+export type Worn = Partial<Record<Slot, Item>>;
+export const itemKind = (base: string): Kind => (base in WEAPONS ? 'weapon' : base in CHARMS ? 'charm' : (base.split('.')[1] as Kind));
+export const setOf = (base: string): SetId | null => { const s = base.split('.')[0] as SetId; return base.includes('.') && s in SETS ? s : null; };
+export const known = (base: unknown): base is string => typeof base === 'string' && (base in WEAPONS || base in CHARMS || (!!setOf(base) && itemKind(base) in ARMOUR));
+/** may this class use it? */
+export const fits = (i: Item, cls: Cls) => !(i.base in WEAPONS) || WEAPONS[i.base]!.cls === cls;
+const made = (q: number) => 0.94 + (0.12 * q) / 100;
+export const edgeOf = (i: Item) => Math.round(EDGE * WEAPONS[i.base]!.hit * RARE[i.rare].grade * (1 + GROW.edge * (i.lvl - 1)) * made(i.q));
+export const armourOf = (i: Item) => { const s = setOf(i.base), k = itemKind(i.base) as keyof typeof ARMOUR; return s ? Math.round(ARMOUR[k] * WEIGHT[SETS[s].weight].armour * RARE[i.rare].grade * (1 + GROW.armour * (i.lvl - 1)) * made(i.q)) : 0; };
+export const priceOf = (i: Item) => Math.max(1, Math.round(RARE[i.rare].coins * (1 + GROW.coins * (i.lvl - 1)) * (0.85 + (0.3 * i.q) / 100)));
+
+/** what all your gear together makes of you */
+export type Might = {
+  health: number; armour: number; /** share of a blow that reaches you */ soak: number; edge: number; swing: number; /** everything you do is multiplied by this */ hit: number; main: number; vit: number; crit: number; critd: number; back: number; cool: number; move: number; rate: number; flask: number; kill: number; find: number; /** metres */ dash: number; refill: number;
+  traits: Set<TraitId>; powers: Set<PowerId>; sets: [SetId, number][];
+};
+export function might(cls: Cls, worn: Worn): Might {
+  const st = HEROES[cls], sum = Object.fromEntries(STAT_IDS.map((s) => [s, 0])) as Record<StatId, number>, traits = new Set<TraitId>(), powers = new Set<PowerId>(), sets = new Map<SetId, number>(); let armour = 0, far = 1;
+  for (const s of SLOTS) { const i = worn[s]; if (!i) continue; for (const [k, v] of i.stats) sum[k] += v; if (i.trait) traits.add(i.trait); if (i.power) powers.add(i.power); if (i.base in CHARMS) { const [k, v] = CHARMS[i.base]!; sum[k] += v; } const q = setOf(i.base); if (q) { armour += armourOf(i); far += WEIGHT[SETS[q].weight].dash; sets.set(q, (sets.get(q) ?? 0) + 1); } }
+  for (const [q, n] of sets) if (n >= 2) { const [k, v] = SETS[q].two; sum[k] += v; } for (const k of STAT_IDS) sum[k] = Math.min(sum[k], CAP[k] ?? 1e9);
+  const w = worn.weapon, edge = w ? edgeOf(w) : 20, main = sum[MAIN[cls]], a = Math.round(armour * (1 + sum.ward / 100));
+  return { health: st.hp + sum.vit * POINT.vit, armour: a, soak: SOAK / (SOAK + a), edge, swing: w ? WEAPONS[w.base]!.swing : 1, hit: (edge / EDGE) * (1 + main * POINT.main), main, vit: sum.vit, crit: (CRIT.base + sum.crit) / 100, critd: (CRIT.dmg + sum.critd) / 100, back: sum.back / 100, cool: sum.cool / 100, move: sum.move / 100, rate: sum.rate / 100, flask: sum.flask / 100, kill: sum.kill, find: sum.find / 100, dash: st.dash.dist * far, refill: st.dash.refill / (1 + sum.dash / 100), traits, powers, sets: [...sets].sort((x, y) => y[1] - x[1]) };
+}
+/** one number for "how much harm" and one for "how much can I take", to compare things with */
+export const harm = (m: Might) => m.hit * m.swing * (1 + m.rate) * (1 + m.crit * m.critd) * (1 + 0.35 * m.back) * (1 + 0.35 * m.cool);
+export const grit = (m: Might) => (m.health / m.soak) * (1 + 0.25 * m.flask) + m.kill * 9;
+const worth = (m: Might) => Math.sqrt(harm(m) * grit(m)) * (1 + 0.25 * m.move + 0.06 * (HEROES.warden.dash.refill / m.refill - 1) + 0.12 * m.find) * (1 + 0.05 * m.traits.size + 0.09 * m.powers.size);
+/** the slot a thing would go into: an empty one first, otherwise the weaker of the two */
+export function slotFor(cls: Cls, worn: Worn, i: Item): Slot { const k = itemKind(i.base); if (k !== 'charm') return k; if (!worn.charm1) return 'charm1'; if (!worn.charm2) return 'charm2'; return worth(might(cls, { ...worn, charm1: i })) >= worth(might(cls, { ...worn, charm2: i })) ? 'charm1' : 'charm2'; }
+/** how much better (above 0) or worse this would make you, as a share */
+export function gain(cls: Cls, worn: Worn, i: Item): number { if (!fits(i, cls)) return -1; const now = worth(might(cls, worn)); return worth(might(cls, { ...worn, [slotFor(cls, worn, i)]: i })) / now - 1; }
+
+// ------------------------------------------------------------------ making things
+const pick = <T>(r: Rng, L: readonly T[], w: (x: T) => number): T => { let s = 0; for (const x of L) s += w(x); let t = r() * s; for (const x of L) if ((t -= w(x)) <= 0) return x; return L[L.length - 1]!; };
+export type Luck = { /** things found since the last epic, and since the last legendary */ dry: number; gold: number };
+/** the odds for each rarity right now, adding up to 1 */
+export function odds(boost = 1, find = 0, luck: Luck = { dry: 0, gold: 0 }): Record<Rarity, number> {
+  const f = boost * (1 + find), e = f * (1 + Math.max(0, luck.dry - DRY.after) * DRY.step), g = f * (1 + Math.max(0, luck.gold - DRY.gold) * DRY.goldStep), w = [RARE[0].weight / Math.sqrt(f), RARE[1].weight, RARE[2].weight * Math.sqrt(f), RARE[3].weight * e, RARE[4].weight * g], s = w.reduce((a, b) => a + b, 0); return Object.fromEntries(w.map((x, i) => [i, x / s])) as Record<Rarity, number>;
+}
+export const rarity = (r: Rng, boost = 1, find = 0, luck?: Luck): Rarity => { const o = odds(boost, find, luck); return Number(pick(r, Object.keys(o), (k) => o[Number(k) as Rarity])) as Rarity; };
+type Want = { lvl: number; rare: Rarity; party: Cls[]; kind?: Kind; base?: string; power?: PowerId; own?: ReadonlySet<PowerId> };
+/** one new thing. It has no number yet: Gear.add gives it one */
+export function make(r: Rng, o: Want): Item {
+  const L = o.lvl, R = RARE[o.rare]; let base = o.base, power = o.power; if (o.rare === 4 && !power) power = pick(r, POWER_IDS.filter((p) => { const q = POWERS[p]; return (!q.cls || o.party.includes(q.cls)) && (!o.kind || itemKind(q.base) === o.kind); }), (p) => (o.own?.has(p) ? 0.2 : 1)); if (o.rare === 4) base = POWERS[power!].base;
+  if (!base) { const k = o.kind ?? pick(r, KINDS, (x) => (x === 'charm' ? 1.5 : x === 'weapon' ? 1.25 : 1)); base = k === 'weapon' ? pick(r, Object.keys(WEAPONS).filter((w) => o.party.includes(WEAPONS[w]!.cls)), () => 1) : k === 'charm' ? pick(r, Object.keys(CHARMS), () => 1) : `${pick(r, SET_IDS, (s) => (s in HEROES ? 1 : 2.6))}.${k}`; }
+  const kind = itemKind(base), n = R.stats[0] + (r() < 0.5 ? R.stats[1] - R.stats[0] : 0), pool = STAT_IDS.filter((s) => STATS[s].on.includes(kind) && s !== 'def' && s !== 'int' && s !== 'str'), mains = ['def', 'int', 'str'] as StatId[], ours = o.party.map((c) => MAIN[c]), stats: [StatId, number][] = [];
+  const roll = (s: StatId) => Math.max(1, Math.round((STATS[s].base + STATS[s].per * (L - 1)) * R.roll * (0.72 + 0.34 * r()) * (kind === 'chest' || kind === 'weapon' ? 1.15 : 1)));
+  let own = kind !== 'charm' || r() < 0.6; for (let i = 0; i < n; i++) { if (own && r() < (i === 0 ? 0.55 : 0.4)) { own = false; const s = kind === 'weapon' ? MAIN[WEAPONS[base]!.cls] : r() < LEAN ? pick(r, ours, () => 1) : pick(r, mains.filter((m) => !ours.includes(m)).concat(ours.length > 2 ? ours : []), () => 1); stats.push([s, roll(s)]); continue; } const s = pick(r, pool, (x) => (x === 'vit' ? 1.8 : 1)); pool.splice(pool.indexOf(s), 1); stats.push([s, roll(s)]); }
+  stats.sort((a, b) => STAT_IDS.indexOf(a[0]) - STAT_IDS.indexOf(b[0])); const i: Item = { id: 0, base, rare: o.rare, lvl: L, q: Math.round(r() * 100), stats }; if (o.rare === 3) i.trait = pick(r, TRAIT_IDS.filter((t) => TRAITS[t].on === kind), () => 1); if (power) i.power = power; return i;
+}
+/** what everybody starts with: their own set, plain */
+export function starter(cls: Cls): Worn { let id = 0; const plain = (base: string): Item => ({ id: ++id, base, rare: 0, lvl: 1, q: 50, stats: [] }); return { weapon: plain(Object.keys(WEAPONS).find((w) => WEAPONS[w]!.cls === cls)!), helm: plain(`${cls}.helm`), chest: plain(`${cls}.chest`), hands: plain(`${cls}.hands`), legs: plain(`${cls}.legs`), boots: plain(`${cls}.boots`) }; }
+
+/** what you can go without. Nobody fights in their shirt: everything else is only swapped for something better */
+export const BARE = new Set<Slot>(['helm', 'charm1', 'charm2']);
+export type Order = 'new' | 'rare' | 'kind' | 'gain';
+/** everything one character owns */
+export class Gear {
+  worn: Worn; bag: Item[] = []; coins = 0; luck: Luck = { dry: 0, gold: 0 }; next = 100; stall: { day: number; goods: (Item | null)[]; sacks: number } | null = null; /** the first time you beat Wat is always worth it */ firsts: string[] = [];
+  constructor(public cls: Cls, from?: Partial<Owned>) { this.worn = from?.worn ?? starter(cls); if (from) { this.bag = from.bag ?? []; this.coins = from.coins ?? 0; this.luck = from.luck ?? this.luck; this.next = from.next ?? 100; this.stall = from.stall ?? null; this.firsts = from.firsts ?? []; } }
+  might() { return might(this.cls, this.worn); }
+  /** everything there is to write down */
+  get owned(): Owned { return { worn: this.worn, bag: this.bag, coins: this.coins, luck: this.luck, next: this.next, stall: this.stall, firsts: this.firsts }; }
+  get full() { return this.bag.length >= BAG; }
+  get powers() { return new Set([...this.bag, ...Object.values(this.worn)].flatMap((i) => (i?.power ? [i.power] : []))); }
+  /** counts towards luck. Call once for everything that drops */
+  found(i: Item) { this.luck.dry = i.rare >= 3 ? 0 : this.luck.dry + 1; this.luck.gold = i.rare === 4 ? 0 : this.luck.gold + 1; }
+  add(i: Item): boolean { if (this.full) return false; this.bag.push({ ...i, id: this.next++, fresh: true }); return true; }
+  get(id: number) { return this.bag.find((i) => i.id === id) ?? null; }
+  /** put something on. What was there goes into the same place in the bag */
+  wear(id: number, slot?: Slot): boolean { const n = this.bag.findIndex((i) => i.id === id), i = this.bag[n]; if (!i || !fits(i, this.cls)) return false; const s = slot && kindOf(slot) === itemKind(i.base) ? slot : slotFor(this.cls, this.worn, i), old = this.worn[s]; delete i.fresh; delete i.junk; this.worn[s] = i; if (old) this.bag[n] = old; else this.bag.splice(n, 1); return true; }
+  off(slot: Slot): boolean { const i = this.worn[slot]; if (!i || this.full || !BARE.has(slot)) return false; delete this.worn[slot]; this.bag.unshift(i); return true; }
+  lock(id: number) { const i = this.get(id); if (!i) return; if (i.lock) delete i.lock; else { i.lock = true; delete i.junk; } }
+  junk(id: number) { const i = this.get(id); if (!i || i.lock) return; if (i.junk) delete i.junk; else i.junk = true; }
+  /** pence for one thing, 0 if it is locked or not there */
+  sell(id: number): number { const n = this.bag.findIndex((i) => i.id === id), i = this.bag[n]; if (!i || i.lock) return 0; const p = priceOf(i); this.bag.splice(n, 1); this.coins += p; return p; }
+  sellJunk(): [number, number] { let n = 0, p = 0; for (const i of this.bag.filter((q) => q.junk)) { p += this.sell(i.id); n++; } return [n, p]; }
+  /** Hob's cart carries something else every day */
+  open(day: number, seed: number) { if (this.stall?.day === day) return this.stall; const r = rng(seed * 7919 + day * 104729 + 13), kinds = KINDS.slice().sort(() => r() - 0.5); return (this.stall = { day, sacks: 0, goods: Array.from({ length: STALL.goods }, (_, n) => ({ ...make(r, { lvl: day + 1, rare: n === 0 ? (r() < 0.3 ? 3 : 2) : r() < 0.4 ? 2 : 1, party: [this.cls], kind: kinds[n]! }), id: -1 - n })) }); }
+  cost(i: Item) { return priceOf(i) * STALL.price; }
+  sackCost(day: number) { return Math.round(STALL.sack * (1 + STALL.sackGrow * day)); }
+  buy(n: number): Item | null { const i = this.stall?.goods[n]; if (!i || this.full || this.coins < this.cost(i)) return null; this.coins -= this.cost(i); this.stall!.goods[n] = null; this.add(i); return this.bag[this.bag.length - 1]!; }
+  /** a sealed sack: one thing, picked by luck */
+  sack(day: number, seed: number): Item | null { const p = this.sackCost(day); if (this.full || this.coins < p || !this.stall) return null; this.coins -= p; const r = rng(seed * 31 + day * 977 + ++this.stall.sacks * 65537), i = make(r, { lvl: day + 1, rare: rarity(r, STALL.boost, 0, this.luck), party: [this.cls], own: this.powers }); this.found(i); this.add(i); return this.bag[this.bag.length - 1]!; }
+  sort(by: Order) { const k = (i: Item) => KINDS.indexOf(itemKind(i.base)), G = by === 'gain' ? new Map(this.bag.map((i) => [i, gain(this.cls, this.worn, i)])) : null; this.bag.sort((a, b) => (a.junk ? 1 : 0) - (b.junk ? 1 : 0) || (by === 'new' ? b.id - a.id : by === 'kind' ? k(a) - k(b) || b.rare - a.rare || b.id - a.id : by === 'gain' ? G!.get(b)! - G!.get(a)! : b.rare - a.rare || k(a) - k(b) || b.id - a.id)); }
+}
+export const show = (s: StatId, v: number) => `${v > 0 ? '+' : ''}${v}${PERCENT.has(s) ? '%' : ''}`;
+export { clamp };
+
+// ------------------------------------------------------------------ keeping it
+export type Owned = { worn: Worn; bag: Item[]; coins: number; luck: Luck; next: number; stall: { day: number; goods: (Item | null)[]; sacks: number } | null; firsts: string[] };
+const whole = (x: unknown, a: number, b: number, d: number) => (typeof x === 'number' && Number.isFinite(x) ? clamp(Math.round(x), a, b) : d);
+/** makes sense of one item from a file, or refuses it */
+export function checkItem(x: any): Item | null {
+  if (!x || !known(x.base)) return null; const kind = itemKind(x.base), stats: [StatId, number][] = []; for (const s of Array.isArray(x.stats) ? x.stats.slice(0, 5) : []) if (Array.isArray(s) && s[0] in STATS && Number.isFinite(s[1])) stats.push([s[0], whole(s[1], 0, 9999, 0)]);
+  const i: Item = { id: whole(x.id, -9, 1e9, 0), base: x.base, rare: whole(x.rare, 0, 4, 0) as Rarity, lvl: whole(x.lvl, 1, 60, 1), q: whole(x.q, 0, 100, 50), stats }; if (x.trait in TRAITS && TRAITS[x.trait as TraitId].on === kind) i.trait = x.trait; if (x.power in POWERS && POWERS[x.power as PowerId].base === i.base) i.power = x.power; if (i.rare === 4 && !i.power) i.rare = 3;
+  if (x.lock === true) i.lock = true; else if (x.junk === true) i.junk = true; if (x.fresh === true) i.fresh = true; return i;
+}
+/** whatever is missing or wrong is replaced by what everybody starts with */
+export function checkOwned(cls: Cls, x: any): Owned {
+  const worn = starter(cls); for (const s of SLOTS) { const had = x?.worn && typeof x.worn === 'object', i = had ? checkItem(x.worn[s]) : null; if (i && itemKind(i.base) === kindOf(s) && fits(i, cls)) worn[s] = i; else if (had && BARE.has(s)) delete worn[s]; }
+  const bag = (Array.isArray(x?.bag) ? x.bag : []).map(checkItem).filter((i: Item | null): i is Item => !!i).slice(0, BAG); let next = whole(x?.next, 100, 1e9, 100); const ids = new Set<number>(Object.values(worn).map((i) => i!.id)); for (const i of bag) { if (ids.has(i.id) || i.id <= 0) i.id = next++; ids.add(i.id); next = Math.max(next, i.id + 1); }
+  const t = x?.stall, goods = Array.isArray(t?.goods) ? t.goods.slice(0, STALL.goods).map(checkItem) : null; return { worn, bag, coins: whole(x?.coins, 0, 1e9, 0), luck: { dry: whole(x?.luck?.dry, 0, 999, 0), gold: whole(x?.luck?.gold, 0, 999, 0) }, next, stall: goods ? { day: whole(t.day, 0, 1e6, 0), goods, sacks: whole(t.sacks, 0, 999, 0) } : null, firsts: (Array.isArray(x?.firsts) ? x.firsts : []).filter((f: unknown) => typeof f === 'string').slice(0, 40) };
+}

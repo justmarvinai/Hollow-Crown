@@ -210,12 +210,6 @@ def cottage(seed=0):
     g.append(xf(stone((.8, 2.8, .8), 3, .05, .02), (1.7, 4, -.5))); return join(g)
 
 
-def chest():
-    g = [xf(block((.86, .4, .54), hexc('6e4426'), r=.02, sub=5), (0, .2, 0))]; g.append(sculpt(lambda p: np.maximum(np.maximum(np.hypot(p[:, 1], p[:, 2]) - .27, -p[:, 1]), np.abs(p[:, 0]) - .43), (-.45, 0, -.3), (.45, .3, .3), .02, lambda p, n: hexc('6e4426') * (.7 + .6 * fbm(p * A(5, 20, 20), 3)[:, None]), (0, .7, 0), .5, Frame(A(0, .41, 0), A(0, 1, 0))))
-    for x in (-.34, 0, .34): g.append(xf(sculpt(lambda p: np.maximum(np.maximum(smax(np.hypot(p[:, 1] - .41, p[:, 2]) - .29, -1 + 0 * p[:, 1], .01), .41 - p[:, 1]), np.abs(p[:, 0]) - .035), (-.04, .4, -.31), (.04, .72, .31), .016, GOLD, M_GOLD, .5), (x, 0, 0))); g.append(xf(block((.07, .42, .58), GOLD, M_GOLD, .01, .001, 2), (x, .2, 0)))
-    g.append(xf(block((.16, .2, .06), GOLD, M_GOLD, .02, .001, 2), (0, .4, .3))); return join(g)
-
-
 def leaf_texture(path, S=512):
     from PIL import Image, ImageDraw, ImageFilter
     rg = np.random.default_rng(1); im = Image.new('LA', (S, S), (150, 0))
@@ -370,7 +364,7 @@ LIGHT = dict(wallA=.42, wallB=.42, wallC=.5, cart=.42, gate=.55, banner=.4, stoo
 def props():
     o1, l1 = oak(1); o2, l2 = oak(9, 5.4, 3., .34, 1500, .95, ('5d7f2c', 'a3b445')); p, pl = poplar(); gt, iv = gate(); h1, hl1 = bush(1); ap, apl = apple(); h2, hl2 = bush(4, 1.15, ('46682a', '8fa840'), 520)
     return dict(oakA=o1, oakA_leaf=l1, oakB=o2, oakB_leaf=l2, poplar=p, poplar_leaf=pl, gate=gt, gate_leaf=iv, bushA=h1, bushA_leaf=hl1, bushB=h2, bushB_leaf=hl2, rock0=rock(0), rock1=rock(2), rock2=rock(4), wallA=wall(3, .72, 1), wallB=wall(3, .72, 2), wallC=wall(3, .78, 3, .9),
-                fenceA=fence(3, 1), fenceB=fence(3, 2), fenceC=fence(3, 3, True), banner=banner(), stook=stook(), stook1=stook(5), cart=cart(), shrine=shrine(), flag0=flag(0), flag1=flag(2), flag2=flag(4), scarecrow=scarecrow(), chest=chest(), castle=castle(), windmill=windmill(), cottage=cottage(), sign=sign(), barn=barn(), rick=rick(), apple=ap, apple_leaf=apl, ladder=ladder(), jetty=jetty(), menhir0=menhir(0), menhir1=menhir(1), barrel=barrel(), hive=hive(), goose=goose())
+                fenceA=fence(3, 1), fenceB=fence(3, 2), fenceC=fence(3, 3, True), banner=banner(), stook=stook(), stook1=stook(5), cart=cart(), shrine=shrine(), flag0=flag(0), flag1=flag(2), flag2=flag(4), scarecrow=scarecrow(), castle=castle(), windmill=windmill(), cottage=cottage(), sign=sign(), barn=barn(), rick=rick(), apple=ap, apple_leaf=apl, ladder=ladder(), jetty=jetty(), menhir0=menhir(0), menhir1=menhir(1), barrel=barrel(), hive=hive(), goose=goose())
 
 
 FAR = {'castle', 'windmill', 'cottage'}
@@ -383,16 +377,22 @@ def job(a):
     os.dup2(fd, 1); return name, g
 
 
-if __name__ == '__main__':
-    import os, sys, time
-    from concurrent.futures import ProcessPoolExecutor
+def write(path, res):
+    """the packed file the game reads"""
     from forge import pack
-    ONLY = os.environ.get('ONLY', '').split(',') if os.environ.get('ONLY') else None
-    out = sys.argv[1] if len(sys.argv) > 1 else '../../assets/world'; os.makedirs(out, exist_ok=True); t = time.time(); W = {k: g for k, g in props().items() if not ONLY or k in ONLY}; arr, meta = {}, {}
-    with ProcessPoolExecutor(3) as ex: res = dict(ex.map(job, W.items()))
+    arr, meta = {}, {}
     for k, g in res.items():
         lo, hi = g['v'].min(0), g['v'].max(0); n = len(g['v']); q = lambda x, s: np.round(np.clip(x, -1 if s == 127 else 0, 1) * s)
         arr[k + '.pos'] = np.column_stack([q((g['v'] - lo) / (hi - lo + 1e-9), 65535), np.zeros(n)]).astype(np.uint16); arr[k + '.nor'] = np.column_stack([q(g['n'], 127), np.zeros(n)]).astype(np.int8); arr[k + '.col'] = np.column_stack([q(g['c'], 255), q(g['ao'], 255)]).astype(np.uint8); arr[k + '.mat'] = np.column_stack([q(g['m'], 255), np.zeros(n)]).astype(np.uint8)
         if k.endswith('_leaf'): arr[k + '.uv'] = q(g['uv'], 65535).astype(np.uint16)
         arr[k + '.idx'] = g['f'].ravel().astype(np.uint16 if n < 65536 else np.uint32); meta[k] = dict(lo=lo.round(4).tolist(), hi=hi.round(4).tolist())
-    pack(f'{out}/props.bin', dict(props=meta), **arr); leaf_texture(f'{out}/leaf.png', 512); print('props', os.path.getsize(f'{out}/props.bin') // 1024, 'KB', sum(len(g['f']) for g in res.values()), 'tris', round(time.time() - t), 's')
+    pack(path, dict(props=meta), **arr)
+
+
+if __name__ == '__main__':
+    import os, sys, time
+    from concurrent.futures import ProcessPoolExecutor
+    ONLY = os.environ.get('ONLY', '').split(',') if os.environ.get('ONLY') else None
+    out = sys.argv[1] if len(sys.argv) > 1 else '../../assets/world'; os.makedirs(out, exist_ok=True); t = time.time(); W = {k: g for k, g in props().items() if not ONLY or k in ONLY}
+    with ProcessPoolExecutor(3) as ex: res = dict(ex.map(job, W.items()))
+    write(f'{out}/props.bin', res); leaf_texture(f'{out}/leaf.png', 512); print('props', os.path.getsize(f'{out}/props.bin') // 1024, 'KB', sum(len(g['f']) for g in res.values()), 'tris', round(time.time() - t), 's')

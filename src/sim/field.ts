@@ -55,6 +55,8 @@ export type Prop = { k: string; x: number; z: number; ry: number; s?: number; y?
 
 export const PROPS: Prop[] = [];
 export const SOLIDS: Solid[] = [];
+/** one chest near every place, opened once a day. ry = where it looks */
+export const CHESTS: { id: PlaceId; x: number; z: number; ry: number }[] = [{ id: 'gate', x: 7.4, z: -36.4, ry: -1.3 }, { id: 'floor', x: 43.6, z: -36.4, ry: -0.3 }, { id: 'barley', x: 54.4, z: 6.2, ry: -1.4 }, { id: 'orchard', x: -53.2, z: 19.4, ry: 1.9 }, { id: 'pond', x: -30.6, z: 41.8, ry: 3.0 }, { id: 'candles', x: -31.4, z: -35.6, ry: -0.5 }];
 /** things you can hit: they are part of the fight, so the rules place them */
 export const THINGS: { kind: 'barrel' | 'hive'; x: number; z: number }[] = [];
 const put = (k: string, x: number, z: number, ry = 0, s = 1, solid = 0, y = 0) => { PROPS.push({ k, x, z, ry, s, y }); if (solid) SOLIDS.push({ x, z, r: solid }); };
@@ -95,6 +97,7 @@ const W = ['wallA', 'wallB'], F = ['fenceA', 'fenceB', 'fenceA', 'fenceC'];
   for (const [k, x, z, ry, s, r] of [['oakA', -15.5, -9.5, 0.4, 1.25, 0.75], ['oakB', 13.5, 31.5, 2, 1.15, 0.6], ['oakB', 12, -31.5, 1, 1.05, 0.6], ['oakA', 17, -5.6, 2.6, 1.05, 0.65], ['oakB', -50, 40, 3, 1.2, 0.62], ['rock1', -11.4, 2.6, 1, 1.5, 0.75], ['rock0', -10, 3.9, 0.3, 0.9, 0.4], ['rock2', -21, -13.6, 2, 1.7, 0.85], ['rock0', 8.9, -9.2, 2, 1.1, 0.5], ['rock2', 11.6, 16.6, 0.7, 1.2, 0.6], ['rock1', 15.8, 38, 0.2, 1.2, 0.58], ['rock0', -16.6, 20.2, 1, 1, 0.45], ['bushA', -8.6, 21, 1, 1, 0.7], ['bushB', 10.2, 23.6, 2, 0.95, 0.75], ['bushA', 21, -12, 0, 1, 0.7], ['bushB', -22.6, -36.6, 2, 1.2, 0.9], ['bushA', 18.6, 15.6, 0, 0.8, 0.55], ['bushA', -12.6, -29, 0.6, 0.9, 0.6]] as const) put(k, x, z, ry, s, r);
   put('wallC', -9.6, -4.4, 0.5, 0.8); SOLIDS.push({ x: -10.6, z: -3.85, x2: -8.6, z2: -4.95, r: 0.34 }); run(['wallA', 'wallC'], [[7.4, 1.6], [12.8, 0.2]], 3, 0.34); run(['wallC', 'wallB'], [[-12.4, 26.4], [-7.6, 24.8]], 3, 0.34); run(['wallB'], [[8, -24.6], [10.8, -26]], 3, 0.34);
   for (const [x, z] of [[-27.6, 13.4], [-28.8, 14.6], [-26.9, 15], [26.2, -30.2], [27.6, -31], [42.6, -19.4], [6.6, -3.2], [7.8, -3.9], [2.6, -37.2], [3.6, -38.2], [21.4, 6.4], [-9.6, 17.6], [-31, -21.4]] as const) THINGS.push({ kind: 'barrel', x, z });
+  for (const c of CHESTS) SOLIDS.push({ x: c.x, z: c.z, r: 0.5 });
   // worn flagstones, thickest where most feet have passed, and the threshing floor laid in rings
   { const r = rng(12); for (let i = 0; i < 172; i++) { const z = -44.4 + i * 0.52, keep = 0.5 + 0.5 * Math.sin(z * 0.31 + 1.1), n = 1 + Math.floor(r() * 1.6 + keep * 1.2); for (let j = 0; j < n; j++) if (r() < 0.25 + 0.6 * keep) put(`flag${Math.floor(r() * 3)}`, roadX(z) + (j - (n - 1) / 2) * 0.68 + (r() - 0.5) * 0.4, z + (r() - 0.5) * 0.35, r() * 6.28, 0.62 + 0.42 * r()); }
     for (let k = 0; k < 9; k++) { const R = 0.35 + k * 0.93, n = Math.max(1, Math.round((R * 6.283) / 1.02)); for (let j = 0; j < n; j++) if (r() < 1.12 - k * 0.055) { const a = (j / n) * 6.283 + k * 0.7; put(`flag${Math.floor(r() * 3)}`, FLOOR.x + Math.sin(a) * R, FLOOR.z + Math.cos(a) * R, a + r() * 0.5, 0.95 + 0.16 * r()); } } }
