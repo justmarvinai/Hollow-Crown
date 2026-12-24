@@ -28,8 +28,8 @@ weightNote: { heavy: 'Heavy. Shortens your dash a little', medium: 'Medium', lig
 
   // ---------- all of it together
   sum: 'All of it together', about: { harm: 'What a plain blow does, critical hits and speed counted in.', grit: 'How much it takes to put you down.' }, health: 'Health', soak: (x: number) => `You take ${pc(1 - x)} less from every blow.`, moveSpeed: 'Walking speed', rows: {
-    main: (c: Cls, n: number) => [{ warden: 'Defense', cantor: 'Intelligence', reaver: 'Strength' }[c], `${n}`, `${(n * POINT.main * 100).toFixed(n * POINT.main * 100 < 10 ? 1 : 0)}% more damage. Every class has its own.`],
-    vit: (n: number) => ['Vitality', `${n}`, `${n * POINT.vit} more health.`],
+    main: (c: Cls, n: number) => [{ warden: 'Defense', cantor: 'Intelligence', reaver: 'Strength' }[c], `${n}`, n ? `${(n * POINT.main * 100).toFixed(n * POINT.main * 100 < 10 ? 1 : 0)}% more damage. Every class has its own.` : 'Makes you hit harder. Every class has its own.'],
+    vit: (n: number) => ['Vitality', `${n}`, n ? `${n * POINT.vit} more health.` : 'Gives you more health.'],
     crit: (a: number, b: number) => ['Critical hits', pc(a), `One blow in ${Math.max(1, Math.round(1 / a))} does ${pc(b)} more damage.`],
     back: (x: number) => ['From behind', `+${pc(x)}`, 'More damage to anyone facing away from you.'],
     rate: (x: number) => ['Attack speed', pc(x), 'Your weapon and your gear together.'],
@@ -44,7 +44,7 @@ weightNote: { heavy: 'Heavy. Shortens your dash a little', medium: 'Medium', lig
   looks: 'Looks', helm: 'Show the helmet', dye: 'My cloth colour on everything', critBase: CRIT.base,
 
   // ---------- the cart. Hob is away and has left a note
-  stall: 'For sale', sack: 'Sealed sack', sackLine: 'One thing. He says he has not looked.', sold: 'Gone', theNote: 'A note, pinned to the box', box: 'Just sold', boxNote: 'Changed your mind? Same price back.', junk: (n: number, p: number) => (n ? `Sell junk (${n}) for ${pence(p)}` : 'No junk to sell'), poor: 'Not enough money', tomorrow: 'New things tomorrow.',
+  stall: 'For sale', sack: 'Sealed sack', sackLine: 'One thing. He says he has not looked.', sold: 'Gone', theNote: 'A note, pinned to the box', box: 'Just sold', boxNote: 'You can have these back for the same money.', junk: (n: number, p: number) => (n ? `Sell junk (${n}) for ${pence(p)}` : 'No junk to sell'), poor: 'Not enough money', tomorrow: 'New things tomorrow.',
   notes: ['Gone to look at a mule. Prices are on the things. Money goes in the tin, and I know how much is in it.', 'Back soon. The mule was lame. I buy anything that is not nailed down.', 'If a man asks for me, I moved to the coast.', 'The sacks are sealed because I like surprises too. No returns on sacks.', 'Someone has been paying in buttons. I know it was you, Joan.', 'Still not back. Eat the cheese, it will not last.'],
   file: { save: 'Save to a file', load: 'Load from a file', done: (n: string) => `${n} is back`, bad: 'That file has no character in it', full: 'There is no room for another character' },
 };

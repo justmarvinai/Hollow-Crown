@@ -9,7 +9,7 @@ const FLASK = { charges: 3, heal: 0.42, perKill: 0.1 };
 export const HEROES: Record<Cls, HeroStats> = {
   warden: { hp: 310, speed: 5.3, accel: 46, brake: 40, turn: 15, r: 0.42, dash: { dist: 4.78, time: 0.22, safe: 0.2, charges: 2, refill: 1.2 }, flask: FLASK, chain: ['chain1', 'chain2', 'chain3', 'chain4'], dashChain: 2 },
   cantor: { hp: 250, speed: 5.2, accel: 44, brake: 38, turn: 14, r: 0.4, dash: { dist: 4.18, time: 0.27, safe: 0.23, charges: 2, refill: 1.25 }, flask: FLASK, chain: ['sing1', 'sing2', 'sing3', 'sing4'], dashChain: 1 },
-  reaver: { hp: 252, speed: 5.7, accel: 56, brake: 50, turn: 18, r: 0.4, dash: { dist: 5.2, time: 0.23, safe: 0.2, charges: 3, refill: 1.05 }, flask: FLASK, chain: ['axe1', 'axe2', 'axe3', 'axe4', 'axe5'], dashChain: 2 },
+  reaver: { hp: 220, speed: 5.7, accel: 56, brake: 50, turn: 18, r: 0.4, dash: { dist: 5.2, time: 0.23, safe: 0.2, charges: 3, refill: 1.05 }, flask: FLASK, chain: ['axe1', 'axe2', 'axe3', 'axe4', 'axe5'], dashChain: 2 },
 };
 const hit = (t0: number, t1: number, from: number, to: number, range: number, dmg: number, poise: number, force: Force, knock: number, lift: number, stop: number, ring?: number): Hit => ({ t0, t1, from, to, range, dmg, poise, force, knock, lift, stop, ring });
 const mv = (dur: number, next: number, walk: number, lock: number, slide: [number, number, number], assist: number, hits: Hit[] = [], cast?: number): HeroMove => ({ dur, next, walk, lock, slide, assist, hits, cast });
