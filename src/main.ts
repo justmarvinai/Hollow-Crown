@@ -1,9 +1,10 @@
 import './ui/style.css';
 import { Game } from './app/game';
 import { TEXT } from './content/text';
+import { picture, sky } from './ui/art';
 
-const load = document.createElement('div'); load.id = 'load'; load.innerHTML = `<h1>${TEXT.title}</h1><div class="bar"><div></div></div>`; document.body.append(load); const bar = load.querySelector<HTMLElement>('.bar div')!;
+const load = document.createElement('div'); load.id = 'load'; load.innerHTML = '<div class="logo"></div><div class="bar"><div></div></div>'; document.body.append(load); const bar = load.querySelector<HTMLElement>('.bar div')!, logo = load.querySelector<HTMLElement>('.logo')!; void picture('logo').decode().then(() => { logo.style.backgroundImage = sky('logo'); logo.classList.add('on'); }, () => {}); document.documentElement.style.fontSize = `${Math.max(6, innerHeight / 108)}px`; document.title = TEXT.title;
 try {
-  const game = new Game(document.querySelector('canvas')!); await game.load((f) => (bar.style.width = `${f * 100}%`)); load.classList.add('off');
-  if (import.meta.env.MODE === 'lab') { load.remove(); (globalThis as any).HC = (await import('./dev/lab')).lab(game); if (new URLSearchParams(location.search).has('live')) game.run(); } else game.run();
-} catch (e) { console.error(e); load.innerHTML = `<h1>${TEXT.title}</h1><p style="max-width:30em;text-align:center">${TEXT.failed}</p>`; }
+  const game = new Game(document.querySelector('canvas')!); await game.load((f) => (bar.style.width = `${f * 100}%`));
+  if (import.meta.env.MODE === 'lab') { load.remove(); (globalThis as any).HC = (await import('./dev/lab')).lab(game); if (new URLSearchParams(location.search).has('live')) game.run(); } else { game.run(); load.classList.add('off'); setTimeout(() => load.remove(), 900); }
+} catch (e) { console.error(e); const p = document.createElement('p'); p.style.cssText = 'max-width:46rem;text-align:center'; p.textContent = TEXT.failed; load.querySelector('.bar')!.replaceWith(p); }

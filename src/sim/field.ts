@@ -2,6 +2,8 @@
 import { fbm, noise, rng, ss } from './math';
 
 export const BOUNDS = { x0: -56, x1: 60, z0: -44, z1: 44 };
+/** what the drawn map covers */
+export const MAP = { x0: -66, x1: 70, z0: -56, z1: 54 };
 export const CASTLE: [number, number] = [60, -260];
 export const START: [number, number] = [-1.2, 36.5];
 export const roadX = (z: number) => 4.2 * Math.sin(z * 0.075 + 0.5) - 1.5 + 30 * ss(-60, -230, z);

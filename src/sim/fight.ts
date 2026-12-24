@@ -16,7 +16,7 @@ export class Fight {
   hero: Hero; foes: Foe[] = []; ev: Ev[] = []; time = 0; kills = 0; banner: { x: number; z: number; t: number } | null = null; notes: Note[] = []; shots: Shot[] = []; rings: Ring[] = []; things: Thing[] = []; swarms: Swarm[] = []; remains: Remains[] = []; packs: Pack[] = []; day = 0; calm = 0; seen = new Set<PlaceId>(); place: PlaceId | null = null; home: 'cart' | 'candles' = 'cart'; last: Foe | null = null; order = 0;
   private rnd: Rng; private ids = 1; private buf: { k: string; t: number } | null = null; /** hit-stop strength, a player setting */ feel = 1;
   /** field = false gives an empty field, for tests and the lab */
-  constructor(seed = 1, cls: Cls = 'warden', field = true) { this.rnd = rng(seed); this.hero = new Hero(0, cls); const h = this.hero; h.x = START[0]; h.z = START[1]; h.face = Math.PI; h.keep(); if (field) this.fill(); }
+  constructor(seed = 1, cls: Cls = 'warden', field = true, day = 0) { this.day = day; this.rnd = rng(seed); this.hero = new Hero(0, cls); const h = this.hero; h.x = START[0]; h.z = START[1]; h.face = Math.PI; h.keep(); if (field) this.fill(); }
 
   // ------------------------------------------------------------------ who and what is in the field
   private fill() {

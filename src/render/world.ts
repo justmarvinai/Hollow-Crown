@@ -7,6 +7,7 @@ import { Flora } from './flora';
 import { airborne } from './post';
 import { SUN_DIR, type Shade } from './shade';
 
+const NOON: [number, number, number] = [-0.74, 0.6, -0.32], EVE: [number, number, number] = [-0.86, 0.3, 0.42];
 export type Quality = { density: number; shadow: number; samples: number; ao: boolean; bloom: boolean; dpr: number };
 
 function terrain(sh: Shade) {
@@ -56,10 +57,12 @@ export function buildWorld(sh: Shade, P: { flora: Pack; props: Pack }, q: Qualit
   const scene = new THREE.Scene(); const sun = new THREE.DirectionalLight('#ffd49a', 5.2), hemi = new THREE.HemisphereLight('#a9cbff', '#8f8c4e', 1.15), fill = new THREE.DirectionalLight('#dfe8ff', 0.95); fill.position.set(3, 14, 12);
   sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); const c = sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 110; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.2; scene.add(sun, sun.target, hemi, fill);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), sh.sky()); sky.frustumCulled = false; sky.renderOrder = -1; const flora = new Flora(sh, P.flora, q.density, at[0], at[1]), loose = new Loose(sh, P.props), pond = water(sh), still = props(sh, P.props); if (q.ao) airborne(pond); scene.add(sky, terrain(sh), pond, flora.group, still, loose.group);
-  const R = new THREE.Vector3(), Up = new THREE.Vector3(), t = new THREE.Vector3(); R.crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIR).normalize(); Up.crossVectors(SUN_DIR, R).normalize(); const tex = 52 / q.shadow;
+  const R = new THREE.Vector3(), Up = new THREE.Vector3(), t = new THREE.Vector3(); const axes = () => { R.crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIR).normalize(); Up.crossVectors(SUN_DIR, R).normalize(); }; axes(); const tex = 52 / q.shadow;
+  /** noon for playing, a low warm sun for the title and for making a character */
+  const evening = (on: boolean) => { const U = sh.U; SUN_DIR.set(...(on ? EVE : NOON)).normalize(); U.sunDir.value.copy(SUN_DIR); axes(); U.eve.value = on ? 1 : 0; (U.sun.value as THREE.Color).set(on ? '#ffb469' : '#ffd8a2'); (U.fogC.value as THREE.Color).set(on ? '#d9b3a4' : '#b4cdea'); (U.fogS.value as THREE.Color).set(on ? '#ffbe7a' : '#ffe2b4'); sun.color.set(on ? '#ffae62' : '#ffd49a'); sun.intensity = on ? 5.6 : 5.2; hemi.color.set(on ? '#c3b2d8' : '#a9cbff'); hemi.intensity = on ? 1.05 : 1.15; fill.color.set(on ? '#ffd9b8' : '#dfe8ff'); fill.intensity = on ? 1.1 : 0.95; };
   /** keep the shadow window on the action, snapped to whole texels so edges never crawl */
   const follow = (p: THREE.Vector3) => { t.copy(p); const a = Math.round(t.dot(R) / tex) * tex, b = Math.round(t.dot(Up) / tex) * tex, d = t.dot(SUN_DIR); t.set(0, 0, 0).addScaledVector(R, a).addScaledVector(Up, b).addScaledVector(SUN_DIR, d); sun.target.position.copy(t); sun.position.copy(t).addScaledVector(SUN_DIR, 55); };
   const makeProp = (k: string) => { const m = new THREE.Mesh(propGeo(P.props, k), sh.kit(k === 'banner')); m.castShadow = m.receiveShadow = true; return m; };
-  return { scene, sun, sky, flora, loose, still, pond, follow, makeProp };
+  return { scene, sun, sky, flora, loose, still, pond, follow, makeProp, evening };
 }
 void BOUNDS;

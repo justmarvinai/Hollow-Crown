@@ -62,7 +62,7 @@ class Decals {
   private put(n: number, i: number, j: number, x: number, z: number, u: number, v: number, side: number, far: number, along: number, c: Col) { const k = (n * DU + i) * DV + j; this.p.set([x, height(x, z) + 0.03, z], k * 3); this.u.set([u, v, side, far], k * 4); this.d[k * 4 + 3] = along; this.c.set(c, k * 3); }
   update(dt: number) {
     let any = false; const N = DU * DV, touched: number[] = []; this.list.forEach((q, n) => { if (q) { q.age += dt; if (q.age > q.life) { this.list[n] = null; q = null; this.p.fill(0, n * N * 3, (n + 1) * N * 3); } else any = true; touched.push(n); } else if (!this.used[n]) return; else touched.push(n); this.used[n] = !!q; for (let k = n * N; k < (n + 1) * N; k++) { this.d[k * 4] = q?.kind ?? 0; this.d[k * 4 + 1] = q?.prog ?? 0; this.d[k * 4 + 2] = q?.alpha ?? 0; } });
-    this.mesh.visible = any; for (const k of ['position', 'aU', 'aD', 'aC']) { const a = this.g.getAttribute(k) as THREE.BufferAttribute; a.clearUpdateRanges(); for (const n of touched) a.addUpdateRange(n * N * a.itemSize, N * a.itemSize); if (touched.length) a.needsUpdate = true; }
+    this.mesh.visible = any; for (const k of ['position', 'aU', 'aD', 'aC']) { const a = this.g.getAttribute(k) as THREE.BufferAttribute; if (a.updateRanges.length > 90) { a.clearUpdateRanges(); a.addUpdateRange(0, a.array.length); } for (const n of touched) a.addUpdateRange(n * N * a.itemSize, N * a.itemSize); if (touched.length) a.needsUpdate = true; }
   }
 }
 

@@ -1,6 +1,6 @@
 import type { Input } from '../sim/fight';
 type Press = keyof Input['press'];
-const KEY: Record<string, Press> = { Space: 'dash', KeyQ: 'q', KeyE: 'e', KeyR: 'r', Digit1: 'flask' };
+const KEY: Record<string, Press> = { Space: 'dash', KeyQ: 'q', KeyE: 'e', KeyR: 'r', Digit1: 'flask', KeyF: 'use' };
 export class Controls {
   down = new Set<string>(); mouse = { x: innerWidth / 2, y: innerHeight / 2, l: false, r: false }; press: Input['press'] = {}; wheel = 0; active = false; onKey: (code: string) => boolean = () => false; onLost: () => void = () => {};
   constructor(view: HTMLElement) {

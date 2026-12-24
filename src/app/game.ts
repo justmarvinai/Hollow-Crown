@@ -1,42 +1,79 @@
-/** The loop: read input, step the rules at a fixed rate, show the result. */
+/** The loop: read input, step the rules at a fixed rate, show the result. Also which page of the game you are on. */
 import * as THREE from 'three/webgpu';
 import type { V } from '../anim/v3';
 import { Sound } from '../audio/audio';
-import { TEXT } from '../content/text';
-import { height } from '../sim/field';
-import { Fight, STEP, type Input } from '../sim/fight';
-import { clamp } from '../sim/math';
+import { DEFAULT, type Look } from '../content/look';
 import { PRESETS, Stage } from '../render/stage';
+import { height, START } from '../sim/field';
+import { Fight, STEP, type Input } from '../sim/fight';
+import { clamp, damp, wrap } from '../sim/math';
+import { fetchArt } from '../ui/art';
+import { Chart } from '../ui/chart';
 import { Hud } from '../ui/hud';
 import { Menus } from '../ui/menu';
 import { Perf } from '../ui/perf';
 import { Controls } from './input';
+import { Saves, type Character } from './save';
 import { loadSettings, saveSettings, type Preset } from './settings';
 import { Show } from './show';
 
+const seed = () => (Date.now() & 0xffff) + 1, REST: Input = { mx: 0, mz: 0, ax: 0, az: 0, light: false, heavy: false, press: {} };
+/** where the camera stands on the pages outside the fight, measured from the hero's feet */
+const VIEW: Record<'title' | 'body' | 'face', { from: V; at: V; fov: number }> = { title: { from: [-1.75, 1.42, 4.7], at: [-1.0, 1.62, -1.2], fov: 36 }, body: { from: [0, 1.5, 5.6], at: [0, 1.0, 0], fov: 26 }, face: { from: [0, 1.72, 2.6], at: [0, 1.66, 0], fov: 19 } };
+
 export class Game {
-  set = loadSettings(); stage: Stage; fight = new Fight(import.meta.env.MODE === 'lab' ? 11 : (Date.now() & 0xffff) + 1); show!: Show; hud!: Hud; menus!: Menus; perf!: Perf; ctl!: Controls; snd = new Sound(); mode: 'title' | 'play' | 'pause' | 'dead' = 'title'; private acc = 0; private last = 0; aim: V = [4, 0, 4]; private ray = new THREE.Raycaster(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); private resWait = 2500; private resFloor = 0; private resHold = 20000; bot: ((g: Fight) => Input) | null = null;
-  constructor(canvas: HTMLCanvasElement) { if (import.meta.env.MODE === 'lab') { const q = new URLSearchParams(location.search).get('q'); if (q && q in PRESETS) this.set.preset = q as Preset; } this.stage = new Stage(canvas, PRESETS[this.set.preset]); }
+  set = loadSettings(); saves = new Saves(); chart = new Chart(); stage: Stage; fight = new Fight(import.meta.env.MODE === 'lab' ? 11 : seed()); show!: Show; hud!: Hud; menus!: Menus; perf!: Perf; ctl!: Controls; snd = new Sound(); mode: 'title' | 'play' | 'pause' | 'dead' = 'title'; aim: V = [4, 0, 4]; bot: ((g: Fight) => Input) | null = null; char: Character | null = null;
+  private acc = 0; private last = 0; private ray = new THREE.Raycaster(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); private resWait = 2500; private resFloor = 0; private resHold = 20000; private fade = document.createElement('div'); private keepT = 0; private busy = false;
+  // the title and the creation page
+  private creating = false; private turn = Math.PI + 0.35; private near = 0; private demo = 0; private cam = { from: [...VIEW.title.from] as V, at: [...VIEW.title.at] as V, fov: 36 }; private worn = 0;
+  constructor(canvas: HTMLCanvasElement) { if (import.meta.env.MODE === 'lab') { const q = new URLSearchParams(location.search).get('q'); if (q && q in PRESETS) this.set.preset = q as Preset; } this.stage = new Stage(canvas, PRESETS[this.set.preset]); this.fade.id = 'fade'; document.body.append(this.fade); }
   async load(step: (f: number) => void) {
-    await Promise.all([this.stage.load(step), this.snd.load().catch(() => {}), document.fonts.load("500 40px 'Grenze Gotisch'"), document.fonts.load("800 20px 'Alegreya Sans'"), document.fonts.load("700 20px 'Alegreya'")]); Object.assign(this.snd.vol, { master: this.set.master, effects: this.set.effects, world: this.set.world }); this.fight.feel = this.set.hitStop; this.show = new Show(this.stage, this.snd, this.set, this.fight); this.hud = new Hud(this.set); this.ctl = new Controls(this.stage.canvas); this.perf = new Perf(this.stage, () => `quality ${this.set.preset}, resolution ${Math.round(this.stage.scale * 100)}%, plants ${this.stage.world.flora.drawn}, day ${this.fight.day + 1}`);
-    this.menus = new Menus(this.set, { start: () => { void this.snd.wake(); this.menus.open('none'); this.go('play'); this.hud.root.classList.add('on');  }, resume: () => { this.menus.open('none'); this.go('play'); }, again: () => { this.begin(new Fight((Date.now() & 0xffff) + 1, this.fight.hero.cls)); this.menus.open('none'); this.go('play'); }, up: () => this.rise(), sound: (n) => this.snd.play(n, { v: 0.35 }), change: (k) => { saveSettings(this.set); if (k === 'preset') { location.reload(); return; } if (k === 'hud' || k === 'hudWidth') this.hud.size(); if (k === 'hitStop') this.fight.feel = this.set.hitStop; if (k === 'autoRes' && !this.set.autoRes) { this.stage.scale = 1; this.stage.resize(); } Object.assign(this.snd.vol, { master: this.set.master, effects: this.set.effects, world: this.set.world }); this.snd.levels(); } });
+    const first = import.meta.env.MODE === 'lab' ? undefined : this.saves.last?.look; if (first) this.fight = new Fight(seed(), first.cls); await Promise.all([this.stage.load(step, first), fetchArt(), this.snd.load().catch(() => {}), document.fonts.load("600 40px 'Grenze Gotisch'"), document.fonts.load("800 20px 'Alegreya Sans'"), document.fonts.load("700 20px 'Alegreya'")]); this.levels(); this.fight.feel = this.set.hitStop;
+    this.show = new Show(this.stage, this.snd, this.set, this.fight); this.chart.load('', null); this.hud = new Hud(this.set, this.chart); this.hud.dress(this.fight.hero.cls); this.ctl = new Controls(this.stage.canvas); this.perf = new Perf(this.stage, () => `quality ${this.set.preset}, resolution ${Math.round(this.stage.scale * 100)}%, plants ${this.stage.world.flora.drawn}, day ${this.fight.day + 1}`);
+    this.menus = new Menus(this.set, this.saves, {
+      play: (c) => void this.enter(c), resume: () => { this.menus.open('none'); this.go('play'); }, leave: () => void this.leave(), up: () => this.rise(), sound: (n) => { void this.snd.wake(); this.snd.play(n, { v: 0.35 }); }, cls: () => this.fight.hero.cls, home: () => this.fight.home, mark: (u, v) => { this.chart.click(u, v); this.store(); },
+      look: (l, fresh) => void this.dress(l, fresh), turn: (dx) => { this.turn -= dx * 0.011; }, near: (d) => { this.near = clamp(this.near - d * 0.34); }, create: (on) => { this.creating = on; this.near = 0; this.turn = on ? 0 : Math.PI + 0.35; if (!on) { const l = this.saves.last?.look ?? DEFAULT.warden; if (this.menus.page === 'create' && this.stage.hero.look !== l) void this.dress(l, false); } },
+      change: (k) => { saveSettings(this.set); if (k === 'preset') { this.store(); location.reload(); return; } if (k === 'hud' || k === 'hudWidth') this.hud.size(); if (k === 'hitStop') this.fight.feel = this.set.hitStop; if (k === 'autoRes' && !this.set.autoRes) { this.stage.scale = 1; this.stage.resize(); } this.levels(); },
+    });
     if (import.meta.env.MODE !== 'lab' || location.search.includes('live')) await this.show.warm();
-    this.ctl.onLost = () => { if (this.mode === 'play') this.pause(); }; this.ctl.onKey = (c) => { if (c === 'F3') { this.perf.toggle(); return true; } if (c === 'Escape') { if (this.mode === 'play') this.pause(); else this.menus.back(); return true; } if (this.mode === 'dead' && c === 'Space' && this.fight.hero.deadT > 0.9) { this.rise(); return true; } return false; }; addEventListener('resize', () => { this.stage.resize(); this.hud.size(); });
+    this.ctl.onLost = () => { if (this.mode === 'play') this.pause(); }; addEventListener('resize', () => { this.stage.resize(); this.hud.size(); if (this.menus.page === 'map') this.menus.open('map'); }); addEventListener('pagehide', () => this.store());
+    this.ctl.onKey = (c) => {
+      if (c === 'F3') { this.perf.toggle(); return true; } if (c === 'Escape') { if (this.busy) return true; if (this.mode === 'play') this.pause(); else if (this.mode !== 'dead') this.menus.back(); return true; } if (c === 'KeyM' && !this.busy) { if (this.mode === 'play') { this.go('pause'); this.snd.play('press', { v: 0.35 }); this.menus.open('map'); return true; } if (this.menus.page === 'map') { this.menus.back(); return true; } }
+      if (c === 'KeyZ' && this.mode === 'play') { this.hud.zoom(); this.snd.play('tick', { v: 0.35 }); return true; } if (this.mode === 'dead' && c === 'Space' && this.fight.hero.deadT > 0.9) { this.rise(); return true; } return false;
+    };
   }
+  private levels() { Object.assign(this.snd.vol, { master: this.set.master, effects: this.set.effects, world: this.set.world }); this.snd.levels(); }
   /** a fresh field for whoever is standing there now */
-  begin(f: Fight) { this.fight = f; f.feel = this.set.hitStop; this.show.begin(f); this.acc = 0; }
-  private go(m: Game['mode']) { this.mode = m; this.ctl.active = m === 'play'; this.ctl.clear(); this.snd.mute(m === 'pause'); this.stage.canvas.style.cursor = m === 'play' ? 'crosshair' : 'default'; }
-  private pause() { this.go('pause'); this.menus.open('pause'); }
+  begin(f: Fight) { this.fight = f; f.feel = this.set.hitStop; this.show.begin(f); this.hud.dress(f.hero.cls); this.acc = 0; }
+  private go(m: Game['mode']) { this.mode = m; this.ctl.active = m === 'play'; this.ctl.clear(); this.snd.mute(m === 'pause'); this.stage.canvas.classList.toggle('fight', m === 'play'); }
+  private pause() { this.store(); this.go('pause'); this.menus.open('pause'); }
   private rise() { this.fight.restart(); this.menus.open('none'); this.go('play'); }
-  run() { this.last = performance.now(); this.menus.open('start'); const f = (t: number) => { requestAnimationFrame(f); const ms = t - this.last; this.last = t; if (ms <= 0) return; const c0 = performance.now(); this.tick(Math.min(ms / 1000, 0.1)); this.perf.add(ms, performance.now() - c0); this.tune(ms); }; requestAnimationFrame(f); }
+  private async dark(work: () => void | Promise<void>) { if (this.busy) return; this.busy = true; this.fade.classList.add('on'); await new Promise((r) => setTimeout(r, 340)); await work(); await new Promise((r) => setTimeout(r, 90)); this.fade.classList.remove('on'); this.busy = false; }
+  /** into the field with this character */
+  private enter(c: Character) { void this.snd.wake(); return this.dark(async () => { this.char = c; this.saves.use(c.id); this.creating = false; await this.stage.hero.wear(c.look); const f = new Fight(seed(), c.look.cls, true, c.day); for (const s of c.seen) f.seen.add(s); if (c.secs > 1) { f.home = c.home; f.restart(); f.ev.length = 0; } this.chart.load(c.walked, c.mark); this.stage.world.evening(false); this.show.stageCam = null; this.begin(f); this.show.snapCamera(); this.menus.open('none'); this.hud.show(true); this.go('play'); await this.stage.world.flora.ready(f.hero.x, f.hero.z); }); }
+  private leave() { this.store(); return this.dark(async () => { this.char = null; this.hud.show(false); this.home(); await this.stage.world.flora.ready(START[0], START[1]); }); }
+  /** the title: evening, and whoever you played last looks out over the country */
+  home() { this.creating = false; this.turn = Math.PI + 0.35; this.stage.world.evening(true); this.begin(new Fight(seed(), this.stage.hero.look.cls)); this.cam = { from: [...VIEW.title.from] as V, at: [...VIEW.title.at] as V, fov: VIEW.title.fov }; this.go('title'); this.menus.open('title'); }
+  /** the creation page changed something. fresh = show what this class can do */
+  private async dress(l: Look, fresh: boolean) { const n = ++this.worn, swap = l.cls !== this.show.cls; if (!(await this.stage.hero.wear({ ...l })) || n !== this.worn) return; if (swap) { const t = this.fight; this.fight = new Fight(seed(), l.cls); this.show.begin(this.fight); this.fight.time = t.time; } else this.show.dress(); if (fresh) this.demo = l.cls === 'reaver' ? 1.05 : 1.3; }
+  store() { const c = this.char, g = this.fight; if (!c || this.mode === 'title') return; c.day = g.day; c.home = g.home; c.seen = [...g.seen]; c.walked = this.chart.walked; c.mark = this.chart.mark; c.at = Date.now(); this.saves.write(); }
+  run() { this.last = performance.now(); this.home(); const f = (t: number) => { requestAnimationFrame(f); const ms = t - this.last; this.last = t; if (ms <= 0) return; const c0 = performance.now(); this.tick(Math.min(ms / 1000, 0.1)); this.perf.add(ms, performance.now() - c0); this.tune(ms); }; requestAnimationFrame(f); }
   private point(): V { const s = this.stage, m = this.ctl.mouse, h = this.fight.hero; this.ray.setFromCamera(new THREE.Vector2((m.x / innerWidth) * 2 - 1, 1 - (m.y / innerHeight) * 2), s.cam); this.plane.constant = -(height(h.x, h.z) + 0.6); const p = this.ray.ray.intersectPlane(this.plane, new THREE.Vector3()); return p ? [p.x, height(h.x, h.z), p.z] : this.aim; }
-  input(): Input { if (this.bot) return this.bot(this.fight); const [mx, mz] = this.ctl.move(), m = this.ctl.mouse; const i: Input = { mx, mz, ax: this.aim[0], az: this.aim[2], light: m.l, heavy: m.r, press: this.ctl.press }; return i; }
+  input(): Input { if (this.bot) return this.bot(this.fight); const [mx, mz] = this.ctl.move(), m = this.ctl.mouse; return { mx, mz, ax: this.aim[0], az: this.aim[2], light: m.l, heavy: m.r, press: this.ctl.press }; }
   tick(dt: number) {
-    const g = this.fight; if (this.mode === 'pause') { this.stage.render(this.show.focus(), 0); return; } if (this.ctl.wheel) { this.set.zoom = clamp(this.set.zoom + this.ctl.wheel * 0.06, 0.8, 1.25); this.ctl.wheel = 0; saveSettings(this.set); }
+    const g = this.fight; if (this.mode === 'pause') { if (this.menus.chart) this.chart.large(this.menus.chart, g, g.seen, performance.now() / 1000); this.stage.render(this.show.focus(), 0); return; } if (this.mode === 'title') { this.idle(dt); return; }
+    if (this.ctl.wheel) { this.set.zoom = clamp(this.set.zoom + this.ctl.wheel * 0.06, 0.8, 1.25); this.ctl.wheel = 0; saveSettings(this.set); }
     this.show.slow = Math.max(0, this.show.slow - dt); const speed = this.show.slow > 0 && g.hero.dead ? 0.35 : 1, d = dt * speed; if (!this.bot) this.aim = this.point(); else { const i = this.bot(g); this.aim = [i.ax, height(i.ax, i.az), i.az]; }
-    if (this.mode !== 'title') { this.acc += d; let n = 0; while (this.acc >= STEP && n++ < 14) { const i = this.input(); g.step(i); this.ctl.press = {}; this.acc -= STEP; } if (n >= 14) this.acc = 0; for (const e of g.ev) { if (e.t === 'denied') this.hud.deny(e.key); if (e.t === 'hurt') this.hud.jolt(); if (e.t === 'dead') { this.mode = 'dead'; this.ctl.active = false; } } }
-    if (this.mode === 'dead' && this.menus.page === 'none' && g.hero.deadT > 1.5) this.menus.open('dead');
+    this.acc += d; let n = 0; while (this.acc >= STEP && n++ < 14) { g.step(this.input()); this.ctl.press = {}; this.acc -= STEP; } if (n >= 14) this.acc = 0; let keep = false; for (const e of g.ev) { this.hud.event(e, g); if (e.t === 'dead') { this.mode = 'dead'; this.ctl.active = false; this.stage.canvas.classList.remove('fight'); } if (e.t === 'place' || e.t === 'camp' || e.t === 'day' || (e.t === 'pack' && e.state === 'done')) keep = true; }
+    if (this.mode === 'dead' && this.menus.page === 'none' && g.hero.deadT > 1.7) this.menus.open('dead'); this.chart.walk(g.hero.x, g.hero.z); if (this.char) this.char.secs += dt; if (keep || (this.keepT += dt) > 20) { this.keepT = 0; this.store(); }
     this.show.frame(d, clamp(this.acc / STEP), this.aim, true); this.stage.render(this.show.focus(), d); this.hud.update(dt, g, this.stage.cam, this.show.labels, { light: this.ctl.mouse.l, heavy: this.ctl.mouse.r });
+  }
+  /** title and creation: the field goes about its business, the hero stands for a portrait */
+  private idle(dt: number) {
+    const g = this.fight, h = g.hero; this.demo = Math.max(0, this.demo - dt); this.acc += dt; let n = 0; while (this.acc >= STEP && n++ < 14) { this.acc -= STEP; const a = h.face; g.step({ ...REST, ax: h.x + Math.sin(a) * 4, az: h.z + Math.cos(a) * 4, light: this.demo > 0, press: {} }); if (!h.move) { const k = 1 - Math.exp(-3 * STEP); h.x += (START[0] - h.x) * k; h.z += (START[1] - h.z) * k; h.vx = h.vz = 0; const q = wrap(this.turn - h.face); h.face += q * (1 - Math.exp(-9 * STEP)); } } if (n >= 14) this.acc = 0;
+    const p = this.show.heroP, y = height(START[0], START[1]), body = VIEW.body, face = VIEW.face, W = VIEW.title, k = this.near, wide = clamp((innerWidth / innerHeight - 1.5) / 0.9), t = this.creating ? { from: body.from.map((v, i) => v + (face.from[i]! - v) * k) as V, at: body.at.map((v, i) => v + (face.at[i]! - v) * k) as V, fov: body.fov + (face.fov - body.fov) * k } : { from: W.from, at: [W.at[0] - 0.25 * wide, W.at[1], W.at[2]] as V, fov: W.fov }; const c = this.cam; for (let i = 0; i < 3; i++) { c.from[i] = damp(c.from[i]!, t.from[i]!, 4.5, dt); c.at[i] = damp(c.at[i]!, t.at[i]!, 4.5, dt); } c.fov = damp(c.fov, t.fov, 4.5, dt);
+    const sway = Math.sin(performance.now() / 5200) * (this.creating ? 0 : 0.12), px = START[0] + (this.creating ? (p[0] - START[0]) * 0.7 : 0), pz = START[1] + (this.creating ? (p[2] - START[1]) * 0.7 : 0); this.show.stageCam = { from: [px + c.from[0]! + sway, y + c.from[1]!, pz + c.from[2]!], at: [px + c.at[0]!, y + c.at[1]!, pz + c.at[2]!], fov: c.fov }; const S = this.show.stageCam;
+    this.show.frame(dt, clamp(this.acc / STEP), this.creating ? [S.from[0], S.from[1] - 1.1, S.from[2]] : [START[0] + 40, 4, START[1] - 180], true); this.stage.render(this.show.focus(), dt);
   }
   /** lower the resolution in small steps when frames come too slowly, raise it again when there is room */
   private tune(ms: number) {

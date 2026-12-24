@@ -1,1 +1,80 @@
-export class Hud { root = document.createElement('div'); constructor(_: unknown) {} size() {} card(..._a: unknown[]) {} deny(_k: string) {} jolt() {} update(..._a: unknown[]) {} }
+/** Everything on screen during play: the crown bar with its two vessels, the round map, the elite's bar, names of places, and the small things over people's heads. */
+import * as THREE from 'three/webgpu';
+import type { Label } from '../app/show';
+import type { Settings } from '../app/settings';
+import type { Cls } from '../content/look';
+import { BANNER, BLOOD, CHOIR, COOLDOWN, DIZZY, HEROES, JUDGE, MOMENTUM, NOTE } from '../content/moves';
+import { TEXT } from '../content/text';
+import { height, type PlaceId } from '../sim/field';
+import type { Ev, Fight } from '../sim/fight';
+import { clamp } from '../sim/math';
+import { sky, TILE, type TileName } from './art';
+import type { Chart } from './chart';
+import { Vessel } from './vessel';
+
+/** tiles from left to right: middle and size on a bar 830 wide, as drawn in tools/assets/ui.py */
+const SLOTS: [TileName, number, number, number][] = [['flask', 193, 157, 58], ['dash', 257, 157, 58], ['q', 331, 150, 78], ['e', 415, 150, 78], ['r', 499, 150, 78], ['light', 573, 157, 58], ['heavy', 637, 157, 58]];
+const MOUSE = (right: boolean) => `<svg viewBox="0 0 16 20"><path d="M8 1C12 1 15 4 15 8V12C15 16 12 19 8 19C4 19 1 16 1 12V8C1 4 4 1 8 1Z" fill="none" stroke="#f0d9a6" stroke-width="1.6"/><path d="${right ? 'M8.8 1.8C12 2.2 14.2 4.6 14.2 8H8.8Z' : 'M7.2 1.8C4 2.2 1.8 4.6 1.8 8H7.2Z'}" fill="#ff7a5c"/></svg>`;
+export const cap = (k: TileName) => (k === 'light' ? MOUSE(false) : k === 'heavy' ? MOUSE(true) : TEXT.keys[k as 'q']);
+export const tile = (cls: Cls, k: TileName) => `background-image:${sky('tiles_' + cls)};background-position:${(TILE[k] / 6) * 100}% 0`;
+const q = <T extends HTMLElement>(r: HTMLElement, s: string) => r.querySelector<T>(s)!;
+
+export class Hud {
+  root = document.createElement('div'); private over = document.createElement('canvas'); private cx: CanvasRenderingContext2D; private v = new THREE.Vector3(); private seen = new Map<number, { hp: number; lag: number; t: number }>(); private left!: Vessel; private right!: Vessel; private tiles = {} as Record<TileName, HTMLElement>; private round!: HTMLCanvasElement; private cls: Cls | null = null; private charges = 0; private cardT = 0; private toastT = 0; private time = 0; private hpN = ''; private elite: { id: number; lag: number; hp: number } | null = null; private place: string = ''; private task = ''; private slow = 0; private span = 27; private queue: [string, string, boolean][] = []; private nums!: [HTMLElement, HTMLElement];
+  constructor(private set: Settings, private chart: Chart) {
+    this.over.id = 'marks'; document.body.append(this.over); this.cx = this.over.getContext('2d')!; const r = this.root; r.id = 'hud';
+    r.innerHTML = `<div id="bar"><div class="base"></div><canvas class="orb l"></canvas><canvas class="orb r"></canvas><div class="glass l"></div><div class="glass r"></div><span class="n l"></span><span class="n r"></span>${SLOTS.map(([k, x, y, s]) => `<div class="tile" data-k="${k}" style="left:${x / 10}rem;top:${y / 10}rem;--z:${s / 72}"><u></u><i></i><s></s><em></em>${k === 'dash' || k === 'flask' ? '<div class="pips"></div>' : ''}<b>${cap(k)}</b></div>`).join('')}</div>
+      <div id="round"><canvas></canvas><div class="brass"></div><span class="name"></span><p></p></div><div id="elite"><div class="lag"></div><div class="life"></div><div class="wits"></div><div class="frame"></div><span class="name">${TEXT.elite}</span><em>${TEXT.dizzy}</em></div><div id="card"><h2></h2><div class="rule"></div><p></p></div><div id="toast"></div><div id="prompt"><b class="cap">${TEXT.keys.use}</b><span></span></div>`; document.body.append(r);
+    r.querySelectorAll<HTMLElement>('.tile').forEach((t) => (this.tiles[t.dataset.k as TileName] = t)); this.left = new Vessel(q(r, '.orb.l')); this.right = new Vessel(q(r, '.orb.r')); this.round = q(r, '#round canvas'); this.nums = [q(r, '.n.l'), q(r, '.n.r')]; this.size();
+  }
+  /** 1 rem is ten pixels at 1080p; everything in the interface is measured in rem */
+  size() {
+    const base = clamp(innerHeight / 1080, 0.62, 2.2) * clamp(innerWidth / 1280, 0.55, 1), k = base * this.set.hud, d = Math.min(devicePixelRatio, 2), e = document.documentElement.style; e.fontSize = `${10 * base}px`; e.setProperty('--hud', String(this.set.hud)); e.setProperty('--side', `${Math.max(0, (innerWidth - Math.min(innerWidth, innerHeight * 1.78 * this.set.hudWidth)) / 2)}px`);
+    this.over.width = innerWidth * d; this.over.height = innerHeight * d; this.cx.setTransform(d, 0, 0, d, 0, 0); if (!this.left) return; for (const v of [this.left, this.right]) v.cv.width = v.cv.height = Math.round(116 * k * d); this.round.width = this.round.height = Math.round(184 * k * d);
+  }
+  dress(cls: Cls) {
+    this.cls = cls; document.documentElement.dataset.cls = cls; q(this.root, '#bar .base').style.backgroundImage = sky('bar_' + cls); for (const [k, t] of Object.entries(this.tiles)) t.querySelector('u')!.setAttribute('style', tile(cls, k as TileName)); const S = HEROES[cls]; this.charges = S.dash.charges;
+    for (const [k, n] of [['dash', S.dash.charges], ['flask', S.flask.charges]] as const) this.tiles[k].querySelector('.pips')!.innerHTML = '<a></a>'.repeat(n); this.right.show(cls); this.left.show('cantor'); this.elite = null; this.seen.clear(); this.queue = []; this.cardT = this.toastT = 0; for (const id of ['card', 'toast', 'elite', 'prompt']) q(this.root, '#' + id).classList.remove('on');
+  }
+  show(on: boolean) { this.root.classList.toggle('on', on); this.over.style.opacity = on ? '1' : '0'; }
+  private flick(e: HTMLElement, c: string) { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }
+  /** a place, a day: names in the upper middle, one after another */
+  card(a: string, b = '', big = false) { if (this.cardT > 0) { this.queue.push([a, b, big]); return; } const c = q(this.root, '#card'); q(c, 'h2').textContent = a; q(c, 'p').textContent = b; c.classList.toggle('big', big); c.classList.add('on'); this.cardT = big ? 4.2 : 2.4; }
+  toast(t: string) { const e = q(this.root, '#toast'); e.textContent = t; this.flick(e, 'on'); this.toastT = 2.6; }
+  event(e: Ev, G: Fight) {
+    if (e.t === 'denied') this.flick(this.tiles[e.key], 'bad'); else if (e.t === 'hurt') { this.left.jolt(e.heavy ? 5 : 2.6); this.flick(q(this.root, '#bar'), 'hit'); } else if (e.t === 'block') this.right.jolt(e.perfect ? 4 : 1.8); else if (e.t === 'place') this.card(TEXT.place[e.id][0], e.first ? TEXT.place[e.id][1] : '', e.first);
+    else if (e.t === 'pack' && e.state === 'done') this.toast(`${G.packs.length && !G.foes.some((f) => f.pack === e.id && f.def.elite) ? TEXT.down : TEXT.eliteDown}. ${TEXT.left(G.packs.filter((p) => p.state !== 'done').length)}.`); else if (e.t === 'pack' && e.state === 'home') this.toast(TEXT.lost); else if (e.t === 'cleared') this.card(TEXT.cleared[0]!, TEXT.cleared[1], true); else if (e.t === 'day') { const [a, b] = TEXT.again(e.n); this.card(a!, b, true); } else if (e.t === 'camp') this.toast(TEXT.rested);
+    else if (e.t === 'elite') { const f = G.foes.find((x) => x.id === e.id); this.elite = e.on && f ? { id: e.id, lag: 1, hp: 1 } : null; q(this.root, '#elite').classList.toggle('on', !!this.elite); }
+  }
+  zoom() { this.span = this.span < 30 ? 46 : 27; }
+
+  update(dt: number, G: Fight, cam: THREE.Camera, labels: Label[], held: { light: boolean; heavy: boolean }) {
+    const h = G.hero, cls = this.cls; this.time += dt; if (!cls) return; if (this.root.classList.contains('on')) {
+      this.left.liquid(dt, clamp(h.hp / h.max), 'health', h.heal > 0 ? 1 : h.hp / h.max < 0.28 ? 0.5 + 0.5 * Math.sin(this.time * 6) : 0); if (cls === 'warden') this.right.liquid(dt, h.power / 100, 'guard', G.banner ? 0.6 : 0, JUDGE.min / 100); else if (cls === 'reaver') this.right.fire(dt, h.power / MOMENTUM.max, h.blood / BLOOD.time, MOMENTUM.cut / 100); else this.right.notes(dt, Array.from({ length: NOTE.max }, (_, i) => G.notes[i]?.pitch ?? null), h.choir > 0 ? 1 : 0);
+      const n = `${Math.max(0, Math.ceil(h.hp))}|${cls === 'cantor' ? G.notes.length : Math.floor(h.power)}`; if (n !== this.hpN) { this.hpN = n; const [a, b] = n.split('|'); this.nums[0].textContent = a!; this.nums[1].textContent = b!; } this.keys(G, held); this.top(dt, G);
+      if ((this.slow -= dt) <= 0) { this.slow = 1 / 45; this.chart.round(this.round.getContext('2d')!, this.round.width, G, h.x, h.z, h.face, this.span, this.time); }
+      const at = G.place ? TEXT.place[G.place as PlaceId][0] : TEXT.region; if (at !== this.place) { this.place = at; q(this.root, '#round .name').textContent = at; } const left = G.packs.filter((p) => p.state !== 'done').length, t = `${TEXT.day(G.day)}. ${TEXT.left(left)}`; if (t !== this.task) { this.task = t; q(this.root, '#round p').textContent = t; }
+      if (this.cardT > 0 && (this.cardT -= dt) <= 0) { q(this.root, '#card').classList.remove('on'); const nx = this.queue.shift(); if (nx) setTimeout(() => this.card(...nx), 350); } if (this.toastT > 0 && (this.toastT -= dt) <= 0) q(this.root, '#toast').classList.remove('on'); const c = G.camp(), p = q(this.root, '#prompt'), on = !!c && h.move !== 'rest' && (h.hp < h.max || h.flasks < h.st.flask.charges || G.home !== c.id); if (p.classList.contains('on') !== on) { q(p, 'span').textContent = TEXT.rest; p.classList.toggle('on', on); }
+    } this.draw(dt, G, cam, labels);
+  }
+  private keys(G: Fight, held: { light: boolean; heavy: boolean }) {
+    const h = G.hero, C = COOLDOWN[h.cls], w = h.cls === 'warden', ct = h.cls === 'cantor';
+    const put = (k: TileName, o: { left?: number; full?: number; ok?: boolean; ready?: boolean; down?: boolean; run?: number; n?: number }) => { const e = this.tiles[k], left = o.left ?? 0, s = `${Math.ceil(left * 12)}|${o.ok ?? true}|${!!o.ready}|${!!o.down}|${Math.round((o.run ?? 0) * 60)}|${o.n ?? ''}`; if (e.dataset.s === s) return; const was = e.classList.contains('wait'); e.dataset.s = s; e.style.setProperty('--cd', `${(left / (o.full ?? 1)) * 100}%`); e.style.setProperty('--run', `${(o.run ?? 0) * 100}%`); e.querySelector('em')!.textContent = left > 0.05 && k !== 'dash' ? (left < 1 ? left.toFixed(1) : String(Math.ceil(left))) : ''; e.classList.toggle('wait', left > 0); e.classList.toggle('no', o.ok === false && left <= 0); e.classList.toggle('ready', !!o.ready); e.classList.toggle('down', !!o.down); e.classList.toggle('run', (o.run ?? 0) > 0); if (was && left <= 0) this.flick(e, 'back'); if (o.n !== undefined) e.querySelectorAll('.pips a').forEach((a, i) => a.classList.toggle('f', i < o.n!)); };
+    put('light', { down: held.light }); put('heavy', { down: held.heavy, ready: ((h.move === 'heavy' || h.move === 'chord') && h.charge >= 1) || (ct && G.notes.length >= NOTE.max) }); put('q', { left: h.cd.q, full: C.q, down: /rush|bright|pull/.test(h.move ?? '') });
+    put('e', { left: h.cd.e, full: C.e, ok: w ? h.power >= BANNER.cost : ct ? h.lastChord > 0 : h.hp > 1, run: w ? (G.banner ? G.banner.t / BANNER.time : 0) : ct ? 0 : h.blood / BLOOD.time }); put('r', { left: h.cd.r, full: C.r, ok: w ? h.power >= JUDGE.min : true, ready: w ? h.power >= 95 && h.cd.r <= 0 : false, run: ct ? h.choir / CHOIR.time : 0 });
+    put('dash', { left: h.dashes ? 0 : h.st.dash.refill - h.refill, full: h.st.dash.refill, n: h.dashes, ready: h.cls === 'reaver' && h.power >= MOMENTUM.cut }); put('flask', { ok: h.flasks > 0, n: h.flasks, ready: h.flasks > 0 && h.hp / h.max < 0.3 }); void this.charges;
+  }
+  private top(dt: number, G: Fight) {
+    const E = this.elite, r = q(this.root, '#elite'); if (!E) return; const f = G.foes.find((x) => x.id === E.id); if (!f || !f.alive) { if (E.hp > 0) { E.hp = 0; r.style.setProperty('--hp', '0'); setTimeout(() => { if (this.elite === E) { this.elite = null; r.classList.remove('on'); } }, 1400); } E.lag = Math.max(0, E.lag - dt); r.style.setProperty('--lag', String(E.lag)); return; }
+    const p = f.hp / f.max; if (p < E.hp - 1e-4) this.flick(r, 'hit'); E.hp = p; E.lag = p < E.lag ? Math.max(p, E.lag - dt * 0.22) : p; r.style.setProperty('--hp', p.toFixed(4)); r.style.setProperty('--lag', E.lag.toFixed(4)); const dz = f.state === 'dizzy'; r.classList.toggle('dizzy', dz); r.style.setProperty('--wits', (dz ? clamp(-f.st / DIZZY.whirl) : clamp(f.poise / f.def.poise)).toFixed(3));
+  }
+  private draw(dt: number, G: Fight, cam: THREE.Camera, labels: Label[]) {
+    const c = this.cx, W = innerWidth, H = innerHeight, k = Math.min(1.6, H / 1080) * (0.85 + 0.15 * this.set.hud); c.clearRect(0, 0, W, H); if (!this.root.classList.contains('on')) return; const at = (x: number, y: number, z: number) => { this.v.set(x, y, z).project(cam); return [(this.v.x * 0.5 + 0.5) * W, (0.5 - this.v.y * 0.5) * H] as const; };
+    if (this.set.bars) for (const f of G.foes) {
+      if (!f.alive || f.hp >= f.max || f.def.elite) continue; let s = this.seen.get(f.id); if (!s) this.seen.set(f.id, (s = { hp: f.max, lag: f.max, t: 0 })); if (f.hp < s.hp) { s.hp = f.hp; s.t = 0; } s.t += dt; if (s.t > 0.3) s.lag = Math.max(f.hp, s.lag - dt * f.max * 1.4); if (f.state === 'down') continue; const [x, y] = at(f.x, height(f.x, f.z) + 2.25, f.z), w = 58 * k, h = 6.5 * k, e = 5 * k;
+      const lozenge = (o: number) => { c.beginPath(); c.moveTo(x - w / 2 - e - o, y + h / 2); c.lineTo(x - w / 2 - o * 0.5, y - o); c.lineTo(x + w / 2 + o * 0.5, y - o); c.lineTo(x + w / 2 + e + o, y + h / 2); c.lineTo(x + w / 2 + o * 0.5, y + h + o); c.lineTo(x - w / 2 - o * 0.5, y + h + o); c.closePath(); }; lozenge(3 * k); c.fillStyle = '#160d07e6'; c.fill(); lozenge(1.7 * k); c.fillStyle = '#c4954a'; c.fill(); lozenge(0); c.fillStyle = '#1b1310'; c.fill(); c.save(); c.clip(); const x0 = x - w / 2 - e, L = w + 2 * e; c.fillStyle = '#f4dfb2'; c.fillRect(x0, y, (L * s.lag) / f.max, h); c.fillStyle = '#a51d14'; c.fillRect(x0, y, (L * f.hp) / f.max, h); c.fillStyle = '#e8503c'; c.fillRect(x0, y, (L * f.hp) / f.max, h * 0.42); c.restore();
+    }
+    if (this.seen.size > 60) for (const id of this.seen.keys()) if (!G.foes.some((f) => f.id === id)) this.seen.delete(id);
+    c.textAlign = 'center'; c.lineJoin = 'round'; for (const l of labels) { if (!l.text) continue; const u = l.age / 0.95, [x, y] = at(l.x + l.vx * l.age, l.y + 0.7 * (1 - (1 - Math.min(1, u * 1.7)) ** 3), l.z), pop = l.age < 0.09 ? 0.6 + 8.2 * l.age : 1 + 0.34 * Math.exp(-(l.age - 0.09) * 13), s = (l.big ? 35 : 23) * k * pop; c.globalAlpha = Math.min(1, (1 - u) * 2.6); c.font = `800 ${s.toFixed(1)}px 'Alegreya Sans'`; c.strokeStyle = '#1a0d06'; c.lineWidth = s * 0.2; c.strokeText(l.text, x, y); const [a, b] = { hit: ['#fffdf4', '#f3ddb0'], back: ['#fff0b4', '#f6b23c'], hurt: ['#ffc2b0', '#ff5a42'], heal: ['#e6ffd8', '#8fe07e'], guard: ['#e2ecff', '#86aeff'] }[l.kind]; const g = c.createLinearGradient(0, y - s * 0.7, 0, y); g.addColorStop(0, a!); g.addColorStop(1, b!); c.fillStyle = g; c.fillText(l.text, x, y); } c.globalAlpha = 1;
+  }
+}

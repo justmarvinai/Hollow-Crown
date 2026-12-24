@@ -21,7 +21,7 @@ export const makeTint = (dyed: boolean, dyeFrom: string, skinFrom: string): Tint
 export type Uni = ReturnType<typeof makeUniforms>;
 export function makeUniforms() {
   return {
-    sunDir: uniform(SUN_DIR.clone()), sun: uniform(C('#ffd8a2')), wind: uniform(1), cloud: uniform(0.36), fogC: uniform(C('#b4cdea')), fogS: uniform(C('#ffe2b4')), fogD: uniform(0.0027),
+    sunDir: uniform(SUN_DIR.clone()), sun: uniform(C('#ffd8a2')), wind: uniform(1), cloud: uniform(0.36), fogC: uniform(C('#b4cdea')), fogS: uniform(C('#ffe2b4')), fogD: uniform(0.0027), /** 0 = high summer noon, 1 = evening, for the title */ eve: uniform(0),
     /** marks on the ground: rg bend direction, b pressed, a cut. rect = x0, z0, 1/w, 1/h */
     markRect: uniform(new THREE.Vector4(0, 0, 1, 1)), hero: uniform(new THREE.Vector3()), /** the hero's chest: crowns of trees open in front of it */ body: uniform(new THREE.Vector3(0, -99, 0)), dt: uniform(0.016),
   };
@@ -41,8 +41,8 @@ export class Shade {
 
   // ---------- sky ----------
   sky() {
-    const U = this.U, d = normalize(positionLocal), h = saturate(d.y), s = saturate(dot(d, U.sunDir)); const mid = vec3(0.36, 0.58, 0.88), hor = vec3(0.98, 0.86, 0.68);
-    const base = mix(mix(hor, mid, sst(0, 0.16, h)), vec3(0.09, 0.26, 0.66), sst(0.1, 0.62, h)).add(U.sun.mul(pow(s, 9).mul(0.45).add(pow(s, 900).mul(20))));
+    const U = this.U, d = normalize(positionLocal), h = saturate(d.y), s = saturate(dot(d, U.sunDir)); const mid = mix(vec3(0.36, 0.58, 0.88), vec3(0.62, 0.5, 0.66), U.eve), hor = mix(vec3(0.98, 0.86, 0.68), vec3(1.35, 0.74, 0.36), U.eve);
+    const base = mix(mix(hor, mid, sst(0, 0.16, h)), mix(vec3(0.09, 0.26, 0.66), vec3(0.16, 0.24, 0.5), U.eve), sst(0.1, 0.62, h)).add(U.sun.mul(pow(s, 9).mul(0.45).add(pow(s, 900).mul(20))));
     const az = atan(d.x, d.z.negate()).div(2.0944), y = d.y.mul(1.55).add(0.03), t = texture(this.tx.clouds, vec2(az.add(0.12).add(time.mul(0.0006)), y)).level(0), al = t.a.mul(sst(0, 0.03, y)).mul(sst(1, 0.9, y)), hi = vec3(1.75, 1.6, 1.38), l = pow(t.r, 1.25);
     const c = mix(base, mix(vec3(0.42, 0.55, 0.8), mix(mid, hi, 0.25), t.g.mul(0.6)).mul(l.oneMinus()).add(hi.mul(l)).add(U.sun.mul(pow(s, 5)).mul(0.5)), al.mul(0.98));
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false }); m.colorNode = mix(c, mix(hor, c, 0.35), sst(0.11, 0, d.y)); return m;
@@ -69,7 +69,7 @@ export class Shade {
   /** a quiet pond: sky on top, green underneath, rings where the breeze touches it. aDepth = metres of water */
   water() {
     const d = attribute('aDepth', 'float'), p = positionWorld, x = p.xz, n = (s: number, a: number, b: number): Node => texture(this.tx.noise, x.mul(s).add(vec2(time.mul(a), time.mul(b)))).rg.sub(0.5); const r = n(0.16, 0.012, 0.007).mul(0.55).add(n(0.47, -0.02, 0.016).mul(0.5)).add(n(1.3, 0.03, 0.041).mul(0.24)), nw = normalize(vec3(r.x.mul(0.5), 1, r.y.mul(0.5))), V = normalize(cameraPosition.sub(p)), f = pow(saturate(dot(nw, V)).oneMinus(), 3).mul(0.72).add(0.16);
-    const R = V.negate().add(nw.mul(dot(nw, V).mul(2))), sky = mix(vec3(0.95, 0.84, 0.66), vec3(0.2, 0.42, 0.8), sst(0.05, 0.75, R.y)), cl = sst(0.44, 0.6, texture(this.tx.noise, x.mul(0.021).add(R.xz.mul(0.5)).add(vec2(time.mul(0.004), 0))).a), deep = mix(vec3(0.15, 0.25, 0.13), vec3(0.012, 0.1, 0.125), sst(0.03, 0.6, d)), half = normalize(V.add(vec3(SUN_DIR.x, SUN_DIR.y, SUN_DIR.z))), fine = n(4.3, -0.05, 0.07).add(n(7.1, 0.08, 0.03)), spark = pow(saturate(dot(normalize(nw.add(vec3(fine.x, 0, fine.y).mul(0.35))), half)), 900).mul(4);
+    const R = V.negate().add(nw.mul(dot(nw, V).mul(2))), sky = mix(vec3(0.95, 0.84, 0.66), vec3(0.2, 0.42, 0.8), sst(0.05, 0.75, R.y)), cl = sst(0.44, 0.6, texture(this.tx.noise, x.mul(0.021).add(R.xz.mul(0.5)).add(vec2(time.mul(0.004), 0))).a), deep = mix(vec3(0.15, 0.25, 0.13), vec3(0.012, 0.1, 0.125), sst(0.03, 0.6, d)), half = normalize(V.add(this.U.sunDir)), fine = n(4.3, -0.05, 0.07).add(n(7.1, 0.08, 0.03)), spark = pow(saturate(dot(normalize(nw.add(vec3(fine.x, 0, fine.y).mul(0.35))), half)), 900).mul(4);
     const mk = this.mark(x), edge = sst(0.05, 0.012, d.add(r.x.mul(0.05)).add(sin(time.mul(0.8).add(p.x.mul(1.7)).add(p.z)).mul(0.008))).mul(0.2); const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.colorNode = mix(deep.mul(1.25), mix(sky, vec3(1.15, 1.08, 0.98), cl.mul(0.75)), f).add(this.U.sun.mul(spark)).add(edge).add(mk.b.mul(0.1)).mul(this.cloudLight().mul(0.4).add(0.6)); m.opacityNode = sst(-0.05, 0.12, d).mul(sst(0, 0.4, d).mul(0.36).add(0.6)); return m;
   }
 
@@ -119,7 +119,7 @@ export class Shade {
     const m = new THREE.MeshStandardNodeMaterial(); m.positionNode = skin(); const v = r.map((x) => varying(x.xyz)); const nt = texture(t.n, uv()).xyz.mul(2).sub(1), nw = normalize(vec3(dot(v[0], nt), dot(v[1], nt), dot(v[2], nt)));
     const o = tint ? vec4(texture(t.m, uv()).rgb, 0) : texture(t.m, uv()), alb = tint ? this.tinted(texture(t.c, uv()), texture(t.m, uv()).a, tint) : texture(t.c, uv()).rgb, V = normalize(cameraPosition.sub(positionWorld)), fres = pow(saturate(dot(nw, V)).oneMinus(), 3); const n1 = texture(this.tx.noise, uv().mul(5)).g, un = fx.y, edge = sst(un.sub(0.02), un.add(0.07), n1.mul(0.9).add(0.05));
     m.normalNode = transformDirection(nw, cameraViewMatrix); const lift = mix(1.22, 1.06, o.b); m.colorNode = mix(alb.mul(lift), vec3(0.95, 0.7, 0.25), step(0.001, un).mul(edge.oneMinus()).mul(0.8)).mul(this.cloudLight()).mul(fx.w); m.aoNode = o.r.mul(0.6).add(0.4); m.roughnessNode = clamp(o.g, 0.27, 1); m.metalnessNode = o.b.mul(0.92);
-    const rim = alb.add(0.04).mul(this.U.sun).mul(fres).mul(saturate(nw.y.mul(0.55).add(0.55))).mul(fx.w.mul(2.2).sub(1.05)).mul(o.r); const sd = vec3(SUN_DIR.x, SUN_DIR.y, SUN_DIR.z), thin = saturate(dot(nw, sd).negate().add(0.25)).mul(sst(0.6, 0.82, o.g)).mul(o.b.oneMinus()).mul(o.r.mul(0.5).add(0.5)); m.emissiveNode = rim.add(alb.mul(this.U.sun).mul(thin).mul(0.42)).add(alb.mul(o.a).mul(fx.z.mul(2.4).add(1.1))).add(vec3(1, 0.9, 0.72).mul(fx.x).mul(fres.mul(1.5).add(0.16).add(alb.mul(1.3)))).add(vec3(1.0, 0.62, 0.12).mul(step(0.001, un)).mul(sst(0.12, 0, edge.sub(0.5).abs())).mul(1.6));
+    const rim = alb.add(0.04).mul(this.U.sun).mul(fres).mul(saturate(nw.y.mul(0.55).add(0.55))).mul(fx.w.mul(2.2).sub(1.05)).mul(o.r); const sd = this.U.sunDir, thin = saturate(dot(nw, sd).negate().add(0.25)).mul(sst(0.6, 0.82, o.g)).mul(o.b.oneMinus()).mul(o.r.mul(0.5).add(0.5)); m.emissiveNode = rim.add(alb.mul(this.U.sun).mul(thin).mul(0.42)).add(alb.mul(o.a).mul(fx.z.mul(2.4).add(1.1))).add(vec3(1, 0.9, 0.72).mul(fx.x).mul(fres.mul(1.5).add(0.16).add(alb.mul(1.3)))).add(vec3(1.0, 0.62, 0.12).mul(step(0.001, un)).mul(sst(0.12, 0, edge.sub(0.5).abs())).mul(1.6));
     m.maskNode = n1.greaterThan(un.mul(1.02).sub(0.01)); return m;
   }
 }
