@@ -21,7 +21,7 @@ const LOAD: Load = { at: 0.24, full: 0.75, dmg: 2.3, knock: 1.5, range: 0.5, sto
 
 export const ARMS: Record<ArmId, Arm> = {
   shield: { cls: ['warden'], chain: ['chain1', 'chain2', 'chain3', 'chain4'], after: 2, heavy: 'heavy', load: LOAD, block: [0.88, 80], gain: 1 },
-  mace: { cls: ['warden', 'cantor'], chain: ['mace1', 'mace2', 'mace3'], after: 2, heavy: 'toll', load: { at: 0.26, full: 0.8, dmg: 2.2, knock: 1.3, range: 0.3, stop: 0.05 }, block: [0.7, 62], note: 'stay', gain: 1.25, tune: { cantor: 0.72 } },
+  mace: { cls: ['warden', 'cantor'], chain: ['mace1', 'mace2', 'mace3'], after: 2, heavy: 'toll', load: { at: 0.26, full: 0.8, dmg: 2.2, knock: 1.3, range: 0.3, stop: 0.05 }, block: [0.7, 62], note: 'stay', gain: 1.25, tune: { cantor: 0.84 } },
   star: { cls: ['warden'], chain: ['star1', 'star2', 'star3', 'star4'], after: 2, heavy: 'fling', gain: 1, loop: { move: 'whirl', at: 0.2, time: 3.4, walk: 0.55, end: 'flingEnd', every: 0.28, wind: 1.3, guard: 0.45, hit: hit(0, 0, -180, 180, 3.05, 15, 16, 'light', 2.2, 0, 0.016) } },
   hammers: { cls: ['warden'], chain: ['ham1', 'ham2', 'ham3', 'ham4'], after: 3, heavy: 'anvil', load: { at: 0.2, full: 0.7, dmg: 2.1, knock: 1.3, range: 0.6, stop: 0.05 }, block: [0.75, 70], gain: 1 },
   great: { cls: ['warden', 'reaver'], chain: ['great1', 'great2', 'great3'], after: 1, heavy: 'cleave', load: { at: 0.3, full: 0.95, dmg: 2.8, knock: 1.4, range: 0.4, stop: 0.05 }, block: [0.72, 66], gain: 1.6, tune: { reaver: 0.86 } },
@@ -29,7 +29,7 @@ export const ARMS: Record<ArmId, Arm> = {
   pole: { cls: ['cantor'], chain: ['pole1', 'pole2', 'pole3', 'pole4', 'pole5'], after: 3, heavy: 'vault', note: 'stay', gain: 1, loop: { move: 'twirl', at: 0.18, time: 3, walk: 0.62, end: 'vaultEnd', every: 0.2, wind: 0.9, guard: 0.6, hit: hit(0, 0, -62, 62, 2.35, 9, 12, 'light', 1.2, 0, 0.012) } },
   tome: { cls: ['cantor'], chain: ['page1', 'page2', 'page3', 'page4'], after: 3, heavy: 'chapter', load: { at: 0.2, full: 0.9, dmg: 1, knock: 1, range: 0, stop: 0, walk: 0.6 }, note: 'carry', gain: 1 },
   crossbow: { cls: ['cantor'], chain: ['bolt1', 'bolt2', 'bolt3'], after: 2, heavy: 'crank', load: { at: 0.22, full: 0.9, dmg: 2.9, knock: 1.6, range: 0, stop: 0.03, walk: 0.4 }, note: 'carry', gain: 1 },
-  short: { cls: ['cantor', 'reaver'], chain: ['short1', 'short2', 'short3', 'short4'], after: 3, heavy: 'riposte', load: { at: 0.14, full: 0.55, dmg: 2, knock: 1.3, range: 0.2, stop: 0.04 }, parry: 0.26, note: 'stay', gain: 1.1, tune: { cantor: 0.86 } },
+  short: { cls: ['cantor', 'reaver'], chain: ['short1', 'short2', 'short3', 'short4'], after: 3, heavy: 'riposte', load: { at: 0.14, full: 0.55, dmg: 2, knock: 1.3, range: 0.2, stop: 0.04 }, parry: 0.26, note: 'stay', gain: 1.1, tune: { cantor: 1.15, reaver: 1.15 } },
   knives: { cls: ['reaver'], chain: ['knife1', 'knife2', 'knife3', 'knife4', 'knife5', 'knife6'], after: 4, heavy: 'slipby', gain: 0.72, back: 0.25, loop: { move: 'flurry', at: 0.17, time: 1.35, walk: 0.5, end: 'cross', every: 0.08, drain: 20, free: 0.5, hit: hit(0, 0, -44, 44, 2.0, 6.5, 6, 'light', 0.5, 0, 0.008) } },
   axes: { cls: ['reaver'], chain: ['axe1', 'axe2', 'axe3', 'axe4', 'axe5'], after: 2, heavy: 'chop', gain: 1, loop: { move: 'spin', at: 0.2, time: 1.9, walk: 0.88, end: 'spinEnd', every: 0.17, drain: 24, free: 0.55, hit: hit(0, 0, -180, 180, 2.25, 13, 13, 'light', 1.2, 0, 0.012) } },
   greataxe: { cls: ['reaver'], chain: ['fell1', 'fell2', 'fell3'], after: 1, heavy: 'split', load: { at: 0.3, full: 0.9, dmg: 2.5, knock: 1.2, range: 1.4, stop: 0.06 }, gain: 2.1, finish: [0.6, 0.35] },
@@ -64,9 +64,9 @@ export const ARM_MOVES: Record<string, HeroMove> = {
   ham4: mv(0.9, 0.46, 0.58, 0.2, [0.1, 0.27, 0.95], 1.3, [hit(0.265, 0.275, -40, 40, 2.4, 46, 90, 'heavy', 4.6, 2.8, 0.1, 1.2)]),
   anvil: mv(0.98, 0.7, 0.78, 0.26, [0.21, 0.44, 2.7], 1.5, [{ ...hit(0.445, 0.455, -180, 180, 2.7, 46, 110, 'heavy', 6, 3.2, 0.11), shock: 3.6 }], { firm: [0.2, 0.5] }),
   // ---- greatsword: three swings, each one a decision
-  great1: mv(0.94, 0.43, 0.6, 0.18, [0.1, 0.29, 0.7], 1.2, [hit(0.235, 0.315, -104, 106, 3.5, 44, 42, 'light', 4.6, 0, 0.065)], { firm: [0.12, 0.34] }),
-  great2: mv(0.94, 0.42, 0.6, 0.17, [0.09, 0.28, 0.6], 1.2, [hit(0.225, 0.305, 106, -104, 3.5, 44, 42, 'light', 4.6, 0, 0.065)], { firm: [0.12, 0.33] }),
-  great3: mv(1.14, 0.64, 0.76, 0.16, [0.1, 0.36, 0.9], 1.2, [hit(0.27, 0.43, -180, 180, 3.6, 66, 95, 'heavy', 6.5, 2.4, 0.1)], { firm: [0.12, 0.46] }),
+  great1: mv(0.94, 0.43, 0.6, 0.18, [0.1, 0.29, 0.7], 1.2, [hit(0.235, 0.315, -104, 106, 3.5, 38, 28, 'light', 4.2, 0, 0.065)], { firm: [0.12, 0.34] }),
+  great2: mv(0.94, 0.42, 0.6, 0.17, [0.09, 0.28, 0.6], 1.2, [hit(0.225, 0.305, 106, -104, 3.5, 38, 28, 'light', 4.2, 0, 0.065)], { firm: [0.12, 0.33] }),
+  great3: mv(1.14, 0.64, 0.76, 0.16, [0.1, 0.36, 0.9], 1.2, [hit(0.27, 0.43, -180, 180, 3.6, 58, 80, 'heavy', 6.5, 2.4, 0.1)], { firm: [0.12, 0.46] }),
   cleave: mv(1.06, 0.7, 0.8, 0.36, [0.32, 0.45, 1.3], 1.4, [hit(0.41, 0.475, -100, 102, 3.7, 56, 100, 'heavy', 8, 3.2, 0.11)], { firm: [0.1, 0.5] }),
   // ---- staff: every swing sends a note flying
   sing1: mv(0.58, 0.245, 0.34, 0.1, [0.04, 0.17, 0.4], 0.9, [hit(0.125, 0.18, -82, 86, 2.75, 15, 10, 'light', 2.2, 0, 0.03)], { cast: 0.155 }),
@@ -89,9 +89,9 @@ export const ARM_MOVES: Record<string, HeroMove> = {
   page4: mv(0.7, 0.44, 0.5, 0.2, [0, 0, 0], 0, [], { stroll: 0.4, shots: [S(0.2, 'rune', 28, 16, 9, { burst: 1.9, poise: 44, force: 'medium', knock: 3.4 })] }),
   chapter: mv(0.7, 0.46, 0.52, 0.22, [0, 0, 0], 0, [], { stroll: 0.3, cast: 0.27 }),
   // ---- crossbow: slow words, said once
-  bolt1: mv(0.66, 0.43, 0.48, 0.14, [0, 0, 0], 0, [], { stroll: 0.34, shots: [S(0.12, 'bolt', 30, 30, 13, { poise: 26, knock: 3.4 })] }),
-  bolt2: mv(0.66, 0.43, 0.48, 0.14, [0, 0, 0], 0, [], { stroll: 0.34, shots: [S(0.12, 'bolt', 30, 30, 13, { poise: 26, knock: 3.4 })] }),
-  bolt3: mv(0.92, 0.62, 0.68, 0.18, [0, 0, 0], 0, [], { stroll: 0.2, shots: [S(0.16, 'bolt', 19, 30, 12, { n: 3, fan: 20, poise: 40, force: 'medium', knock: 4.2 })] }),
+  bolt1: mv(0.66, 0.43, 0.48, 0.14, [0, 0, 0], 0, [], { stroll: 0.34, shots: [S(0.12, 'bolt', 31, 30, 13, { poise: 37, knock: 3.8 })] }),
+  bolt2: mv(0.66, 0.43, 0.48, 0.14, [0, 0, 0], 0, [], { stroll: 0.34, shots: [S(0.12, 'bolt', 31, 30, 13, { poise: 37, knock: 3.8 })] }),
+  bolt3: mv(0.92, 0.62, 0.68, 0.18, [0, 0, 0], 0, [], { stroll: 0.2, shots: [S(0.16, 'bolt', 22, 30, 12, { n: 3, fan: 20, poise: 40, force: 'medium', knock: 4.2 })] }),
   crank: mv(0.86, 0.6, 0.66, 0.24, [0, 0, 0], 0, [], { stroll: 0.2, cast: 0.27, shots: [S(0.27, 'bolt', 38, 38, 16, { pierce: true, poise: 60, force: 'medium', knock: 5 })] }),
   // ---- shortsword: two questions and an answer
   short1: mv(0.4, 0.165, 0.24, 0.06, [0.02, 0.11, 0.5], 1.3, [hit(0.072, 0.11, -76, 78, 2.35, 13, 9, 'light', 1.8, 0, 0.025)]),
@@ -117,9 +117,9 @@ export const ARM_MOVES: Record<string, HeroMove> = {
   chop: mv(0.74, 0.46, 0.52, 0.2, [0.16, 0.34, 1.0], 1.5, [hit(0.235, 0.25, -60, 50, 2.55, 26, 44, 'medium', 3, 0, 0.05), hit(0.345, 0.36, -50, 60, 2.65, 34, 70, 'heavy', 6, 2.6, 0.08)]),
   spinEnd: mv(0.56, 0.3, 0.38, 0.05, [0.02, 0.12, 0.8], 0.6, [hit(0.085, 0.12, -110, 110, 2.6, 30, 60, 'heavy', 6.5, 2.4, 0.07)]),
   // ---- great axe: takes a moment to get going, then does not want to stop
-  fell1: mv(1.0, 0.5, 0.64, 0.22, [0.12, 0.34, 0.8], 1.3, [hit(0.29, 0.37, -102, 104, 3.2, 38, 46, 'light', 5, 0, 0.07)], { firm: [0.15, 0.4] }),
-  fell2: mv(0.86, 0.38, 0.54, 0.14, [0.07, 0.25, 0.7], 1.3, [hit(0.2, 0.27, 104, -102, 3.2, 38, 46, 'light', 5, 0, 0.07)], { firm: [0.08, 0.3] }),
-  fell3: mv(1.02, 0.52, 0.66, 0.12, [0.06, 0.3, 1.2], 1.3, [hit(0.2, 0.32, -180, 180, 3.3, 54, 95, 'heavy', 6.5, 2.6, 0.1)], { firm: [0.06, 0.36] }),
+  fell1: mv(1.0, 0.5, 0.64, 0.22, [0.12, 0.34, 0.8], 1.3, [hit(0.29, 0.37, -102, 104, 3.2, 36, 30, 'light', 4.4, 0, 0.07)], { firm: [0.15, 0.4] }),
+  fell2: mv(0.86, 0.38, 0.54, 0.14, [0.07, 0.25, 0.7], 1.3, [hit(0.2, 0.27, 104, -102, 3.2, 36, 30, 'light', 4.4, 0, 0.07)], { firm: [0.08, 0.3] }),
+  fell3: mv(1.02, 0.52, 0.66, 0.12, [0.06, 0.3, 1.2], 1.3, [hit(0.2, 0.32, -180, 180, 3.3, 50, 80, 'heavy', 6.5, 2.6, 0.1)], { firm: [0.06, 0.36] }),
   split: mv(1.1, 0.74, 0.84, 0.34, [0.3, 0.43, 0.9], 1.0, [{ ...lane(0.44, 0.45, 1.5, 4.6, 54, 120, 'heavy', 5, 3.4, 0.12), ring: 1.2 }], { firm: [0.1, 0.5] }),
   // ---- spear: nobody gets past the point
   spear1: mv(0.46, 0.21, 0.29, 0.08, [0.04, 0.14, 0.45], 0.9, [lane(0.11, 0.135, 0.85, 3.9, 15, 11, 'light', 2.4, 0, 0.03)]),

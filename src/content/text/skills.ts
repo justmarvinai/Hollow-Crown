@@ -20,7 +20,7 @@ export const ARM_TEXT: Record<ArmId, { name: string; light: string; heavy: [stri
   crossbow: { name: 'Crossbow', light: 'Two bolts, then three at once.', heavy: ['Heavy Bolt', 'Hold to crank. Goes through everybody in the way.'] },
   short: { name: 'Shortsword', light: 'Two cuts, a thrust and a lunge.', heavy: ['Riposte', 'Raise it just as a blow comes in and it is turned aside. Let go to lunge.'] },
   knives: { name: 'Twin Daggers', light: 'Six cuts, faster than anyone can count. Worth more from behind.', heavy: ['Slip By', 'Tap to end up behind somebody with a knife in them. Hold for a storm of cuts.'] },
-  axes: { name: 'Twin Axes', light: 'Five quick blows. The last one is a leap.', heavy: ['Double Chop', 'Tap for two big blows. Hold to spin and walk straight through them.'] },
+  axes: { name: 'Twin Axes', light: 'Five quick blows. The last one is a leap.', heavy: ['Double Chop', 'Tap for two big blows. Hold to spin and walk straight through a crowd.'] },
   greataxe: { name: 'Great Axe', light: 'Slow to start. Each swing brings the next one along, and people who are nearly done get the worst of it.', heavy: ['Split', 'Hold to load. The ground opens in a line in front of you.'] },
   spear: { name: 'Spear', light: 'Two thrusts, a sweep and a lunge. Nobody else reaches this far.', heavy: ['Lance', 'Tap to lunge. Hold to run at them with the point first.'] },
   bows: { name: 'Twin Crossbows', light: 'Left, right, left, right, both. You can walk while you shoot.', heavy: ['Both Barrels', 'Tap for a burst up close that throws you back. Hold to spray bolts while your Momentum lasts.'] },
