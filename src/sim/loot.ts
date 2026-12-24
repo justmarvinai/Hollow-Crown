@@ -20,7 +20,7 @@ export class Spoils {
   roll(boost: number, least: Rarity = 0): Item { const g = this.g, k = g.gear, rare = Math.max(least, rarity(this.r, boost, g.hero.m.find, k.luck)) as Rarity, i = make(this.r, { lvl: g.day + 1, rare, party: [g.hero.cls], own: k.powers }); k.found(i); return i; }
   /** throw something out of (x, z) so that it lands next to what is already there */
   toss(x: number, z: number, item: Item | null, coins = 0, aim?: number) {
-    let bx = x, bz = z, far = -1; for (let n = 0; n < 9; n++) { const a = aim === undefined ? this.r() * 6.283 : aim + (this.r() - 0.5) * 2.4, d = 0.75 + this.r() * 0.9 + n * 0.07, p = { x: x + Math.sin(a) * d, z: z + Math.cos(a) * d }; resolve(p, 0.35); const q = Math.min(1, ...this.lying.map((o) => Math.hypot(o.x - p.x, o.z - p.z) / 0.8)); if (q > far) { far = q; bx = p.x; bz = p.z; } if (q >= 1) break; }
+    let bx = x, bz = z, far = -1; for (let n = 0; n < 9; n++) { const a = aim === undefined ? this.r() * 6.283 : aim + (this.r() - 0.5) * 2.4, d = 0.75 + this.r() * 0.9 + n * 0.07, p = { x: x + Math.sin(a) * d, z: z + Math.cos(a) * d }; resolve(p, 0.35); const h = this.g.hero, q = Math.min(1, Math.hypot(h.x - p.x, h.z - p.z) / 0.95, ...this.lying.map((o) => Math.hypot(o.x - p.x, o.z - p.z) / 0.8)); if (q > far) { far = q; bx = p.x; bz = p.z; } if (q >= 1) break; }
     const o: Drop = { id: this.ids++, x: bx, z: bz, fx: x, fz: z, t: 0, item, coins }; this.lying.push(o); this.g.ev.push({ t: 'drop', id: o.id, x: bx, z: bz, rare: item ? item.rare : -1 }); return o;
   }
   /** somebody went down */

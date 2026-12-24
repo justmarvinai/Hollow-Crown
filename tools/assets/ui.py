@@ -297,9 +297,45 @@ def bits():
         T.lay(shadow=(0, 1.6, 1.6, .6)); W.paste(T.image(), (64 * k, 0))
     keep(W, 'bits', 86); T = Toy(64, 28, 2, 4, seed=5); p = [(3, 5), (12, 2), (38, 3), (60, 2), (62, 14), (60, 24), (40, 23), (20, 25), (4, 23), (2, 12)]; T.fill(p, '#0a1c33', .96); T.cast(p, [(0, 0), (2, 1.4)], '#24548a'); T.lay(shadow=(0, 1.6, 1.6, .6)); T.save('cap', 84)
 
+# ---------------------------------------------------------------- places for things: the better the thing, the more the frame has going on
+TIER = [('pewter', '#5c6a80', '#1c2536', '#aebdd2'), ('brass', '#4fa83c', '#0f3320', '#a4ee84'), ('steel', '#2f86e8', '#0b2450', '#9fd4ff'), ('gold', '#9a55e8', '#2a1050', '#dcb4ff'), ('gold', '#ff9c1e', '#5a2006', '#ffe08a')]
+def cell(k):
+    """108 square, the window is 84. k: 0 empty, 1 to 5 the rarities, 6 the thing you point at"""
+    T = Toy(108, 108, 2, 3, seed=20 + k); c = 54; W = lambda r, cut: cutbox(c - r, c - r, c + r, c + r, cut)
+    if k == 6: m = T.mask(W(46, 13)); T.put(hx('#6fd4ff'), nd.gaussian_filter(m, 3.4 * T.S) * 1. * (1 - T.mask(W(40, 11)))); T.cast([W(47, 14), W(41, 11.5)], [(0, 0), (2, 3.4), (3.6, 3.4), (6, .4)], SKY); T.lay(shadow=None, bright=.12); return T.image()
+    if k == 0: m = T.mask(W(41, 11)); pool(T, m, '#12304c', '#081626', c, c, 46); T.put(np.zeros(3, np.float32), np.clip(m - nd.gaussian_filter(T.mask(W(37, 9)), 3 * T.S), 0, 1) * .5); T.cast([W(42, 12), W(38, 10)], [(0, 0), (1.4, 1.8), (2.4, 1.8), (4, .3)], 'navy'); T.lay(shadow=(0, 1.6, 1.6, .4), bright=.10); return T.image()
+    r = k - 1; metal, mid, deep, hot = TIER[r]; cut = (9, 11, 15, 12, 14)[r]
+    if r == 4:
+        [T.blade([(c + 38 * math.cos(q), c + 38 * math.sin(q)), (c + (52.5 if i % 2 else 49) * math.cos(q), c + (52.5 if i % 2 else 49) * math.sin(q))], [4.4, .3], [4, .2], 'gold') for i, q in enumerate(np.linspace(0, 2 * math.pi, 24, endpoint=False) + math.pi / 24)]; T.lay(shadow=(0, 2, 3, .6), glow=('#ffb43c', 3, .8))
+    p = W(43, cut); m = T.mask(p); pool(T, m, mid, deep, c, c - 4, 50); lattice(T, m, c, c, 34, hot, .10 + .05 * r); T.put(np.zeros(3, np.float32), np.clip(m - nd.gaussian_filter(T.mask(W(37, cut)), 3 * T.S), 0, 1) * .34)
+    w = (3.2, 3.8, 4.4, 5., 5.6)[r]; T.cast([hewn(p, T.rng, 30, .3, 2 if r < 3 else 0, 2), W(43 - w - 2.6, cut - 2)], [(0, 0), (w * .5, 3.4), (w * .8, 3.4), (w + 1.6, .4)], metal); T.lay(shadow=(0, 2.6, 2.8, .6), bright=.05 if r > 2 else 0)
+    if r == 1: [stud(T, c + sd * 42, c, 6.2, hot, 'brass', 6, z=4) for sd in (-1, 1)]
+    if r == 2: [lozenge(T, c, c + sd * 42, 9.6, hot, 'steel', z=4, b=8) for sd in (-1, 1)]
+    if r == 3:
+        for sx in (-1, 1):
+            for sy in (-1, 1): T.blade([(c + sx * 22, c + sy * 44), (c + sx * 38, c + sy * 40), (c + sx * 44, c + sy * 22)], [.4, 4.6, .4], [.4, 4.6, .4], 'gold', z=3); lozenge(T, c + sx * 39, c + sy * 39, 8.4, hot, z=6)
+    if r == 4:
+        for sx in (-1, 1): lozenge(T, c + sx * 38, c + 38, 8.4, hot, z=6); T.blade([(c + sx * 7, c - 43), (c + sx * 24, c - 46), (c + sx * 40, c - 40), (c + sx * 45, c - 24)], [4, 4.4, 5, .4], [4, 4.6, 5, .3], 'gold', z=4)
+        for x, h in ((-9, 5), (0, 8), (9, 5)): T.blade([(c + x, c - 40), (c + x * 1.25, c - 44 - h)], [4.6, .4], [5, 1], 'gold', z=6)
+        lozenge(T, c, c - 41, 7.6, RUBY, z=9)
+    T.lay(shadow=(0, 1.8, 2, .6), bright=.05); return T.image()
+def cells():
+    W = Image.new('RGBA', (216 * 7, 216)); [W.paste(cell(k), (216 * k, 0)) for k in range(7)]; keep(W, 'cells', 82)
+def marks():
+    """small signs on a thing: better, worse, locked, junk, new"""
+    W = Image.new('RGBA', (64 * 5, 64))
+    for k in range(5):
+        T = Toy(32, 32, 2, 5, seed=k)
+        if k < 2: q = [(16, 4), (28, 17), (21, 17), (21, 27), (11, 27), (11, 17), (4, 17)]; q = q if k == 0 else [(x, 31 - y) for x, y in q][::-1]; T.cast(q, [(0, 0), (3, 3.6), (4.6, 3.6)], '#6fe04a' if k == 0 else '#f0503c')
+        if k == 2: T.ring(16, 11.5, 12, [(8, 0), (6.8, 3), (5.2, 3), (4, 0)], 'steel', a=.26); T.cast(cutbox(8, 11, 12, 18, .5), [(0, 0), (1.2, 3)], 'steel'); T.cast(cutbox(20, 11, 24, 18, .5), [(0, 0), (1.2, 3)], 'steel'); T.lay(shadow=(0, 1.4, 1.4, .6)); T.cast(cutbox(6, 14, 26, 28, 3), [(0, 0), (2.4, 3.4), (4, 3.4)]); T.gem(ngon(16, 20, 2.6, 6), '#3a1a0a', 1.4, z=4)
+        if k == 3: T.ring(16, 16, 12, [(12, 0), (10.4, 3), (8.6, 3), (7.4, 1), (0, 1.4)], a=.2); T.lay(shadow=(0, 1.4, 1.4, .6)); T.ring(16, 16, 4, [(5, 0), (2.4, 2.4), (0, 2.4)], 'straw', a=.0, z=2)
+        if k == 4: T.gem(diamond(16, 16, 9), SKY, 5, .4)
+        m = T.I >= 0; T.put(hx('#0a1428'), nd.gaussian_filter((nd.distance_transform_edt(~m) < 1.4 * T.S).astype(np.float32), .3 * T.S)); T.lay(shadow=None, bright=.10); W.paste(T.image(), (64 * k, 0))
+    keep(W, 'marks', 86)
+
 
 def job(a): globals()[a[0]](*a[1:])
-JOBS = [('tileset', c) for c in CLS] + [('bar', c) for c in CLS] + [('logo',), ('orbs',), ('orb',), ('panel',), ('finial',), ('rule',), ('button', 'off'), ('button', 'on'), ('chip', 'off'), ('chip', 'on'), ('chip', 'off', True), ('chip', 'on', True), ('ring', 'off'), ('ring', 'on'), ('elite',), ('brass',)] + [('crest', c) for c in CLS] + [('pins',), ('cursors',), ('bits',)]
+JOBS = [('tileset', c) for c in CLS] + [('bar', c) for c in CLS] + [('logo',), ('orbs',), ('orb',), ('panel',), ('finial',), ('rule',), ('button', 'off'), ('button', 'on'), ('chip', 'off'), ('chip', 'on'), ('chip', 'off', True), ('chip', 'on', True), ('ring', 'off'), ('ring', 'on'), ('elite',), ('brass',)] + [('crest', c) for c in CLS] + [('pins',), ('cursors',), ('bits',), ('cells',), ('marks',)]
 if __name__ == '__main__':
     from multiprocessing import Pool
     want = sys.argv[1:]; L_ = [j for j in JOBS if not want or j[0] in want or '_'.join(map(str, j)) in want]
