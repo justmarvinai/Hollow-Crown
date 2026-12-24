@@ -94,6 +94,8 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - Sound files are grouped by name without the trailing number. `wind0` and `wind` would be the same sound.
 - Resize textures one channel at a time. Resizing all four together wipes the colour wherever the fourth channel is zero, and in our material maps it often is.
 - A picture with an empty alpha channel counts as dyed cloth. Save undyed colour maps without alpha.
+- Sheets of cloth are sampled slightly outside 0 to 1. A fractional power of a negative number gives NaN, which bakes as black edges. Write `np.maximum(v, 0) ** 1.6`, and read the bake log for "invalid value".
+- Walls thinner than the sculpting step (about 2.4 mm) come out as rags. Make small things solid.
 - `slim.py` lowers quality a little every time it runs. Never run it twice on the same file.
 - The container draws about one frame a second. Anything that waits for real time needs `HC.stage.render` stubbed, the way `tour.mjs` does it.
 - Anything that sets `face` in the rules at once is smoothed in `Actor` (`lag`). Don't smooth it a second time in the rules, or aiming goes soft.

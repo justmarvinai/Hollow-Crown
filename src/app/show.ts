@@ -20,7 +20,7 @@ const D = Math.PI / 180, RED: Col = [1.0, 0.07, 0.025]; export const STEEL: Col 
 /** the light a class makes: the edge of a swing, and the brighter version for big moments */
 export const LIGHT: Record<Cls, { blade: Col; high: Col; reach: [number, number] }> = { warden: { blade: STEEL, high: [0.72, 0.86, 1.3], reach: [0.22, 1.08] }, cantor: { blade: [1.02, 0.95, 0.7], high: GILT, reach: [0.55, 1.2] }, reaver: { blade: [1.02, 0.9, 0.82], high: EMBER, reach: [0.22, 0.64] } };
 export type Folk = { a: Actor; trail: Trail; flash: number; gone: number; tele: number; row: number; landed: number; body: Foe; far: boolean };
-export type Label = { x: number; y: number; z: number; text: string; age: number; vx: number; big: boolean; kind: 'hit' | 'back' | 'hurt' | 'heal' | 'guard' };
+export type Label = { x: number; y: number; z: number; text: string; age: number; up?: number; vx: number; big: boolean; kind: 'hit' | 'back' | 'hurt' | 'heal' | 'guard' };
 const TIP: Record<FoeKind, [number, number]> = { harvester: [1.12, 0.45], levy: [1.45, 0.45], birdscarer: [0.5, 0.3], binder: [0.4, 0.2], thresher: [1.1, 0.5] };
 
 export class Show {

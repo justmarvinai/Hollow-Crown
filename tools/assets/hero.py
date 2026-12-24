@@ -208,15 +208,15 @@ def sleeve(name, b, c, bone, paint, a, z, r0, r1, l0, l1, droop=0., nu=41, nv=10
     """an open cuff or sleeve round a limb, between two joints"""
     f = Frame(b.J[a], b.J[z], (0, 0, 1))
     def fn(u, v):
-        th = u * 2 * np.pi; vv = v * (1 if hem is None else 1 - hem(u)); r = r0 + (r1 - r0) * vv ** 1.5 + amp * vv * np.sin(u * folds * 2 * np.pi); y = l0 + (l1 - l0) * vv; q = np.stack([np.sin(th) * r, y, np.cos(th) * r], 1); w = f.back(q); return w + A(0, -1, 0) * (droop * vv ** 2 * np.clip(.5 - .5 * np.sign(1) * 0, 0, 1))[:, None]
+        th = u * 2 * np.pi; vv = v * (1 if hem is None else 1 - hem(u)); r = r0 + (r1 - r0) * np.maximum(vv, 0) ** 1.5 + amp * vv * np.sin(u * folds * 2 * np.pi); y = l0 + (l1 - l0) * vv; q = np.stack([np.sin(th) * r, y, np.cos(th) * r], 1); w = f.back(q); return w + A(0, -1, 0) * (droop * vv ** 2 * np.clip(.5 - .5 * np.sign(1) * 0, 0, 1))[:, None]
     return Piece(name, paint, bone, sheet=fn, res=(nu, nv), closed=True, thick=thick, relief=relief, density=density, flip=True)
 
 
 def bell(name, skin, o, r=.02, paint=None, up=(0, 1, 0), tris=420, density=1.4):
-    """one small bell hanging from its crown at o"""
+    """one small bell hanging from its crown at o. The smallest are solid: their walls would be thinner than the sculpting grid"""
     f = Frame(np.asarray(o, float), np.asarray(o, float) - np.asarray(up, float), (0, 0, 1))
     def fn(p):
-        q = p / r; h = np.hypot(q[:, 0], q[:, 2]); y = q[:, 1]; R = .42 + .30 * ss(.25, .9, y) + .42 * ss(1.1, 2.05, y); d = smax((h - R) * .85, np.maximum(.18 - y, y - 2.0), .12); d = smax(d, -np.maximum((h - R + .16) * .85, .5 - y), .05); d = np.minimum(d, np.hypot(h - .84, (y - 1.92)) - .10); d = np.minimum(d, sphere(q - A(0, 1.95, 0), .24)); return np.minimum(d, np.hypot(np.hypot(q[:, 0], q[:, 1] - .06) - .20, q[:, 2]) - .09) * r
+        q = p / r; h = np.hypot(q[:, 0], q[:, 2]); y = q[:, 1]; R = .42 + .30 * ss(.25, .9, y) + .42 * ss(1.1, 2.05, y); d = smax((h - R) * .85, np.maximum(.18 - y, y - 2.0), .12); d = smax(d, -np.maximum((h - R + .16) * .85, .5 - y), .05) if r > .025 else d; d = np.minimum(d, np.hypot(h - .84, (y - 1.92)) - .10); d = np.minimum(d, sphere(q - A(0, 1.95, 0), .24)); return np.minimum(d, np.hypot(np.hypot(q[:, 0], q[:, 1] - .06) - .20, q[:, 2]) - .09) * r
     return Piece(name, paint or metal(base=GILT, trimc='8a5a1c', orn=lambda l: np.maximum(line(l[:, 1] - .8 * r, .05 * r, .03 * r), line(l[:, 1] - 1.5 * r, .05 * r, .03 * r))), skin, fn, A(-1.25, -.4, -1.25) * r, A(1.25, 2.4, 1.25) * r, max(.16 * r, .0024), tris, f, density=density)
 
 

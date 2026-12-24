@@ -168,14 +168,14 @@ def skirt(name, b, paint, L=.45, r0=.165, r1=.26, y0=.02, folds=9, amp=.02, reli
     """closed skirt hung from the hips, driven by simulated bones"""
     o = b.J['pelvis'] + A(0, y0, 0)
     def fn(u, v):
-        th = u * 2 * np.pi; f = (np.sin(th * folds + seed) + .4 * np.sin(th * (folds * 2 + 1) + 1.3 + seed)) * amp * v ** 1.2; R = r0 + (r1 - r0) * v ** .85 + f; x = np.sin(th); z = np.cos(th); sq = 1 - (1 - squash) * (1 - v * .6)
+        th = u * 2 * np.pi; f = (np.sin(th * folds + seed) + .4 * np.sin(th * (folds * 2 + 1) + 1.3 + seed)) * amp * np.maximum(v, 0) ** 1.2; R = r0 + (r1 - r0) * np.maximum(v, 0) ** .85 + f; x = np.sin(th); z = np.cos(th); sq = 1 - (1 - squash) * (1 - v * .6)
         return o + np.stack([x * R, -v * L + front * v * np.maximum(z, 0) ** 3, z * R * sq], 1)
     sk = b.cloth(tag, fn, SKIRT_U, SKIRT_V, True, 'pelvis'); return Piece(name, paint, sk, sheet=fn, res=res, closed=True, thick=thick, relief=relief, density=density, flip=True)
 
 
 def cloak(name, b, paint, L=.95, w0=.2, w1=.42, y0=1.475, z0=-.185, folds=4, amp=.045, relief=None, res=(65, 34), thick=.006, density=.9, jag=0., seed=0.):
     def fn(u, v):
-        x = (u - .5) * 2; w = w0 + (w1 - w0) * v ** .7; f = np.sin(u * np.pi * folds * 2 + seed) * amp * v ** .8 + np.sin(u * 31 + seed * 2) * amp * .22 * v; wrap = .12 * np.abs(x) ** 2.2 * (1 - v) ** 1.5; e = jag * (noise(np.stack([u * 14 + seed, 0 * u, 0 * u], 1), 1, 2) - .5) * np.maximum(v - .7, 0) / .3
+        x = (u - .5) * 2; w = w0 + (w1 - w0) * np.maximum(v, 0) ** .7; f = np.sin(u * np.pi * folds * 2 + seed) * amp * np.maximum(v, 0) ** .8 + np.sin(u * 31 + seed * 2) * amp * .22 * v; wrap = .12 * np.abs(x) ** 2.2 * np.maximum(1 - v, 0) ** 1.5; e = jag * (noise(np.stack([u * 14 + seed, 0 * u, 0 * u], 1), 1, 2) - .5) * np.maximum(v - .7, 0) / .3
         return np.stack([x * w, y0 * b.h - (v + e) * L - .035 * np.abs(x) ** 2 * (1 - v), z0 + wrap - .11 * np.sin(np.minimum(v * 1.7, 1) * np.pi / 2) - .02 * v - f], 1)
     sk = b.cloth('cloak', fn, CLOAK_U, CLOAK_V, False, 'chest'); return Piece(name, paint, sk, sheet=fn, res=res, thick=thick, relief=relief, density=density)
 

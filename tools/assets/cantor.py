@@ -23,17 +23,17 @@ def chest(b):
         y = 1.09 + .055 * i; t = np.linspace(.05, .25, 400); q = np.column_stack([0 * t, 0 * t + y, t]); z = t[np.argmin(np.abs(ts(q) - .012))]; add(Piece(f'btn{i}', metal(base=GILT), b.trunk_skin(), lambda p, y=y, z=z: ell(p - A(0, y, z), (.0115, .0115, .008)), A(-.02, y - .02, z - .02), A(.02, y + .02, z + .02), .003, 180, density=1.5))
     # --- the mantle: three tiers like the steps of a bell ---
     scallop = lambda n, d: (lambda u: d * (1 - np.abs(np.sin(u * n * np.pi)) ** .6)); sk = shoulders()
-    tiers = [(.175, .325, 1.452, 1.285, TL, 16, .055), (.140, .278, 1.488, 1.375, CR, 14, .06), (.105, .225, 1.522, 1.448, TL, 12, .07)]
+    tiers = [(.175, .325, 1.452, 1.285, TL, 16, .055), (.140, .280, 1.500, 1.408, CR, 14, .06), (.105, .228, 1.540, 1.488, TL, 12, .07)]   # each tier clears the one below by a centimetre all the way round
     for i, (r0, r1, y0, y1, col, n, hd) in enumerate(tiers):
         C_ = (r1 + .02) * 6.0; H_ = np.hypot(r1 - r0, y0 - y1); hem = scallop(n, hd / H_ * .45); prof = lambda v, r0=r0, r1=r1, y0=y0, y1=y1: (r0 + (r1 - r0) * np.sin(np.clip(v, 0, 1.2) * np.pi / 2 * .92) ** 1.1, y0 - (y0 - y1) * (1 - np.cos(np.clip(v, 0, 1.2) * np.pi / 2)) - .010 * v)
         def th(x, hem=hem, C_=C_, H_=H_, n=n): q = x['uv']; d = (1 - q[:, 1]) * H_ * (1 - hem(q[:, 0])); return np.maximum.reduce([line(d - .008, .0065), line(d - .024, .0016), scrolls(q[:, 0] * C_, d - .045, C_ / n / 2, .0024) * band(d, .027, .066, 1), line(d - .069, .0016)])
         rl = lambda q, p, th=th, C_=C_, H_=H_: weave(q[:, 0] * C_, q[:, 1] * H_, .0042, .0004) + .0018 * th(dict(uv=q))
-        add(hoop(f'tier{i}', fabric(col, thread=th, dye=col == TL, dirt=0, fade=0), sk if i < 2 else 'chest', prof, 129, 16, ex=1.13, o=(0, -.012), thick=.010, relief=rl, hem=hem, folds=9 - i, amp=.004, density=1.2, side=(.088, .078, .040)[i]))
+        add(hoop(f'tier{i}', fabric(col, thread=th, dye=col == TL, dirt=0, fade=0), sk, prof, 129, 16, ex=1.13, o=(0, -.012), thick=.010, relief=rl, hem=hem, folds=9 - i, amp=.004, density=1.2, side=(.088, .098, .110)[i]))
         for k in range(n):                                              # a bell at every point of the lowest tier
             if i: continue
-            u = (k + .5) / n; r, y = prof(np.array([1. - hem(np.array([u]))[0]])); th_ = u * 2 * np.pi; o = A(np.sin(th_) * (r[0] + .002) * 1.13, y[0] - .002 + .088 * np.sin(th_) ** 2 * np.sin((1 - hem(np.array([u]))[0]) * 2.2), np.cos(th_) * (r[0] + .002) - .012); add(bell(f'tb{k}', sk, o, .0125, tris=260, density=1.2))
+            u = (k + .5) / n; r, y = prof(np.array([1. - hem(np.array([u]))[0]])); th_ = u * 2 * np.pi; o = A(np.sin(th_) * (r[0] + .002) * 1.13, y[0] - .002 + .088 * np.sin(th_) ** 2 * np.sin((1 - hem(np.array([u]))[0]) * 2.2), np.cos(th_) * (r[0] + .002) - .012); add(bell(f'tb{k}', sk, o, .0135, tris=420, density=2.6))
     # --- high collar, open at the throat ---
-    cp = lambda v: (.098 + .055 * v ** 1.6, 1.500 + .118 * v); ch = lambda u: .55 * (np.abs(u - .5) * 2) ** 3
+    cp = lambda v: (.098 + .055 * np.maximum(v, 0) ** 1.6, 1.500 + .118 * v); ch = lambda u: .55 * (np.abs(u - .5) * 2) ** 3
     cth = lambda x: (lambda q: np.maximum.reduce([line((1 - q[:, 1]) * .12 * (1 - ch(q[:, 0])) - .007, .0055), scrolls(q[:, 0] * .62, q[:, 1] * .118 * (1 - ch(q[:, 0])) - .052, .05, .0022) * band(q[:, 1], .2, .8, .12), line(np.minimum(q[:, 0], 1 - q[:, 0]) * .62 - .007, .0045)]))(x['uv'])
     add(hoop('collar', fabric(TL, thread=cth, dirt=0, fade=0), 'chest', cp, 65, 14, ex=1.02, o=(0, -.02), thick=.010, relief=lambda q, p: .002 * cth(dict(uv=q)), hem=ch, open_=.62, density=1.5))
     add(hoop('shirt', fabric('f0e6cf', dye=False, dirt=0, fade=0), 'chest', lambda v: (.066 + .018 * (1 - v), 1.47 + .066 * v), 49, 8, o=(0, -.022), thick=.008, density=.9))
