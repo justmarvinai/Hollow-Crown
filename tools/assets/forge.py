@@ -13,6 +13,7 @@ from scipy import ndimage
 from skimage import measure
 from kit import A, Frame, bake_ao, norm, smooth_normals
 
+FAST = bool(os.environ.get('FAST'))
 lin = lambda c: np.where(np.asarray(c) <= .04045, np.asarray(c) / 12.92, ((np.asarray(c) + .055) / 1.055) ** 2.4)
 _P = np.random.default_rng(3).random((64, 64, 64)).astype(np.float32)
 
@@ -35,7 +36,7 @@ def noise(p, f=1., o=3, seed=0.): return _fbm(np.asarray(p, np.float64) * f + se
 
 
 class Piece:
-    def __init__(s, name, paint, skin, fn=None, lo=None, hi=None, vox=.006, tris=1500, frame=None, relief=None, sheet=None, res=(40, 30), closed=False, thick=0., density=1., cull=True, ao=1., edge=.006, flip=False, swell=None, raw=None):
+    def __init__(s, name, paint, skin, fn=None, lo=None, hi=None, vox=.006, tris=1500, frame=None, relief=None, sheet=None, res=(40, 30), closed=False, thick=0., density=1., cull=True, ao=1., edge=.006, flip=False, swell=None, raw=None, lit=False):
         s.__dict__.update({k: v for k, v in locals().items() if k != 's'})
 
     def P(s, uv):  # sheet surface with thickness side in uv[:,2]
@@ -43,7 +44,9 @@ class Piece:
 
     def build(s):
         if s.raw:                             # ready-made strips and petals: v, f, n, per-vertex q
-            v, f, n, q = s.raw; k = len(v); s.v, s.n, s.q = np.concatenate([v, v]), np.concatenate([n, -n]), np.concatenate([q, q]); s.f = np.concatenate([f, f[:, ::-1] + k]); return s
+            v, f, n, q = s.raw; k = len(v)
+            if s.lit: s.v, s.f, s.n, s.q = v, f, n, q; return s          # lies flat on something: seen from one side only
+            s.v, s.n, s.q = np.concatenate([v, v]), np.concatenate([n, -n]), np.concatenate([q, q]); s.f = np.concatenate([f, f[:, ::-1] + k]); return s
         if s.sheet:
             nu, nv = s.res; u, w = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing='ij'); u, w = u.ravel(), w.ravel(); v = s.sheet(u, w)
             i = np.arange(nu * nv).reshape(nu, nv); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); f = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
@@ -60,6 +63,9 @@ class Piece:
         g = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); d = np.concatenate([s.fn(x) for x in np.array_split(g, max(1, len(g) // 300000))]).reshape([len(a) for a in ax])
         if d.min() > 0 or d.max() < 0: raise ValueError(f'{s.name}: empty')
         v, f, _, _ = measure.marching_cubes(d, 0, spacing=(s.vox,) * 3); v = v + A(*[a[0] for a in ax])
+        if getattr(s, 'solo', False):         # drop crumbs that came loose
+            from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+            _, lab = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(len(v),) * 2), directed=False); big = np.bincount(lab)[lab[f[:, 0]]] > .03 * len(v); f = f[big]; u, f = np.unique(f, return_inverse=True); v, f = v[u], f.reshape(-1, 3)
         if len(f) > s.tris: v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int32), 1 - s.tris / len(f), agg=5)
         v = v.astype(float)
         for _ in range(3): v -= s.grad(s.fn, v, s.vox * .5) * np.clip(s.fn(v), -s.vox, s.vox)[:, None]   # back onto the true surface
@@ -91,7 +97,7 @@ class Piece:
             ctx = dict(l=p, p=p if s.frame is None else s.frame.back(p), n=n, edge=edge, cav=cav, h=s.relief(p) if s.relief else np.zeros(len(p)))
             if s.frame is not None: n = n @ s.frame.R
             ctx['n'] = n
-        c, m, r, g = s.paint(ctx); N = len(q); b = lambda x: np.broadcast_to(np.asarray(x, float), (N,)); return n, np.clip(np.broadcast_to(c, (N, 3)), 0, 1), b(m), b(r), b(g)
+        c, m, r, g, *d = s.paint(ctx); N = len(q); b = lambda x: np.broadcast_to(np.asarray(x, float), (N,)); return n, np.clip(np.broadcast_to(c, (N, 3)), 0, 1), b(m), b(r), b(g), b(d[0] if d else 0)
 
 
 @nb.njit(cache=True)
@@ -118,12 +124,13 @@ def chain(p, joints, band):
     return np.stack(w, 1)
 
 
-def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True):
-    """bones: list of (name, parent, bind position). Writes <name>.bin, <name>_c/_n/_m.avif"""
+def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True, origin=None):
+    """bones: list of (name, parent, bind position). Writes <name>.bin, <name>_c/_n/_m.avif. origin: save relative to this point"""
+    if FAST: size = min(size, 900)
     t0 = time.time(); say = lambda *a: log and print(f'[{name}] {time.time() - t0:5.1f}s', *a, flush=True); ix = {b[0]: i for i, b in enumerate(bones)}
     for p in pieces:
         p.build()
-        if p.swell: o_, k_ = p.swell; p.v = (p.v - o_) * k_ + o_   # larger than life, without touching the sculpt
+        if p.swell: o_, k_ = p.swell; p.v = (p.v - o_) * k_ + o_ + getattr(p, 'shift', 0)   # larger than life, without touching the sculpt
     # throw away triangles nobody can ever see
     V, F, N, pid, o = [], [], [], [], 0
     for k, p in enumerate(pieces): V.append(p.v); F.append(p.f + o); N.append(p.n); pid.append(np.full(len(p.f), k)); o += len(p.v)
@@ -138,16 +145,16 @@ def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True)
     for k in range(len(pieces)): m, i, t = at[k]; vm.append(cnt[k][m]); idx.append(i + o); uv.append(t); fid.append(np.full(len(i), k)); o += len(m)
     vm, idx, uv, fid = np.concatenate(vm), np.concatenate(idx).astype(int), np.concatenate(uv), np.concatenate(fid); uv = uv * A(W, H) / max(W, H); say(f'atlas {W}x{H}, {len(vm)} vertices')
     v, n, q = V[vm], N[vm], Q[vm]; tid, ba = _raster(uv * size, idx, size); ok = tid >= 0; T = tid[ok]; B = ba[ok]; B = np.clip(B, 0, 1); B /= B.sum(1, keepdims=True); mix = lambda a: (a[idx[T]] * B[..., None]).sum(1); qp, np_ = mix(q), norm(mix(n)); own = fid[T]
-    im = {k: np.zeros((size, size, 3), np.float32) for k in 'cnm'}; glow = np.zeros((size, size), np.float32); C, Nn, M, Gl = np.zeros((len(T), 3)), np.zeros((len(T), 3)), np.zeros((len(T), 3)), np.zeros(len(T))
+    im = {k: np.zeros((size, size, 3), np.float32) for k in 'cnm'}; glow, dyed = np.zeros((size, size), np.float32), np.zeros((size, size), np.float32); C, Nn, M, Gl, Dy = np.zeros((len(T), 3)), np.zeros((len(T), 3)), np.zeros((len(T), 3)), np.zeros(len(T)), np.zeros(len(T))
     for k, p in enumerate(pieces):
         s = own == k
-        if s.any(): Nn[s], C[s], M[s, 2], M[s, 1], Gl[s] = p.bake(qp[s], np_[s])
+        if s.any(): Nn[s], C[s], M[s, 2], M[s, 1], Gl[s], Dy[s] = p.bake(qp[s], np_[s])
     say('painted')
-    ao = ao_image(v, idx, n, uv, size, ao_dist); st = np.array([p.ao for p in pieces])[own]; a = np.clip(ao[ok], 0, 1); a = 1 - (1 - a) * st; M[:, 0] = a; say('shade baked')
+    ao = ao_image(v, idx, n, uv, size, ao_dist, 10 if FAST else 24); st = np.array([p.ao for p in pieces])[own]; a = np.clip(ao[ok], 0, 1); a = 1 - (1 - a) * st; M[:, 0] = a; say('shade baked')
     shade = np.clip(a, 0, 1)[:, None]; C = C * (A(.52, .47, .55) + (1 - A(.52, .47, .55)) * shade ** .8)   # painterly: creases drift toward a cool brown
-    im['c'][ok] = C; im['n'][ok] = Nn * .5 + .5; im['m'][ok] = M; glow[ok] = Gl
+    im['c'][ok] = C; im['n'][ok] = Nn * .5 + .5; im['m'][ok] = M; glow[ok] = Gl; dyed[ok] = Dy; has = Dy.max() > .01
     near = ndimage.distance_transform_edt(~ok, return_distances=False, return_indices=True); fill = lambda x: x[near[0], near[1]]; b8 = lambda x: (np.clip(x, 0, 1) * 255 + .5).astype(np.uint8); os.makedirs(out, exist_ok=True)
-    Image.fromarray(b8(fill(im['c']))).save(f'{out}/{name}_c.avif', quality=80, subsampling='4:4:4', speed=6); Image.fromarray(b8(fill(im['n']))).save(f'{out}/{name}_n.avif', quality=88, subsampling='4:4:4', speed=6)
+    Image.fromarray(*((b8(np.dstack([fill(im['c']), fill(dyed)])), 'RGBA') if has else (b8(fill(im['c'])),))).save(f'{out}/{name}_c.avif', quality=80, subsampling='4:4:4', speed=6); Image.fromarray(b8(fill(im['n']))).save(f'{out}/{name}_n.avif', quality=88, subsampling='4:4:4', speed=6)
     Image.fromarray(b8(np.dstack([fill(im['m']), fill(glow)])), 'RGBA').save(f'{out}/{name}_m.avif', quality=74, subsampling='4:4:4', speed=6)
     # skin
     wt = np.zeros((len(V), len(bones)), np.float32); o = 0
@@ -159,6 +166,7 @@ def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True)
             for j, b in enumerate(names): wt[o:o + k, ix[b]] += w[:, j]
         o += k
     wt = wt[vm]; top = np.argsort(-wt, 1)[:, :4]; tw = np.take_along_axis(wt, top, 1); tw /= tw.sum(1, keepdims=True); tb = np.round(tw * 255).astype(int); tb[:, 0] += 255 - tb.sum(1)
+    if origin is not None: v = v - origin
     pack(f'{out}/{name}.bin', dict(bones=[dict(n=b[0], p=ix.get(b[1], -1), t=[round(float(x), 5) for x in b[2]]) for b in bones], tris=len(idx), **(meta or {})),
          pos=v.astype(np.float32), nor=(np.clip(np.column_stack([n, 0 * n[:, 0]]), -1, 1) * 127).round().astype(np.int8), uv=(np.clip(uv, 0, 1) * 65535).round().astype(np.uint16), si=top.astype(np.uint8), sw=tb.astype(np.uint8), idx=idx.astype(np.uint16 if len(v) < 65536 else np.uint32))
     say('done', os.path.getsize(f'{out}/{name}.bin') // 1024, 'KB mesh,', sum(os.path.getsize(f'{out}/{name}_{k}.avif') for k in 'cnm') // 1024, 'KB textures')
@@ -188,12 +196,12 @@ def preview(path, outpng, views=((20, 8),), size=(420, 640), spp=20, target=(0, 
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = spp; s.cycles.use_denoising = True; s.render.film_transparent = False
     root = {}
     for pth in (path, *extra):
-        me_, bf = unpack(pth + '.bin'); root = root or {b['n']: b['t'] for b in me_['bones']}; v = bf['pos'] + (np.array(root[me_['bones'][0]['n']]) if pth != path else 0); f = bf['idx'].reshape(-1, 3); uv = bf['uv'] / 65535; T = {k: np.asarray(Image.open(f'{pth}_{k}.avif').convert('RGBA'), np.float32) / 255 for k in 'cnm'}
+        me_, bf = unpack(pth + '.bin'); root = root or {b['n']: b['t'] for b in me_['bones']}; v = bf['pos'] + (np.array(root[me_['bones'][0]['n']]) if len(me_['bones']) == 1 else 0); f = bf['idx'].reshape(-1, 3); uv = bf['uv'] / 65535; T = {k: np.asarray(Image.open(f'{pth}_{k}.avif').convert('RGBA'), np.float32) / 255 for k in 'cnm'}
         me = bpy.data.meshes.new('m'); me.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).tolist(), [], f.tolist()); me.update(); u = me.uv_layers.new(name='u'); u.data.foreach_set('uv', uv[f.ravel()].astype(np.float32).ravel()); me.polygons.foreach_set('use_smooth', np.ones(len(f), bool))
         o = bpy.data.objects.new('o', me); s.collection.objects.link(o); m = bpy.data.materials.new('m'); m.use_nodes = True; nt = m.node_tree; b = next(x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'); L = nt.links.new
         def tex(k, cs):
             im = bpy.data.images.new(k, *T[k].shape[:2][::-1], float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(cs(T[k]).astype(np.float32).ravel()); n = nt.nodes.new('ShaderNodeTexImage'); n.image = im; return n
-        c = tex('c', lambda x: np.dstack([lin(x[..., :3]), x[..., 3:]])); r = tex('m', lambda x: x); n = tex('n', lambda x: np.dstack([x[..., 0], 1 - x[..., 2], x[..., 1], x[..., 3] * 0 + 1]))
+        c = tex('c', lambda x: np.dstack([lin(x[..., :3]), x[..., 3:] * 0 + 1])); r = tex('m', lambda x: x); n = tex('n', lambda x: np.dstack([x[..., 0], 1 - x[..., 2], x[..., 1], x[..., 3] * 0 + 1]))
         L(c.outputs[0], b.inputs['Base Color']); sp = nt.nodes.new('ShaderNodeSeparateColor'); L(r.outputs[0], sp.inputs[0]); L(sp.outputs[1], b.inputs['Roughness']); L(sp.outputs[2], b.inputs['Metallic']); nm = nt.nodes.new('ShaderNodeNormalMap'); nm.space = 'OBJECT'; L(n.outputs[0], nm.inputs['Color']); L(nm.outputs[0], b.inputs['Normal'])
         L(c.outputs[0], b.inputs['Emission Color']); L(r.outputs[1], b.inputs['Emission Strength']); me.materials.append(m)
     bpy.ops.mesh.primitive_plane_add(size=30); gm = bpy.data.materials.new('g'); gm.use_nodes = True; next(x for x in gm.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (.13, .17, .06, 1); bpy.context.object.data.materials.append(gm)

@@ -136,7 +136,7 @@ def limb(name, b, a, c, r1, r2, paint, skin, mid=None, relief=None, tris=900, vo
 
 def fist(name, b, c, paint, cuff=None, plate=False, tris=1400, k=1., relief=None):
     """closed hand; the grip runs along +z in the bind pose so tools point forward"""
-    g = SIDE[c]; w, G = b.J['hand' + c], b.J['grip' + c]; d = norm(G - w); f = Frame(w, w + d, (0, 0, 1)); gx = f.to(G[None])[0]
+    g = -SIDE[c]; w, G = b.J['hand' + c], b.J['grip' + c]; d = norm(G - w); f = Frame(w, w + d, (0, 0, 1)); gx = f.to(G[None])[0]   # x points at the body on the left, away from it on the right
     def fn(p):
         q = (p - gx) / k; inner = -g * q[:, 0]                      # +inner points at the body
         palm = rbox(q - A(g * .012, -.032, 0), (.021, .042, .043), .016); D = palm
