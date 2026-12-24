@@ -18,7 +18,7 @@ Everything on screen looks cut from stone, brass and glass by somebody who enjoy
 | Clear flat maps with bold icons | A map is for finding things | The field as a toy board: facet meadow, little trees and roofs, unseen ground in night blue |
 | One strong ornament per frame | Identity | The broken crown on the bar and the title, hooks on the elite's bar, pennons for the classes |
 
-Still to come in the same style: a rose window for skills (M4), the live character between bag and stats (M3), portrait cards for the company (M6), the procession along the top of a duel (M7).
+Still to come in the same style: a rose window for skills (M4), portrait cards for the company (M6), the procession along the top of a duel (M7).
 
 ## The crown
 
@@ -51,8 +51,10 @@ Tiles and the glow around a ready ability take your class colour: blue for Warde
 | Screen | Key | Notes |
 |---|---|---|
 | HUD | | Crown bar, party top left, round map with the place and the day top right, elite bar top centre, place names on a ribbon. `Z` switches the small map between near and wide |
-| Inventory | B | Bag, live character, comparison. Sort, filter, mark as junk, lock |
-| Character | C | Stats explained in sentences; same layout for companions, switch with one click |
+| Bag | B | Live hero on a stand with eight slots, a card, the bag. **Point at a thing and the hero wears it**, the card says what you gain and give up. Right-click puts it on. `E` acts, `L` locks, `X` marks junk, arrows move. Below the bag: how many pieces of each set you have |
+| Character | C | Every number explained in a sentence, the sets, what your gear can do, helmet and cloth switches. Same layout for companions later |
+| Hob's cart | F at the cart | His note, four things and sealed sacks with prices, your bag. Right-click buys or sells, one button sells all junk, the last sold things can be had back |
+| On the ground | Alt | Name plates over good finds, over everything while Alt is held. They stack and never cover each other. A green arrow says better than what you wear. What you pick up is listed at the right edge for a moment |
 | Skills | K | Rose window, plus the nine abilities and three equipped keys |
 | Journal | J | Quests, people, places, enemies met |
 | Map | M | A toy board of the region, drawn from the same data the game uses. Unseen ground is night blue and clears as you walk; one mark of your own |
@@ -75,6 +77,10 @@ Your monitor is 21:9, so it is a first-class target, not an afterthought.
 | Smaller than 1280 × 720 | Works, HUD shrinks |
 
 Duels and story scenes are composed for 21:9 *and* 16:9: important things stay inside the 16:9 centre, scenery fills the rest.
+
+## Pictures of things
+
+`tools/assets/icons.py` photographs the game's own models, so an icon is always the piece you get: `python icons.py` for all 49 (two minutes), `python icons.py carter.helm bell` for some. They sit in one sheet, `assets/ui/items.avif`. Run it again after any change to armour, weapons or charms. Long things are turned across the cell and shortened, or they would be a line.
 
 ## Making a piece
 

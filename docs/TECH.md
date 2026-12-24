@@ -39,7 +39,7 @@ src/
   duel/       turn-based rules (pure) and presentation (from M7)
   ui/         HUD, menus, speed report
   audio/
-  content/    data: moves, poses, enemies, text; later items, skills, zones
+  content/    data: moves, poses, enemies, items, text; later skills, zones
   app/        game loop, input, settings, and show.ts, which turns fight events into picture and sound
   dev/        lab hook for captures, never in the shipped build
 tools/        capture and checking scripts
@@ -70,7 +70,7 @@ tests/        rules tests
 | Draw calls | 600. M1 with 16 enemies: about 110 |
 | Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
-| First load to title | 20 MB. M2: 21.5 MB, plus 2.2 MB of sound that loads behind the title. Three heroes, two more enemies and an elite came in, `pack.py` and `slim.py` took about as much back out. Next step in M3: load the hollowed (5 MB) behind the title too |
+| First load to title | 20 MB. **M3: 17.2 MB**, plus 2.2 MB of sound and 5.5 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
 | Each region | 18 MB, loaded in the background |
 | Whole game | 150 MB |
 
@@ -109,6 +109,8 @@ You run Vercel yourself. The project's side of the deal: `npm run build` at the 
 
 Anything not marked is unproven on WebGL2 and gets tested when a region needs it. What fails or costs too much is dropped, not faked.
 
+**The hero in the bag** is the same model in the same scene, 420 m above the field, with a backdrop of its own (`src/app/room.ts`). The camera is shifted with `setViewOffset` so that the hero stands in the page's empty box at any window shape. The field is not drawn while the page is open.
+
 With ambient occlusion on, the scene also writes surface directions to a second picture. Effects such as dust and ground marks must not write there, or the shading under them turns black. `airborne()` in `src/render/post.ts` takes care of it.
 
 ## Testing
@@ -117,7 +119,7 @@ With ambient occlusion on, the scene also writes surface directions to a second 
 |---|---|---|
 | Logic | Damage, loot odds, skills, duel rules, save migration | Every commit |
 | Simulated fights | Bots play each class against each pack; results must stay inside set ranges | Every balance change |
-| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, every menu, saving, a reload and back into the field | Every push |
+| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, cart, save files, every menu, a reload and back into the field. `PART=field` and `PART=things` run at the same time | Every push |
 | Screenshots | Fixed views per region, compared by eye | Every visual change |
 | Jumps | `tools/jumps.mjs` plays a wild half minute per class and lists every hand, foot or blade that moves too far in one frame | Every new move |
 | Animation | Fights rendered frame by frame, reviewed as filmstrips and true-speed clips ([FEEL.md](FEEL.md)) | Every new move |

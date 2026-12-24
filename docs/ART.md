@@ -70,7 +70,12 @@ Every region has three sets, one per weight. All classes can wear all of them. W
 | **Crownhold** | *Household*: white harness with rose enamel | *Gardener*: thorn-stitched gloves, pruning hooks | *Mourning Court*: black velvet and a fine gold veil |
 
 - That is 18 sets of five pieces, plus a plain set per weight to begin with. Mixed pieces must look good together: shared joints, shared collar line, shared belt height.
-- **Rarity adds craft, not glow**: Common is worn and patched. Rare gains trim. Epic gains a moving part such as a chain, plume or pennon. Legendary gains a unique piece on top. Mythical items carry a trace of the officer they came from, and only they may use crownwort light.
+- **Rarity shows in the metal.** Every piece has gilded edges. Common ones are dull bronze, uncommon ones brass, rare ones bright silver, epic ones deep polished gold, legendary ones gold with a slow gleam running over it. One model serves five rarities, and it reads from the field camera. *(The first plan was extra parts for each rarity. That would have been five times the models for something you can hardly see from above.)* Mythical items carry a trace of the officer they came from, and only they may use crownwort light.
+- **Things on the ground are wrapped**: a cloth bundle for armour, a long parcel for weapons, a pouch for charms. The ribbon has the colour of the rarity. Epic pieces stand in a violet light 2.6 m tall, legendary ones in an amber column of 8.5 m you can see across the field.
+- **The colour of a rarity never stands alone.** Frames and name plates have their own shape each: plain, two round studs, two pointed gems, four corners, a crown of spikes.
+- **Charms** hang on the belt and swing: feather, corn dolly, horse brass, holed stone, key, whistle, bell, pilgrim's token.
+- **Chests** are mulberry red with brass bands, a colour nothing else in Kingsacre has, so you spot them among the flowers.
+- **The stand** in the bag is a drum of hewn stone with brass rims in front of plain blue with two soft beams. Nothing there competes with your clothes. The sun is dimmed to 62% or steel burns out against the dark panels.
 - Your personal cloth colour shows on linings, sashes and plumes.
 
 ## Shape

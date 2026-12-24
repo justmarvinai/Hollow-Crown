@@ -196,11 +196,38 @@ Six regions around one town, joined by roads and gates. Each is wide enough to w
 | Mythical | Crimson and gold | 5 | Boss-only. A power plus its own look and effect (two per officer, 14 total) |
 
 - **Main stats** are Defense, Intelligence and Strength, plus Vitality for everyone. Drops lean toward your party (about 70%), so most loot is useful to *someone* you travel with.
-- **Characteristics**: weight (heavy, medium, light) changes dash distance, material changes resistances, and origin ("Hartwood-made") counts toward small two-piece bonuses.
-- **You wear what you find.** Eighteen regional armour sets with their own theme, listed in [ART.md](ART.md), freely mixed. Higher rarity adds craft: trim, then moving parts, then a unique piece. Weapons are always their real model.
+- **Characteristics**: weight (heavy, medium, light) changes armour and dash distance, and two pieces of one set give a small bonus. Resistances wait until something in the world burns, freezes or shines (M9).
+- **You wear what you find.** Eighteen regional armour sets with their own theme, listed in [ART.md](ART.md), freely mixed. Rarity shows in the metal of a piece (see ART.md). Weapons are always their real model. You can swap armour and weapons but not take them off; a helmet can be hidden, charms can stay empty.
 - **Sources**: enemies, elites, chests, secrets, traders, quests, officers. Beams of light mark Epic and up, with a different sound for each tier.
 - **Smith**: upgrade, reroll one stat, salvage, move a legendary power to another item *(M14)*.
 - **Protection against bad luck**: long dry spells quietly raise the chance of an Epic or better.
+
+### What M3 has of it
+
+All numbers live in `src/content/items.ts`, the arithmetic in `src/sim/gear.ts`, what falls where in `src/sim/loot.ts`.
+
+| Set | Weight | Two pieces give |
+|---|---|---|
+| Windhover (Warden's first) | heavy | 12% faster dash recharge |
+| Tithe Guard | heavy | 10% armour |
+| Fox (Reaver's first) | medium | 5% critical chance |
+| Carter | medium | 15% flask healing |
+| Bells (Cantor's first) | light | 6% shorter cooldowns |
+| Gleaner | light | 15% better finds |
+
+- **Weight**: a heavy piece has 1.3 times the armour and shortens the dash by 2%, a light one has 0.7 times and lengthens it by 2%. Five pieces make 10%.
+- **Armour**: you take 300 / (300 + armour) of a blow. Starting gear stops about 13%.
+- **Main stat**: a point is half a percent of damage for the class it belongs to and nothing for the others. **Vitality**: a point is two health. Critical hits start at 5% and do half again as much.
+- **Nine weapon looks**, three per class. They share their class's moves and differ in pace: even, slow and hard (0.94 speed, 1.09 damage), quick and softer (1.07, 0.94). New moves per weapon type come in M4.
+- **Eight charms** hang on the belt, two at a time, each good for one thing.
+- **Odds** for something on the ground, before luck: common 44, uncommon 30, rare 17.5, epic 6.5, legendary 2. Chests count 1.7 times as lucky, Wat 2.6 times. After 9 things without an epic the odds climb with each one more; for legendaries after 26. Wat always leaves a rare piece or better, and at least an epic one the first time.
+- **Fourteen traits**, one on every epic piece, tied to its slot. **Sixteen legendary powers**: four per class, four for anyone.
+- **Six chests**, one per place, full again each day. Not while somebody is fighting you.
+- **Level of a find** = the day it was found on. A piece gets about 10% better per level until real levels arrive in M4.
+- **A day in the field** leaves 7 to 15 things. The bag holds 40.
+- **Pence** come from people, chests and selling. One coin, no change to count.
+- **Hob's cart** buys everything and sells four things a day at five times what he pays, plus sealed sacks. What you sold can be had back for the same money until you leave the game. He is away and has left a note; you meet him in M6.
+- **Damage and toughness** on every item card are the real thing: average damage of a plain blow with speed and critical hits counted in, and how much it takes to put you down. The green arrow means that the two together go up.
 
 ## Progression
 
@@ -225,7 +252,7 @@ Story, Normal, Hard and Crown, changeable at any time in town. Dying in the fiel
 | Right click | Heavy attack | J | Journal |
 | Q / E / R | Abilities | M | Map |
 | Space | Dash | Tab (hold) | Companion orders |
-| F | Interact, help up | Alt (hold) | Show item names |
+| F | Pick up, open, rest, help up | Alt (hold) | Show the names of everything on the ground |
 | 1 / 2 | Flask, item | Esc | Menu |
 | Wheel | Zoom | Z | Minimap size |
 

@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M2 (Three Ways to Fight) is finished and waits for the user's test. Do not start M3 until they say GO.**
+**Current state: M3 (Loot) is finished and waits for the user's test. The user is also still testing M2 and may send notes. Do not start M4 until they say GO.**
 
 ## Read first
 
@@ -49,10 +49,10 @@ npm run build && npm test
 npm run lab && C=reaver node tools/shoot.mjs tools/jumps.mjs 320 180 q=low
 ```
 
-The whole game with real clicks and keys, from creating a character to continuing after a reload (about three minutes):
+The whole game with real clicks and keys, from creating a character to continuing after a reload. Two halves that can run at the same time, under three minutes together:
 
 ```bash
-npm run lab && node tools/tour.mjs /tmp
+npm run lab && (PART=field node tools/tour.mjs /tmp & PART=things node tools/tour.mjs /tmp & wait)
 ```
 
 Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow scikit-image fast-simplification soundfile`. Each script in `tools/assets/` writes into `assets/`; run at most two at once. The results are committed, because Blender can't run on Vercel.
@@ -63,6 +63,8 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | The map | `node ../mapdata.mjs map.json && python map.py map.json` after any change to the field |
 | Portraits in the creation page | `tools/heads.mjs`, then `thumbs.py`, after any change to faces or hair |
 | People, armour, props | their own script, then `pack.py` on the folder, then `slim.py` **once** on the new textures |
+| Pictures of items | `python icons.py [name …]`, after any change to armour, weapons or charms |
+| Chest, bundles, the stand | `python loot.py <folder>`, copy `loot.bin` to `assets/world/`, then `pack.py` it |
 | Sound | `python sound.py [folder] [names]` |
 
 Style lab (throwaway, not game code):
@@ -100,6 +102,10 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - The container draws about one frame a second. Anything that waits for real time needs `HC.stage.render` stubbed, the way `tour.mjs` does it.
 - Anything that sets `face` in the rules at once is smoothed in `Actor` (`lag`). Don't smooth it a second time in the rules, or aiming goes soft.
 - `?q=low|medium|high|ultra` only works in the lab build. The shipped game uses the settings menu.
+- `npm run lab` builds the lab into `.lab/`. `vite build --mode lab` would write it over `dist/`.
+- `HC.shot()` has its own camera. For the picture a player sees, use `HC.play` and `page.screenshot`.
+- The title keeps running while something loads behind it. Anything that sets up a game must hold it (`held` in `game.ts`), or the title takes hero and camera back.
+- Long glows (`shape` 10 and 11) point along their speed. With no speed at all they collapse, so give them `vy: 0.01`.
 - Capture independent views in parallel, at low size and density while iterating.
 
 ## Finishing work

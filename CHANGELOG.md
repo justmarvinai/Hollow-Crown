@@ -4,6 +4,26 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### M3: Loot
+People drop things now, and you wear what you find.
+
+- **Six armour sets**, five pieces each, freely mixed: the three you start in, plus Tithe Guard (ploughshares and a sheaf helmet), Carter (harness and horse brasses) and Gleaner (straw over red linen). Two pieces of one set give a small bonus.
+- **Nine weapon looks and eight charms.** The charms hang on your belt and swing.
+- **Five rarities.** You see them in the metal of a piece, in the ribbon it is wrapped with and in the shape of its frame. Epic finds stand in violet light, legendary ones in a tall amber column.
+- **Epic pieces have a trait, legendary ones change a rule.** Sixteen legendary pieces, for example a breastplate that readies Shield Rush again when you drive somebody into a wall, or a hat that bees respect.
+- **Six chests** in the field, full again every day.
+- **The bag (`B`)**. Your hero stands on a stone drum and wears whatever you point at. The card says in plain numbers what you gain and what you give up. Sort, filter, lock, mark as junk.
+- **The character page (`C`)** explains every number in a sentence. You can hide the helmet or put your own cloth colour on everything.
+- **Hob's cart** buys what you don't want and sells four things a day, plus sealed sacks. Press `F` there. If you are hurt you rest first.
+- **`Alt`** shows the names of everything on the ground.
+- **Characters can be saved to a file** and loaded again, under Characters on the title.
+- Old characters keep working and start with their first clothes.
+
+**Changed**
+- The first download is smaller: 17 MB before the title appears, down from 21.5 MB.
+- The reaver has less health (220, was 252). Swinging without looking won too often.
+- Dragging your character on the creation page turns them the way you drag.
+
 ### M2: Three Ways to Fight
 Three heroes, a field with six named places, and an interface you want to touch.
 
