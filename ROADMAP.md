@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M2, in progress.** M1 passed your test, with three notes that are now part of M2.
+**Now: M2, ready for your test.** M3 starts when you say GO.
 
 ## Part one: make it feel right
 
@@ -18,23 +18,23 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 
 ### M2: Three Ways to Fight
 *From your M1 feedback:*
-- All three heroes resculpted: heroic proportions, layered armour with a motif of its own, real faces and hair
-- Movement and attacks redone with bigger poses, more weight and a style per class
-- A new interface with sculpted metal, enamel and gems, closer to your examples
-- Map and minimap, moved forward from M5
+- [x] All three heroes resculpted: heroic proportions, layered armour with a motif of its own, real faces and hair
+- [x] Movement and attacks redone with bigger poses, more weight and a style per class
+- [x] A new interface, carved and toy-like, close to your examples
+- [x] Map and minimap, moved forward from M5
 
 *As planned:*
-- Cantor and Reaver, each with a weapon and three abilities
-- Two more enemies, pack behaviour, the first elite, things in the world to use against enemies
-- Title screen and character creation
-- The arena becomes a small open area with six named places, so the map has somewhere to go
+- [x] Cantor and Reaver, each with a weapon and three abilities
+- [x] Two more enemies, pack behaviour, the first elite, things in the world to use against enemies
+- [x] Title screen and character creation, with saving your characters
+- [x] The arena becomes a small open area with six named places, so the map has somewhere to go
 
 **Done when** the three classes feel like three different games, and packs make you think.
 
 ### M3: Loot
 - Items, rarities, drops, chests; all eight slots visible on your character
-- The first six armour sets, inventory and character screens, the crown bar
-- Saves
+- The first six armour sets, inventory and character screens
+- Saves grow to hold what you carry
 
 **Done when** you can tell what you're wearing from the normal camera, and you want one more drop.
 

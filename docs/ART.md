@@ -1,6 +1,6 @@
 # Art direction
 
-**Locked: High Summer as stylised fantasy**, halfway between the M0 frame and realism. Heavier painted skies in story scenes and boss arenas. The illuminated-manuscript style is used for the map, loading screens and chapter cards.
+**Locked: High Summer as stylised fantasy**, halfway between the M0 frame and realism. Heavier painted skies in story scenes and boss arenas. The interface and the map are carved and faceted like good toys ([UI.md](UI.md)). The illuminated-manuscript style is kept for chapter cards.
 
 Starting point: [`docs/art/summer-field.webp`](art/summer-field.webp) and [`summer-battle.webp`](art/summer-battle.webp). The other frames are kept as records.
 
@@ -40,7 +40,7 @@ When a scene fails this order, fix the world first: lower its contrast, not the 
 | Colour | Means | So never use it for |
 |---|---|---|
 | Vermilion `#ff3a1c` on the ground | Enemy attack area | Player effects, large props |
-| *Glowing* crownwort gold `#ffae12` | The crown's influence, hollowed enemies | Ordinary flowers, interface, armour trim. Those use dull gilt. |
+| *Glowing* crownwort gold `#ffae12` | The crown's influence, hollowed enemies | Ordinary flowers, interface, armour trim. Those are metal or pigment and never glow. |
 | Royal blue `#2348a8` | The crown's servants, past and present | Random cloth |
 | Amber light column | Legendary drop | Any other light column |
 

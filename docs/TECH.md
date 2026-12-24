@@ -9,12 +9,12 @@
 | Rendering | three.js **0.187.0**, pinned, using its node shader system (TSL) | Proven in the style lab. One shader source runs on WebGL2 and WebGPU |
 | Graphics backend | **WebGL2 by default**, WebGPU as an opt-in setting | See "Backend" below |
 | Interface | HTML and CSS over the canvas, no framework so far | Sharp text, quick to build. The in-fight HUD writes to the DOM directly; health bars and damage numbers use one 2D canvas. Preact may join in M3, when the inventory needs it |
-| Fonts | `@fontsource/alegreya`, `alegreya-sans`, `grenze-gotisch` **5.3.1** | The three typefaces from UI.md under the Open Font License, bundled so nothing loads from another site |
+| Fonts | `@fontsource/grenze`, `alegreya-sans` **5.3.1** | The two typefaces from UI.md under the Open Font License, bundled so nothing loads from another site. Grenze replaced Alegreya and Grenze Gotisch in M2: the carved look needs heavier letters |
 | Game logic | Our own, plain TypeScript, no engine | Has to run without graphics for tests |
 | Physics | None. Circles, walls and a height map | A top-down ARPG doesn't need a physics engine, and hundreds of enemies stay cheap |
 | Pathfinding | Flow fields for crowds, grid A* for companions | One field serves a whole pack |
 | Sound | Web Audio; effects and music rendered from our own Python scripts | No bought or downloaded audio |
-| Saves | IndexedDB, with export to a file | No server needed |
+| Saves | Local storage for now (a character is under 2 KB), IndexedDB once bags and quests need the room; export to a file | No server needed |
 | Assets | Python 3.13 and Blender 5.3 as a module (`bpy`) | Real modelling, baking and rigging by script |
 | Tests | Vitest for logic, Playwright for the running game | |
 | Hosting | Vercel Hobby, static files only | No server functions, so no function limits |
@@ -70,7 +70,7 @@ tests/        rules tests
 | Draw calls | 600. M1 with 16 enemies: about 110 |
 | Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
-| First load to title | 20 MB. M1: 22 MB, of which 6 are props stored uncompressed. Pack them in M2 |
+| First load to title | 20 MB. M2: 21.5 MB, plus 2.2 MB of sound that loads behind the title. Three heroes, two more enemies and an elite came in, `pack.py` and `slim.py` took about as much back out. Next step in M3: load the hollowed (5 MB) behind the title too |
 | Each region | 18 MB, loaded in the background |
 | Whole game | 150 MB |
 
@@ -117,8 +117,9 @@ With ambient occlusion on, the scene also writes surface directions to a second 
 |---|---|---|
 | Logic | Damage, loot odds, skills, duel rules, save migration | Every commit |
 | Simulated fights | Bots play each class against each pack; results must stay inside set ranges | Every balance change |
-| Browser smoke test | Boot, make a character, fight, save, reload | Every push |
+| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, every menu, saving, a reload and back into the field | Every push |
 | Screenshots | Fixed views per region, compared by eye | Every visual change |
+| Jumps | `tools/jumps.mjs` plays a wild half minute per class and lists every hand, foot or blade that moves too far in one frame | Every new move |
 | Animation | Fights rendered frame by frame, reviewed as filmstrips and true-speed clips ([FEEL.md](FEEL.md)) | Every new move |
 | Screen shapes | 1920 × 1080, 3440 × 1440 and 2560 × 1600 | Every interface change |
 | Feel and speed | You, on real hardware | Every milestone |

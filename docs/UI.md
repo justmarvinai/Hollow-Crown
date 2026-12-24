@@ -2,59 +2,64 @@
 
 Inspired by the kind of crafted, metal-and-gem fantasy interfaces in `visual_art_examples/ui/`. **Nothing in that folder is to be copied, traced, recoloured or shipped.**
 
-## What we take from the references, and what we do instead
+## The look: a carved toy
+
+*(Rebuilt in M2. You liked the examples better than the first two attempts, and you were right: ours was thin, dark and fussy.)*
+
+Everything on screen looks cut from stone, brass and glass by somebody who enjoys it. Big flat facets, thick bevels, each facet lit on its own. Bold white lettering. Plain deep-blue panels, so the gold and the gems have something to stand on.
 
 | They show | Worth learning | Ours |
 |---|---|---|
-| Navy panels with gold filigree | A frame can feel like a made object, and gold on deep colour looks rich over a bright world | Cast and chased gilt around panels of deep ink-green enamel, with a line of class colour. Corners are barley ears and thorns, not scrolls. *(Changed in M2: the oak and iron of M1 looked dull.)* |
-| Gems, dragons, demon heads on frames | One strong ornament per panel gives identity | Things from Estmere: barley ears, horse brasses, coin rims, tournament ribbons, thorns |
-| Skill bars held by statues, flasks, orbs | Health and resource can be physical | Two glass vessels in gilt cups on either side of the crown |
-| Round minimaps in heavy frames | The map is a thing you own | A round map in a frame like a horse brass, north marked by a barley ear |
-| Item and ability tiles with bevels and glow | An icon can look touchable | Cut-corner enamel tiles with raised gilt pictures |
-| Diamond-shaped skill tree | A tree should look like a place | A rose window. Each class has its own tracery, and glass lights up as you learn. |
-| 3D character between bag and stats | You dress a person, not a table | Same idea, live model, turns with the mouse, reacts to what you put on |
-| Portrait cards in a row for the party | Companions deserve faces | Portraits rendered from the real models, wearing their real gear |
-| Turn order along the top in battle | Next actor must be obvious | A procession: small banners passing along a rail |
+| Low, chunky facets everywhere | Shapes read at any size, and nothing looks printed | One script, `tools/assets/facet.py`, cuts every piece the same way: same light, same bevel, same shadow |
+| Navy panels in thick gold | Calm middle, rich edge | Navy panels with cut corners, brass bars, blue gems, a pair of barley ears on top |
+| Statues holding the skill bar | Your class has a face even when you look at the bar | Pewter animals from Estmere's fields: a **falcon** for the Warden, a **hare with a handbell** for the Cantor, a **fox** for the Reaver |
+| Faceted orbs with a flat liquid line | You can read health without reading the number | The same, with something of your class inside: a notch at the cost of Judgement, four cut notes, a flame |
+| Bright cyan for the thing you point at | You never wonder what is selected | Bright blue fill, gold rim, soft glow |
+| Clear flat maps with bold icons | A map is for finding things | The field as a toy board: facet meadow, little trees and roofs, unseen ground in night blue |
+| One strong ornament per frame | Identity | The broken crown on the bar and the title, hooks on the elite's bar, pennons for the classes |
+
+Still to come in the same style: a rose window for skills (M4), the live character between bag and stats (M3), portrait cards for the company (M6), the procession along the top of a duel (M7).
 
 ## The crown
 
-The centre of the bottom bar is a **broken crown with five empty settings**. Every officer you defeat puts one piece back. By the end of the story the thing you have been looking at for twelve hours is whole, and you know what it does. Health fills a glass vessel on the left, the class resource one on the right, and the ability tiles sit between them.
+The centre of the bottom bar is a **broken crown with five empty settings**. Every officer you defeat puts one gem back. By the end of the story the thing you have been looking at for twelve hours is whole, and you know what it does. Health fills a glass vessel on the left, the class resource one on the right, and the ability tiles sit between them.
 
 Each class has its own right-hand vessel: Guard fills like blue glass, Verse lights four notes, Momentum burns higher the longer you keep going.
 
-The enamel takes your class colour: blue for Warden, teal for Cantor, madder red for Reaver.
+Tiles and the glow around a ready ability take your class colour: blue for Warden, teal for Cantor, red for Reaver. Panels stay navy for everybody.
 
 ## Rules
 
 1. **In a fight, look at the fight.** The HUD never covers the middle 60% of the screen.
-2. Text on a solid backing. Never straight on grass.
+2. Text on a solid backing, or white with a thick dark outline. Never plain on grass.
 3. One ornament per panel. Small things such as tooltips, slots and list rows are plain.
-4. Metal here is **dull gilt**. Glowing gold belongs to crownwort alone.
+4. Metal here is **bright brass that never glows**. Glowing gold belongs to crownwort alone. A lit or ready thing glows in blue or in its class colour.
 5. Rarity is shown by colour *and* by frame shape, so it works for colour-blind players.
 6. Every number in a comparison says better or worse in plain words or with an arrow.
-7. Everything reacts: hover lifts, press sinks, equip clinks in the sound of its material. Panels open in 160 ms or less and never make you wait.
+7. Everything reacts: hover lifts, press sinks, equip clinks in the sound of its material. Panels open in 200 ms or less and never make you wait.
 8. No menu more than two steps from the game.
 
 ## Type
 
-- Titles: **Alegreya**. Text and numbers: **Alegreya Sans**, tabular figures. Chapter cards and place names: **Grenze Gotisch**.
-- All three have open licences and are bundled with the game.
+- Titles, buttons, names and numbers: **Grenze**, 600 to 800, white with a dark outline. It has the weight of a carved letter and a little blackletter in its bones.
+- Text: **Alegreya Sans**, tabular figures.
+- Both have open licences and are bundled with the game.
 - Smallest text 15 px at 1080p, with a scale slider from 80% to 150%.
 
 ## Screens
 
 | Screen | Key | Notes |
 |---|---|---|
-| HUD | | Crown bar, party top left, small map and objective top right, elite bar top centre |
+| HUD | | Crown bar, party top left, round map with the place and the day top right, elite bar top centre, place names on a ribbon. `Z` switches the small map between near and wide |
 | Inventory | B | Bag, live character, comparison. Sort, filter, mark as junk, lock |
 | Character | C | Stats explained in sentences; same layout for companions, switch with one click |
 | Skills | K | Rose window, plus the nine abilities and three equipped keys |
 | Journal | J | Quests, people, places, enemies met |
-| Map | M | Hand-drawn in the manuscript style. Fog clears as you explore; pins |
+| Map | M | A toy board of the region, drawn from the same data the game uses. Unseen ground is night blue and clears as you walk; one mark of your own |
 | Menu | Esc | Settings, save slots, export |
 | Duel | | Procession, party cards, commands beside the acting character, boss intent |
 | Results | | After a duel: what dropped, who levelled, best moment |
-| Title, creation, loading | | Loading screens are illuminated pages of the region ahead |
+| Title, creation, loading | | The title shows your own character looking at the castle |
 
 **Character creation**: one page, one live model standing in a field at sunset. Class first, because it changes the pose and the clothes. Then body, face, hair, beard, colours, cloth colour, name. A button for a surprise. Under two minutes, or as long as you like.
 
@@ -70,3 +75,7 @@ Your monitor is 21:9, so it is a first-class target, not an afterthought.
 | Smaller than 1280 × 720 | Works, HUD shrinks |
 
 Duels and story scenes are composed for 21:9 *and* 16:9: important things stay inside the 16:9 centre, scenery fills the rest.
+
+## Making a piece
+
+`tools/assets/ui.py` holds the whole kit, one function a piece: `python ui.py` makes everything in half a minute, `python ui.py bar_warden chip` only those. Sizes are in units of a tenth of a rem, saved at twice that, so a 160 × 60 button is 16 × 6 rem in `style.css`. Frames that stretch keep their ends: the cut widths are written in each function's first line.

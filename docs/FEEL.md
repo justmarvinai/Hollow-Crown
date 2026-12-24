@@ -95,7 +95,7 @@ The dev container has no graphics card, but the game's logic runs in fixed steps
 - a **filmstrip** of 12 frames: does each frame read as a clear shape?
 - a **full-speed clip** at the real camera distance
 - a **quarter-speed clip** looking for sliding feet, pops and clipping cloth
-- **a search for jumps**: `tools/jumps.mjs` plays a long random fight and lists every limb that moves too far in one frame. In M1 it found feet snapping when a lunge stopped and scythes flipping when people got up, both invisible in the filmstrips.
+- **a search for jumps**: `tools/jumps.mjs` plays a long random fight and lists every limb that moves too far in one frame. In M1 it found feet snapping when a lunge stopped and scythes flipping when people got up, both invisible in the filmstrips. In M2 it found the axes jumping three metres when a whirl ended facing the other way.
 
 Then you play it. Your hands have the final word.
 

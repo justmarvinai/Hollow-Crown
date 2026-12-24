@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M2 (Three Ways to Fight) in progress. Do not start M3 until the user has tested M2 and says GO.**
+**Current state: M2 (Three Ways to Fight) is finished and waits for the user's test. Do not start M3 until they say GO.**
 
 ## Read first
 
@@ -46,10 +46,24 @@ npm run build && npm test
 `npm run build` type-checks and writes the shipped site to `dist/`. For captures, build the lab version and run a script against it (`HC` in the page gives you the game, `HC.play(seconds, inputs)` plays it at any speed):
 
 ```bash
-npm run lab && node tools/shoot.mjs tools/jumps.mjs 320 180 q=low
+npm run lab && C=reaver node tools/shoot.mjs tools/jumps.mjs 320 180 q=low
+```
+
+The whole game with real clicks and keys, from creating a character to continuing after a reload (about three minutes):
+
+```bash
+npm run lab && node tools/tour.mjs /tmp
 ```
 
 Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow scikit-image fast-simplification soundfile`. Each script in `tools/assets/` writes into `assets/`; run at most two at once. The results are committed, because Blender can't run on Vercel.
+
+| To change | Run in `tools/assets/` |
+|---|---|
+| Interface pieces, icons, title, orbs | `python ui.py [piece …]` (all of it takes half a minute; `facet.py` is the carving) |
+| The map | `node ../mapdata.mjs map.json && python map.py map.json` after any change to the field |
+| Portraits in the creation page | `tools/heads.mjs`, then `thumbs.py`, after any change to faces or hair |
+| People, armour, props | their own script, then `pack.py` on the folder, then `slim.py` **once** on the new textures |
+| Sound | `python sound.py [folder] [names]` |
 
 Style lab (throwaway, not game code):
 
@@ -78,6 +92,11 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - Effects that write surface directions leave black, hard-edged shapes on the ground. Pass them through `airborne()`.
 - The picture only updates once per browser frame. Two `HC.play` calls in one go draw once.
 - Sound files are grouped by name without the trailing number. `wind0` and `wind` would be the same sound.
+- Resize textures one channel at a time. Resizing all four together wipes the colour wherever the fourth channel is zero, and in our material maps it often is.
+- A picture with an empty alpha channel counts as dyed cloth. Save undyed colour maps without alpha.
+- `slim.py` lowers quality a little every time it runs. Never run it twice on the same file.
+- The container draws about one frame a second. Anything that waits for real time needs `HC.stage.render` stubbed, the way `tour.mjs` does it.
+- Anything that sets `face` in the rules at once is smoothed in `Actor` (`lag`). Don't smooth it a second time in the rules, or aiming goes soft.
 - `?q=low|medium|high|ultra` only works in the lab build. The shipped game uses the settings menu.
 - Capture independent views in parallel, at low size and density while iterating.
 
