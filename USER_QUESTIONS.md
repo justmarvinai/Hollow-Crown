@@ -4,7 +4,7 @@ All 22 questions from M0 are answered. The original wording is in Git history. N
 
 | | Topic | Decided |
 |---|---|---|
-| Q1 | Art direction | **High Summer**, as realistic as possible while staying medieval fantasy |
+| Q1 | Art direction | **High Summer as stylised fantasy**: halfway between the M0 frame and realism (refined at the start of M1) |
 | Q2 | Your setup | Gaming PC, Xiaomi G34WQi ultrawide. Must work on all kinds of monitors. Desktop and laptop only. |
 | Q3 | Money | Non-commercial |
 | Q4 | Deployment | You run Vercel. I only work on GitHub. |

@@ -2,14 +2,14 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M0 is done. Waiting for GO on M1.**
+**Now: M1, in progress.**
 
 ## Part one: make it feel right
 
 ### M1: The Field
-*Does it look real, and does swinging a sword feel great?*
+*Does it look right, and does swinging a sword feel great?*
 - Project setup, quality presets, 21:9 support, performance panel
-- The realism step: one character and one meadow, shown next to the M0 frame before anything is built on top
+- The final look, proven on one character and one meadow next to the M0 frame
 - The Warden, fully animated with sword and shield: moving, dash, four-hit chain, heavy, three abilities
 - Hollowed harvesters and levies with full hit reactions and deaths; grass, barley and cloaks that react
 - Sound for all of it
@@ -89,4 +89,4 @@ Each region brings its own enemies, elites, dungeon, field work, officer, compan
 
 ## Why this order
 
-The three things most likely to fail come first and separately: **realism and animation (M1)**, **the group (M6)** and **the switch to turn-based (M7)**. All three are proven before a whole region depends on them, and one region is truly finished before the other five begin.
+The three things most likely to fail come first and separately: **look and animation (M1)**, **the group (M6)** and **the switch to turn-based (M7)**. All three are proven before a whole region depends on them, and one region is truly finished before the other five begin.

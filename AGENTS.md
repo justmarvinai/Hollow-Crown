@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M0 done, all questions answered. No game code yet. Do not start M1 until the user says GO.**
+**Current state: M1 (The Field) in progress. Do not start M2 until the user has tested M1 and says GO.**
 
 ## Read first
 

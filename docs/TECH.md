@@ -90,11 +90,11 @@ Blender can't run on Vercel, so **built assets are committed** to the repository
 
 You run Vercel yourself. The project's side of the deal: `npm run build` at the repository root writes a plain static site to `dist/`, with no special settings and no environment variables. `visual_art_examples/` is never part of the build.
 
-## The realistic look: what it takes
+## The look: what it takes
 
 | Technique | Why | Presets |
 |---|---|---|
-| Baked texture sets (colour, normal, roughness and metal) | Most of the realism, almost free at runtime | All |
+| Baked texture sets (colour, normal, roughness and metal) | Most of the richness, almost free at runtime | All |
 | Several shadow maps by distance, plus short screen-space contact shadows | Things sit on the ground | All, fewer on Medium |
 | Ambient occlusion | Depth in grass, folds and stonework | All |
 | Light through leaves, petals, skin and cloth | Sunlight feels like sunlight | All |
@@ -122,7 +122,7 @@ M0 proved shadows, ambient occlusion, light through plants, bloom and grading on
 | Risk | Plan |
 |---|---|
 | Animation looks stiff. It is the hardest thing to make by script. | First thing built in M1, before any content. Method and standards in [FEEL.md](FEEL.md). |
-| Realism falls into the uncanny middle | Proven on one character and one meadow first, next to the M0 frame. If a face doesn't hold up, helmets, hoods and distance do the work. |
+| The look falls between two chairs | Stylised shapes first, rich materials second. Proven on one character and one meadow before the rest. |
 | Too slow on ordinary laptops | Performance panel in M1; content waits until the first area runs well on your machine |
 | Turn-based duels feel like a different game | Same characters, gear, abilities and timing sense; field work links them; first full duel in M7, before a whole region depends on it |
 | Content sprawl | Kingsacre is finished completely before region two starts, and sets the bar |

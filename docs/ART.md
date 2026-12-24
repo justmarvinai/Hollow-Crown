@@ -1,28 +1,28 @@
 # Art direction
 
-**Locked: High Summer, pushed toward realism.** Heavier painted skies in story scenes and boss arenas. The illuminated-manuscript style is used for the map, loading screens and chapter cards.
+**Locked: High Summer as stylised fantasy**, halfway between the M0 frame and realism. Heavier painted skies in story scenes and boss arenas. The illuminated-manuscript style is used for the map, loading screens and chapter cards.
 
 Starting point: [`docs/art/summer-field.webp`](art/summer-field.webp) and [`summer-battle.webp`](art/summer-battle.webp). The other frames are kept as records.
 
-**The sentence to hold on to:** a real July in a kingdom that never existed. Materials, light and plants behave like the real thing. Shapes, heraldry and scale are allowed to be fantasy.
+**The sentence to hold on to:** a real July in a kingdom that never existed. Light and materials behave like the real thing. Shapes, colours and scale are clean, bold and a little larger than life.
 
-## From the test frame to realistic
+## From the test frame to the final look
 
-The M0 frame is charming but toy-like. This is why, and what changes. The first job in M1 is to prove these on one character and one patch of meadow, side by side with the old frame.
+The M0 frame has the right colours and mood but is too plain up close. We keep its charm and add craft. Nothing has to pass for a photograph.
 
-| Toy-like now | Realistic target |
+| Too plain in M0 | Target |
 |---|---|
-| Smooth, single-piece bodies; metal like balloons | Separate plates with thickness, straps, rivets, gaps with mail and padding behind them |
-| Colour painted per vertex, one roughness | Baked texture sets per item: fine normals, wear on edges, dirt in creases, woven cloth, grained leather |
-| Mannequin proportions, blank faces | 7.5 heads tall, real hands, sculpted faces, skin that lets light through, hair in strands |
-| Flowers twice too big, evenly scattered, neon | Life-size heads, thick drifts and bare gaps, colours taken down a third, bent and half-open ones |
-| One kind of grass blade | Four grasses, seed heads, clover, dead thatch, trampled patches |
-| Trees as green clouds | Real branch structure, layered foliage, sky visible through the crown, varied greens |
-| Fairy-tale castle, blue cones everywhere | A working fortress: weathered stone, repairs, scaffolding, few roofs, believable walls |
+| Smooth, single-piece bodies; metal like balloons | Separate, chunky plates with thickness, trim, straps and a few large rivets |
+| Colour painted per vertex, one roughness | Baked, painterly texture sets: bright worn edges, darker creases, soft colour gradients. Mail, quilting and leather grain drawn a little larger than real. |
+| Mannequin proportions, blank faces | About 7 heads tall, strong hands, expressive sculpted faces, hair in clumps |
+| Flowers evenly scattered | Thick drifts and bare gaps, about 1.5 times life size, bright but not neon |
+| One kind of grass blade | Several grasses, seed heads, clover, trampled patches |
+| Trees as green clouds | Visible branches, layered clumps of leaves with sky between them, varied greens |
+| Plain castle | The same silhouette with weathered stone, windows and banners |
 | Flat red danger shape | Light pressed into the grass: bright rim, faint fill, blades still visible |
 | Plain dirt | Pebbles, cart ruts, puddle marks, straw, stones that sit *in* the ground |
 
-**What stays stylised on purpose**: slightly larger weapons and shoulders (10 to 15%), so people read from above; clear colour grouping; effects with clean shapes.
+**Stylised on purpose**: weapons, hands, helmets and shoulders 15 to 25% larger than life, so people read from above; clear colour grouping; effects with clean shapes; no noise for its own sake.
 
 ## What the player must see, in this order
 
@@ -33,7 +33,7 @@ The M0 frame is charming but toy-like. This is why, and what changes. The first 
 5. Companions
 6. The world
 
-When a scene fails this order, fix the world first: lower its contrast, not the danger's. Realism never wins against this list.
+When a scene fails this order, fix the world first: lower its contrast, not the danger's. Detail never wins against this list.
 
 ## Reserved colours
 
