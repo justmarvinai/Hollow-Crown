@@ -102,7 +102,7 @@ Every region has three sets, one per weight. All classes can wear all of them. W
 
 ## Models: how they are made
 
-All assets are written as Python in `prototypes/style-lab/assets/` (moves to `tools/assets/` in M1) and built by a script. Nothing is bought or downloaded.
+All assets, sounds included, are written as Python in `tools/assets/` and built into `assets/`. Nothing is bought or downloaded.
 
 1. Sculpt a detailed version with signed distance functions (`kit.py`): plates, seams, folds, damage.
 2. Mesh and simplify to a game version.
@@ -111,7 +111,11 @@ All assets are written as Python in `prototypes/style-lab/assets/` (moves to `to
 5. Fine repeating detail (weave, grain, brushed metal) is added in the shader up close.
 6. Rig, export, compress.
 
-M0 did steps 1, 2 and a simple version of 3. The rest is new in M1.
+M1 does all six. Lessons from it:
+
+- At the field camera a person is about 150 pixels tall. Big shapes, a clear hat or helmet and one strong colour do more than fine detail.
+- The inside of a dark cloak turns black in shade. Cloth lets some sunlight through, and the player is drawn slightly brighter than everyone else.
+- Hit flashes light the edges of a body, not all of it. A fully white person reads as a hole in the picture.
 
 ### Budgets per model
 

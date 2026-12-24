@@ -8,7 +8,8 @@
 | Build | Vite | Fast reload, static output |
 | Rendering | three.js **0.187.0**, pinned, using its node shader system (TSL) | Proven in the style lab. One shader source runs on WebGL2 and WebGPU |
 | Graphics backend | **WebGL2 by default**, WebGPU as an opt-in setting | See "Backend" below |
-| Interface | HTML and CSS over the canvas, Preact for menus | Sharp text, quick to build. The in-fight HUD writes to the DOM directly |
+| Interface | HTML and CSS over the canvas, no framework so far | Sharp text, quick to build. The in-fight HUD writes to the DOM directly; health bars and damage numbers use one 2D canvas. Preact may join in M3, when the inventory needs it |
+| Fonts | `@fontsource/alegreya`, `alegreya-sans`, `grenze-gotisch` **5.3.1** | The three typefaces from UI.md under the Open Font License, bundled so nothing loads from another site |
 | Game logic | Our own, plain TypeScript, no engine | Has to run without graphics for tests |
 | Physics | None. Circles, walls and a height map | A top-down ARPG doesn't need a physics engine, and hundreds of enemies stay cheap |
 | Pathfinding | Flow fields for crowds, grid A* for companions | One field serves a whole pack |
@@ -28,20 +29,23 @@ The style lab renders correctly through WebGL2. WebGPU **could not be tested** i
 - **Unity or Godot web export**: large downloads, slow start, little control over the render pipeline.
 - **React Three Fiber**: adds a layer between the game loop and the renderer that we don't want.
 
-## Layout (from M1)
+## Layout
 
 ```
 src/
   sim/        game rules, no three.js, no DOM, runs in Node
-  render/     scene, materials, post, animation, effects, camera
-  duel/       turn-based rules (pure) and presentation
-  ui/         HUD and menus
+  anim/       poses to bones: limbs, steps, cloth, falling bodies
+  render/     scene, materials, post, effects
+  duel/       turn-based rules (pure) and presentation (from M7)
+  ui/         HUD, menus, speed report
   audio/
-  content/    data: items, skills, enemies, zones, quests, text
-  app/        boot, loading, saves, settings, input
+  content/    data: moves, poses, enemies, text; later items, skills, zones
+  app/        game loop, input, settings, and show.ts, which turns fight events into picture and sound
+  dev/        lab hook for captures, never in the shipped build
+tools/        capture and checking scripts
 tools/assets/ Python asset builders
-public/       built assets, content-hashed
-tests/        logic and browser tests
+assets/       built assets, imported by URL so each file name carries a hash of its content
+tests/        rules tests
 ```
 
 **The one rule that matters: `sim/` never imports from `render/`, `ui/` or three.js.** The simulation runs at a fixed **120 steps a second** with seeded random numbers, so controls stay sharp on a 180 Hz monitor. Enemy decisions run at 10 to 20 a second, spread across frames. Rendering interpolates between steps. That makes combat testable, repeatable and independent of frame rate. It also lets us render any fight frame by frame for review.
@@ -63,8 +67,8 @@ tests/        logic and browser tests
 | | Limit |
 |---|---|
 | Frame at 100 fps | 10 ms: 2 ms logic, 7 ms GPU, the rest spare |
-| Draw calls | 600 |
-| Triangles in view | 4 million on Ultra, 1.5 million on Medium |
+| Draw calls | 600. M1 with 16 enemies: about 110 |
+| Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
 | First load to title | 20 MB |
 | Each region | 18 MB, loaded in the background |
@@ -73,7 +77,7 @@ tests/        logic and browser tests
 - Crowds are drawn in one call per enemy type, with animation stored in textures.
 - Grass and flowers are instanced and thin out with distance and preset.
 - Any window shape from 16:10 to 32:9. The view is framed by height; wider screens see more to the sides.
-- Four presets plus automatic resolution. Shaders compile behind the loading screen, never mid-fight.
+- Four presets plus automatic resolution. Shaders compile behind the loading screen, never mid-fight: `Show.warm()` draws every kind of thing once before the first fight.
 
 **Speed can't be measured in the development container**: it has no graphics card. From M1 the game has an on-screen performance panel (`F3`) with a "copy report" button. Those reports are the only real numbers we will have, so please send them.
 
@@ -94,16 +98,18 @@ You run Vercel yourself. The project's side of the deal: `npm run build` at the 
 
 | Technique | Why | Presets |
 |---|---|---|
-| Baked texture sets (colour, normal, roughness and metal) | Most of the richness, almost free at runtime | All |
-| Several shadow maps by distance, plus short screen-space contact shadows | Things sit on the ground | All, fewer on Medium |
-| Ambient occlusion | Depth in grass, folds and stonework | All |
-| Light through leaves, petals, skin and cloth | Sunlight feels like sunlight | All |
-| Temporal anti-aliasing with sharpening | Thin grass and mail stop shimmering; allows upscaling | High and Ultra |
-| Reflections of the sky and scene in metal and water | Armour looks like metal | High and Ultra |
+| Baked texture sets (colour, normal, roughness and metal) | Most of the richness, almost free at runtime | All. **In M1** |
+| Shadow map that follows the player | Things sit on the ground | All, sharper on Ultra. **In M1.** One map is enough at the field camera; more only if the wide views of M8 need them |
+| Ambient occlusion | Depth in grass, folds and stonework | High and Ultra. **In M1** |
+| Light through leaves, petals and cloth | Sunlight feels like sunlight | All. **In M1** |
+| Multisampling, 4 samples | Smooth edges on grass and blades | Medium and up. **In M1.** Chosen over temporal anti-aliasing, which smears fast swords |
+| Reflections of the sky in metal | Armour looks like metal | All. **In M1.** Water comes with the first river |
 | Sun shafts and height fog | Mornings in Hartwood, dusk in the Fen | High and Ultra |
 | Bounced light in screen space | Softer, richer shade | Ultra, if it earns its cost |
 
-M0 proved shadows, ambient occlusion, light through plants, bloom and grading on WebGL2. **The rest is unproven on WebGL2** and gets tested at the start of M1. Anything that fails or costs too much is dropped, not faked.
+Anything not marked is unproven on WebGL2 and gets tested when a region needs it. What fails or costs too much is dropped, not faked.
+
+With ambient occlusion on, the scene also writes surface directions to a second picture. Effects such as dust and ground marks must not write there, or the shading under them turns black. `airborne()` in `src/render/post.ts` takes care of it.
 
 ## Testing
 

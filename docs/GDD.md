@@ -93,9 +93,10 @@ Each ability has upgrade choices that change how it behaves. Abilities adapt to 
 
 - **Left click**: 3 to 5 hit chain, click or hold. Each weapon has its own timing, reach and finisher.
 - **Right click**: heavy. Tap for the quick version, hold to charge. Breaks guards and staggers.
+- **Warden, right click held**: the shield is up while the blow loads. It stops 88% of a hit from the front, not from the sides or behind. Raise it within 0.18 s of the hit and the block is perfect: no damage, double Guard, and the heavy is loaded at once.
 - **Space**: dash toward movement. Two charges, about 1.2 s each. Cancels attack recovery and passes through enemies, with a short window of invulnerability.
-- **Q / E / R**: abilities on resource and cooldown. **1**: healing flask, refilled by kills. **2**: utility item.
-- **Input buffer** of 150 ms, so presses during a swing are never lost.
+- **Q / E / R**: abilities on resource and cooldown. **1**: healing flask, 42% of health over a second, three charges, ten kills refill one. **2**: utility item.
+- **Input buffer** of 150 ms, so presses during a swing are never lost. A button that is held down counts as soon as the current move allows it.
 - **Hit feedback, always all of it**: hit-stop (35 to 130 ms by weight, exact values in [FEEL.md](FEEL.md)), flash, directional knockback, spark or splinter effect, camera kick, layered sound. Camera shake has a slider.
 
 **Fairness rules**

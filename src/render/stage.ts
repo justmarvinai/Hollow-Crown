@@ -11,7 +11,7 @@ import { buildWorld, type Quality } from './world';
 
 export const PRESETS: Record<'low' | 'medium' | 'high' | 'ultra', Quality> = {
   low: { density: 0.35, shadow: 1024, samples: 0, ao: false, bloom: false, dpr: 0.8 }, medium: { density: 0.6, shadow: 2048, samples: 4, ao: false, bloom: true, dpr: 1 },
-  high: { density: 1, shadow: 2048, samples: 4, ao: true, bloom: true, dpr: 1 }, ultra: { density: 1.5, shadow: 4096, samples: 4, ao: true, bloom: true, dpr: 1.25 },
+  high: { density: 1, shadow: 2048, samples: 4, ao: true, bloom: true, dpr: 1 }, ultra: { density: 1.5, shadow: 4096, samples: 4, ao: true, bloom: true, dpr: 1 },
 };
 export type Kit = { warden: Model; sword: Model; shield: Model; harvester: Model; levy: Model; scythe: Model; bill: Model };
 

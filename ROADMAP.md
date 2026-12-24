@@ -2,17 +2,17 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M1, in progress.**
+**Now: M1 is built and waiting for your test.**
 
 ## Part one: make it feel right
 
 ### M1: The Field
 *Does it look right, and does swinging a sword feel great?*
-- Project setup, quality presets, 21:9 support, performance panel
-- The final look, proven on one character and one meadow next to the M0 frame
-- The Warden, fully animated with sword and shield: moving, dash, four-hit chain, heavy, three abilities
-- Hollowed harvesters and levies with full hit reactions and deaths; grass, barley and cloaks that react
-- Sound for all of it
+- [x] Project setup, quality presets, 21:9 support, performance panel
+- [x] The final look, proven on one character and one meadow next to the M0 frame
+- [x] The Warden, fully animated with sword and shield: moving, dash, four-hit chain, heavy, three abilities
+- [x] Hollowed harvesters and levies with full hit reactions and deaths; grass, barley and cloaks that react
+- [x] Sound for all of it
 
 **Done when** five minutes of hitting things is fun with no reward at all, and it runs smoothly on your PC.
 

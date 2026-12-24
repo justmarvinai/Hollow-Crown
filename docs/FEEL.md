@@ -76,16 +76,17 @@ An enemy's reaction depends on the blow, not on a random pick.
 
 There is no motion capture and nothing is downloaded, so quality comes from method.
 
-1. **One skeleton** of about 65 bones for all people: fingers in groups, twist bones in forearms and thighs, extra chains for cloak, skirt, hair and straps.
-2. **Key poses in Python**, about 6 to 12 per attack, with separate timing curves for hips, chest, arms and weapon. The offset between those curves is what makes movement look alive.
-3. **Baked through Blender** with foot locking, balance correction and arcs checked for smoothness. Exported as clips.
-4. **Layers at runtime**, on top of the clips:
-   - feet placed on uneven ground, stride matched to actual speed
-   - chest, head and eyes aim at the cursor or the threat
+1. **One skeleton** for all people: fingers in groups, twist in forearms and thighs, extra bones for cloak, skirt and straps.
+2. **Key poses are written as data** in `src/content/bodies.ts`, about 5 to 10 per attack. A pose says where hips, chest, head, hands, feet and weapon are, not how each joint bends. Hips, chest, arms and weapon each have their own timing. The offset between them is what makes movement look alive.
+3. **The body is solved live, every frame** (`src/anim/`): arms and legs reach for their targets, feet stay planted until they step, and a new move picks up the speed of the old one instead of cutting to it. M0 planned to bake clips in Blender. Solving live won, because a blocked swing, a slope or a turn halfway through a blow changes the pose at once.
+4. **On top of the poses:**
+   - steps chosen from actual speed and direction, on uneven ground
+   - head and chest aim at the cursor or the threat
    - lean into turns and sudden stops
-   - springs on cloak, plume, hair, pouches and scabbards, pushed by wind and by movement
-   - hit recoil added on top of whatever is playing
-5. **Crowds** use the same clips stored in textures, plus a cheap version of lean, recoil and look-at, so forty harvesters never move as one unless they are meant to.
+   - cloaks simulated as cloth, pushed by wind and movement
+   - hit recoil added to whatever is playing
+   - thrown and killed people fall as linked bodies, then blend back into the get-up move
+5. **Crowds** go through the same code, so every harvester steps, leans and recoils on their own. All of one kind are drawn in one call.
 
 ## How it is judged
 
@@ -94,7 +95,7 @@ The dev container has no graphics card, but the game's logic runs in fixed steps
 - a **filmstrip** of 12 frames: does each frame read as a clear shape?
 - a **full-speed clip** at the real camera distance
 - a **quarter-speed clip** looking for sliding feet, pops and clipping cloth
-- **graphs** of hand and hip speed: is there a real peak at contact?
+- **a search for jumps**: `tools/jumps.mjs` plays a long random fight and lists every limb that moves too far in one frame. In M1 it found feet snapping when a lunge stopped and scythes flipping when people got up, both invisible in the filmstrips.
 
 Then you play it. Your hands have the final word.
 

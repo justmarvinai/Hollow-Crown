@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M1 (The Field) in progress. Do not start M2 until the user has tested M1 and says GO.**
+**Current state: M1 (The Field) is built and waiting for the user's test. Do not start M2 until they say GO.**
 
 ## Read first
 
@@ -35,6 +35,22 @@ Single-player browser ARPG: real-time field combat, turn-based boss duels, brigh
 
 ## Commands
 
+```bash
+npm install && npm run dev
+```
+
+```bash
+npm run build && npm test
+```
+
+`npm run build` type-checks and writes the shipped site to `dist/`. For captures, build the lab version and run a script against it (`HC` in the page gives you the game, `HC.play(seconds, inputs)` plays it at any speed):
+
+```bash
+npm run lab && node tools/shoot.mjs tools/jumps.mjs 320 180 q=low
+```
+
+Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow scikit-image fast-simplification soundfile`. Each script in `tools/assets/` writes into `assets/`; run at most two at once. The results are committed, because Blender can't run on Vercel.
+
 Style lab (throwaway, not game code):
 
 ```bash
@@ -59,6 +75,10 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - WebGPU crashes in the container's Chromium, even for one cube. Test with WebGL2.
 - `smoothstep` with reversed edges is undefined on some GPUs. Use the helper in `looks.js`.
 - If surfaces look oddly smooth, check that the noise texture isn't all zeros. It happened once and still looked fine, which is the problem.
+- Effects that write surface directions leave black, hard-edged shapes on the ground. Pass them through `airborne()`.
+- The picture only updates once per browser frame. Two `HC.play` calls in one go draw once.
+- Sound files are grouped by name without the trailing number. `wind0` and `wind` would be the same sound.
+- `?q=low|medium|high|ultra` only works in the lab build. The shipped game uses the settings menu.
 - Capture independent views in parallel, at low size and density while iterating.
 
 ## Finishing work
