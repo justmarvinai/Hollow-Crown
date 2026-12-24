@@ -73,6 +73,7 @@ export function react(w: Show, e: Ev) {
     case 'drop': S.play('cloth', { v: 0.22, r: 1.3, x: e.x, z: e.z }); break;
     case 'chest': { const p = w.at(e.x, e.z, 0.65); S.play('lid', { v: 0.85, x: e.x, z: e.z, vary: 0.02 }); fx.dust(p, 6, 0.45, 1.2, [0, 0, 0], 0.3); fx.star(p, 1.8, 1.1, [1.4, 1.05, 0.5], 0.3, 0); for (let i = 0; i < 26; i++) fx.glow([p[0] + (Math.random() - 0.5) * 0.9, p[1], p[2] + (Math.random() - 0.5) * 0.5], 0.1, 1.2, [1.4, 1.05, 0.5], 0.7 + Math.random() * 0.7, 1 + Math.random() * 1.8); w.nudge([0, -1, 0], 0.05); break; }
     case 'took': { const p = w.at(e.x, e.z, 0.4); if (!e.item) { S.play('coin', { v: 0.45 }); fx.star(p, 0.4, 0.9, [1.4, 1.1, 0.5], 0.14); break; } S.play('take', { v: 0.6, r: 1 + e.item.rare * 0.05 }); const c = GLEAM[e.item.rare]; for (let i = 0; i < 6 + e.item.rare * 5; i++) { const k = 0.32 + Math.random() * 0.12; fx.glows.add({ x: p[0] + (Math.random() - 0.5) * 0.4, y: p[1], z: p[2] + (Math.random() - 0.5) * 0.4, vx: (h.x - e.x) / k, vy: 0.9 / k, vz: (h.z - e.z) / k, size: 0.1, a: 1.2, c, g: 0, drag: 0, spin: 0, life: k, shape: 0 }); } break; }
+    case 'shop': break;
     case 'full': case 'watched': S.play('denied', { v: 0.45 }); break;
 
     // ---- the field

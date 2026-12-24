@@ -1,43 +1,50 @@
 /** Every page that is not the fight itself: title, characters, creation, how you fight, pause, settings, map. */
 import { BEARDS, CLASSES, CLOTHS, DEFAULT, FACES, HAIRS, HUES, SKINS, surprise, type Cls, type Look } from '../content/look';
 import { TEXT, type Skill } from '../content/text';
+import { BAG_TEXT } from '../content/text/bag';
 import type { Settings } from '../app/settings';
-import { SLOTS, type Character, type Saves } from '../app/save';
+import { pack, SLOTS, unpack, type Character, type Saves } from '../app/save';
 import { sky } from './art';
+import { Bag, type Own } from './bag';
 import { cap, tile } from './hud';
 import { PINS, type Pin } from './chart';
 
-export type Page = 'none' | 'title' | 'roster' | 'create' | 'how' | 'pause' | 'settings' | 'controls' | 'dead' | 'map';
-export type Hooks = { play: (c: Character) => void; resume: () => void; leave: () => void; up: () => void; change: (k: keyof Settings) => void; sound: (n: string) => void; look: (l: Look, fresh: boolean) => void; turn: (dx: number) => void; near: (d: number) => void; create: (on: boolean) => void; mark: (u: number, v: number) => void; cls: () => Cls; home: () => 'cart' | 'candles' };
+export type Page = 'none' | 'title' | 'roster' | 'create' | 'how' | 'pause' | 'settings' | 'controls' | 'dead' | 'map' | 'bag' | 'char' | 'stall';
+export type Hooks = { play: (c: Character) => void; resume: () => void; leave: () => void; up: () => void; change: (k: keyof Settings) => void; sound: (n: string) => void; look: (l: Look, fresh: boolean) => void; turn: (dx: number) => void; near: (d: number) => void; create: (on: boolean) => void; mark: (u: number, v: number) => void; cls: () => Cls; home: () => 'cart' | 'candles'; own: Own };
 type Kid = Node | string | null | undefined | false;
 const h = (tag: string, cls = '', ...kids: Kid[]) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of kids) if (k) e.append(k); return e; };
 const M = TEXT.menu;
 const crest = (c: Cls) => { const e = h('span', 'crest'); e.style.backgroundImage = sky('crest_' + c); return e; };
 
 export class Menus {
-  private el = h('div'); page: Page = 'none'; private from: Page = 'pause'; private look: Look = { ...DEFAULT.warden }; private named = false; private hero: Character | null = null; chart: HTMLCanvasElement | null = null; private sure = '';
+  private el = h('div'); page: Page = 'none'; private from: Page = 'pause'; private look: Look = { ...DEFAULT.warden }; private named = false; private hero: Character | null = null; chart: HTMLCanvasElement | null = null; private sure = ''; private news = ''; readonly own: Bag;
   constructor(private set: Settings, private saves: Saves, private on: Hooks) {
-    this.el.id = 'page'; document.body.append(this.el); this.el.addEventListener('pointerover', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && !b.contains(e.relatedTarget as Node)) on.sound('tick'); });
-    let drag = false; this.el.addEventListener('pointerdown', (e) => { if (this.page === 'create' && !(e.target as HTMLElement).closest('.panel, button')) { drag = true; this.el.setPointerCapture(e.pointerId); } }); this.el.addEventListener('pointermove', (e) => { if (drag) on.turn(e.movementX); }); for (const n of ['pointerup', 'pointercancel']) this.el.addEventListener(n, () => (drag = false)); this.el.addEventListener('wheel', (e) => { if (this.page === 'create' && !(e.target as HTMLElement).closest('.panel')) on.near(Math.sign(e.deltaY)); }, { passive: true });
+    this.own = new Bag(on.own); this.el.id = 'page'; document.body.append(this.el); this.el.addEventListener('pointerover', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && !b.contains(e.relatedTarget as Node) && !b.classList.contains('cell')) on.sound('tick'); });
+    let drag = false; this.el.addEventListener('pointerdown', (e) => { if ((this.page === 'create' && !(e.target as HTMLElement).closest('.panel, button')) || (e.target as HTMLElement).closest('.view')) { drag = true; this.el.setPointerCapture(e.pointerId); } }); this.el.addEventListener('pointermove', (e) => { if (drag) on.turn(e.movementX); }); for (const n of ['pointerup', 'pointercancel']) this.el.addEventListener(n, () => (drag = false)); this.el.addEventListener('wheel', (e) => { if ((this.page === 'create' && !(e.target as HTMLElement).closest('.panel')) || (e.target as HTMLElement).closest('.view')) on.near(Math.sign(e.deltaY)); }, { passive: true });
   }
   private btn(t: string, f: () => void, c = 'b') { const b = h('button', c, t) as HTMLButtonElement; b.type = 'button'; b.onclick = () => { this.on.sound('press'); f(); }; return b; }
   private panel(cls: string, title: string, ...kids: Kid[]) { return h('div', 'panel ' + cls, h('div', 'top'), title && h('h2', '', title), title && h('div', 'rule'), ...kids); }
   open(p: Page) {
-    if (p === 'settings' || p === 'controls' || p === 'how' || p === 'roster') { if (this.page === 'title' || this.page === 'pause') this.from = this.page; } this.page = p; this.chart = null; const e = this.el; e.className = p === 'none' ? '' : `on ${p}${p === 'title' || p === 'create' ? '' : ' dim'}`; e.replaceChildren(); if (p === 'none') return;
+    if (p === 'settings' || p === 'controls' || p === 'how' || p === 'roster') { if (this.page === 'title' || this.page === 'pause') this.from = this.page; } const was = this.mine; this.page = p; if (was && !this.mine) this.own.shut(); this.chart = null; const e = this.el; if (p === 'bag' || p === 'char' || p === 'stall') { e.className = 'on own-page'; const o = this.own.open(p, true); e.replaceChildren(o); this.fitOwn(o); return; } e.className = p === 'none' ? '' : `on ${p}${p === 'title' || p === 'create' ? '' : ' dim'}`; e.replaceChildren(); if (p === 'none') return;
     const kids = { title: () => this.title(), roster: () => this.roster(), create: () => this.create(), how: () => this.how(), pause: () => this.pause(), settings: () => this.settings(), controls: () => this.controls(), dead: () => this.dead(), map: () => this.map() }[p](); e.append(...kids); (e.querySelector('.first') as HTMLElement | null)?.focus({ preventScroll: true });
   }
+  /** the bag, the character page or the cart is open */
+  get mine() { return this.page === 'bag' || this.page === 'char' || this.page === 'stall'; }
+  /** these pages are 176 rem wide and shrink as a whole on narrow screens */
+  private fitOwn(o: HTMLElement) { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); o.style.zoom = String(Math.min(1, innerWidth / rem / 184, innerHeight / rem / 103)); }
   /** Esc: one step back, never a dead end */
   back(): boolean { const p = this.page; if (p === 'settings' || p === 'controls' || p === 'roster' || (p === 'how' && !this.hero)) { this.on.sound('press'); this.open(this.from); return true; } if (p === 'pause' || p === 'map') { this.on.resume(); return true; } if (p === 'create') { this.on.create(false); this.open('title'); return true; } return p !== 'none'; }
 
   private title() {
-    const c = this.saves.last, list = this.saves.file.list; const go = c ? this.btn(M.carry(c.look.name || TEXT.classes[c.look.cls].name), () => this.on.play(c), 'b big first') : this.btn(M.fresh, () => this.make(), 'b big first');
-    return [h('div', 'home', h('div', 'logo'), h('div', 'col', go, c && this.btn(M.fresh, () => (this.saves.full ? this.open('roster') : this.make())), list.length > 1 && this.btn(M.roster, () => this.open('roster')), this.btn(M.settings, () => this.open('settings')), this.btn(M.controls, () => this.open('controls'))))];
+    const c = this.saves.last; const go = c ? this.btn(M.carry(c.look.name || TEXT.classes[c.look.cls].name), () => this.on.play(c), 'b big first') : this.btn(M.fresh, () => this.make(), 'b big first');
+    return [h('div', 'home', h('div', 'logo'), h('div', 'col', go, c && this.btn(M.fresh, () => (this.saves.full ? this.open('roster') : this.make())), this.btn(M.roster, () => this.open('roster')), this.btn(M.settings, () => this.open('settings')), this.btn(M.controls, () => this.open('controls'))))];
   }
   private make() { this.look = { ...surprise(CLASSES[Math.floor(Math.random() * 3)]!) }; const L = this.look; Object.assign(L, DEFAULT[L.cls], { name: this.anyName() }); this.named = false; this.on.create(true); this.on.look(L, true); this.open('create'); }
   private anyName() { const used = new Set(this.saves.file.list.map((c) => c.look.name)), free = TEXT.names.filter((n) => !used.has(n)); return (free.length ? free : TEXT.names)[Math.floor(Math.random() * (free.length || TEXT.names.length))]!; }
   private roster() {
-    const T = TEXT.roster, rows = this.saves.file.list.map((c) => { const n = c.look.name || TEXT.classes[c.look.cls].name, sure = this.sure === c.id; return h('div', 'folk', crest(c.look.cls), h('div', '', h('strong', '', sure ? T.sure(n) : n), h('span', 'soft', `${TEXT.classes[c.look.cls].name}. ${TEXT.day(c.day)}`)), sure ? this.btn(T.no, () => { this.sure = ''; this.open('roster'); }) : this.btn(M.carry('').trim().split(' ')[0]!, () => this.on.play(c)), this.btn(sure ? T.yes : T.drop, () => { if (sure) { this.saves.drop(c.id); this.sure = ''; if (!this.saves.file.list.length) return this.open('title'); } else this.sure = c.id; this.open('roster'); }, 'x')); });
-    return [this.panel('', T.title, ...rows, this.saves.file.list.length >= SLOTS && h('p', 'soft', T.full), h('div', 'rowb', this.btn(M.back, () => { this.sure = ''; this.back(); }, 'b first')))];
+    const T = TEXT.roster, F = BAG_TEXT.file, rows = this.saves.file.list.map((c) => { const n = c.look.name || TEXT.classes[c.look.cls].name, sure = this.sure === c.id; return h('div', 'folk', crest(c.look.cls), h('div', '', h('strong', '', sure ? T.sure(n) : n), h('span', 'soft', `${TEXT.classes[c.look.cls].name}. ${TEXT.day(c.day)}`)), sure ? this.btn(T.no, () => { this.sure = ''; this.open('roster'); }) : this.btn(M.carry('').trim().split(' ')[0]!, () => this.on.play(c)), this.btn(sure ? T.yes : T.drop, () => { if (sure) { this.saves.drop(c.id); this.sure = ''; if (!this.saves.file.list.length) return this.open('title'); } else this.sure = c.id; this.open('roster'); }, 'x'), !sure && this.btn(F.save, () => { const a = h('a') as HTMLAnchorElement; a.href = URL.createObjectURL(new Blob([pack(c)], { type: 'application/json' })); a.download = `hollow-crown-${n.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }, 'x file')); });
+    const file = h('input') as HTMLInputElement; file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true; file.onchange = () => void file.files?.[0]?.text().then((t) => { const c = unpack(t), n = c && this.saves.take(c); this.news = !c ? F.bad : !n ? F.full : F.done(n.look.name || TEXT.classes[n.look.cls].name); this.open('roster'); }); const news = this.news; this.news = '';
+    return [this.panel('', T.title, ...rows, !rows.length && h('p', 'soft', T.nobody), news && h('p', 'news', news), file, this.saves.file.list.length >= SLOTS && h('p', 'soft', T.full), h('div', 'rowb', this.btn(M.back, () => { this.sure = ''; this.back(); }, 'b first'), this.btn(F.load, () => file.click())))];
   }
 
   // ---------- creation ----------

@@ -18,7 +18,7 @@ export type Ev =
   // what your gear does by itself
   | { t: 'dodge'; x: number; z: number } | { t: 'toll'; x: number; z: number; r: number } | { t: 'notyet'; x: number; z: number }
   // things to find
-  | { t: 'drop'; id: number; x: number; z: number; /** -1 = coins */ rare: number } | { t: 'took'; id: number; x: number; z: number; item: Item | null; coins: number } | { t: 'chest'; id: PlaceId; x: number; z: number } | { t: 'full' } | { t: 'watched' }
+  | { t: 'drop'; id: number; x: number; z: number; /** -1 = coins */ rare: number } | { t: 'took'; id: number; x: number; z: number; item: Item | null; coins: number } | { t: 'chest'; id: PlaceId; x: number; z: number } | { t: 'full' } | { t: 'watched' } | /** nothing to rest for: straight to what Hob left */ { t: 'shop' }
   // the field
   | { t: 'pack'; id: string; state: 'fight' | 'done' | 'home' } | { t: 'cleared'; day: number } | { t: 'day'; n: number } | { t: 'place'; id: PlaceId; first: boolean } | { t: 'camp'; id: 'cart' | 'candles' } | { t: 'elite'; id: number; on: boolean } | { t: 'dizzy'; id: number; broken: boolean } | { t: 'call'; id: number } | { t: 'come'; id: number; x: number; z: number }
   | { t: 'throw'; id: number; x: number; z: number } | { t: 'return'; x: number; z: number } | { t: 'crack'; x: number; z: number; dx: number; dz: number } | { t: 'bind'; id: number; x: number; z: number } | { t: 'bound'; id: number; x: number; z: number } | { t: 'kick'; id: number; x: number; z: number; v: number } | { t: 'smash'; id: number; x: number; z: number } | { t: 'hive'; id: number; x: number; z: number } | { t: 'sting'; x: number; z: number };

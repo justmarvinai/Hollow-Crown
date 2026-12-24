@@ -64,7 +64,9 @@ export class Fight {
   camp() { const h = this.hero; return h.dead || this.packs.some((p) => p.state === 'fight') ? null : RESTS.find((r) => Math.hypot(r.x - h.x, r.z - h.z) < r.r) ?? null; }
   /** what F would do right now */
   reach() { const d = this.spoils.hand(); if (d) return { k: 'loot' as const, d }; const b = this.spoils.chest(); if (b) return { k: 'chest' as const, b }; const c = this.camp(); return c ? { k: 'rest' as const, c } : null; }
-  private use(i: Input) { if (this.hero.dead || this.spoils.take() || this.spoils.open()) return; const h = this.hero, c = this.camp(); if (!c || h.move) return; h.spared = false; this.home = c.id; h.flasks = h.st.flask.charges; h.flaskPart = 0; h.heal = h.max; this.start('rest', i); h.aim = h.face = Math.atan2(c.x - h.x, c.z - h.z); this.ev.push({ t: 'camp', id: c.id }); }
+  /** is there anything a rest would do for you */
+  tired(at: 'cart' | 'candles') { const h = this.hero; return h.hp < h.max || h.flasks < h.st.flask.charges || this.home !== at || h.spared; }
+  private use(i: Input) { if (this.hero.dead || this.spoils.take() || this.spoils.open()) return; const h = this.hero, c = this.camp(); if (!c || h.move) return; if (!this.tired(c.id)) { if (c.id === 'cart') this.ev.push({ t: 'shop' }); return; } h.spared = false; this.home = c.id; h.flasks = h.st.flask.charges; h.flaskPart = 0; h.heal = h.max; this.start('rest', i); h.aim = h.face = Math.atan2(c.x - h.x, c.z - h.z); this.ev.push({ t: 'camp', id: c.id }); }
 
   // ------------------------------------------------------------------ hero
   wants(k: string) { return this.buf?.k === k; }

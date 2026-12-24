@@ -63,7 +63,7 @@ export const BARE = new Set<Slot>(['helm', 'charm1', 'charm2']);
 export type Order = 'new' | 'rare' | 'kind' | 'gain';
 /** everything one character owns */
 export class Gear {
-  worn: Worn; bag: Item[] = []; coins = 0; luck: Luck = { dry: 0, gold: 0 }; next = 100; stall: { day: number; goods: (Item | null)[]; sacks: number } | null = null; /** the first time you beat Wat is always worth it */ firsts: string[] = [];
+  worn: Worn; bag: Item[] = []; coins = 0; luck: Luck = { dry: 0, gold: 0 }; next = 100; stall: { day: number; goods: (Item | null)[]; sacks: number } | null = null; /** the first time you beat Wat is always worth it */ firsts: string[] = []; /** what you sold on this visit to the cart, newest first. Hob gives it back for the same money */ sold: [Item, number][] = [];
   constructor(public cls: Cls, from?: Partial<Owned>) { this.worn = from?.worn ?? starter(cls); if (from) { this.bag = from.bag ?? []; this.coins = from.coins ?? 0; this.luck = from.luck ?? this.luck; this.next = from.next ?? 100; this.stall = from.stall ?? null; this.firsts = from.firsts ?? []; } }
   might() { return might(this.cls, this.worn); }
   /** everything there is to write down */
@@ -80,7 +80,9 @@ export class Gear {
   lock(id: number) { const i = this.get(id); if (!i) return; if (i.lock) delete i.lock; else { i.lock = true; delete i.junk; } }
   junk(id: number) { const i = this.get(id); if (!i || i.lock) return; if (i.junk) delete i.junk; else i.junk = true; }
   /** pence for one thing, 0 if it is locked or not there */
-  sell(id: number): number { const n = this.bag.findIndex((i) => i.id === id), i = this.bag[n]; if (!i || i.lock) return 0; const p = priceOf(i); this.bag.splice(n, 1); this.coins += p; return p; }
+  sell(id: number): number { const n = this.bag.findIndex((i) => i.id === id), i = this.bag[n]; if (!i || i.lock) return 0; const p = priceOf(i); this.bag.splice(n, 1); this.coins += p; this.sold.unshift([i, p]); return p; }
+  /** changed your mind */
+  back(n: number): Item | null { const s = this.sold[n]; if (!s || this.full || this.coins < s[1]) return null; this.sold.splice(n, 1); this.coins -= s[1]; const i = { ...s[0] }; delete i.junk; this.add(i); return this.bag[this.bag.length - 1]!; }
   sellJunk(): [number, number] { let n = 0, p = 0; for (const i of this.bag.filter((q) => q.junk)) { p += this.sell(i.id); n++; } return [n, p]; }
   /** Hob's cart carries something else every day */
   open(day: number, seed: number) { if (this.stall?.day === day) return this.stall; const r = rng(seed * 7919 + day * 104729 + 13), kinds = KINDS.slice().sort(() => r() - 0.5); return (this.stall = { day, sacks: 0, goods: Array.from({ length: STALL.goods }, (_, n) => ({ ...make(r, { lvl: day + 1, rare: n === 0 ? (r() < 0.3 ? 3 : 2) : r() < 0.4 ? 2 : 1, party: [this.cls], kind: kinds[n]! }), id: -1 - n })) }); }

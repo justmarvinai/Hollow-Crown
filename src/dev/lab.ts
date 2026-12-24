@@ -5,7 +5,8 @@ import { isHero, makeActor, type Kind } from '../anim/people';
 import { height } from '../sim/field';
 import type { Game } from '../app/game';
 import { Fight, type Input } from '../sim/fight';
-import { Gear, type Item, type Worn } from '../sim/gear';
+import { Gear, make, rarity, type Item, type Worn } from '../sim/gear';
+import { rng } from '../sim/math';
 import type { Rarity } from '../content/items';
 import { DEFAULT, TALL, type Look } from '../content/look';
 
@@ -36,5 +37,7 @@ export function lab(game: Game) {
   function near(e: number[], t: number[], fov = 30) { const p = game.show.heroP; stage.cam.fov = fov; stage.cam.position.set(p[0] + e[0]!, p[1] + e[1]!, p[2] + e[2]!); stage.cam.lookAt(p[0] + t[0]!, p[1] + t[1]!, p[2] + t[2]!); stage.cam.updateProjectionMatrix(); stage.render(new THREE.Vector3(p[0], p[1] + 0.9, p[2]), 0.001); }
   /** a whole outfit in one word per slot: outfit('sword', 'tithe', 3) or outfit('share', ['tithe', 'carter', 'warden', 'warden', 'gleaner'], [3, 2, 0, 0, 4], 'key', 'bell') */
   function outfit(weapon: string, sets: string | string[], rare: Rarity | Rarity[] = 0, ...charms: string[]): Worn { let id = 1; const q = (base: string, r: Rarity): Item => ({ id: id++, base, rare: r, lvl: 1, q: 50, stats: [] }), S = (i: number) => (Array.isArray(sets) ? sets[i]! : sets), R = (i: number) => (Array.isArray(rare) ? rare[i]! : rare); return { weapon: q(weapon, R(0)), ...Object.fromEntries((['helm', 'chest', 'hands', 'legs', 'boots'] as const).map((k, i) => [k, q(`${S(i)}.${k}`, R(i))])), ...Object.fromEntries(charms.map((c, i) => [`charm${i + 1}`, q(c, R(0))])) } as Worn; }
-  return { idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
+  /** fill the bag with whatever luck brings */
+  function loot(n: number, seed = 5, lvl = 2, boost = 3) { const r = rng(seed), g = game.fight.gear; for (let i = 0; i < n; i++) g.add(make(r, { lvl, rare: rarity(r, boost), party: [g.cls] })); }
+  return { loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
 }

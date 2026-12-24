@@ -6,14 +6,17 @@ import { DEFAULT, type Look } from '../content/look';
 import { PRESETS, Stage } from '../render/stage';
 import { height, START } from '../sim/field';
 import { Fight, STEP, type Input } from '../sim/fight';
-import { Gear } from '../sim/gear';
+import { Gear, type Worn } from '../sim/gear';
 import { clamp, damp, wrap } from '../sim/math';
 import { fetchArt } from '../ui/art';
 import { Chart } from '../ui/chart';
 import { Hud } from '../ui/hud';
 import { Menus } from '../ui/menu';
 import { Perf } from '../ui/perf';
+import { modelsOf } from '../content/fit';
+import type { OwnPage } from '../ui/bag';
 import { Controls } from './input';
+import { Room } from './room';
 import { Saves, type Character } from './save';
 import { loadSettings, saveSettings, type Preset } from './settings';
 import { Show } from './show';
@@ -23,23 +26,28 @@ const seed = () => (Date.now() & 0xffff) + 1, REST: Input = { mx: 0, mz: 0, ax: 
 const VIEW: Record<'title' | 'body' | 'face', { from: V; at: V; fov: number }> = { title: { from: [-1.75, 1.42, 4.7], at: [-1.0, 1.62, -1.2], fov: 36 }, body: { from: [0, 1.5, 5.6], at: [0, 1.0, 0], fov: 26 }, face: { from: [0, 1.72, 2.6], at: [0, 1.66, 0], fov: 19 } };
 
 export class Game {
-  set = loadSettings(); saves = new Saves(); chart = new Chart(); stage: Stage; fight = new Fight(import.meta.env.MODE === 'lab' ? 11 : seed()); show!: Show; hud!: Hud; menus!: Menus; perf!: Perf; ctl!: Controls; snd = new Sound(); mode: 'title' | 'play' | 'pause' | 'dead' = 'title'; aim: V = [4, 0, 4]; bot: ((g: Fight) => Input) | null = null; char: Character | null = null;
-  private acc = 0; private last = 0; private ray = new THREE.Raycaster(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); private resWait = 2500; private resFloor = 0; private resHold = 20000; private fade = document.createElement('div'); private keepT = 0; private busy = false; private warmed = false;
+  set = loadSettings(); saves = new Saves(); chart = new Chart(); stage: Stage; fight = new Fight(import.meta.env.MODE === 'lab' ? 11 : seed()); show!: Show; hud!: Hud; menus!: Menus; room!: Room; perf!: Perf; ctl!: Controls; snd = new Sound(); mode: 'title' | 'play' | 'pause' | 'dead' = 'title'; aim: V = [4, 0, 4]; bot: ((g: Fight) => Input) | null = null; char: Character | null = null;
+  private acc = 0; private last = 0; private ray = new THREE.Raycaster(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); private resWait = 2500; private resFloor = 0; private resHold = 20000; private fade = document.createElement('div'); private keepT = 0; private busy = false; private warmed = false; /** seconds until Hob's box opens after a rest at the cart */ private shop = 0;
   // the title and the creation page
   private creating = false; private turn = Math.PI + 0.35; private near = 0; private demo = 0; private cam = { from: [...VIEW.title.from] as V, at: [...VIEW.title.at] as V, fov: 36 }; private worn = 0;
   constructor(canvas: HTMLCanvasElement) { if (import.meta.env.MODE === 'lab') { const q = new URLSearchParams(location.search).get('q'); if (q && q in PRESETS) this.set.preset = q as Preset; } this.stage = new Stage(canvas, PRESETS[this.set.preset]); this.fade.id = 'fade'; document.body.append(this.fade); }
   async load(step: (f: number) => void) {
     const last = import.meta.env.MODE === 'lab' ? null : this.saves.last, first = last?.look; if (first) this.fight = new Fight(seed(), first.cls); await Promise.all([this.stage.load(step, first, last?.gear.worn), fetchArt(), document.fonts.load("700 40px 'Grenze'"), document.fonts.load("800 40px 'Grenze'"), document.fonts.load("800 20px 'Alegreya Sans'")]); this.levels(); this.fight.feel = this.set.hitStop; void this.snd.load().catch(() => {}); const folk = this.stage.people(); folk.catch(() => {}); if (import.meta.env.MODE === 'lab') await folk;                       // sound and enemies arrive while the title is up
-    this.show = new Show(this.stage, this.snd, this.set, this.fight); this.chart.load('', null); this.hud = new Hud(this.set, this.chart); this.hud.dress(this.fight.hero.cls); this.ctl = new Controls(this.stage.canvas); this.perf = new Perf(this.stage, () => `quality ${this.set.preset}, resolution ${Math.round(this.stage.scale * 100)}%, plants ${this.stage.world.flora.drawn}, day ${this.fight.day + 1}`);
+    this.show = new Show(this.stage, this.snd, this.set, this.fight); this.room = new Room(this.stage); this.chart.load('', null); this.hud = new Hud(this.set, this.chart); this.hud.dress(this.fight.hero.cls); this.ctl = new Controls(this.stage.canvas); this.perf = new Perf(this.stage, () => `quality ${this.set.preset}, resolution ${Math.round(this.stage.scale * 100)}%, plants ${this.stage.world.flora.drawn}, day ${this.fight.day + 1}`);
     this.menus = new Menus(this.set, this.saves, {
       play: (c) => void this.enter(c), resume: () => { this.menus.open('none'); this.go('play'); }, leave: () => void this.leave(), up: () => this.rise(), sound: (n) => { void this.snd.wake(); this.snd.play(n, { v: 0.35 }); }, cls: () => this.fight.hero.cls, home: () => this.fight.home, mark: (u, v) => { this.chart.click(u, v); this.store(); },
-      look: (l, fresh) => void this.dress(l, fresh), turn: (dx) => { this.turn -= dx * 0.011; }, near: (d) => { this.near = clamp(this.near - d * 0.34); }, create: (on) => { this.creating = on; this.near = 0; this.turn = on ? 0 : Math.PI + 0.35; if (!on) { const l = this.saves.last?.look ?? DEFAULT.warden; if (this.menus.page === 'create' && this.stage.hero.look !== l) void this.dress(l, false); } },
+      look: (l, fresh) => void this.dress(l, fresh), turn: (dx) => { this.turn += dx * 0.011; this.room.turn = wrap(this.room.turn + dx * 0.011); }, near: (d) => { this.near = clamp(this.near - d * 0.34); this.room.near = clamp(this.room.near - d * 0.34); }, create: (on) => { this.creating = on; this.near = 0; this.turn = on ? 0 : Math.PI + 0.35; if (!on) { const c = this.saves.last; if (this.menus.page === 'create') void this.dress(c?.look ?? DEFAULT.warden, false, c?.gear.worn); } },
+      own: {
+        gear: () => this.fight.gear, look: () => this.who, day: () => this.fight.day, seed: () => this.luck, cart: () => this.fight.camp()?.id === 'cart', sound: (n, v = 0.35, r = 1) => this.snd.play(n, { v, r }), close: () => this.shut(), to: (p) => this.own(p),
+        try: (w) => { const L = this.who, k = this.fight.gear.worn; void this.room.dress(w && w.helm !== k.helm ? { ...L, helm: true } : L, w ?? k); },
+        changed: (what) => { if (what === 'weapon' || what === 'armour') this.fight.equip(); if (what) void this.room.dress(this.who, this.fight.gear.worn, what === 'looks' ? null : what); this.store(); },
+      },
       change: (k) => { saveSettings(this.set); if (k === 'preset') { this.store(); location.reload(); return; } if (k === 'hud' || k === 'hudWidth') this.hud.size(); if (k === 'hitStop') this.fight.feel = this.set.hitStop; if (k === 'autoRes' && !this.set.autoRes) { this.stage.scale = 1; this.stage.resize(); } this.levels(); },
     });
     if (import.meta.env.MODE !== 'lab' || location.search.includes('live')) await this.show.warm();
-    this.ctl.onLost = () => { if (this.mode === 'play') this.pause(); }; addEventListener('resize', () => { this.stage.resize(); this.hud.size(); if (this.menus.page === 'map') this.menus.open('map'); }); addEventListener('pagehide', () => this.store());
+    this.ctl.onLost = () => { if (this.mode === 'play') this.pause(); }; addEventListener('resize', () => { this.stage.resize(); this.hud.size(); if (this.menus.page === 'map' || this.menus.mine) this.menus.open(this.menus.page); }); addEventListener('pagehide', () => this.store());
     this.ctl.onKey = (c) => {
-      if (c === 'F3') { this.perf.toggle(); return true; } if (c === 'Escape') { if (this.busy) return true; if (this.mode === 'play') this.pause(); else if (this.mode !== 'dead') this.menus.back(); return true; } if (c === 'KeyM' && !this.busy) { if (this.mode === 'play') { this.go('pause'); this.snd.play('press', { v: 0.35 }); this.menus.open('map'); return true; } if (this.menus.page === 'map') { this.menus.back(); return true; } }
+      if (c === 'F3') { this.perf.toggle(); return true; } if (this.menus.mine) return this.menus.own.key(c); if ((c === 'KeyB' || c === 'KeyC') && this.mode === 'play' && !this.busy) { this.own(c === 'KeyB' ? 'bag' : 'char'); return true; } if (c === 'Escape') { if (this.busy) return true; if (this.mode === 'play') this.pause(); else if (this.mode !== 'dead') this.menus.back(); return true; } if (c === 'KeyM' && !this.busy) { if (this.mode === 'play') { this.go('pause'); this.snd.play('press', { v: 0.35 }); this.menus.open('map'); return true; } if (this.menus.page === 'map') { this.menus.back(); return true; } }
       if (c === 'KeyZ' && this.mode === 'play') { this.hud.zoom(); this.snd.play('tick', { v: 0.35 }); return true; } if (this.mode === 'dead' && c === 'Space' && this.fight.hero.deadT > 0.9) { this.rise(); return true; } return false;
     };
   }
@@ -47,6 +55,13 @@ export class Game {
   /** a fresh field for whoever is standing there now */
   begin(f: Fight) { this.fight = f; this.stage.hero.arms(true); f.feel = this.set.hitStop; this.show.begin(f); this.hud.dress(f.hero.cls); this.acc = 0; }
   private go(m: Game['mode']) { this.mode = m; this.ctl.active = m === 'play'; this.ctl.clear(); this.snd.mute(m === 'pause'); this.stage.canvas.classList.toggle('fight', m === 'play'); }
+  /** your own look, the one that is saved */
+  private get who(): Look { return this.char?.look ?? this.stage.hero.look; }
+  /** what Hob has on his cart depends on who asks */
+  private get luck() { let n = 7; for (const c of this.char?.id ?? 'lab') n = (n * 31 + c.charCodeAt(0)) >>> 0; return n % 100003; }
+  /** the bag, the character page or the cart. The fight waits */
+  private own(p: OwnPage) { if (!this.menus.mine) { this.store(); this.go('pause'); this.hud.show(false); this.room.enter(this.fight.hero.x, this.fight.hero.z); this.snd.play('bag', { v: 0.5 }); } else this.snd.play('press', { v: 0.35 }); this.menus.open(p); void this.room.dress(this.who, this.fight.gear.worn); }
+  private shut() { this.menus.open('none'); this.room.leave(); this.hud.show(true); void this.stage.hero.wear({ ...this.who }, this.fight.gear.worn); this.snd.play('bag', { v: 0.35, r: 0.85 }); this.store(); this.go('play'); }
   private pause() { this.store(); this.go('pause'); this.menus.open('pause'); }
   private rise() { this.fight.restart(); this.menus.open('none'); this.go('play'); }
   private async dark(work: () => void | Promise<void>) { if (this.busy) return; this.busy = true; this.fade.classList.add('on'); await new Promise((r) => setTimeout(r, 340)); await work(); await new Promise((r) => setTimeout(r, 90)); this.fade.classList.remove('on'); this.busy = false; }
@@ -56,18 +71,19 @@ export class Game {
   /** the title: evening, and whoever you played last looks out over the country */
   home() { this.creating = false; this.turn = Math.PI + 0.35; this.stage.world.evening(true); this.begin(new Fight(seed(), this.stage.hero.look.cls)); this.cam = { from: [...VIEW.title.from] as V, at: [...VIEW.title.at] as V, fov: VIEW.title.fov }; this.go('title'); this.menus.open('title'); }
   /** the creation page changed something. fresh = show what this class can do */
-  private async dress(l: Look, fresh: boolean) { const n = ++this.worn, swap = l.cls !== this.show.cls; if (!(await this.stage.hero.wear({ ...l })) || n !== this.worn) return; if (swap) { const t = this.fight; this.fight = new Fight(seed(), l.cls); this.show.begin(this.fight); this.fight.time = t.time; } else this.show.dress(); if (fresh) this.demo = l.cls === 'reaver' ? 1.05 : 1.3; }
+  private async dress(l: Look, fresh: boolean, worn?: Worn) { const n = ++this.worn, swap = l.cls !== this.show.cls; if (!(await this.stage.hero.wear({ ...l }, worn)) || n !== this.worn) return; if (swap) { const t = this.fight; this.fight = new Fight(seed(), l.cls); this.show.begin(this.fight); this.fight.time = t.time; } else this.show.dress(); if (fresh) this.demo = l.cls === 'reaver' ? 1.05 : 1.3; }
   store() { const c = this.char, g = this.fight; if (!c || this.mode === 'title') return; c.day = g.day; c.home = g.home; c.seen = [...g.seen]; c.walked = this.chart.walked; c.mark = this.chart.mark; c.gear = g.gear.owned; c.opened = [...g.spoils.opened]; c.at = Date.now(); this.saves.write(); }
   run() { this.last = performance.now(); this.home(); const f = (t: number) => { requestAnimationFrame(f); const ms = t - this.last; this.last = t; if (ms <= 0) return; const c0 = performance.now(); this.tick(Math.min(ms / 1000, 0.1)); this.perf.add(ms, performance.now() - c0); this.tune(ms); }; requestAnimationFrame(f); }
   private point(): V { const s = this.stage, m = this.ctl.mouse, h = this.fight.hero; this.ray.setFromCamera(new THREE.Vector2((m.x / innerWidth) * 2 - 1, 1 - (m.y / innerHeight) * 2), s.cam); this.plane.constant = -(height(h.x, h.z) + 0.6); const p = this.ray.ray.intersectPlane(this.plane, new THREE.Vector3()); return p ? [p.x, height(h.x, h.z), p.z] : this.aim; }
   input(): Input { if (this.bot) return this.bot(this.fight); const [mx, mz] = this.ctl.move(), m = this.ctl.mouse; return { mx, mz, ax: this.aim[0], az: this.aim[2], light: m.l, heavy: m.r, press: this.ctl.press }; }
   tick(dt: number) {
-    const g = this.fight; if (this.mode === 'pause') { if (this.menus.chart) this.chart.large(this.menus.chart, g, g.seen, performance.now() / 1000); this.stage.render(this.show.focus(), 0); return; } if (this.mode === 'title') { this.idle(dt); return; }
+    const g = this.fight; if (this.mode === 'pause') { if (this.room.on) { const b = this.menus.own.view?.getBoundingClientRect(); if (b?.height) this.room.frame(dt, { x: b.x, y: b.y, w: b.width, h: b.height }); return; } if (this.menus.chart) this.chart.large(this.menus.chart, g, g.seen, performance.now() / 1000); this.stage.render(this.show.focus(), 0); return; } if (this.mode === 'title') { this.idle(dt); return; }
     if (this.ctl.wheel) { this.set.zoom = clamp(this.set.zoom + this.ctl.wheel * 0.06, 0.8, 1.25); this.ctl.wheel = 0; saveSettings(this.set); }
     this.show.slow = Math.max(0, this.show.slow - dt); const speed = this.show.slow > 0 && g.hero.dead ? 0.35 : 1, d = dt * speed; if (!this.bot) this.aim = this.point(); else { const i = this.bot(g); this.aim = [i.ax, height(i.ax, i.az), i.az]; }
-    this.acc += d; let n = 0; while (this.acc >= STEP && n++ < 14) { g.step(this.input()); this.ctl.press = {}; this.acc -= STEP; } if (n >= 14) this.acc = 0; let keep = false; for (const e of g.ev) { this.hud.event(e, g); if (e.t === 'dead') { this.mode = 'dead'; this.ctl.active = false; this.stage.canvas.classList.remove('fight'); } if (e.t === 'place' || e.t === 'camp' || e.t === 'day' || e.t === 'chest' || (e.t === 'took' && e.item && e.item.rare >= 2) || (e.t === 'pack' && e.state === 'done')) keep = true; }
+    this.acc += d; let n = 0; while (this.acc >= STEP && n++ < 14) { g.step(this.input()); this.ctl.press = {}; this.acc -= STEP; } if (n >= 14) this.acc = 0; let keep = false; for (const e of g.ev) { this.hud.event(e, g); if (e.t === 'took' && e.item) for (const m of modelsOf(e.item.base)) void this.stage.wardrobe.model(m).catch(() => {}); if (e.t === 'camp') this.shop = e.id === 'cart' ? 1.15 : 0; if (e.t === 'shop') this.shop = 1e-6; if (e.t === 'dead') { this.mode = 'dead'; this.ctl.active = false; this.stage.canvas.classList.remove('fight'); } if (e.t === 'place' || e.t === 'camp' || e.t === 'day' || e.t === 'chest' || (e.t === 'took' && e.item && e.item.rare >= 2) || (e.t === 'pack' && e.state === 'done')) keep = true; }
     if (this.mode === 'dead' && this.menus.page === 'none' && g.hero.deadT > 1.7) this.menus.open('dead'); this.chart.walk(g.hero.x, g.hero.z); if (this.char) this.char.secs += dt; if (keep || (this.keepT += dt) > 20) { this.keepT = 0; this.store(); }
     this.show.frame(d, clamp(this.acc / STEP), this.aim, true); this.stage.render(this.show.focus(), d); this.hud.update(dt, g, this.stage.cam, this.show.labels, { light: this.ctl.mouse.l, heavy: this.ctl.mouse.r, names: this.ctl.names });
+    if (this.shop > 0 && (this.shop -= dt) <= 0) { this.shop = 0; if (this.mode === 'play' && g.camp()?.id === 'cart') this.own('stall'); }
   }
   /** title and creation: the field goes about its business, the hero stands for a portrait */
   private idle(dt: number) {

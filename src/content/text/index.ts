@@ -45,7 +45,7 @@ export const TEXT = {
 
   chart: { title: 'Kingsacre, the west fields', you: 'You', rest: 'Rest and fill up', folk: 'People at work', elite: 'Wat', quiet: 'Quiet now', mark: 'Your mark', chest: 'Chest', hint: 'Click to set a mark, click it again to take it off.', close: 'Close' },
   how: { title: (c: string) => `How a ${c} fights`, go: 'Into the field' },
-  roster: { title: 'Characters', drop: 'Delete', sure: (n: string) => `Delete ${n}?`, yes: 'Delete', no: 'Keep', full: 'There is room for six. Delete one to make another.' },
+  roster: { title: 'Characters', nobody: 'Nobody here yet.', drop: 'Delete', sure: (n: string) => `Delete ${n}?`, yes: 'Delete', no: 'Keep', full: 'There is room for six. Delete one to make another.' },
   create: { title: 'Who are you?', cls: 'Class', name: 'Name', look: 'Looks', build: 'Build', builds: ['Lean', 'Even', 'Broad'], tall: 'Height', talls: ['Short', 'Middling', 'Tall'], face: 'Face', hair: 'Hair', beard: 'Beard', none: 'None', skin: 'Skin', hue: 'Hair colour', cloth: 'Cloth', helm: 'Helmet', surprise: 'Surprise me', done: 'That is me', turn: 'Drag to turn, scroll to come closer' },
   names: ['Agnes', 'Ansel', 'Berta', 'Clem', 'Edda', 'Gerrit', 'Hanne', 'Hew', 'Ilse', 'Joan', 'Jost', 'Lambert', 'Maud', 'Mertin', 'Nell', 'Oswin', 'Peck', 'Rolf', 'Sib', 'Tilda', 'Wendel', 'Wilmot'],
 

@@ -70,7 +70,7 @@ export class Hud {
   }
   /** what F would do right now */
   private offer(G: Fight) {
-    const r = G.reach(), h = G.hero, p = q(this.root, '#prompt'), T = BAG_TEXT; let t = '', tone = ''; if (r?.k === 'loot') { const n = G.spoils.lying.filter((d) => d.item && G.spoils.near(d)).length; t = n > 1 ? T.things(n) : nameOf(r.d.item!); tone = TONE[r.d.item!.rare]; } else if (r?.k === 'chest') t = T.open; else if (r && h.move !== 'rest') { const tired = h.hp < h.max || h.flasks < h.st.flask.charges || G.home !== r.c.id; t = r.c.id === 'cart' ? (tired ? T.restHob : T.hob) : tired ? TEXT.rest : ''; }
+    const r = G.reach(), h = G.hero, p = q(this.root, '#prompt'), T = BAG_TEXT; let t = '', tone = ''; if (r?.k === 'loot') { const n = G.spoils.lying.filter((d) => d.item && G.spoils.near(d)).length; t = n > 1 ? T.things(n) : nameOf(r.d.item!); tone = TONE[r.d.item!.rare]; } else if (r?.k === 'chest') t = T.open; else if (r && h.move !== 'rest') { const tired = G.tired(r.c.id); t = r.c.id === 'cart' ? (tired ? T.restHob : T.hob) : tired ? TEXT.rest : ''; }
     const k = `${t}|${tone}`; if (k === this.ask) return; this.ask = k; if (t) { const e = q(p, 'span'); e.textContent = t; e.style.color = tone; } p.classList.toggle('on', !!t);
   }
   private redTime(G: Fight) { return BLOOD.time * (G.hero.m.powers.has('redder') ? POWERS.redder.v : 1); }
