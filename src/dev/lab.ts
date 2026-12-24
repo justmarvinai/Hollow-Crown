@@ -3,11 +3,15 @@ import * as THREE from 'three/webgpu';
 import type { View } from '../anim/actor';
 import { makeActor, type Kind } from '../anim/people';
 import { height } from '../sim/field';
-import type { Stage } from '../render/stage';
+import type { Game } from '../app/game';
+import { Fight, type Input } from '../sim/fight';
 
 const DT = 1 / 120;
 type Act = { t: number; view: (t: number) => Partial<View> };
-export function lab(stage: Stage) {
+export function lab(game: Game) {
+  const stage = game.stage; let first = true;
+  /** play the real game with a script and stop at a moment. script(t, fight) returns input */
+  function play(secs: number, script: (t: number, g: Fight) => Partial<Input>, o: { fps?: number; setup?: (g: Fight) => void } = {}) { let t = 0; const g = game.fight; if (first || o.setup) { game.mode = 'play'; game.hud.root.classList.add('on'); first = false; o.setup?.(g); } const f = 1 / (o.fps ?? 60); const st = stage.render; stage.render = () => {}; for (let n = Math.round(secs / f), i = 0; i < n; i++) { let fresh = true; game.bot = (q) => { const p = script(t, q); const x = { mx: 0, mz: 0, ax: q.hero.x, az: q.hero.z + 4, light: false, heavy: false, press: {}, ...p } as Input; if (!fresh) x.press = {}; return x; }; const inp = game.input.bind(game); game.input = () => { const r = inp(); fresh = false; return r; }; if (i === n - 1) stage.render = st; game.tick(f); game.input = inp; t += f; } stage.render = st; }
   const flat = (x: number, z: number) => height(x, z), focus = new THREE.Vector3(0, height(0, 0) + 0.9, 0); let clear: (() => void) | null = null;
   const actorAt = (kind: Kind, x: number, z: number, t: number, f: Act['view'], face = 0) => {
     const a = makeActor(kind, stage.kit[kind].rig, x); const at = (s: number): View => { const v = { x, y: 0, z, vx: 0, vz: 0, face, look: null, move: null, t: 0, seq: 0, frozen: false, fall: null, ...f(s) } as View; v.y = flat(v.x, v.z); return v; };
@@ -21,5 +25,5 @@ export function lab(stage: Stage) {
   const move = (name: string, z: (t: number) => number = () => 0) => (t: number) => ({ move: t >= 0 ? name : null, t: Math.max(0, t), seq: t >= 0 ? 1 : 0, z: z(t) });
   const run = (v: number, dir = 0) => (t: number) => ({ x: Math.sin(dir) * v * t, z: Math.cos(dir) * v * t });
   function shot(e = [0, 13.3, 9.3], t = [0, 0.9, -0.4], fov = 34) { const y = height(0, 0); stage.cam.fov = fov; stage.cam.position.set(e[0]!, e[1]! + y, e[2]!); stage.cam.lookAt(t[0]!, t[1]! + y, t[2]!); stage.cam.updateProjectionMatrix(); stage.render(focus, 0.016); }
-  return { stage, THREE, strip, move, run, shot, actorAt, height };
+  return { game, play, stage, THREE, strip, move, run, shot, actorAt, height };
 }

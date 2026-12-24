@@ -1,0 +1,153 @@
+"""Every sound in the game, made from arithmetic. usage: python sound.py [outdir] [only,these]"""
+import os, sys
+import numpy as np
+import soundfile as sf
+from scipy.signal import butter, fftconvolve, lfilter, sosfilt
+
+SR = 44100
+rng = np.random.default_rng(5)
+T = lambda d: np.arange(int(d * SR)) / SR
+nz = lambda d: rng.normal(size=int(d * SR))
+
+
+def bp(x, lo, hi, o=2): return sosfilt(butter(o, [max(lo, 15) / (SR / 2), min(hi, 20000) / (SR / 2)], 'band', output='sos'), x)
+def lp(x, f, o=2): return sosfilt(butter(o, min(f, 20000) / (SR / 2), output='sos'), x)
+def hp(x, f, o=2): return sosfilt(butter(o, f / (SR / 2), 'high', output='sos'), x)
+def env(d, a, r, p=1.6): t = T(d); return np.clip(t / max(a, 1e-4), 0, 1) * np.exp(-np.maximum(t - a, 0) / r) ** p
+def hump(d, c, w): t = T(d); return np.exp(-((t - c) / w) ** 2)
+def norm(x, g=.9): return x / (np.abs(x).max() + 1e-9) * g
+
+
+def mix(d, *parts):
+    """parts: (signal, gain, start)"""
+    o = np.zeros(int(d * SR))
+    for s, g, at in parts: i = int(at * SR); k = min(len(s), len(o) - i); o[i:i + k] += s[:k] * g
+    return o
+
+
+def sweep(x, f0, f1, q=1.4, curve=1.):
+    """band-pass whose centre glides, for air moving past an edge"""
+    n = len(x); u = np.linspace(0, 1, n) ** curve; f = f0 * (f1 / f0) ** u; g = np.tan(np.pi * np.clip(f, 20, 18000) / SR); k = 1 / q; a = b = 0.; o = np.empty(n)
+    for i in range(n): d = 1 / (1 + g[i] * (g[i] + k)); v3 = x[i] - b; v1 = d * (a + g[i] * v3); v2 = b + g[i] * v1; a = 2 * v1 - a; b = 2 * v2 - b; o[i] = v1 * k
+    return o
+
+
+def whoosh(d, c, w, f0, fp, f1, q=1.6, body=.4):
+    n = nz(d); k = int(c * SR); a = np.concatenate([sweep(n[:k], f0, fp, q, 1.6), sweep(n[k:], fp, f1, q, .6)]); t = T(d); e = np.where(t < c, np.exp(-((t - c) / w) ** 2), np.exp(-((t - c) / (w * 1.7)) ** 2)); return norm((a + lp(n, 420) * body) * e)
+
+
+def modes(d, fs, ds, gs, jit=.004): t = T(d); return sum(g * np.sin(2 * np.pi * f * (1 + rng.uniform(-jit, jit)) * t + rng.uniform(0, 6)) * np.exp(-t / r) for f, r, g in zip(fs, ds, gs))
+def steel(d=.9, f=1150, bright=1., ring=.22): r = np.array([1, 1.52, 2.03, 2.74, 3.41, 4.17, 5.33, 6.62, 8.1]); return norm(modes(d, f * r, ring * r ** -.55, bright ** np.arange(9) * np.array([1, .8, .55, .7, .4, .45, .3, .25, .15])))
+def plate(d=.35, f=640): r = np.array([1, 1.34, 1.9, 2.31, 3.05, 3.9, 5.2]); return norm(modes(d, f * r, .05 * r ** -.4, np.array([1, .9, .7, .6, .5, .35, .3]), .03) + .5 * bp(nz(d), 1500, 6000) * env(d, .0005, .012))
+def wood(d=.35, f=190): r = np.array([1, 1.71, 2.63, 3.4, 5.1]); return norm(modes(d, f * r, .055 * r ** -.7, np.array([1, .7, .5, .35, .2]), .02) + .6 * bp(nz(d), 300, 2600) * env(d, .0006, .012))
+def thud(d=.4, f0=130, f1=48, r=.09): t = T(d); return norm(np.sin(2 * np.pi * (f1 * t + (f0 - f1) * .03 * (1 - np.exp(-t / .03)))) * np.exp(-t / r) + .35 * lp(nz(d), 500) * env(d, .001, .03))
+def crack(d=.06, lo=1200, hi=9000, r=.006): return norm(bp(nz(d), lo, hi) * env(d, .0004, r))
+
+
+def straw(d=.4, n=260, c=.03, spread=.09, lo=2200, hi=9500):
+    """many dry stalks snapping"""
+    o = np.zeros(int(d * SR))
+    for _ in range(n):
+        at = abs(rng.normal(0, 1)) * spread + c * rng.random(); i = int(at * SR); k = int(rng.uniform(.0015, .009) * SR)
+        if i + k < len(o): f = np.exp(rng.uniform(np.log(lo), np.log(hi))); u = np.arange(k) / SR; o[i:i + k] += np.sin(2 * np.pi * f * u + rng.uniform(0, 6)) * np.exp(-u / rng.uniform(.0006, .0022)) * rng.uniform(.15, 1) * np.exp(-at / spread * .7)
+    return norm(o)
+
+
+def jingle(d=.22, n=14, f=3400):
+    o = np.zeros(int(d * SR))
+    for _ in range(n): at = rng.random() ** 1.6 * d * .7; i = int(at * SR); u = T(d)[:len(o) - i]; o[i:] += np.sin(2 * np.pi * f * rng.uniform(.6, 1.9) * u) * np.exp(-u / rng.uniform(.006, .02)) * rng.uniform(.2, 1) * (1 - at / d)
+    return norm(o)
+
+
+def cloth(d=.3, c=.08, w=.05): return norm(bp(nz(d), 260, 1900) * hump(d, c, w) * (1 + .6 * lp(nz(d), 60) * 8))
+def air(x, wet=.16, d=.5):
+    """a little open-air space"""
+    n = int(d * SR); ir = rng.normal(size=n) * np.exp(-np.arange(n) / SR / (d * .22)); ir = lp(hp(ir, 220), 4200); ir[0] = 0
+    for t, g in ((.019, .5), (.034, .35), (.061, .25)): ir[int(t * SR)] += g * 6
+    y = np.concatenate([x, np.zeros(n)]); return y + wet * fftconvolve(y, ir / np.sqrt((ir ** 2).sum()))[:len(y)]
+
+
+def creak(d, f0, f1, rate=60):
+    t = T(d); ph = np.cumsum(rate * (1 + .5 * np.sin(2 * np.pi * 2.1 * t) + .25 * lp(nz(d), 9) * 30)) / SR; pulses = (np.diff(np.floor(ph), prepend=0) > 0).astype(float) * (1 + .5 * nz(d).clip(-1, 1)); f = np.linspace(f0, f1, 4); return norm(sum(lfilter([1], [1, -2 * .994 * np.cos(2 * np.pi * q / SR), .994 ** 2], pulses) for q in f))
+
+
+def breath(d, f=(620, 1150, 2600), inhale=True): e = np.sin(np.pi * T(d) / d) ** (1.4 if inhale else .8); n = nz(d); return norm(sum(bp(n, q * .86, q * 1.14) * g for q, g in zip(f, (1, .7, .35))) * e)
+
+
+def bell(d, f, dec=2.2): r = np.array([.5, 1, 1.19, 1.5, 2.0, 2.52, 3.01, 4.1]); return norm(modes(d, f * r, dec * r ** -.9, np.array([.6, 1, .55, .35, .6, .3, .2, .12]), .0008) + .2 * mix(d, (crack(.05, 800, 5000), 1, 0)))
+
+
+# ---------------------------------------------------------------- the list
+def sounds():
+    S = {}
+    for i in range(3): S[f'swing{i}'] = mix(.36, (whoosh(.34, .1 + .008 * i, .034, 700, 2500 + 350 * i, 900, 1.9, .3), .9, 0), (steel(.3, 2900 + 260 * i, .7, .05) * hump(.3, .1, .04), .06, 0))
+    for i in range(2): S[f'heavy{i}'] = mix(.55, (whoosh(.52, .17, .06, 260, 1250 + 200 * i, 330, 1.5, .9), 1, 0), (whoosh(.4, .16, .04, 900, 2400, 800, 2.4, 0), .35, .01))
+    S['shove'] = mix(.32, (whoosh(.3, .09, .04, 200, 700, 240, 1.2, 1.), .9, 0), (jingle(.2, 10), .16, .03))
+    for i in range(4): S[f'cut{i}'] = air(mix(.45, (crack(.05, 1500 + 200 * i, 9500, .005), .8, 0), (thud(.25, 190 - 12 * i, 78, .045), .95, .001), (straw(.4, 230, .02, .06), .75, .004), (bp(nz(.2), 500, 2400) * env(.2, .001, .03), .16, .002), (steel(.35, 2300 + 190 * i, .75, .06), .13, 0)), .12)
+    for i in range(2): S[f'crush{i}'] = air(mix(.75, (thud(.6, 150, 38 + 4 * i, .15), 1.25, 0), (crack(.08, 700, 8000, .011), .9, 0), (straw(.6, 420, .03, .12), .7, .006), (wood(.3, 150 + 20 * i), .55, .004), (steel(.6, 1050 + 120 * i, .85, .14), .2, 0)), .2)
+    for i in range(2): S[f'bash{i}'] = air(mix(.6, (wood(.4, 168 + 22 * i), 1, 0), (thud(.4, 160, 55, .08), .9, 0), (plate(.35, 560 + 60 * i), .42, .001), (straw(.4, 160, .02, .06), .4, .01)), .16)
+    for i in range(3): S[f'block{i}'] = air(mix(.8, (wood(.35, 210 + 20 * i), .7, 0), (steel(.75, 1320 + 170 * i, .9, .13), .6, 0), (plate(.3, 760 + 70 * i), .55, 0), (thud(.25, 150, 70, .05), .5, 0)), .18)
+    S['perfect'] = air(mix(1.5, (bell(1.4, 1046, .55), .55, 0), (steel(1.2, 1570, .95, .4), .45, 0), (plate(.3, 820), .6, 0), (thud(.4, 170, 50, .1), .8, 0), (whoosh(.5, .03, .05, 3000, 6500, 1500, 1, 0), .2, .01)), .25)
+    for i in range(2): S[f'hurt{i}'] = air(mix(.5, (plate(.3, 430 + 70 * i), .8, 0), (thud(.35, 130, 52, .07), 1, 0), (jingle(.25, 12), .22, .02), (breath(.22, (520, 980, 2300), False), .28, .03)), .1)
+    for i in range(4): S[f'step{i}'] = mix(.24, (thud(.14, 105 - 6 * i, 62, .022), .7, 0), (bp(nz(.16), 700, 3600) * env(.16, .006, .022), .22, .004), (straw(.15, 26, .02, .03, 1800, 6000), .2, .004), (jingle(.18, 7, 3100 + 200 * i), .16, .012))
+    for i in range(3): S[f'tread{i}'] = mix(.22, (thud(.13, 90, 58, .02), .5, 0), (bp(nz(.18), 500, 2600) * env(.18, .012, .03), .25, .004), (straw(.18, 34, .03, .04, 1600, 5200), .28, .006))
+    for i in range(2): S[f'dash{i}'] = mix(.45, (whoosh(.42, .07, .05, 240, 1050 + 160 * i, 280, 1.1, 1.), .9, 0), (cloth(.35, .1, .06), .5, .01), (jingle(.25, 16), .3, .01), (thud(.15, 95, 55, .03), .5, 0))
+    S['rush'] = mix(.8, (whoosh(.78, .3, .22, 160, 620, 200, .9, 1.4), .9, 0), *[(thud(.12, 100, 56, .025), .8, .08 + .085 * k) for k in range(7)], *[(jingle(.12, 8), .3, .09 + .085 * k) for k in range(7)], (cloth(.7, .3, .25), .35, 0))
+    S['banner'] = air(mix(.95, (thud(.6, 140, 42, .14), 1.2, .0), (wood(.4, 120), .7, 0), (straw(.4, 120, .02, .08, 900, 4200), .4, .01), *[(cloth(.22, .06, .035), .6 / (k + 1) ** .5, .05 + .13 * k) for k in range(5)]), .22)
+    S['leap'] = mix(.6, (whoosh(.58, .2, .14, 180, 900, 1500, 1.2, .8), .8, 0), (jingle(.3, 22), .35, 0), (cloth(.4, .16, .1), .5, .04), (thud(.15, 110, 60, .03), .6, 0))
+    S['judge'] = air(mix(2.1, (thud(1.4, 120, 27, .42), 1.6, 0), (thud(.5, 210, 55, .1), 1, 0), (crack(.12, 400, 7000, .02), 1.1, 0), (lp(nz(1.6), 210) * env(1.6, .005, .35), 1.0, .01), (steel(1.4, 720, .9, .5), .32, 0), *[(crack(.05, 700, 3600, .006) * rng.uniform(.3, 1), .35, .08 + rng.random() ** 1.7 * 1.1) for _ in range(46)]), .3, .9)
+    t = T(.8); S['charge'] = mix(.85, (norm(sum(np.sin(2 * np.pi * np.cumsum(f * (1 + .5 * (t / .8) ** 2)) / SR) * g for f, g in ((220, 1), (331, .6), (443, .5), (886, .25))) * (t / .8) ** 1.6 * (1 + .25 * np.sin(2 * np.pi * 27 * t))), .3, 0), (sweep(nz(.8), 500, 3400, 5) * (t / .8) ** 2, .5, 0)); S['charged'] = mix(.8, (steel(.8, 2090, .85, .28), .6, 0), (bell(.8, 1396, .3), .35, 0))
+    for i in range(3): S[f'burst{i}'] = air(mix(1.0, (straw(.9, 620, .05, .2, 1500, 9000), 1, 0), (cloth(.4, .06, .04), .6, 0), (whoosh(.6, .06, .08, 500, 1900, 600, .9, .5), .5, 0), (thud(.2, 120, 60, .04), .5, 0)), .15)
+    for i in range(2): S[f'fall{i}'] = mix(.5, (thud(.3, 95 - 10 * i, 46, .06), 1, 0), (bp(nz(.3), 250, 1700) * env(.3, .008, .05), .35, 0), (straw(.35, 110, .04, .08, 1500, 6000), .4, .01), (wood(.25, 260), .25, .06))
+    S['wall'] = air(mix(.8, (thud(.5, 150, 40, .12), 1.1, 0), (crack(.09, 500, 5200, .014), .9, 0), *[(crack(.04, 900, 4200, .005) * rng.uniform(.3, 1), .5, .03 + rng.random() * .35) for _ in range(14)], (straw(.4, 200, .02, .08), .5, .01)), .22)
+    S['draw0'] = mix(.62, (creak(.5, 420, 980, 46), .4, 0), (breath(.55), .5, .04)); S['draw1'] = mix(.62, (creak(.5, 330, 760, 38), .42, 0), (breath(.55, (480, 900, 2200)), .5, .04)); S['warn'] = mix(.7, (creak(.6, 260, 620, 70), .5, 0), (steel(.6, 1960, .8, .16), .16, .02), (breath(.6, (560, 1000, 2400)), .7, .05))
+    for i in range(2): S[f'reap{i}'] = mix(.5, (whoosh(.48, .13, .055, 420, 1700 + 200 * i, 520, 1.7, .6), .9, 0), (steel(.45, 1780 + 150 * i, .8, .09) * hump(.45, .13, .07), .16, 0))
+    S['notice'] = air(mix(.9, (breath(.45, (700, 1300, 2900)), .75, 0), (creak(.3, 700, 1500, 90), .4, .08), (straw(.4, 60, .1, .12), .3, .05)), .25); S['stir'] = air(mix(.5, (straw(.4, 70, .1, .1, 1800, 7000), .5, 0), (cloth(.3, .1, .06), .4, 0)), .2)
+    S['heal'] = air(mix(1.3, *[(norm(np.sin(2 * np.pi * (150 - 50 * T(.09) / .09) * T(.09)) * env(.09, .01, .03)), .5, .02 + .14 * k) for k in range(3)], (bell(1.0, 523, .5), .14, .34), (bell(1., 784, .45), .12, .42)), .2)
+    S['denied'] = mix(.16, (wood(.14, 240), .6, 0), (wood(.1, 200), .4, .05)); S['tick'] = mix(.08, (wood(.07, 520), .5, 0)); S['press'] = mix(.2, (wood(.16, 300), .7, 0), (steel(.18, 2400, .6, .03), .12, .004))
+    S['down'] = air(mix(1.9, (thud(.9, 100, 30, .3), 1.2, 0), (plate(.4, 380), .6, .05), (jingle(.5, 26), .35, .12), (plate(.3, 520), .4, .32), (bell(1.7, 110, 1.), .4, .1)), .3, .9)
+    S['bell'] = air(mix(4.2, (bell(3.4, 392, 1.5), .8, 0), (bell(3.2, 392, 1.5), .62, .95)), .5, 1.2); S['done'] = air(mix(2.6, (bell(2.2, 294, 1.1), .35, 0), (bell(2., 440, 1.), .28, .16), (bell(2., 587, .9), .22, .32)), .4, 1.)
+    return S
+
+
+def loops():
+    """long stereo beds. Each has a tail beyond its loop length, so copies overlap cleanly."""
+    L, tail = 22., 3.; n = int((L + tail) * SR); t = np.arange(n) / SR; fade = np.clip(t / tail, 0, 1) * np.clip((L + tail - t) / tail, 0, 1); O = {}
+    def gust(per, ph): return .5 + .5 * np.sin(2 * np.pi * t / per + ph)
+    W = []
+    for c in (0, 1): a = rng.normal(size=n); W.append((bp(a, 180, 620) * (.25 + .5 * gust(11, .4 + c * .5) * gust(7.3, 1)) + bp(a, 2400, 7800) * .2 * (gust(11, .1 + c * .5) ** 2) * (.6 + .4 * lp(rng.normal(size=n), 7) * 30)) * .9)
+    O['wind'] = (np.sqrt(fade) * np.stack(W)).T, L
+    B = np.zeros((n, 2))
+    def bird(at, dur, base, pan, g):                                  # skylark: endless quick bubbling
+        i = int(at * SR); u = T(dur); f = np.zeros(len(u)); a = np.zeros(len(u)); p = 0
+        while p < len(u) - 3000:
+            k = int(rng.uniform(.045, .11) * SR); v = np.linspace(0, 1, k); f0 = base * rng.uniform(.8, 1.35); kind = rng.integers(0, 3); m = [f0 * (1 + .25 * v), f0 * (1.2 - .3 * v), f0 * (1 + .12 * np.sin(v * rng.uniform(12, 40)))][kind]; e = min(k, len(u) - p); f[p:p + e] = m[:e]; a[p:p + e] = np.sin(np.pi * v[:e]) ** .7 * rng.uniform(.4, 1); p += k + int(rng.uniform(.004, .05) * SR)
+        s = np.sin(2 * np.pi * np.cumsum(f) / SR) * a * np.minimum(np.minimum(u / 1.2, 1), (dur - u) / 1.2).clip(0, 1) * g; e = min(len(s), n - i); B[i:i + e, 0] += s[:e] * (1 - pan); B[i:i + e, 1] += s[:e] * pan
+    bird(1.5, 7, 4100, .7, .05); bird(12.5, 7.5, 3700, .25, .04)
+    for at in (9.6, 10.2, 20.3): bird(at, .32, 2900, .85, .05)
+    for q in range(3): c = rng.normal(size=n); ch = bp(c, 5200 + 500 * q, 5600 + 500 * q) * (np.sin(2 * np.pi * (19 + 2.3 * q) * t) > .2) * (.5 + .5 * np.sin(2 * np.pi * t / (5.5 + q) + q)); B[:, q % 2] += lp(ch, 9000) * .05; B[:, (q + 1) % 2] += lp(ch, 7000) * .02
+    bee = np.sin(2 * np.pi * np.cumsum(205 + 14 * np.sin(2 * np.pi * .7 * t) + 5 * np.sin(2 * np.pi * 5.1 * t)) / SR); bee = np.tanh(bee * 2.5) * np.exp(-((t - 16) / 1.8) ** 2) * .022; B[:, 0] += bee * np.clip((t - 14) / 4, 0, 1); B[:, 1] += bee * np.clip((18 - t) / 4, 0, 1)
+    O['meadow'] = B * np.sqrt(fade)[:, None], L
+    bpm = 104; beat = 60 / bpm; bars = 8; L2 = bars * 4 * beat; m = int((L2 + 2) * SR); D = np.zeros((m, 2)); lo = lambda g: thud(.7, 112, 58, .16) * g; hi = lambda g: mix(.3, (wood(.25, 330), .5, 0), (bp(nz(.2), 900, 3600) * env(.2, .001, .03), .4, 0)) * g
+    def put(s, at, pan): i = int((at + rng.normal(0, .004)) % L2 * SR); e = min(len(s), m - i); D[i:i + e, 0] += s[:e] * (1 - pan) * 1.4; D[i:i + e, 1] += s[:e] * pan * 1.4
+    for b in range(bars):
+        o = b * 4 * beat
+        for q, g in ((0, 1), (1.5, .62), (2, .8), (3.5 if b % 2 else 3, .55)): put(lo(g), o + q * beat, .45)
+        for q, g in ((1, .5), (1.75, .22), (2.5, .3), (3, .5), (3.25, .2), (3.75, .28)): put(hi(g * rng.uniform(.8, 1.1)), o + q * beat, .64)
+        if b % 4 == 3:
+            for k in range(6): put(hi(.16 + .05 * k), o + (3 + k / 6) * beat, .3)
+    u = np.arange(m) / SR; dr = np.zeros(m)
+    for f, g in ((73.42, 1), (110, .7), (146.83, .35)): dr += g * sum(np.sin(2 * np.pi * f * h * u * (1 + .0006 * np.sin(2 * np.pi * .19 * h * u)) + h) / h ** 1.25 for h in range(1, 12))
+    dr = lp(dr, 760) * (.75 + .25 * np.sin(2 * np.pi * u * 4 / L2)) ; dr *= np.clip(u / .8, 0, 1) * np.clip((L2 + 1 - u) / 1, 0, 1); wet = np.stack([air(D[:, c], .22, .8)[:m] for c in (0, 1)], 1); O['drums'] = wet * .5 + (dr / np.abs(dr).max() * .16)[:, None], L2
+    return O
+
+
+if __name__ == '__main__':
+    out = sys.argv[1] if len(sys.argv) > 1 else '../../assets/sound'; only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; os.makedirs(out, exist_ok=True); tot = 0; import json; info = {}
+    for k, s in sounds().items():
+        if only and k not in only: continue
+        s = np.tanh(s / max(1e-9, np.abs(s).max()) * 1.15) * .86; e = np.where(np.abs(s) > .0015)[0]; s = s[:e[-1] + 200]; s[-200:] *= np.linspace(1, 0, 200); sf.write(f'{out}/{k}.mp3', s, SR, format='MP3', subtype='MPEG_LAYER_III', bitrate_mode='VARIABLE', compression_level=.45); tot += os.path.getsize(f'{out}/{k}.mp3')
+    if not only:
+        for k, (s, L) in loops().items(): s = s / max(.9, np.abs(s).max()) * .9; sf.write(f'{out}/{k}.mp3', s, SR, format='MP3', subtype='MPEG_LAYER_III', bitrate_mode='VARIABLE', compression_level=.5); info[k] = round(L, 5); tot += os.path.getsize(f'{out}/{k}.mp3')
+        json.dump(info, open(f'{out}/loops.json', 'w'))
+    print(len(os.listdir(out)), 'files', tot // 1024, 'KB', info)

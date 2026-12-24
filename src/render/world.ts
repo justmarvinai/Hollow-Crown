@@ -50,7 +50,7 @@ export class Flora {
     drift('poppy', 6.5, 0.15, 160, 0.42, 0.6, 1.5, 1.5, (x) => ss(3, 15, x) * 0.9 + 0.1);
     scatter(2.4 * d, (x, z) => { const w = wort(x, z); if (w < 0.2 || r() > w * 0.8 || wornD(x, z) < 0.7 || !free(x, z, 0.2)) return; const s = 1.35 * (0.8 + 0.5 * r()); add('wort' + (r() < 0.5 ? 0 : 1), x, z, s, s, 0); });
     // barley stands in drilled rows
-    const step = 0.29 / Math.sqrt(Math.min(1, d)); for (let x = 15.6; x < 46; x += step) for (let z = -34; z < 32; z += step) { const px = x + (r() - 0.5) * 0.12, pz = z + (r() - 0.5) * 0.16; if (r() > barley(px, pz)) continue; if (Math.hypot(px - 23.5, pz + 5.5) < 0.5) continue; const h = (0.92 + 0.2 * patch(px, pz, 0.2, 200)) * (0.9 + 0.2 * r()); add('barley' + Math.floor(r() * 3), px, pz, 0.95 + 0.3 * r(), h, 0, 0.88 + 0.24 * r()); }
+    const step = 0.29 / Math.sqrt(Math.min(1, d)); for (let x = 14.4; x < 46; x += step) for (let z = -34; z < 32; z += step) { const px = x + (r() - 0.5) * 0.12, pz = z + (r() - 0.5) * 0.16; if (r() > barley(px, pz)) continue; if (Math.hypot(px - 23.5, pz + 5.5) < 0.5) continue; const h = (0.92 + 0.2 * patch(px, pz, 0.2, 200)) * (0.9 + 0.2 * r()); add('barley' + Math.floor(r() * 3), px, pz, 0.95 + 0.3 * r(), h, 0, 0.88 + 0.24 * r()); }
     for (const [k, list] of Object.entries(put)) this.batch(k, list);
   }
   private batch(k: string, list: number[][]) {
@@ -75,14 +75,17 @@ export class Flora {
 }
 
 // ---------- walls, trees, props ----------
+function propGeo(pack: Pack, k: string) {
+  const { lo, hi } = pack.meta.props[k] as { lo: number[]; hi: number[] }, a = pack.get(k + '.pos'), b = pack.get(k + '.nor'), n = a.length / 4, P = new Float32Array(n * 3), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { P[i * 3 + j] = lo[j]! + (a[i * 4 + j]! / 65535) * (hi[j]! - lo[j]!); N[i * 3 + j] = b[i * 4 + j]! / 127; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P, 3)); g.setAttribute('normal', attr(N, 3)); g.setAttribute('aCol', attr(pack.get(k + '.col'), 4, true)); g.setAttribute('aMat', attr(pack.get(k + '.mat'), 4, true)); if (k.endsWith('_leaf')) g.setAttribute('uv', attr(pack.get(k + '.uv'), 2, true)); g.setIndex(attr(pack.get(k + '.idx'), 1)); return g;
+}
 function props(sh: Shade, pack: Pack) {
-  const out = new THREE.Group(), kit = sh.kit(), leaf = sh.leaf(), by = new Map<string, THREE.Matrix4[]>(); const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  const out = new THREE.Group(), kit = sh.kit(), flag = sh.kit(true), leaf = sh.leaf(), by = new Map<string, THREE.Matrix4[]>(); const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   for (const p of PROPS) for (const k of [p.k, p.k + '_leaf']) if (pack.meta.props[k]) { const s = p.s ?? 1, wall = /wall|fence/.test(p.k); (by.get(k) ?? by.set(k, []).get(k)!).push(new THREE.Matrix4().compose(new THREE.Vector3(p.x, height(p.x, p.z) - (wall ? 0.05 : 0.02) + (p.y ?? 0), p.z), q.setFromAxisAngle(up, p.ry).clone(), wall ? new THREE.Vector3(s, 1, 1) : new THREE.Vector3(s, s, s))); }
   for (const [k, ms] of by) {
-    const { lo, hi } = pack.meta.props[k] as { lo: number[]; hi: number[] }, a = pack.get(k + '.pos'), b = pack.get(k + '.nor'), n = a.length / 4, P = new Float32Array(n * 3), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { P[i * 3 + j] = lo[j]! + (a[i * 4 + j]! / 65535) * (hi[j]! - lo[j]!); N[i * 3 + j] = b[i * 4 + j]! / 127; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P, 3)); g.setAttribute('normal', attr(N, 3)); g.setAttribute('aCol', attr(pack.get(k + '.col'), 4, true)); g.setAttribute('aMat', attr(pack.get(k + '.mat'), 4, true)); const isLeaf = k.endsWith('_leaf'); if (isLeaf) g.setAttribute('uv', attr(pack.get(k + '.uv'), 2, true)); g.setIndex(attr(pack.get(k + '.idx'), 1));
+    const g = propGeo(pack, k), isLeaf = k.endsWith('_leaf');
     const isFar = /castle|windmill|cottage/.test(k); const nearM = ms.filter((m) => Math.hypot(m.elements[12]!, m.elements[14]!) < 44), farM = ms.filter((m) => Math.hypot(m.elements[12]!, m.elements[14]!) >= 44);
-    for (const [set, cast] of [[nearM, !isFar], [farM, false]] as const) if (set.length) { const im = new THREE.InstancedMesh(g, isLeaf ? leaf : kit, set.length); set.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.castShadow = cast; im.receiveShadow = !isFar; out.add(im); }
+    for (const [set, cast] of [[nearM, !isFar], [farM, false]] as const) if (set.length) { const im = new THREE.InstancedMesh(g, isLeaf ? leaf : k === 'banner' ? flag : kit, set.length); set.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.castShadow = cast; im.receiveShadow = !isFar; out.add(im); }
   }
   return out;
 }
@@ -94,5 +97,6 @@ export function buildWorld(sh: Shade, P: { flora: Pack; props: Pack }, q: Qualit
   const R = new THREE.Vector3(), Up = new THREE.Vector3(), t = new THREE.Vector3(); R.crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIR).normalize(); Up.crossVectors(SUN_DIR, R).normalize(); const tex = 52 / q.shadow;
   /** keep the shadow window on the action, snapped to whole texels so edges never crawl */
   const follow = (p: THREE.Vector3) => { t.copy(p); const a = Math.round(t.dot(R) / tex) * tex, b = Math.round(t.dot(Up) / tex) * tex, d = t.dot(SUN_DIR); t.set(0, 0, 0).addScaledVector(R, a).addScaledVector(Up, b).addScaledVector(SUN_DIR, d); sun.target.position.copy(t); sun.position.copy(t).addScaledVector(SUN_DIR, 55); };
-  return { scene, sun, sky, flora, follow };
+  const makeProp = (k: string) => { const m = new THREE.Mesh(propGeo(P.props, k), sh.kit(k === 'banner')); m.castShadow = m.receiveShadow = true; return m; };
+  return { scene, sun, sky, flora, follow, makeProp };
 }

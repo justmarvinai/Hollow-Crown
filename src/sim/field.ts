@@ -7,12 +7,12 @@ export const roadX = (z: number) => 4.2 * Math.sin(z * 0.075 + 0.5) - 1.5 + 30 *
 export const roadD = (x: number, z: number) => Math.abs(x - roadX(z)) / Math.sqrt(1 + (0.315 * Math.cos(z * 0.075 + 0.5)) ** 2);
 /** cart track from the road to the barley */
 export const trackZ = (x: number) => 3.4 + 1.3 * Math.sin(x * 0.22);
-export const trackD = (x: number, z: number) => (x > roadX(3.4) - 0.5 && x < 19 ? Math.abs(z - trackZ(x)) : 99);
+export const trackD = (x: number, z: number) => (x > roadX(3.4) - 0.5 && x < 24 ? Math.abs(z - trackZ(x)) + 3 * ss(17.5, 21.5, x) : 99);
 export const wornD = (x: number, z: number) => Math.min(roadD(x, z), trackD(x, z) + 0.45);
 
 const BE = 17.2;                      // western edge of the barley
-export const barleyEdge = (z: number) => BE + 0.7 * Math.sin(z * 0.24);
-export const barley = (x: number, z: number) => ss(barleyEdge(z) - 0.3, barleyEdge(z) + 0.4, x) * (1 - ss(58, 64, x)) * ss(-46, -43, z) * (1 - ss(36, 39, z));
+export const barleyEdge = (z: number) => BE + 0.7 * Math.sin(z * 0.24) + (noise(z * 0.5, 3.3) - 0.5) * 1.5 + (noise(z * 1.7, 9.1) - 0.5) * 0.9;
+export const barley = (x: number, z: number) => ss(barleyEdge(z) - 0.35, barleyEdge(z) + 0.75, x) * (1 - ss(58, 64, x)) * ss(-46, -43, z) * (1 - ss(36, 39, z));
 /** crownwort grows where something bad happened */
 export const wort = (x: number, z: number) => ss(6.4, 1.2, Math.hypot((x - 9.5) * 0.8, z + 7.5) + (noise(x * 0.5 + 5, z * 0.5) - 0.5) * 4);
 

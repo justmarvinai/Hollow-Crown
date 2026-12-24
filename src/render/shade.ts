@@ -64,10 +64,11 @@ export class Shade {
   }
 
   // ---------- masonry, timber, cloth ----------
-  kit() {
+  /** cloth = hanging fabric that moves: anything high up and away from its pole */
+  kit(cloth = false) {
     const aC = attribute('aCol', 'vec4'), aM = attribute('aMat', 'vec4'), p = positionWorld, tri = texture(this.tx.noise, p.xy.mul(0.9).add(p.zz.mul(0.7))).rgb, fine = texture(this.tx.noise, p.xy.mul(3.1).add(p.zz.mul(2.3))).rgb, k = tri.g.mul(0.5).add(fine.g.mul(0.35)).add(0.6);
     const base = lin(aC.rgb).mul(mix(1, k, aM.x.mul(-0.5).add(1))).mul(mix(0.6, 1, aC.a)).mul(1.06); const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }); const V = normalize(cameraPosition.sub(p)), rim = pow(saturate(dot(normalWorld, V)).oneMinus(), 3).mul(saturate(normalWorld.y.mul(0.6).add(0.5)));
-    m.colorNode = base.mul(this.cloudLight()); m.metalnessNode = aM.x; m.roughnessNode = clamp(aM.y.add(tri.r.sub(0.5).mul(0.3)), 0.3, 1); m.aoNode = aC.a; m.normalNode = normalize(normalView.add(tri.sub(0.46).mul(mix(0.3, 0.1, aM.x))).add(fine.sub(0.48).mul(0.3))); m.emissiveNode = lin(aC.rgb).mul(aM.z).mul(2.2).add(base.mul(this.U.sun).mul(rim).mul(0.7).mul(aC.a)); return m;
+    if (cloth) { const l = positionLocal, k = sst(4.25, 2.5, l.y).mul(sst(0.07, 0.12, l.z)); m.positionNode = l.add(vec3(sin(time.mul(1.7).add(l.y.mul(1.3))).mul(0.05), 0, sin(time.mul(2.7).add(l.y.mul(2.3)).add(l.x.mul(2.4))).mul(0.12)).mul(k)); } m.colorNode = base.mul(this.cloudLight()); m.metalnessNode = aM.x; m.roughnessNode = clamp(aM.y.add(tri.r.sub(0.5).mul(0.3)), 0.3, 1); m.aoNode = aC.a; m.normalNode = normalize(normalView.add(tri.sub(0.46).mul(mix(0.3, 0.1, aM.x))).add(fine.sub(0.48).mul(0.3))); m.emissiveNode = lin(aC.rgb).mul(aM.z).mul(2.2).add(base.mul(this.U.sun).mul(rim).mul(0.7).mul(aC.a)); return m;
   }
 
   // ---------- anything that grows ----------
@@ -101,8 +102,8 @@ export class Shade {
     const skin = Fn(() => { for (const c of ['x', 'y', 'z', 'w'] as const) { const b = int(si[c].add(0.5)).mul(3), w = sw[c]; for (let i = 0; i < 3; i++) r[i].addAssign(textureLoad(palette, ivec2(b.add(i), row)).mul(w)); } const p = vec4(positionLocal, 1); return vec3(dot(r[0], p), dot(r[1], p), dot(r[2], p)); });
     const m = new THREE.MeshStandardNodeMaterial(); m.positionNode = skin(); const v = r.map((x) => varying(x.xyz)); const nt = texture(t.n, uv()).xyz.mul(2).sub(1), nw = normalize(vec3(dot(v[0], nt), dot(v[1], nt), dot(v[2], nt)));
     const alb = texture(t.c, uv()).rgb, o = texture(t.m, uv()), V = normalize(cameraPosition.sub(positionWorld)), fres = pow(saturate(dot(nw, V)).oneMinus(), 3); const n1 = texture(this.tx.noise, uv().mul(5)).g, un = fx.y, edge = sst(un.sub(0.02), un.add(0.07), n1.mul(0.9).add(0.05));
-    m.normalNode = transformDirection(nw, cameraViewMatrix); const lift = mix(1.22, 1.06, o.b); m.colorNode = mix(alb.mul(lift), vec3(0.95, 0.7, 0.25), step(0.001, un).mul(edge.oneMinus()).mul(0.8)).mul(this.cloudLight()).mul(fx.w); m.aoNode = o.r.mul(0.75).add(0.25); m.roughnessNode = clamp(o.g, 0.27, 1); m.metalnessNode = o.b.mul(0.92);
-    const rim = alb.add(0.04).mul(this.U.sun).mul(fres).mul(saturate(nw.y.mul(0.55).add(0.55))).mul(1.15).mul(o.r); m.emissiveNode = rim.add(alb.mul(o.a).mul(fx.z.mul(2.4).add(1.1))).add(vec3(1, 0.93, 0.8).mul(fx.x)).add(vec3(1.0, 0.62, 0.12).mul(step(0.001, un)).mul(sst(0.12, 0, edge.sub(0.5).abs())).mul(1.6));
+    m.normalNode = transformDirection(nw, cameraViewMatrix); const lift = mix(1.22, 1.06, o.b); m.colorNode = mix(alb.mul(lift), vec3(0.95, 0.7, 0.25), step(0.001, un).mul(edge.oneMinus()).mul(0.8)).mul(this.cloudLight()).mul(fx.w); m.aoNode = o.r.mul(0.6).add(0.4); m.roughnessNode = clamp(o.g, 0.27, 1); m.metalnessNode = o.b.mul(0.92);
+    const rim = alb.add(0.04).mul(this.U.sun).mul(fres).mul(saturate(nw.y.mul(0.55).add(0.55))).mul(1.15).mul(o.r); m.emissiveNode = rim.add(alb.mul(o.a).mul(fx.z.mul(2.4).add(1.1))).add(vec3(1, 0.9, 0.72).mul(fx.x).mul(fres.mul(1.5).add(0.16).add(alb.mul(1.3)))).add(vec3(1.0, 0.62, 0.12).mul(step(0.001, un)).mul(sst(0.12, 0, edge.sub(0.5).abs())).mul(1.6));
     m.maskNode = n1.greaterThan(un.mul(1.02).sub(0.01)); return m;
   }
 }

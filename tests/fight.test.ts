@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FOES, HERO, MOVES } from '../src/content/moves';
-import { BOUNDS, SOLIDS } from '../src/sim/field';
+import { BOUNDS, height, SOLIDS } from '../src/sim/field';
 import { Fight, STEP, type Ev, type Input } from '../src/sim/fight';
 import { wrap } from '../src/sim/math';
 
@@ -32,11 +32,14 @@ describe('the Warden', () => {
   it('chains four different blows while the button is held', () => { const { g, f } = duel(); f.hp = f.max = 9999; const seen: string[] = []; play(g, 2.2, () => ({ ...none(), az: 6, light: true }), (_q, ev) => { f.state = 'stalk'; f.fall = null; f.x = 0; for (const e of ev) if (e.t === 'swing') seen.push(e.move); }); expect(seen.slice(0, 5)).toEqual(['chain1', 'chain2', 'chain3', 'chain4', 'chain1']); });
   it('remembers a press made slightly too early', () => { const { g } = duel(); const p = none(); p.az = 6; p.press.light = true; g.step(p); let second = false; play(g, 0.4, (_q, t) => { const i = none(); i.az = 6; if (Math.abs(t - 0.1) < STEP / 2) i.press.light = true; return i; }, (_q, ev) => { if (ev.some((e) => e.t === 'swing' && e.move === 'chain2')) second = true; }); expect(second).toBe(true); });
   it('turns a perfectly timed block into a full charge', () => { const { g, f } = duel(); const i = none(); i.az = 6; i.heavy = true; i.press.heavy = true; g.step(i); for (let n = 0; n < 6; n++) g.step({ ...none(), az: 6, heavy: true }); g.hurt(40, 0, -1, true, f); expect(g.hero.hp).toBe(HERO.hp); expect(g.hero.charge).toBe(1); expect(f.state).toBe('stagger'); });
+  it('raises the shield as soon as it can when the button is already held', () => { const { g } = duel(); const a = none(); a.az = 6; a.press.light = true; g.step(a); play(g, 0.5, () => ({ ...none(), az: 6, heavy: true })); expect(g.hero.move).toBe('heavy'); });
   it('does not block what comes from behind', () => { const { g, f } = duel(); const i = none(); i.az = 6; i.heavy = true; i.press.heavy = true; g.step(i); for (let n = 0; n < 60; n++) g.step({ ...none(), az: 6, heavy: true }); g.hurt(40, 0, 1, false, f); expect(g.hero.hp).toBeLessThan(HERO.hp - 30); });
+  it('gets health back from a flask', () => { const { g } = duel(); g.hero.hp = 100; const p = none(); p.press.flask = true; g.step(p); play(g, 2.5, none); expect(g.hero.hp).toBeCloseTo(100 + HERO.hp * HERO.flask.heal, 0); expect(g.hero.flasks).toBe(HERO.flask.charges - 1); });
   it('needs Guard for Judgement', () => { const { g } = duel(); const p = none(); p.press.r = true; g.step(p); expect(g.hero.move).toBeNull(); g.hero.guard = 80; const q = none(); q.press.r = true; g.step(q); expect(g.hero.move).toBe('judgement'); });
 });
 
 describe('the world', () => {
+  it('has no steps in the ground to trip over', () => { let worst = [0, 0, 0]; for (let z = -22; z < 22; z += 0.4) for (let x = -30; x < 40; x += 0.05) for (const [a, b] of [[0.05, 0], [0, 0.05]] as const) { const d = Math.abs(height(x + a, z + b) - height(x, z)); if (d > worst[0]!) worst = [d, x, z]; } expect(worst[0], `at ${worst[1]!.toFixed(1)}, ${worst[2]!.toFixed(1)}`).toBeLessThan(0.025); });
   it('gives the same fight for the same input', () => { const a = play(new Fight(9), 25, careful), b = play(new Fight(9), 25, careful); expect([a.hero.x, a.hero.hp, a.kills, a.foes.map((f) => f.x)]).toEqual([b.hero.x, b.hero.hp, b.kills, b.foes.map((f) => f.x)]); });
   it('keeps everyone in the field and out of walls', () => { play(new Fight(4), 60, careful, (g) => { for (const b of [g.hero, ...g.foes]) { expect(Number.isFinite(b.x + b.z + b.face)).toBe(true); expect(b.x).toBeGreaterThanOrEqual(BOUNDS.x0 - 0.01); expect(b.x).toBeLessThanOrEqual(BOUNDS.x1 + 0.01); expect(Math.abs(wrap(b.face))).toBeLessThanOrEqual(Math.PI + 1e-6); } }); expect(SOLIDS.length).toBeGreaterThan(10); });
   it('punishes button mashing and rewards watching', () => {

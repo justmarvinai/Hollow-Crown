@@ -27,6 +27,8 @@ export class Skeleton {
   bind(n: string) { return this.b[this.I[n]!]!; }
   at(n: string) { return this.p[this.I[n]!]!; }
   rotOf(n: string) { return this.q[this.I[n]!]!; }
+  /** put every joint back at the end of its parent, keeping all turns: lengths stay true after a blend */
+  chain() { for (let i = 1; i < this.n; i++) { const j = this.def.parent[i]!; this.p[i] = add(this.p[j]!, rot(this.q[j]!, sub(this.b[i]!, this.b[j]!))); } }
   private child(n: string, par: string, q?: Q) { const i = this.I[n]!, j = this.I[par]!; this.p[i] = add(this.p[j]!, rot(this.q[j]!, sub(this.b[i]!, this.b[j]!))); this.q[i] = q ?? this.q[j]!; return i; }
   /** a point given in the bind pose, carried by a bone */
   point(bone: string, bindPos: V): V { const i = this.I[bone]!; return add(this.p[i]!, rot(this.q[i]!, sub(bindPos, this.b[i]!))); }
