@@ -5,7 +5,7 @@ import type { Settings } from '../app/settings';
 import { SLOTS, type Character, type Saves } from '../app/save';
 import { sky } from './art';
 import { cap, tile } from './hud';
-import type { Pin } from './chart';
+import { PINS, type Pin } from './chart';
 
 export type Page = 'none' | 'title' | 'roster' | 'create' | 'how' | 'pause' | 'settings' | 'controls' | 'dead' | 'map';
 export type Hooks = { play: (c: Character) => void; resume: () => void; leave: () => void; up: () => void; change: (k: keyof Settings) => void; sound: (n: string) => void; look: (l: Look, fresh: boolean) => void; turn: (dx: number) => void; near: (d: number) => void; create: (on: boolean) => void; mark: (u: number, v: number) => void; cls: () => Cls; home: () => 'cart' | 'candles' };
@@ -63,8 +63,8 @@ export class Menus {
   private dead() { return [this.panel('', TEXT.dead, h('p', '', TEXT.deadNote(this.on.home() === 'cart')), h('div', 'rowb', this.btn(TEXT.up, this.on.up, 'b big first')))]; }
   private controls() { return [this.panel('', TEXT.menu.controls, h('dl', '', ...TEXT.controls.flatMap(([a, d]) => [h('dt', '', h('b', 'cap', a)), h('dd', '', d)])), h('div', 'rowb', this.btn(M.back, () => this.back(), 'b first')))]; }
   private map() {
-    const T = TEXT.chart, cv = h('canvas') as HTMLCanvasElement; this.chart = cv; cv.onclick = (e) => { const r = cv.getBoundingClientRect(); this.on.sound('press'); this.on.mark((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }; const pins: Pin[] = ['you', 'rest', 'folk', 'elite', 'quiet', 'mark'];
-    requestAnimationFrame(() => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }); return [this.panel('chart-page', '', h('div', 'chart', cv, h('aside', '', h('h2', '', T.title), h('div', 'key', ...pins.flatMap((p, i) => { const e = h('i'); e.style.backgroundPosition = `${(i / 5) * 100}% 0`; return [e, h('span', '', T[p])]; })), h('p', 'soft', T.hint), h('div', 'rowb', this.btn(T.close, this.on.resume, 'b first')))))];
+    const T = TEXT.chart, cv = h('canvas') as HTMLCanvasElement; this.chart = cv; cv.onclick = (e) => { const r = cv.getBoundingClientRect(); this.on.sound('press'); this.on.mark((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }; const pins: Pin[] = ['you', 'rest', 'folk', 'elite', 'quiet', 'mark', 'chest'];
+    requestAnimationFrame(() => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }); return [this.panel('chart-page', '', h('div', 'chart', cv, h('aside', '', h('h2', '', T.title), h('div', 'key', ...pins.flatMap((p, i) => { const e = h('i'); e.style.backgroundPosition = `${(i / (PINS - 1)) * 100}% 0`; return [e, h('span', '', T[p])]; })), h('p', 'soft', T.hint), h('div', 'rowb', this.btn(T.close, this.on.resume, 'b first')))))];
   }
   private settings() {
     const S = TEXT.set, box = h('div', 'scroll'); box.style.cssText = 'max-height:70vh;width:62rem'; const row = (t: string, c: Node) => box.append(h('label', 'row', h('span', '', t), c)), head = (t: string) => box.append(h('h3', '', t));

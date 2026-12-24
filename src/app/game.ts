@@ -67,7 +67,7 @@ export class Game {
     this.show.slow = Math.max(0, this.show.slow - dt); const speed = this.show.slow > 0 && g.hero.dead ? 0.35 : 1, d = dt * speed; if (!this.bot) this.aim = this.point(); else { const i = this.bot(g); this.aim = [i.ax, height(i.ax, i.az), i.az]; }
     this.acc += d; let n = 0; while (this.acc >= STEP && n++ < 14) { g.step(this.input()); this.ctl.press = {}; this.acc -= STEP; } if (n >= 14) this.acc = 0; let keep = false; for (const e of g.ev) { this.hud.event(e, g); if (e.t === 'dead') { this.mode = 'dead'; this.ctl.active = false; this.stage.canvas.classList.remove('fight'); } if (e.t === 'place' || e.t === 'camp' || e.t === 'day' || e.t === 'chest' || (e.t === 'took' && e.item && e.item.rare >= 2) || (e.t === 'pack' && e.state === 'done')) keep = true; }
     if (this.mode === 'dead' && this.menus.page === 'none' && g.hero.deadT > 1.7) this.menus.open('dead'); this.chart.walk(g.hero.x, g.hero.z); if (this.char) this.char.secs += dt; if (keep || (this.keepT += dt) > 20) { this.keepT = 0; this.store(); }
-    this.show.frame(d, clamp(this.acc / STEP), this.aim, true); this.stage.render(this.show.focus(), d); this.hud.update(dt, g, this.stage.cam, this.show.labels, { light: this.ctl.mouse.l, heavy: this.ctl.mouse.r });
+    this.show.frame(d, clamp(this.acc / STEP), this.aim, true); this.stage.render(this.show.focus(), d); this.hud.update(dt, g, this.stage.cam, this.show.labels, { light: this.ctl.mouse.l, heavy: this.ctl.mouse.r, names: this.ctl.names });
   }
   /** title and creation: the field goes about its business, the hero stands for a portrait */
   private idle(dt: number) {

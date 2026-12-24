@@ -1,5 +1,6 @@
 /** The drawn map: what has been walked is shown, the rest stays night blue. Feeds the round map and the large one. */
-import { MAP, PLACES, type PlaceId } from '../sim/field';
+import { TONE } from '../content/items';
+import { CHESTS, MAP, PLACES, type PlaceId } from '../sim/field';
 import type { Fight } from '../sim/fight';
 import { RESTS } from '../content/packs';
 import { TEXT } from '../content/text';
@@ -7,7 +8,7 @@ import { picture } from './art';
 
 const CELL = 4, NX = Math.ceil((MAP.x1 - MAP.x0) / CELL), NZ = Math.ceil((MAP.z1 - MAP.z0) / CELL), SEE = 22, VK = 2, SK = 8, W = MAP.x1 - MAP.x0, H = MAP.z1 - MAP.z0;
 const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-export type Pin = 'you' | 'rest' | 'folk' | 'elite' | 'quiet' | 'mark'; const PIN: Record<Pin, number> = { you: 0, rest: 1, folk: 2, elite: 3, quiet: 4, mark: 5 };
+export type Pin = 'you' | 'rest' | 'folk' | 'elite' | 'quiet' | 'mark' | 'chest'; const PIN: Record<Pin, number> = { you: 0, rest: 1, folk: 2, elite: 3, quiet: 4, mark: 5, chest: 6 }; export const PINS = Object.keys(PIN).length;
 export function pin(c: CanvasRenderingContext2D, p: Pin, x: number, y: number, s: number, turn = 0) { const i = picture('pins'); c.save(); c.translate(x, y); if (turn) c.rotate(turn); c.drawImage(i, PIN[p] * 88, 0, 88, 88, -s / 2, -s / 2, s, s); c.restore(); }
 
 export class Chart {
@@ -28,6 +29,9 @@ export class Chart {
   private unseen(c: CanvasRenderingContext2D) { return (this.skin ??= c.createPattern(picture('unseen'), 'repeat')); }
   private pins(c: CanvasRenderingContext2D, G: Fight, at: (x: number, z: number) => [number, number], s: number, all: boolean) {
     for (const r of RESTS) if (all ? this.known(r.x, r.z) : true) pin(c, 'rest', ...at(r.x, r.z), s * 0.9); for (const p of G.packs) { if (!this.known(p.x, p.z)) continue; const e = G.foes.some((f) => f.pack === p.id && f.def.elite && f.alive); pin(c, p.state === 'done' ? 'quiet' : e ? 'elite' : 'folk', ...at(p.x, p.z), s * (e ? 1 : 0.86)); }
+    // chests you have walked past and not opened today, and the things worth going back for
+    for (const b of CHESTS) if (!G.spoils.opened.has(b.id) && this.cells.has(Math.floor((b.z - MAP.z0) / CELL) * NX + Math.floor((b.x - MAP.x0) / CELL))) pin(c, 'chest', ...at(b.x, b.z), s * 0.86);
+    for (const d of G.spoils.lying) if (d.item && d.item.rare >= 3) { const [x, y] = at(d.x, d.z), r = s * (d.item.rare === 4 ? 0.34 : 0.26); c.beginPath(); c.moveTo(x, y - r * 1.25); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r, y); c.closePath(); c.lineWidth = r * 0.5; c.strokeStyle = '#0a1428'; c.stroke(); c.fillStyle = TONE[d.item.rare]; c.fill(); }
   }
   /** the round map: the hero stays in the middle. span = metres from the middle to the rim */
   round(c: CanvasRenderingContext2D, size: number, G: Fight, x: number, z: number, face: number, span: number, time: number) {

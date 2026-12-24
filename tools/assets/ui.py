@@ -262,12 +262,12 @@ def crest(c):
     else: put(T, 50, 50, .98, axe, a=38); T.lay(shadow=(0, 3, 3, .7)); T.at(60, 63, .60, 0, False, 50, 50, 8); put(T, 50, 50, .98, axe, a=-38, flip=True, up=8)
     T.lay(shadow=(0, 3, 3, .7)); T.save('crest_' + c, 82)
 def pins():
-    """signs for the map: hero, rest, people, elite, done, mark. 44 each"""
-    W = Image.new('RGBA', (88 * 6, 88))
-    for k in range(6):
+    """signs for the map: hero, rest, people, elite, done, mark, chest. 44 each"""
+    W = Image.new('RGBA', (88 * 7, 88))
+    for k in range(7):
         T = Toy(44, 44, 2, 5, seed=k + 1); x = 22
         if k == 0: p = [(22, 3), (37, 39), (22, 31), (7, 39)]; T.put(hx('#0a1c33'), (nd.distance_transform_edt(T.mask(p) < .5) < 2.4 * T.S).astype(np.float32)); T.mesh([(22, 3, 0), (37, 39, 0), (22, 31, 6), (7, 39, 0)], [(0, 1, 2), (0, 2, 3)], 'steel', 0, z=1); T.lay(shadow=None, bright=.12); W.paste(T.image(), (0, 0)); continue
-        col = {1: '#1f86e8', 2: '#d8242a', 3: '#d8242a', 4: '#5a6a80', 5: '#ffc22e'}[k]; r = 19 if k in (1, 3) else 15.5
+        col = {1: '#1f86e8', 2: '#d8242a', 3: '#d8242a', 4: '#5a6a80', 5: '#ffc22e', 6: '#8a2348'}[k]; r = 19 if k in (1, 3) else 15.5
         if k == 5: lozenge(T, x, 22, 18, '#ffc22e', b=20); T.lay(shadow=(0, 2, 2, .7)); W.paste(T.image(), (88 * k, 0)); continue
         n = 8; p = ngon(x, 22, r, n, math.pi / 8) if k != 3 else diamond(x, 22, 21); T.put(hx('#0a1c33'), (nd.distance_transform_edt(T.mask(p) < .5) < 1.6 * T.S).astype(np.float32)); T.cast(p, [(0, 0), (2.4, 3)], 'pewter' if k == 4 else 'gold'); T.lay(shadow=(0, 1.6, 1.6, .6)); q = [(x + (u - x) * .74, 22 + (v - 22) * .74) for u, v in p]; T.gem(q, col, 3, .72); T.lay(shadow=None); T.at(22, 22, r / 78 if k != 3 else .2, 0, False, 50, 50)
         w = '#ffffff'; F = lambda P: T.cast(P, [(0, 0), (9, 4)], 'bone')
@@ -275,6 +275,7 @@ def pins():
         if k == 2: [T.blade([(50 - s * 42, 92), (50 + s * 20, 26), (50 + s * 6, 4), (50 - s * 26, 4)], [6, 6, 8, 1], 3, 'bone') for s in (-1, 1)]
         if k == 3: [T.blade([(50 + s * 10, 60), (50 + s * 40, 50), (50 + s * 46, 14)], [12, 11, 1], 5, 'bone') for s in (-1, 1)]; F(poly('M30 48 L70 48 L74 74 L60 82 L58 100 L42 100 L40 82 L26 74 Z'))
         if k == 4: T.blade([(14, 52), (40, 80), (88, 20)], [7, 9, 7], 4, 'bone')
+        if k == 6: F(poly('M8 44 L14 20 L86 20 L92 44 Z')); F([(10, 52), (40, 52), (40, 66), (60, 66), (60, 52), (90, 52), (90, 92), (10, 92)])
         T.lay(shadow=(0, 1.2, 1.2, .6)); W.paste(T.image(), (88 * k, 0))
     keep(W, 'pins', 86)
 def cursors():

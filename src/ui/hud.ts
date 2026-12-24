@@ -5,12 +5,17 @@ import type { Settings } from '../app/settings';
 import type { Cls } from '../content/look';
 import { BANNER, BLOOD, CHOIR, DIZZY, HEROES, JUDGE, MOMENTUM } from '../content/moves';
 import { TEXT } from '../content/text';
-import { POWERS } from '../content/items';
+import { POWERS, TONE } from '../content/items';
+import { BAG_TEXT } from '../content/text/bag';
+import { nameOf } from '../content/text/names';
 import { height, type PlaceId } from '../sim/field';
 import type { Ev, Fight } from '../sim/fight';
+import type { Item } from '../sim/gear';
 import { clamp } from '../sim/math';
 import { sky, TILE, type TileName } from './art';
 import type { Chart } from './chart';
+import { icon, mark } from './icons';
+import { Names } from './names';
 import { Vessel } from './vessel';
 
 /** tiles from left to right: middle and size on a bar 880 wide, as in slots() in tools/assets/ui.py */
@@ -21,11 +26,11 @@ export const tile = (cls: Cls, k: TileName) => `background-image:${sky('tiles_' 
 const q = <T extends HTMLElement>(r: HTMLElement, s: string) => r.querySelector<T>(s)!;
 
 export class Hud {
-  root = document.createElement('div'); private over = document.createElement('canvas'); private cx: CanvasRenderingContext2D; private v = new THREE.Vector3(); private seen = new Map<number, { hp: number; lag: number; t: number }>(); private left!: Vessel; private right!: Vessel; private tiles = {} as Record<TileName, HTMLElement>; private round!: HTMLCanvasElement; private cls: Cls | null = null; private charges = 0; private cardT = 0; private toastT = 0; private time = 0; private hpN = ''; private elite: { id: number; lag: number; hp: number } | null = null; private place: string = ''; private task = ''; private slow = 0; private span = 27; private queue: [string, string, boolean][] = []; private nums!: [HTMLElement, HTMLElement];
+  root = document.createElement('div'); private over = document.createElement('canvas'); private cx: CanvasRenderingContext2D; private v = new THREE.Vector3(); private seen = new Map<number, { hp: number; lag: number; t: number }>(); private left!: Vessel; private right!: Vessel; private tiles = {} as Record<TileName, HTMLElement>; private round!: HTMLCanvasElement; private cls: Cls | null = null; private charges = 0; private cardT = 0; private toastT = 0; private time = 0; private hpN = ''; private elite: { id: number; lag: number; hp: number } | null = null; private place: string = ''; private task = ''; private slow = 0; private span = 27; private queue: [string, string, boolean][] = []; private nums!: [HTMLElement, HTMLElement]; private names = new Names(); private got: { e: HTMLElement; t: number; coins: number }[] = []; private ask = '';
   constructor(private set: Settings, private chart: Chart) {
     this.over.id = 'marks'; document.body.append(this.over); this.cx = this.over.getContext('2d')!; const r = this.root; r.id = 'hud';
     r.innerHTML = `<div id="bar"><div class="base"></div><canvas class="orb l"></canvas><canvas class="orb r"></canvas><div class="glass l"></div><div class="glass r"></div><span class="n l"></span><span class="n r"></span>${SLOTS.map(([k, x, y, s]) => `<div class="tile" data-k="${k}" style="left:${x / 10}rem;top:${y / 10}rem;--z:${s / 84}"><u></u><i></i><s></s><em></em>${k === 'dash' || k === 'flask' ? '<div class="pips"></div>' : ''}<b>${cap(k)}</b></div>`).join('')}</div>
-      <div id="round"><canvas></canvas><div class="brass"></div><span class="name"></span><p></p></div><div id="elite"><div class="back"></div><div class="lag"></div><div class="life"></div><div class="wits"></div><div class="frame"></div><span class="name">${TEXT.elite}</span><em>${TEXT.dizzy}</em></div><div id="card"><div class="rule"></div><h2></h2><p></p><div class="rule"></div></div><div id="toast"></div><div id="prompt"><b class="cap">${TEXT.keys.use}</b><span></span></div>`; document.body.append(r);
+      <div id="round"><canvas></canvas><div class="brass"></div><span class="name"></span><p></p></div><div id="elite"><div class="back"></div><div class="lag"></div><div class="life"></div><div class="wits"></div><div class="frame"></div><span class="name">${TEXT.elite}</span><em>${TEXT.dizzy}</em></div><div id="card"><div class="rule"></div><h2></h2><p></p><div class="rule"></div></div><div id="finds"></div><div id="toast"></div><div id="prompt"><b class="cap">${TEXT.keys.use}</b><span></span></div>`; document.body.append(r);
     r.querySelectorAll<HTMLElement>('.tile').forEach((t) => (this.tiles[t.dataset.k as TileName] = t)); this.left = new Vessel(q(r, '.orb.l')); this.right = new Vessel(q(r, '.orb.r')); this.round = q(r, '#round canvas'); this.nums = [q(r, '.n.l'), q(r, '.n.r')]; this.size();
   }
   /** 1 rem is ten pixels at 1080p; everything in the interface is measured in rem */
@@ -35,7 +40,7 @@ export class Hud {
   }
   dress(cls: Cls) {
     this.cls = cls; document.documentElement.dataset.cls = cls; q(this.root, '#bar .base').style.backgroundImage = sky('bar_' + cls); for (const [k, t] of Object.entries(this.tiles)) t.querySelector('u')!.setAttribute('style', tile(cls, k as TileName)); const S = HEROES[cls]; this.charges = S.dash.charges;
-    for (const [k, n] of [['dash', S.dash.charges], ['flask', S.flask.charges]] as const) this.tiles[k].querySelector('.pips')!.innerHTML = '<a></a>'.repeat(n); for (const e of Object.values(this.tiles)) e.dataset.s = ''; this.right.show(cls); this.left.show('cantor'); this.elite = null; this.seen.clear(); this.queue = []; this.cardT = this.toastT = 0; for (const id of ['card', 'toast', 'elite', 'prompt']) q(this.root, '#' + id).classList.remove('on');
+    for (const [k, n] of [['dash', S.dash.charges], ['flask', S.flask.charges]] as const) this.tiles[k].querySelector('.pips')!.innerHTML = '<a></a>'.repeat(n); for (const e of Object.values(this.tiles)) e.dataset.s = ''; this.right.show(cls); this.left.show('cantor'); this.elite = null; this.seen.clear(); this.queue = []; this.cardT = this.toastT = 0; this.ask = ''; for (const g of this.got) g.e.remove(); this.got = []; for (const id of ['card', 'toast', 'elite', 'prompt']) q(this.root, '#' + id).classList.remove('on');
   }
   show(on: boolean) { this.root.classList.toggle('on', on); this.over.style.opacity = on ? '1' : '0'; }
   private flick(e: HTMLElement, c: string) { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }
@@ -44,19 +49,29 @@ export class Hud {
   toast(t: string) { const e = q(this.root, '#toast'); e.textContent = t; this.flick(e, 'on'); this.toastT = 2.6; }
   event(e: Ev, G: Fight) {
     if (e.t === 'denied') this.flick(this.tiles[e.key], 'bad'); else if (e.t === 'hurt') { this.left.jolt(e.heavy ? 5 : 2.6); this.flick(q(this.root, '#bar'), 'hit'); } else if (e.t === 'block') this.right.jolt(e.perfect ? 4 : 1.8); else if (e.t === 'place') this.card(TEXT.place[e.id][0], e.first ? TEXT.place[e.id][1] : '', e.first);
-    else if (e.t === 'pack' && e.state === 'done') this.toast(`${G.packs.length && !G.foes.some((f) => f.pack === e.id && f.def.elite) ? TEXT.down : TEXT.eliteDown}. ${TEXT.left(G.packs.filter((p) => p.state !== 'done').length)}.`); else if (e.t === 'pack' && e.state === 'home') this.toast(TEXT.lost); else if (e.t === 'cleared') this.card(TEXT.cleared[0]!, TEXT.cleared[1], true); else if (e.t === 'day') { const [a, b] = TEXT.again(e.n); this.card(a!, b, true); } else if (e.t === 'camp') this.toast(TEXT.rested);
+    else if (e.t === 'pack' && e.state === 'done') this.toast(`${G.packs.length && !G.foes.some((f) => f.pack === e.id && f.def.elite) ? TEXT.down : TEXT.eliteDown}. ${TEXT.left(G.packs.filter((p) => p.state !== 'done').length)}.`); else if (e.t === 'pack' && e.state === 'home') this.toast(TEXT.lost); else if (e.t === 'cleared') this.card(TEXT.cleared[0]!, TEXT.cleared[1], true); else if (e.t === 'day') { const [a, b] = TEXT.again(e.n); this.card(a!, b, true); } else if (e.t === 'camp') this.toast(TEXT.rested); else if (e.t === 'full') this.toast(BAG_TEXT.full); else if (e.t === 'watched') this.toast(BAG_TEXT.watched); else if (e.t === 'took') this.found(e.item, e.coins, G);
     else if (e.t === 'elite') { const f = G.foes.find((x) => x.id === e.id); this.elite = e.on && f ? { id: e.id, lag: 1, hp: 1 } : null; q(this.root, '#elite').classList.toggle('on', !!this.elite); }
+  }
+  /** what you just picked up, one line each on the right */
+  private found(i: Item | null, coins: number, G: Fight) {
+    const box = q(this.root, '#finds'), last = this.got[this.got.length - 1]; if (!i && last?.coins && last.t > 1.2) { last.coins += coins; last.t = 3.2; last.e.querySelector('span')!.textContent = BAG_TEXT.coins(last.coins); this.flick(last.e, 'more'); return; }
+    const e = document.createElement('div'); e.append(icon(i ? i.base : 'coins')); const n = document.createElement('span'); n.textContent = i ? nameOf(i) : BAG_TEXT.coins(coins); if (i) { n.style.color = TONE[i.rare]; if (this.names.up(G, i)) e.append(mark('up')); } e.append(n); box.append(e); this.got.push({ e, t: i ? 4 + i.rare * 0.6 : 3.2, coins }); while (this.got.length > 7) this.got.shift()!.e.remove();
   }
   zoom() { this.span = this.span < 30 ? 46 : 27; }
 
-  update(dt: number, G: Fight, cam: THREE.Camera, labels: Label[], held: { light: boolean; heavy: boolean }) {
+  update(dt: number, G: Fight, cam: THREE.Camera, labels: Label[], held: { light: boolean; heavy: boolean; names: boolean }) {
     const h = G.hero, cls = this.cls; this.time += dt; if (!cls) return; if (this.root.classList.contains('on')) {
       this.left.liquid(dt, clamp(h.hp / h.max), 'health', h.heal > 0 ? 1 : h.hp / h.max < 0.28 ? 0.5 + 0.5 * Math.sin(this.time * 6) : 0); if (cls === 'warden') this.right.liquid(dt, h.power / 100, 'guard', G.banner ? 0.6 : 0, JUDGE.min / 100); else if (cls === 'reaver') this.right.fire(dt, h.power / MOMENTUM.max, h.blood / this.redTime(G), MOMENTUM.cut / 100); else this.right.notes(dt, Array.from({ length: G.most }, (_, i) => G.notes[i]?.pitch ?? null), h.choir > 0 ? 1 : 0);
       const n = `${Math.max(0, Math.ceil(h.hp))}|${cls === 'cantor' ? G.notes.length : Math.floor(h.power)}`; if (n !== this.hpN) { this.hpN = n; const [a, b] = n.split('|'); this.nums[0].textContent = a!; this.nums[1].textContent = b!; } this.keys(G, held); this.top(dt, G);
       if ((this.slow -= dt) <= 0) { this.slow = 1 / 45; this.chart.round(this.round.getContext('2d')!, this.round.width, G, h.x, h.z, h.face, this.span, this.time); }
       const at = G.place ? TEXT.place[G.place as PlaceId][0] : TEXT.region; if (at !== this.place) { this.place = at; q(this.root, '#round .name').textContent = at; } const left = G.packs.filter((p) => p.state !== 'done').length, t = `${TEXT.day(G.day)}. ${TEXT.left(left)}`; if (t !== this.task) { this.task = t; q(this.root, '#round p').textContent = t; }
-      if (this.cardT > 0 && (this.cardT -= dt) <= 0) { q(this.root, '#card').classList.remove('on'); const nx = this.queue.shift(); if (nx) setTimeout(() => this.card(...nx), 350); } if (this.toastT > 0 && (this.toastT -= dt) <= 0) q(this.root, '#toast').classList.remove('on'); const c = G.camp(), p = q(this.root, '#prompt'), on = !!c && h.move !== 'rest' && (h.hp < h.max || h.flasks < h.st.flask.charges || G.home !== c.id); if (p.classList.contains('on') !== on) { q(p, 'span').textContent = TEXT.rest; p.classList.toggle('on', on); }
-    } this.draw(dt, G, cam, labels);
+      if (this.cardT > 0 && (this.cardT -= dt) <= 0) { q(this.root, '#card').classList.remove('on'); const nx = this.queue.shift(); if (nx) setTimeout(() => this.card(...nx), 350); } if (this.toastT > 0 && (this.toastT -= dt) <= 0) q(this.root, '#toast').classList.remove('on'); this.offer(G); for (const g of this.got) if ((g.t -= dt) <= 0) { g.e.remove(); } else if (g.t < 0.4) g.e.classList.add('off'); this.got = this.got.filter((g) => g.t > 0);
+    } this.draw(dt, G, cam, labels, held.names);
+  }
+  /** what F would do right now */
+  private offer(G: Fight) {
+    const r = G.reach(), h = G.hero, p = q(this.root, '#prompt'), T = BAG_TEXT; let t = '', tone = ''; if (r?.k === 'loot') { const n = G.spoils.lying.filter((d) => d.item && G.spoils.near(d)).length; t = n > 1 ? T.things(n) : nameOf(r.d.item!); tone = TONE[r.d.item!.rare]; } else if (r?.k === 'chest') t = T.open; else if (r && h.move !== 'rest') { const tired = h.hp < h.max || h.flasks < h.st.flask.charges || G.home !== r.c.id; t = r.c.id === 'cart' ? (tired ? T.restHob : T.hob) : tired ? TEXT.rest : ''; }
+    const k = `${t}|${tone}`; if (k === this.ask) return; this.ask = k; if (t) { const e = q(p, 'span'); e.textContent = t; e.style.color = tone; } p.classList.toggle('on', !!t);
   }
   private redTime(G: Fight) { return BLOOD.time * (G.hero.m.powers.has('redder') ? POWERS.redder.v : 1); }
   private keys(G: Fight, held: { light: boolean; heavy: boolean }) {
@@ -70,12 +85,13 @@ export class Hud {
     const E = this.elite, r = q(this.root, '#elite'); if (!E) return; const f = G.foes.find((x) => x.id === E.id); if (!f || !f.alive) { if (E.hp > 0) { E.hp = 0; r.style.setProperty('--hp', '0'); setTimeout(() => { if (this.elite === E) { this.elite = null; r.classList.remove('on'); } }, 1400); } E.lag = Math.max(0, E.lag - dt); r.style.setProperty('--lag', String(E.lag)); return; }
     const p = f.hp / f.max; if (p < E.hp - 1e-4) this.flick(r, 'hit'); E.hp = p; E.lag = p < E.lag ? Math.max(p, E.lag - dt * 0.22) : p; r.style.setProperty('--hp', p.toFixed(4)); r.style.setProperty('--lag', E.lag.toFixed(4)); const dz = f.state === 'dizzy'; r.classList.toggle('dizzy', dz); r.style.setProperty('--wits', (dz ? clamp(-f.st / DIZZY.whirl) : clamp(f.poise / f.def.poise)).toFixed(3));
   }
-  private draw(dt: number, G: Fight, cam: THREE.Camera, labels: Label[]) {
+  private draw(dt: number, G: Fight, cam: THREE.Camera, labels: Label[], names: boolean) {
     const c = this.cx, W = innerWidth, H = innerHeight, k = Math.min(1.6, H / 1080) * (0.85 + 0.15 * this.set.hud); c.clearRect(0, 0, W, H); if (!this.root.classList.contains('on')) return; const at = (x: number, y: number, z: number) => { this.v.set(x, y, z).project(cam); return [(this.v.x * 0.5 + 0.5) * W, (0.5 - this.v.y * 0.5) * H] as const; };
     if (this.set.bars) for (const f of G.foes) {
       if (!f.alive || f.hp >= f.max || f.def.elite) continue; let s = this.seen.get(f.id); if (!s) this.seen.set(f.id, (s = { hp: f.max, lag: f.max, t: 0 })); if (f.hp < s.hp) { s.hp = f.hp; s.t = 0; } s.t += dt; if (s.t > 0.3) s.lag = Math.max(f.hp, s.lag - dt * f.max * 1.4); if (f.state === 'down') continue; const [x, y] = at(f.x, height(f.x, f.z) + 2.25, f.z), w = 62 * k, h = 8 * k, e = 6 * k;
       const lozenge = (o: number) => { c.beginPath(); c.moveTo(x - w / 2 - e - o, y + h / 2); c.lineTo(x - w / 2 - o * 0.5, y - o); c.lineTo(x + w / 2 + o * 0.5, y - o); c.lineTo(x + w / 2 + e + o, y + h / 2); c.lineTo(x + w / 2 + o * 0.5, y + h + o); c.lineTo(x - w / 2 - o * 0.5, y + h + o); c.closePath(); }; lozenge(3.4 * k); c.fillStyle = '#071426'; c.fill(); lozenge(1.7 * k); c.fillStyle = '#dfeaf6'; c.fill(); lozenge(0); c.fillStyle = '#12233c'; c.fill(); c.save(); c.clip(); const x0 = x - w / 2 - e, L = w + 2 * e, z = (L * f.hp) / f.max; c.fillStyle = '#fff1cc'; c.fillRect(x0, y, (L * s.lag) / f.max, h); c.fillStyle = '#c4141c'; c.fillRect(x0, y, z, h); c.fillStyle = '#ff4a44'; c.fillRect(x0, y, z, h * 0.52); c.restore();
     }
+    if (!G.hero.dead) this.names.draw(c, dt, G, at, k, names);
     if (this.seen.size > 60) for (const id of this.seen.keys()) if (!G.foes.some((f) => f.id === id)) this.seen.delete(id);
     // numbers never sit on each other: the newest keeps its place and nudges older ones upwards
     const spots: [Label, number, number, number, number][] = []; for (let i = labels.length - 1; i >= 0; i--) { const l = labels[i]!; if (!l.text) continue; const [x, y0] = at(l.x + l.vx * l.age, l.y + 0.7 * (1 - (1 - Math.min(1, (l.age / 0.95) * 1.7)) ** 3), l.z), z = (l.big ? 42 : 28) * k, w = l.text.length * z * 0.27 + z * 0.12; let y = y0; for (let n = 0; n < 4; n++) for (const o of spots) if (Math.abs(o[1] - x) < o[3] + w && y > o[2] - o[4] * 0.8 && y < o[2] + z * 0.8) y = o[2] - o[4] * 0.8; const want = y0 - y; l.up = l.up === undefined ? want : l.up + (want - l.up) * Math.min(1, dt * 22); spots.push([l, x, y, w, z]); }
