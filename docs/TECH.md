@@ -70,7 +70,7 @@ tests/        rules tests
 | Draw calls | 600. M1 with 16 enemies: about 110 |
 | Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
-| First load to title | 20 MB. **M3 with the new bodies: 17.4 MB**, plus 2.2 MB of sound and 5.5 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
+| First load to title | 20 MB. **M4: 18.8 MB**, plus 2.7 MB of sound and 5.5 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
 | Each region | 18 MB, loaded in the background |
 | Whole game | 150 MB |
 
@@ -126,9 +126,9 @@ With ambient occlusion on, the scene also writes surface directions to a second 
 |---|---|---|
 | Logic | Damage, loot odds, skills, duel rules, save migration | Every commit |
 | Simulated fights | Bots play each class against each pack; results must stay inside set ranges | Every balance change |
-| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, cart, save files, every menu, a reload and back into the field. `PART=field` and `PART=things` run at the same time | Every push |
+| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, cart, save files, every menu, a reload and back into the field. Three parts, `PART=field`, `PART=things` and `PART=skill` (rose window, abilities, rack), about a minute each | Every push |
 | Screenshots | Fixed views per region, compared by eye | Every visual change |
-| Jumps | `tools/jumps.mjs` plays a wild half minute per class and lists every hand, foot or blade that moves too far in one frame | Every new move |
+| Jumps | `tools/jumps.mjs` plays a wild half minute per class with every weapon type and ability, and lists every hand, foot or blade that moves too far in one frame. `WATCH=footR@riposte@.3` prints the frames of one suspect | Every new move |
 | Animation | Fights rendered frame by frame, reviewed as filmstrips and true-speed clips ([FEEL.md](FEEL.md)) | Every new move |
 | Screen shapes | 1920 × 1080, 3440 × 1440 and 2560 × 1600 | Every interface change |
 | Feel and speed | You, on real hardware | Every milestone |

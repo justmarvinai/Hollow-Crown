@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M3 and the two new base bodies, ready for your test.** M4 starts when you say GO.
+**Now: M4, ready for your test.** M5 starts when you say GO.
 
 ## Part one: make it feel right
 
@@ -41,8 +41,10 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 **Done when** you can tell what you're wearing from the normal camera, and you want one more drop.
 
 ### M4: Arsenal
-- All 15 weapon types with their own chains and heavies
-- Levels, main stats, nine abilities per class, the rose-window skill trees
+- [x] All 15 weapon types with their own chains and heavies, stances and dash attacks
+- [x] Levels, main stats, nine abilities per class, the rose-window skill trees
+- [x] A legendary weapon for each of the twelve new types
+- [x] Added on the way: Hob's practice yard, where every weapon and ability can be tried on straw
 
 **Done when** you switched weapon because it *felt* better, not because the number was higher.
 

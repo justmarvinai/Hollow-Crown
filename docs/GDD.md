@@ -66,43 +66,60 @@ A class decides your resource, your Q/E/R and your skill tree. Your **weapon** d
 | Alone | Slow and very hard to kill | Not helpless: offensive chords hit hard | Quick kills, thin armour |
 | Weapons | Sword & shield, mace, morning star, twin hammers, greatsword | Staff, combat staff, wand & tome, mace, crossbow, shortsword | Shortsword, twin daggers, twin axes, great axe, greatsword, spear, dual crossbows |
 
-**Starting abilities**
+### Weapon types
+
+A weapon type is a layer of its own (`src/content/arms.ts`): chain, heavy, pace, stance. The class adds its own rule on top, so the same mace plays differently for a Warden and a Cantor.
+
+| Type | Who | Left click | Right click: tap / hold | What it is good at |
+|---|---|---|---|---|
+| Sword and shield | Warden | Four blows, the third is the shield | Loaded Blow: loads behind the best block (88%, 80 degrees to each side) | Standing in front |
+| Mace | Warden, Cantor | Three, the last into the ground | Toll: a full one shakes everybody nearby off their feet | Breaking balance |
+| Morning star | Warden | Four wide swings, the last far ahead | Throw the ball / whirl it while walking | Keeping a crowd away |
+| Twin hammers | Warden | Left, right, both, leap | Anvil: jump and land with both | One hard target |
+| Greatsword | Warden, Reaver | Three huge swings; small blows don't stop you | Cleave | Clearing small people |
+| Staff | Cantor | Four sweeps, each sends a note | Chord: rings the notes, wider when held | Notes at a distance |
+| Combat staff | Cantor | Five quick blows | Vault and kick / spin it, stones bounce off | Staying close and moving |
+| Wand and tome | Cantor | Four signs, the fourth bursts, walk while writing | Loose Pages: notes become pages that find people | Many targets |
+| Crossbow | Cantor | Two bolts, then three | Heavy Bolt: goes through everybody | One person, from afar |
+| Shortsword | Cantor, Reaver | Two cuts, thrust, lunge | Riposte: raise it in the last quarter second to turn a blow aside | Reading a duel |
+| Twin daggers | Reaver | Six cuts, more from behind | Slip By / a storm of cuts | Backs |
+| Twin axes | Reaver | Five, ends in a leap | Double Chop / spin through a crowd | Momentum |
+| Great axe | Reaver | Three, each faster to start | Split: opens the ground in a line | Finishing |
+| Spear | Reaver | Two thrusts, sweep, lunge | Lunge / charge behind the point | Reach |
+| Twin crossbows | Reaver | Five shots on the move | Burst that throws you back / spray | Distance |
+
+**What the class adds**
+- **Warden**: every heavy that loads also blocks, better or worse by weapon. Raised within 0.18 s of the blow the block is perfect.
+- **Cantor**: notes *fly* (staff), *stay* where a blow hit (mace, combat staff, shortsword) or *land* with the shot (tome, crossbow). Every heavy also rings all notes. A chord of four throws everyone off balance and heals.
+- **Reaver**: every hit builds Momentum, slow weapons more per hit. It makes you faster and stronger and falls after 1.6 s without a hit.
+
+### Abilities
+
+Nine per class. Three are on your keys, one each for Q, E and R, next to the left-click chain and right-click heavy. The first three are there from the start, the others open at levels 4, 7, 10, 13, 16 and 20. All of them work with every weapon: a Reaver with crossbows leaps and shoots.
 
 | | Q | E | R |
 |---|---|---|---|
-| Warden | **Shield Rush**: charge that carries enemies into walls | **Plant the Banner**: allies near it take less damage, enemies near it turn on you | **Judgement**: spend all Guard on a ground-breaking blow |
-| Cantor | **Bright Note**: a bouncing bolt that heals allies it touches | **Refrain**: repeats your last chord for free | **Full Choir**: 6 seconds in which every hit is a chord |
-| Reaver | **Reap**: spinning cut that pulls enemies in | **Blood Up**: spend health for speed and leech | **Headsman**: leap; kills reset it |
+| Warden | **Shield Rush**: carries people along, into walls | **Plant the Banner**: you take less near it, Guard fills | **Judgement**: spends all Guard on one blow |
+| | **Hook and Chain** (4): drags one over, or you to them if they are too big | **Come On, Then** (7): everybody nearby goes for you, softer | **The Gate Comes Down** (10): a gate nobody walks through |
+| | **Low Wall** (13): walk forward behind your weapon | **Sworn** (16): half of every blow is owed for later, hurting people pays it off | **Last One Standing** (20): you can't go down for a while |
+| Cantor | **Bright Note**: jumps from one to the next | **Refrain**: plays the last chord again | **Full Choir**: every swing rings like a chord |
+| | **Knell** (4): a ring that interrupts and slows | **Lullaby** (7): they nod off, the first blow hits hard | **Requiem** (10): heals, burns, and gets you up once |
+| | **Held Note** (13): a beam | **Round** (16): chords and Qs are sung twice | **Discord** (20): they fight each other |
+| Reaver | **Reap**: drags everyone in, then cuts | **Blood Up**: health for speed and healing hits | **Headsman**: leap; a kill gives it back |
+| | **Three Cuts** (4): three dashes that cut | **Feint** (7): the next blow misses, then everything is critical | **Red Harvest** (10): Momentum stays full, kills extend it |
+| | **Flense** (13): a thrown blade that comes back | **Trophy** (16): mark one; their death readies everything | **The Long Swing** (20): one loaded swing, stronger for everybody it hits |
 
-**How the three play in M2**
+With companions (M6) banner, notes, Refrain, Sworn, Requiem and Round also work for them.
 
-| | Warden, sword and shield | Cantor, staff | Reaver, twin axes |
-|---|---|---|---|
-| Left click | Four hits, third is a shield punch | Four sweeps. Each sends a note flying 7 m. | Five fast hits, alternating hands, ends in a leap |
-| Right click | Heavy cut. Held: shield up, loads. | Chord: plays all notes at once around you. Held: wider, and you can walk. | Double chop. Held: a spinning charge through the enemy. |
-| Resource | Guard 0–100 | Up to four notes. A chord of four staggers everyone and heals. | Momentum 0–100: faster, stronger. Drops after 1.6 s without a hit. |
-| Dash | Behind the shield | A turn that leaves a ringing note behind | Low and long. At full Momentum it cuts. |
+### The rose window
 
-**Unlocked later.** Nine abilities per class. Only three can be equipped, one per key, next to the left-click chain and right-click heavy. New ones open at levels 4, 7, 10, 13, 16 and 20.
-
-| | Q | E | R |
-|---|---|---|---|
-| Warden | **Hook and Drag**: chain throw that pulls small enemies in, or you to big ones | **Dare**: nearby enemies must attack you; each hit taken fills Guard | **Gatehouse**: raises a stone wall for a few seconds |
-| | **Low Wall**: advance behind the shield, stopping arrows and shoving | **Iron Oath**: take half of an ally's damage | **Last Man**: for six seconds you cannot fall, then heal for damage dealt |
-| Cantor | **Knell**: a widening ring that slows and interrupts | **Lullaby**: a patch of sleep; the first blow on a sleeper crits | **Requiem**: raises downed allies in a burst of light |
-| | **Undertone**: held note, a piercing beam | **Round**: the next companion ability repeats at half strength | **Discord**: enemies fight each other |
-| Reaver | **Cut Through**: up to three slashing dashes | **Feint**: leave an opening; dodging through it guarantees a critical | **Red Harvest**: five seconds in which Momentum cannot drop; kills extend it |
-| | **Flense**: thrown weapon that comes back | **Trophy**: mark one enemy; its death refills everything | **Long Swing**: one huge charged arc, stronger the more it hits |
-
-Each ability has upgrade choices that change how it behaves. Abilities adapt to your weapon, so a Reaver with crossbows leaps and shoots.
-
-**Skill trees**: about 45 nodes per class in three branches. No "+2% damage" filler nodes; small stats come from gear. Respec any time at the tavern for gold: cheap early, never painful.
+45 panes per class in three lights of fifteen: Gatehouse, Banner, Hammer; Verse, Hush, Breath; Fox, Harvest, Hunter. Five rings: a ring opens with enough points in its light. A few panes come in pairs of which you choose one. Each light ends in a last pane for three points that changes how you play, and you can have one of the three. No "+2% damage" panes; small stats come from gear. All panes come out again for pence: at Hob's cart for now, at the tavern from M5. The shape is computed in `src/ui/rose.ts`, the panes are data in `src/content/nodes.ts`.
 
 ## Real-time combat
 
-- **Left click**: 3 to 5 hit chain, click or hold. Each weapon has its own timing, reach and finisher.
+- **Left click**: 3 to 6 hit chain, click or hold. Each weapon has its own timing, reach and finisher.
 - **Right click**: heavy. Tap for the quick version, hold to charge. Breaks guards and staggers.
-- **Warden, right click held**: the shield is up while the blow loads. It stops 88% of a hit from the front, not from the sides or behind. Raise it within 0.18 s of the hit and the block is perfect: no damage, double Guard, and the heavy is loaded at once.
+- **Warden, right click held**: you block while the blow loads. A shield stops 88% of a hit from the front, other weapons 70 to 75%, nothing from behind. The morning star doesn't block; while it whirls, less gets through from every side. Raise it within 0.18 s of the hit and the block is perfect: no damage, double Guard, and the heavy is loaded at once.
 - **Space**: dash toward movement. Two charges, about 1.2 s each. Cancels attack recovery and passes through enemies, with a short window of invulnerability.
 - **Q / E / R**: abilities on resource and cooldown. **1**: healing flask, 42% of health over a second, three charges, ten kills refill one. **2**: utility item.
 - **Input buffer** of 150 ms, so presses during a swing are never lost. A button that is held down counts as soon as the current move allows it.
@@ -218,12 +235,12 @@ All numbers live in `src/content/items.ts`, the arithmetic in `src/sim/gear.ts`,
 - **Weight**: a heavy piece has 1.3 times the armour and shortens the dash by 2%, a light one has 0.7 times and lengthens it by 2%. Five pieces make 10%.
 - **Armour**: you take 300 / (300 + armour) of a blow. Starting gear stops about 13%.
 - **Main stat**: a point is half a percent of damage for the class it belongs to and nothing for the others. **Vitality**: a point is two health. Critical hits start at 5% and do half again as much.
-- **Nine weapon looks**, three per class. They share their class's moves and differ in pace: even, slow and hard (0.94 speed, 1.09 damage), quick and softer (1.07, 0.94). New moves per weapon type come in M4.
+- **Nine weapon looks**, three per class. They differ in pace: even, slow and hard (0.94 speed, 1.09 damage), quick and softer (1.07, 0.94). M4 added one look for each of the twelve new types; every type drops equally often.
 - **Eight charms** hang on the belt, two at a time, each good for one thing.
 - **Odds** for something on the ground, before luck: common 44, uncommon 30, rare 17.5, epic 6.5, legendary 2. Chests count 1.7 times as lucky, Wat 2.6 times. After 9 things without an epic the odds climb with each one more; for legendaries after 26. Wat always leaves a rare piece or better, and at least an epic one the first time.
-- **Fourteen traits**, one on every epic piece, tied to its slot. **Sixteen legendary powers**: four per class, four for anyone.
+- **Fourteen traits**, one on every epic piece, tied to its slot. **Twenty-eight legendary powers**: at least one on every weapon type, the rest on armour and charms.
 - **Six chests**, one per place, full again each day. Not while somebody is fighting you.
-- **Level of a find** = the day it was found on. A piece gets about 10% better per level until real levels arrive in M4.
+- **Level of a find** = the level of whoever dropped it.
 - **A day in the field** leaves 7 to 15 things. The bag holds 40.
 - **Pence** come from people, chests and selling. One coin, no change to count.
 - **Hob's cart** buys everything and sells four things a day at five times what he pays, plus sealed sacks. What you sold can be had back for the same money until you leave the game. He is away and has left a note; you meet him in M6.
@@ -231,7 +248,10 @@ All numbers live in `src/content/items.ts`, the arithmetic in `src/sim/gear.ts`,
 
 ## Progression
 
-- Level cap 40; the story ends around 36. Every level gives a skill point. New abilities open at levels 4, 7, 10, 13, 16 and 20.
+- Level cap 40; the story ends around 36. Every level gives a skill point, 2 of your main stat and 3 Vitality. It also heals you, fills your flasks and throws people within 4.5 m off balance.
+- Experience to the next level: 30 + 18 × level + 2 × level². People below your level teach less.
+- Until there are regions (M5, M8), Kingsacre grows with the days: everybody is two levels higher each morning.
+- **Health and blows of enemies** bend upwards with their level (`HARDER` in `src/sim/fight.ts`), because gear, levels and panes multiply each other. Measured with bots: somebody of your own level in ordinary gear is as hard at 30 as at 1, and a full window makes you clearly stronger without making it easy.
 - Zones have fixed level ranges, so coming back strong feels strong. Enemies never level with you; only Crown Tiers scale.
 - Companions share your level.
 - **After the story**: *Crown Tiers* reopen every region with new modifiers, harder officers and Mythical chances, plus **The Long Table**, a boss rush in the Crownhold great hall. An optional one-life mode opens too.

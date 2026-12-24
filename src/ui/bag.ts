@@ -6,6 +6,7 @@ import { TEXT } from '../content/text';
 import { BAG_TEXT as T } from '../content/text/bag';
 import { ITEMS } from '../content/text/items';
 import { kindOfText, nameOf, plainName } from '../content/text/names';
+import { ARM_TEXT } from '../content/text/skills';
 import { armourOf, BARE, edgeOf, fits, gain, grit, harm, itemKind, might, priceOf, setOf, show, slotFor, type Gear, type Item, type Might, type Order, type Worn } from '../sim/gear';
 import { cell, icon, mark } from './icons';
 import { RackPage, type RackOn } from './rack';
@@ -85,7 +86,7 @@ export class Bag {
     const g = this.g, k = itemKind(i.base), set = setOf(i.base), old = r.at === 'worn' ? null : g.worn[slot] ?? null, big = k === 'weapon' ? [T.damage, edgeOf(i), old ? edgeOf(old) : 0] as const : set ? [T.armour, armourOf(i), old ? armourOf(old) : 0] as const : null, line = i.power ? ITEMS.power[i.power].line : ITEMS.base[i.base]?.[1], tone = TONE[i.rare];
     const head = h('div', 'top2', (() => { const e = cell(i, 'div'); e.classList.add('huge'); return e; })(), h('div', '', h('h2', i.power || nameOf(i).length > 22 ? 'long' : '', nameOf(i)), h('p', 'kind', h('b', '', ITEMS.rarity[i.rare]!), `. ${kindOfText(i)}. ${T.level(i.lvl)}`), i.power && h('p', 'soft', plainName(i.base)))); (head.querySelector('h2') as HTMLElement).style.color = tone; (head.querySelector('.kind b') as HTMLElement).style.color = tone;
     const own: [StatId, number][] = i.base in CHARMS ? [CHARMS[i.base]!, ...i.stats] : i.stats, stats = h('div', 'stats', ...own.map(([s, v]) => h('p', '', h('b', '', show(s, v)), ` ${ITEMS.stat[s]}`))), W = k === 'weapon' ? WEAPONS[i.base]! : null, out: Kid[] = [head, h('div', 'rule')];
-    if (big) out.push(h('p', 'main', h('strong', '', String(big[1])), ` ${big[0]}`, old && big[1] !== big[2] && h('em', big[1] > big[2] ? 'up' : 'down', `${big[1] > big[2] ? '+' : ''}${big[1] - big[2]}`), h('small', '', W ? T.pace[W.swing < 1 ? 0 : W.swing > 1 ? 2 : 1]! : T.weightNote[SETS[set!].weight]))); if (own.length) out.push(stats);
+    if (big) out.push(h('p', 'main', h('strong', '', String(big[1])), ` ${big[0]}`, old && big[1] !== big[2] && h('em', big[1] > big[2] ? 'up' : 'down', `${big[1] > big[2] ? '+' : ''}${big[1] - big[2]}`), h('small', '', W ? (W.swing === 1 ? '' : T.pace[W.swing < 1 ? 0 : 1]!) : T.weightNote[SETS[set!].weight]))); if (own.length) out.push(stats); if (W) { const X = ARM_TEXT[W.arm]; out.push(h('p', 'how', h('b', '', T.clicks[0]), X.light), h('p', 'how', h('b', '', T.clicks[1]), `${X.heavy[0]}. ${X.heavy[1]}`)); }
     if (i.power) out.push(h('p', 'does gold', ITEMS.power[i.power].does)); if (i.trait) out.push(h('p', 'does', ITEMS.trait[i.trait])); if (set) { const n = (now.sets.find(([s]) => s === set)?.[1] ?? 0); out.push(h('p', n >= 2 ? 'set on' : 'set', h('strong', '', T.setOf(ITEMS.sets[set].name, n)), h('span', '', T.two(this.two(set))))); } if (line) out.push(h('p', 'says', line)); out.push(h('div', 'grow'));
     if (r.at === 'worn') out.push(h('h3', '', T.worn), !BARE.has(slot) && h('p', 'soft', T.stays)); else if (!next) { out.push(h('p', 'alien', T.other(usersOf(i.base).map((c) => TEXT.classes[c].name)))); }
     else {

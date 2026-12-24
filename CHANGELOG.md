@@ -4,6 +4,30 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### M4: Arsenal
+Fifteen kinds of weapon, 27 abilities, levels, and a window of coloured glass to spend your points in.
+
+**Weapons**
+- **All fifteen weapon types**, twelve of them new, each with its own stance, walk, left-click chain and right-click heavy. The Warden has five, the Cantor six, the Reaver seven. Three are shared: mace, greatsword and shortsword.
+- **They ask for different things.** The Morning Star whirls on its chain while you walk. The shortsword turns a blow aside if you raise it in time. The great axe opens the ground in a line. The combat staff knocks slung stones out of the air. The twin crossbows shoot while you run.
+- **Your class changes the weapon.** The Warden blocks while a heavy loads, whatever is in hand. The Cantor's notes fly with a staff, stay where a mace hits and land where a bolt lands. The Reaver builds Momentum with everything.
+- **Twelve new legendary weapons**, one for each new type. One hymnal has found its missing page.
+
+**Hob's practice yard**
+- Next to his cart stand **four straw figures and a rack**. Press `F` at the rack to borrow any weapon your class can use and try all nine abilities, whatever your level. Walk away and it hangs on the rack again.
+
+**Levels and skills**
+- **Level cap 40.** Every level heals you, fills your flasks, throws people around you off balance and gives a point.
+- **Nine abilities per class**, three on your keys. The six new ones open at levels 4, 7, 10, 13, 16 and 20.
+- **The rose window (`K`)**: 45 panes per class in three lights. Each pane changes how something works; none of them says "+2%". The three outermost ones change how you play, and you can have one.
+- **Hob takes all panes out again** for a few pence. The tavern does it once there is a tavern.
+- **People in the field have levels too.** Every new day they are two levels higher.
+
+**Changed**
+- Feet stay on the ground in long lunges, and long weapons swing round you where they used to flip.
+- Weapon names on item cards say which type it is and what it does.
+- Characters you already have keep everything and start at level 1.
+
 ### Two new base bodies
 Modelled after the two character sheets you uploaded, as close as I could get them.
 

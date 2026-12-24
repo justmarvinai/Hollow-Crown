@@ -54,7 +54,7 @@ export const ITEMS = {
     twice: { name: 'Measure Once', does: `Headsman lands a second time for ${pc(P('twice'))} of the damage.`, line: 'Cut twice.' },
     redder: { name: 'Red to the Elbow', does: 'Blood Up lasts half as long again.', line: 'Mostly beetroot.' },
     tenor: { name: 'Tenor Bell', does: `Toll strikes twice. The second stroke does ${pc(P('tenor'))} of the damage.`, line: 'Heard in four parishes. Complaints from five.' },
-    longer: { name: 'Longer Than It Looks', does: `While it whirls, the ball reaches ${P('longer')} metre further.`, line: 'Measured twice, and longer the second time.' },
+    longer: { name: 'Longer Than It Looks', does: `While it whirls, the ball reaches ${P('longer')} metre further.`, line: 'The smith ran out of floor.' },
     boy: { name: 'Master and Boy', does: `The last blow of the chain knocks everyone within ${P('boy')} metres off balance.`, line: 'The boy hits harder.' },
     closing: { name: 'Closing Time', does: 'After a kill your next heavy attack is fully loaded.', line: 'Everybody out.' },
     manners: { name: 'Good Manners', does: 'Stones that hit the whirling staff fly back at whoever threw them.', line: 'You return what you borrow.' },

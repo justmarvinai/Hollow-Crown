@@ -18,10 +18,10 @@ export const BAG_TEXT = {
   bare: { helm: 'Nothing on your head', charm: 'Room for a charm' }, turn: 'Drag to turn',
 
   // ---------- one thing
-  level: (n: number) => `Level ${n}`, damage: 'Damage', armour: 'Armour', worn: 'You are wearing this', instead: (n: string) => `Instead of ${n}`, extra: 'If you put it on', other: (c: string[]) => `Only a ${c.join(' or a ')} can use this`,
+  level: (n: number) => `Level ${n}`, clicks: ['Left', 'Right'], damage: 'Damage', armour: 'Armour', worn: 'You are wearing this', instead: (n: string) => `Instead of ${n}`, extra: 'If you put it on', other: (c: string[]) => `Only a ${c.join(' or a ')} can use this`,
   more: { harm: ['Damage', 'You hit harder', 'You hit less hard'], grit: ['Toughness', 'You last longer', 'You last less long'] } as Record<'harm' | 'grit', [string, string, string]>, same: 'Makes no difference to you',
   setOf: (name: string, have: number) => `${name}, ${have === 1 ? '1 piece' : `${have} pieces`} on you`, two: (what: string) => `Two pieces: ${what}`, price: (n: number) => `Hob pays ${pence(n)}`, price2: (n: number) => `Costs ${pence(n)}`,
-  lose: 'You give up', pace: ['Slow, hits hard', 'Even', 'Quick, hits softer'], cm: 'cm of dash', hp: 'health',
+  lose: 'You give up', pace: ['Slow, hits hard', 'Quick, hits softer'], cm: 'cm of dash', hp: 'health',
 weightNote: { heavy: 'Heavy. Shortens your dash a little', medium: 'Medium', light: 'Light. Lengthens your dash a little' }, use: 'Point at a thing to see what it does. It is tried on for you.',
   act: { wear: 'Put on', off: 'Take off', lock: 'Lock', unlock: 'Unlock', junk: 'Junk', keep: 'Not junk', sell: 'Sell', buy: 'Buy' }, locked: 'Locked. It can neither be sold nor marked as junk.',
   click: 'Right-click puts a thing on.', clickStall: 'Right-click buys or sells.', stays: 'You can swap this for something else, not take it off.',

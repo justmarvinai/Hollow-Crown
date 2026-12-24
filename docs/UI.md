@@ -18,7 +18,7 @@ Everything on screen looks cut from stone, brass and glass by somebody who enjoy
 | Clear flat maps with bold icons | A map is for finding things | The field as a toy board: facet meadow, little trees and roofs, unseen ground in night blue |
 | One strong ornament per frame | Identity | The broken crown on the bar and the title, hooks on the elite's bar, pennons for the classes |
 
-Still to come in the same style: a rose window for skills (M4), portrait cards for the company (M6), the procession along the top of a duel (M7).
+The rose window for skills came with M4. Still to come in the same style: portrait cards for the company (M6), the procession along the top of a duel (M7).
 
 ## The crown
 
@@ -55,7 +55,8 @@ Tiles and the glow around a ready ability take your class colour: blue for Warde
 | Character | C | Every number explained in a sentence, the sets, what your gear can do, helmet and cloth switches. Same layout for companions later |
 | Hob's cart | F at the cart | His note, four things and sealed sacks with prices, your bag. Right-click buys or sells, one button sells all junk, the last sold things can be had back |
 | On the ground | Alt | Name plates over good finds, over everything while Alt is held. They stack and never cover each other. A green arrow says better than what you wear. What you pick up is listed at the right edge for a moment |
-| Skills | K | Rose window, plus the nine abilities and three equipped keys |
+| Skills | K | The rose window: 45 panes of coloured glass in three lights, abilities set into it as medallions. Point at a pane and the panel says what it does and what it needs; click sets it. Next to it the nine abilities, three rows of three, click puts one on its key. A yellow mark says new. Arrow keys walk from pane to pane |
+| Hob's rack | F at the rack | Every weapon type your class can use, all nine abilities, and your hero on the stand holding what you picked. All of it is lent |
 | Journal | J | Quests, people, places, enemies met |
 | Map | M | A toy board of the region, drawn from the same data the game uses. Unseen ground is night blue and clears as you walk; one mark of your own |
 | Menu | Esc | Settings, save slots, export |
@@ -80,8 +81,8 @@ Duels and story scenes are composed for 21:9 *and* 16:9: important things stay i
 
 ## Pictures of things
 
-`tools/assets/icons.py` photographs the game's own models, so an icon is always the piece you get: `python icons.py` for all 49 (two minutes), `python icons.py carter.helm bell` for some. They sit in one sheet, `assets/ui/items.avif`. Run it again after any change to armour, weapons or charms. Long things are turned across the cell and shortened, or they would be a line.
+`tools/assets/icons.py` photographs the game's own models, so an icon is always the piece you get: `python icons.py` for all of them (some minutes), `python icons.py carter.helm bell` for some. They sit in one sheet, `assets/ui/items.avif`. Run it again after any change to armour, weapons or charms. Long things are turned across the cell and shortened, or they would be a line.
 
 ## Making a piece
 
-`tools/assets/ui.py` holds the whole kit, one function a piece: `python ui.py` makes everything in half a minute, `python ui.py bar_warden chip` only those. Sizes are in units of a tenth of a rem, saved at twice that, so a 160 × 60 button is 16 × 6 rem in `style.css`. Frames that stretch keep their ends: the cut widths are written in each function's first line.
+`tools/assets/ui.py` holds the whole kit, one function a piece: `python ui.py` makes everything in half a minute, `python ui.py bar_warden chip` only those. Ability tiles sit in one sheet per class, eight in a row, made by `python ui.py`; the order in `src/ui/art.ts` and in `ui.py` must match. The frame of the rose window is carved from the same numbers the game uses: `node tools/rosedata.mjs rose.json`, then `ROSE=rose.json python ui.py rose`. Run both after any change to `src/ui/rose.ts`. Sizes are in units of a tenth of a rem, saved at twice that, so a 160 × 60 button is 16 × 6 rem in `style.css`. Frames that stretch keep their ends: the cut widths are written in each function's first line.

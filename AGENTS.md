@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M3 (Loot) is finished. After it the two base bodies were rebuilt from the user's model sheets. Everything waits for the user's test; notes on M2 and M3 may still come. Do not start M4 until they say GO.**
+**Current state: M4 (Arsenal) is finished and waits for the user's test; notes on M2 and M3 may still come. Do not start M5 until they say GO.**
 
 ## Read first
 
@@ -49,10 +49,17 @@ npm run build && npm test
 npm run lab && C=reaver node tools/shoot.mjs tools/jumps.mjs 320 180 q=low
 ```
 
-The whole game with real clicks and keys, from creating a character to continuing after a reload. Two halves that can run at the same time, under three minutes together:
+`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. A film strip of a move without a browser, in about a second:
 
 ```bash
-npm run lab && (PART=field node tools/tour.mjs /tmp & PART=things node tools/tour.mjs /tmp & wait)
+node tools/film.mjs warden star whirl,flingEnd /tmp/star.png 8 .05
+```
+
+
+The whole game with real clicks and keys, from creating a character to continuing after a reload. Three parts, about a minute each when they don't draw pictures (leave out the folder), two or three at the same time:
+
+```bash
+npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & wait)
 ```
 
 Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow scikit-image fast-simplification soundfile`. Each script in `tools/assets/` writes into `assets/`; run at most two at once. The results are committed, because Blender can't run on Vercel.
@@ -66,7 +73,9 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | Portraits in the creation page | `tools/heads.mjs`, then `thumbs.py`, after any change to faces or hair |
 | People, armour, props | their own script, then `pack.py` on the folder, then `slim.py` **once** on the new textures |
 | Pictures of items | `python icons.py [name …]`, after any change to armour, weapons or charms |
-| Chest, bundles, the stand | `python loot.py <folder>`, copy `loot.bin` to `assets/world/`, then `pack.py` it |
+| The twelve weapons of M4 | `python arsenal.py <name> <folder>`, then `pack.py`, then `slim.py` once |
+| Frame of the rose window | `node ../rosedata.mjs rose.json`, then `ROSE=rose.json python ui.py rose`, after any change to `src/ui/rose.ts` |
+| Chest, bundles, the stand, Hob's yard (`yard.py`) | `python loot.py <folder>`, copy `loot.bin` to `assets/world/`, then `pack.py` it |
 | Sound | `python sound.py [folder] [names]` |
 
 Style lab (throwaway, not game code):
@@ -113,6 +122,12 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - Armour stays in the mannequin's space. To place something on the real hand or head, bring the point back through the inverse of the body's `fit` matrix, as the stud in `cantor.py` does.
 - The hero's left hand has the positive x. Pictures of gloves show the left one.
 - Capture independent views in parallel, at low size and density while iterating.
+- To copy a frame off the game's canvas, draw it right after `HC.play` and wait for the next browser frame after that. The other way round you get the old picture several times.
+- A new weapon type is data in `content/arms.ts`, poses in `content/poses/arms/`, a look in `content/items.ts`, words in `content/text/`. `arsenal`, `poses` and `trials` tests then cover it by themselves.
+- Moves that carry the body without a speed of its own (slides, vaults, charges) let feet jump unless `Actor` limits them by the distance really travelled. It does; keep it.
+- Long weapons can't pass through the ground, so `rig.ts` swings them round the outside. Poses that point a pole straight down near the ground get that detour.
+- Enemy strength grows faster than linearly (`harder` in `fight.ts`). After any change to gear, panes or levels, check with bots at several levels, holding the button as well as playing well.
+- Vitest swallows `console.log`. Write tables to a file.
 
 ## Finishing work
 

@@ -163,6 +163,6 @@ M1 does all six. Lessons from it:
 
 ## Effects
 
-Shapes first, particles second. A slash is one clean arc with a bright edge. Player effects are cool or white, enemy effects are red or gold. Everything an attack leaves behind is gone in 0.4 s.
+Shapes first, particles second. A slash is one clean arc with a bright edge. Player effects are cool or white, enemy effects are red or gold. Everything an attack leaves behind is gone in 0.4 s. The one longer effect is the glass rose on the ground at a level-up: about 1.1 s, because red warnings have to stay readable through it.
 
 Interface art: [UI.md](UI.md). Movement: [FEEL.md](FEEL.md).
