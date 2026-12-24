@@ -118,7 +118,20 @@ Anything not marked is unproven on WebGL2 and gets tested when a region needs it
 
 **The hero in the bag** is the same model in the same scene, 420 m above the field, with a backdrop of its own (`src/app/room.ts`). The camera is shifted with `setViewOffset` so that the hero stands in the page's empty box at any window shape. The field is not drawn while the page is open.
 
-With ambient occlusion on, the scene also writes surface directions to a second picture. Effects such as dust and ground marks must not write there, or the shading under them turns black. `airborne()` in `src/render/post.ts` takes care of it.
+Ambient occlusion works out surface directions from depth alone. Nothing has to write them, which saves half the memory traffic of the main picture.
+
+## Speed
+
+Rebuilt before M5, after your note about black flashes and an uneven picture.
+
+- **The canvas is resized only right before a picture is drawn** (`Stage.render`). Resizing wipes it, and doing that after drawing was the black flash.
+- **Rhythm before numbers** (`src/app/pace.ts`). The game measures the monitor's refresh rate, the graphics card (`src/render/timer.ts`) and its own code, and draws on every refresh, every second or every third, always the same. If sixty isn't possible that way, the world is drawn at 87, 77, 67 or 59% and scaled up sharply (FSR 1). It gets worse after about a second and better only after several calm seconds. All of it is plain arithmetic and tested on made-up computers (`tests/pace.test.ts`).
+- **Plants** are lit at their corners instead of per pixel, including the sun's shadow, and come in three levels of detail made by `flora.py`. Barley throws its shadow with a simpler stand-in on a layer only the sun sees.
+- **Memory traffic.** Each square of plants is sent once when it comes into view. Marks in the grass and skeletons send only what changed (`src/render/upload.ts`). About 0.2 MB per picture, down from 2.4.
+- **Order.** People and walls first, plants next, ground after that, sky last, so hidden pixels cost nothing. Land is cut into squares that only pay for the surfaces they have.
+- **Nothing is set up during play.** `Show.warm` draws one of everything behind the loading screen, including the scaled-down path.
+
+`npm run lab && node tools/perf.mjs 4` prints code per picture, draw calls, triangles, megabytes sent and programs built while playing. The last number must be 0. Triangles went from 6 to 12.5 million per picture to about 3.5.
 
 ## Testing
 

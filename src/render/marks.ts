@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { BOUNDS } from '../sim/field';
 import { clamp } from '../sim/math';
+import { patch } from './upload';
 
 const RES = 5, X0 = BOUNDS.x0 - 6, Z0 = BOUNDS.z0 - 6, W = BOUNDS.x1 - BOUNDS.x0 + 12, H = BOUNDS.z1 - BOUNDS.z0 + 12; // texels per metre
 const NX = W * RES, NZ = H * RES;
@@ -24,8 +25,8 @@ export class Marks {
   }
   isCut(x: number, z: number) { const i = Math.floor((x - X0) * RES), j = Math.floor((z - Z0) * RES); return i < 0 || j < 0 || i >= NX || j >= NZ ? 1 : this.cut[j * NX + i]!; }
   update(dt: number) {
-    this.wait -= dt; if (!this.live.size || this.wait > 0) return; const step = Math.max(dt, 1 / 60 - this.wait); this.wait = 1 / 70; const a = Math.exp(-step / 1.7), D = this.data;
-    for (const i of this.live) { const fl = this.floor[i]!, p = fl + (this.p[i]! - fl) * a, q = fl > 0.02 ? Math.max(a, 0.9995) : a; this.p[i] = p; this.dx[i] = this.dx[i]! * q; this.dz[i] = this.dz[i]! * q; const k = i * 4; D[k] = 127.5 + clamp(this.dx[i]!, -1, 1) * 127; D[k + 1] = 127.5 + clamp(this.dz[i]!, -1, 1) * 127; D[k + 2] = p * 255; D[k + 3] = this.cut[i]! * 255; if (p - fl < 0.004) { if (fl < 0.02) { D[k] = D[k + 1] = 128; this.dx[i] = this.dz[i] = 0; } this.live.delete(i); } }
-    this.tex.needsUpdate = true;
+    this.wait -= dt; if (!this.live.size || this.wait > 0) return; const step = Math.max(dt, 1 / 60 - this.wait); this.wait = 1 / 70; const a = Math.exp(-step / 1.7), D = this.data; let x0 = NX, x1 = 0, z0 = NZ, z1 = 0;
+    for (const i of this.live) { const x = i % NX, z = (i - x) / NX; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; const fl = this.floor[i]!, p = fl + (this.p[i]! - fl) * a, q = fl > 0.02 ? Math.max(a, 0.9995) : a; this.p[i] = p; this.dx[i] = this.dx[i]! * q; this.dz[i] = this.dz[i]! * q; const k = i * 4; D[k] = 127.5 + clamp(this.dx[i]!, -1, 1) * 127; D[k + 1] = 127.5 + clamp(this.dz[i]!, -1, 1) * 127; D[k + 2] = p * 255; D[k + 3] = this.cut[i]! * 255; if (p - fl < 0.004) { if (fl < 0.02) { D[k] = D[k + 1] = 128; this.dx[i] = this.dz[i] = 0; } this.live.delete(i); } }
+    patch(this.tex, x0, z0, x1 - x0 + 1, z1 - z0 + 1);
   }
 }

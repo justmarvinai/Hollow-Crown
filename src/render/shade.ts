@@ -24,20 +24,25 @@ export function makeUniforms() {
     sunDir: uniform(SUN_DIR.clone()), sun: uniform(C('#ffd8a2')), wind: uniform(1), cloud: uniform(0.36), fogC: uniform(C('#b4cdea')), fogS: uniform(C('#ffe2b4')), fogD: uniform(0.0027), /** 0 = high summer noon, 1 = evening, for the title */ eve: uniform(0),
     /** marks on the ground: rg bend direction, b pressed, a cut. rect = x0, z0, 1/w, 1/h */
     markRect: uniform(new THREE.Vector4(0, 0, 1, 1)), hero: uniform(new THREE.Vector3()), /** the hero's chest: crowns of trees open in front of it */ body: uniform(new THREE.Vector3(0, -99, 0)), dt: uniform(0.016),
+    /** light from the painted sky on dull ground */ up: uniform(new THREE.Vector3(0.1, 0.11, 0.13)),
+    /** the lamps of the scene once more, for plants: they work out their light per corner, not per pixel */
+    lamp: { sun: uniform(new THREE.Vector3()), fill: uniform(new THREE.Vector3()), fillDir: uniform(new THREE.Vector3(0, 1, 0)), sky: uniform(new THREE.Vector3()), earth: uniform(new THREE.Vector3()) },
   };
 }
 
 export class Shade {
   constructor(public U: Uni, public tx: Tex, public marks: THREE.Texture) {}
+  /** 1 in the sun, 0 in shadow, for a place in the world. The world sets it up together with the sun */
+  shadowAt: (p: Node) => Node = () => float(1);
 
   // ---------- shared pieces ----------
-  cloudLight(p: Node = positionWorld): Node { const n = texture(this.tx.noise, p.xz.mul(0.0115).add(vec2(time.mul(0.0035), time.mul(0.0012)))).a; return mix(float(1), sst(0.42, 0.56, n).oneMinus(), this.U.cloud); }
+  cloudLight(p: Node = positionWorld, vertex = false): Node { const t = texture(this.tx.noise, p.xz.mul(0.0115).add(vec2(time.mul(0.0035), time.mul(0.0012)))), n = (vertex ? t.level(0) : t).a; return mix(float(1), sst(0.42, 0.56, n).oneMinus(), this.U.cloud); }
   /** slow colour drift shared by turf and everything growing on it */
   macro(xz: Node): Node { const a = texture(this.tx.noise, xz.mul(0.013)).level(0), b = texture(this.tx.noise, xz.mul(0.047)).level(0); return vec2(a.a.mul(0.6).add(b.r.mul(0.4)), b.g); }
   turfTint(xz: Node): Node { const m = this.macro(xz); return mix(vec3(0.62, 1.02, 0.42), vec3(1.4, 1.34, 0.66), sst(0.34, 0.64, m.x)).mul(m.y.mul(0.5).add(0.76)); }
   windAt(p: Node, amp: Node | number): Node { const g = texture(this.tx.noise, p.xz.mul(0.021).add(vec2(time.mul(0.045), time.mul(0.02)))).level(0).r.sub(0.36).mul(2.4); const f = sin(time.mul(3.1).add(p.x.mul(1.9)).add(p.z.mul(2.3))).mul(0.16); return vec3(g.add(f).mul(amp), g.mul(-0.22).mul(amp), g.mul(0.35).add(f).mul(amp)).mul(this.U.wind); }
   mark(xz: Node): Node { return texture(this.marks, xz.sub(this.U.markRect.xy).mul(this.U.markRect.zw)).level(0); }
-  fog(): [Node, Node] { const v = positionWorld.sub(cameraPosition), d = length(v); const f = exp(d.mul(this.U.fogD).mul(exp(max(positionWorld.y, 0).mul(-0.012))).negate()).oneMinus(); const s = pow(saturate(dot(normalize(v), this.U.sunDir)), 4); return [mix(this.U.fogC, this.U.fogS, s.mul(0.9).add(0.1)), saturate(f)]; }
+  fog(p: Node = positionWorld): [Node, Node] { const v = p.sub(cameraPosition), d = length(v); const f = exp(d.mul(this.U.fogD).mul(exp(max(p.y, 0).mul(-0.012))).negate()).oneMinus(); const s = pow(saturate(dot(normalize(v), this.U.sunDir)), 4); return [mix(this.U.fogC, this.U.fogS, s.mul(0.9).add(0.1)), saturate(f)]; }
 
   // ---------- sky ----------
   sky() {
@@ -49,20 +54,19 @@ export class Shade {
   }
 
   // ---------- ground ----------
-  ground() {
-    const { tx, U } = this, g = attribute('aG', 'vec4'), x = positionWorld.xz, a = texture(tx.noise, x.mul(0.052)), b = texture(tx.noise, x.mul(0.21)); const rot = vec2(x.x.mul(0.819).sub(x.y.mul(0.574)), x.x.mul(0.574).add(x.y.mul(0.819)));
-    const two = (t: THREE.Texture, s: number): Node => mix(texture(t, x.mul(s)), texture(t, rot.mul(s * 0.83).add(0.37)), sst(0.4, 0.6, a.r));          // hide the repeat
-    const tc = two(tx.turfC, 0.25), tn = two(tx.turfN, 0.25), pc = two(tx.pathC, 0.25), pn = two(tx.pathN, 0.25), sc = two(tx.soilC, 0.25), sn = two(tx.soilN, 0.25);
-    const wob = a.r.sub(0.5).mul(1.5).add(b.g.sub(0.5).mul(0.8)); const mk = this.mark(x);
-    // height-aware blending: grass creeps in low between stones
-    const e = saturate(sst(0.8, 1.9, g.y.add(wob)).add(tc.a.sub(pc.a).mul(0.35)).sub(0.05)), eg = sst(0.32, 0.66, e); const barl = sst(0.35, 0.65, g.z.add(b.g.sub(0.5).mul(0.4)));
-    const turf = tc.rgb.mul(this.turfTint(x)).mul(1.5), path = pc.rgb.mul(vec3(1.06, 1.05, 0.98)).mul(sst(0.2, 1.1, g.y).mul(0.22).oneMinus().add(0.1)), soil = sc.rgb.mul(vec3(1.5, 1.22, 0.8));
-    // distant quilt of fields and hedgerows
-    const r = rot.div(vec2(44, 31)).add(a.r.mul(0.2)), cell = floor(r), hh = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453)), f = fract(r), ed = min(min(f.x, f.x.oneMinus()).mul(44), min(f.y, f.y.oneMinus()).mul(31)), row = sin(x.x.mul(hh.mul(1.6).add(0.6)).add(x.y.mul(1.1))).mul(0.07).add(0.93);
-    const crop = mix(mix(vec3(0.3, 0.42, 0.09), vec3(0.78, 0.55, 0.16), step(0.5, hh)), mix(vec3(0.6, 0.5, 0.18), vec3(0.32, 0.17, 0.42), step(0.88, hh)), step(0.72, hh)).mul(row).mul(b.g.mul(0.5).add(0.75)), quilt = mix(vec3(0.07, 0.11, 0.03), crop, sst(0.7, 2, ed.add(b.g)));
-    const near = mix(mix(path, turf, eg), soil, barl), col = mix(near, quilt, g.w); const press = mk.b.mul(eg);
-    const n = mix(mix(pn, tn, eg), sn, barl), k = mix(float(0.9), 0.35, g.w), bump = vec3(n.x.sub(0.5), 0, n.y.sub(0.5)).mul(2).mul(k);
-    const m = new THREE.MeshStandardNodeMaterial(); m.colorNode = col.mul(this.cloudLight()).mul(press.mul(0.28).oneMinus()).mul(mix(n.z.mul(0.55).add(0.45), 1, g.w)); m.roughnessNode = mix(n.w, 0.95, 0.6); m.metalnessNode = float(0); m.normalNode = transformNormalToView(normalize(normalLocal.add(bump))); m.aoNode = mix(n.z.mul(0.8).add(0.2), 1, g.w); void U; return m;
+  /** what a square of land needs: every sort of surface costs four pictures, so nobody pays for one that isn't there */
+  ground(o: { path: boolean; soil: boolean; far: boolean } = { path: true, soil: true, far: true }) {
+    const { tx } = this, g = attribute('aG', 'vec4'), x = positionWorld.xz, a = texture(tx.noise, x.mul(0.052)), b = texture(tx.noise, x.mul(0.21)); const rot = vec2(x.x.mul(0.819).sub(x.y.mul(0.574)), x.x.mul(0.574).add(x.y.mul(0.819))), turn = sst(0.4, 0.6, a.r);
+    const two = (t: THREE.Texture, s: number): Node => mix(texture(t, x.mul(s)), texture(t, rot.mul(s * 0.83).add(0.37)), turn);          // hide the repeat
+    const tc = two(tx.turfC, 0.25), tn = two(tx.turfN, 0.25), wob = a.r.sub(0.5).mul(1.5).add(b.g.sub(0.5).mul(0.8)), mk = this.mark(x); let col: Node = tc.rgb.mul(this.turfTint(x)).mul(1.5), n: Node = tn, eg: Node = float(1);
+    if (o.path) { // height-aware blending: grass creeps in low between stones
+      const pc = two(tx.pathC, 0.25), pn = two(tx.pathN, 0.25), e = saturate(sst(0.8, 1.9, g.y.add(wob)).add(tc.a.sub(pc.a).mul(0.35)).sub(0.05)); eg = sst(0.32, 0.66, e); const path = pc.rgb.mul(vec3(1.06, 1.05, 0.98)).mul(sst(0.2, 1.1, g.y).mul(0.22).oneMinus().add(0.1)); col = mix(path, col, eg); n = mix(pn, n, eg); }
+    if (o.soil) { const sc = two(tx.soilC, 0.25), sn = two(tx.soilN, 0.25), barl = sst(0.35, 0.65, g.z.add(b.g.sub(0.5).mul(0.4))); col = mix(col, sc.rgb.mul(vec3(1.5, 1.22, 0.8)), barl); n = mix(n, sn, barl); }
+    let k: Node = float(0.9), occ: Node = n.z; if (o.far) { // distant quilt of fields and hedgerows
+      const r = rot.div(vec2(44, 31)).add(a.r.mul(0.2)), cell = floor(r), hh = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453)), f = fract(r), ed = min(min(f.x, f.x.oneMinus()).mul(44), min(f.y, f.y.oneMinus()).mul(31)), row = sin(x.x.mul(hh.mul(1.6).add(0.6)).add(x.y.mul(1.1))).mul(0.07).add(0.93);
+      const crop = mix(mix(vec3(0.3, 0.42, 0.09), vec3(0.78, 0.55, 0.16), step(0.5, hh)), mix(vec3(0.6, 0.5, 0.18), vec3(0.32, 0.17, 0.42), step(0.88, hh)), step(0.72, hh)).mul(row).mul(b.g.mul(0.5).add(0.75)), quilt = mix(vec3(0.07, 0.11, 0.03), crop, sst(0.7, 2, ed.add(b.g))); col = mix(col, quilt, g.w); k = mix(k, 0.35, g.w); occ = mix(occ, 1, g.w); }
+    // earth and grass are dull, so the simple kind of light is enough. `up` is what the sky dome used to add
+    const press = mk.b.mul(eg), bump = vec3(n.x.sub(0.5), 0, n.y.sub(0.5)).mul(2).mul(k), full = col.mul(this.cloudLight()).mul(press.mul(0.28).oneMinus()).mul(occ.mul(0.55).add(0.45)), ao = occ.mul(0.8).add(0.2), m = new THREE.MeshLambertNodeMaterial(); m.colorNode = full; m.normalNode = transformNormalToView(normalize(normalLocal.add(bump))); m.aoNode = ao; m.emissiveNode = full.mul(ao).mul(this.U.up); return m;
   }
 
   // ---------- water ----------
@@ -92,19 +96,24 @@ export class Shade {
     const eye = cameraPosition, ray = this.U.body.sub(eye), len = length(ray), dir = ray.div(len), rel = positionWorld.sub(eye), along = dot(rel, dir), off = length(rel.sub(dir.mul(along))), hole = sst(2.5, 1.25, off.add(t.r.sub(0.5).mul(1.1)).add(texture(this.tx.noise, positionWorld.xz.mul(0.6).add(positionWorld.y.mul(0.37))).r.sub(0.5).mul(1.6))).mul(step(along, len.sub(0.4)));
     const m = this.plantMaterial({ color: base, pos: positionLocal.add(sway).add(vec3(jit, jit, 0).mul(this.U.wind)), normal: transformNormalToView(normalLocal), ao: aC.a, trans: 0.75, mask: t.a.greaterThan(0.45).and(hole.lessThan(0.5)) }); (m as any).maskShadowNode = t.a.greaterThan(0.45); return m;
   }
+  /** Everything a leaf of grass looks like, worked out at its corners: blades are a few pixels wide, nobody sees the difference, and it costs a tenth.
+   * Soft wrapped sunlight, light shining through from behind, sky, shadow and haze. */
+  private lit(p: Node, n: Node, albedo: Node, ao: Node, trans: number, glow?: Node): Node {
+    const L = this.U.lamp, V = normalize(cameraPosition.sub(p)), one = (dir: Node, c: Node): Node => { const nl = dot(n, dir), wrap = saturate(nl.mul(0.62).add(0.38)), back = saturate(nl.negate().mul(0.5).add(0.5)).mul(trans), glare = pow(saturate(dot(V, dir).negate()), 3).mul(trans * 1.6); return c.mul(wrap.add(back.mul(0.55)).add(glare)); };
+    const sun = one(this.U.sunDir, L.sun).mul(this.shadowAt(p)).add(one(L.fillDir, L.fill)), sky = mix(L.earth, L.sky, n.y.mul(0.5).add(0.5)).mul(ao); let c: Node = albedo.mul(this.cloudLight(p, true)).mul(sun.add(sky)).mul(1 / Math.PI); if (glow) c = c.add(glow); const [fc, fd] = this.fog(p); return mix(c, fc, fd);
+  }
   /** instanced plants. iPos = xyz + turn, iVar = width, height, dryness, shade */
   flora(kind: 'grass' | 'flower' | 'barley' | 'wort') {
     const ip = attribute('iPos', 'vec4'), iv = attribute('iVar', 'vec4'), vc = attribute('aCol', 'vec4'), cs = cos(ip.w), sn = sin(ip.w), l = positionLocal, U = this.U, mk = this.mark(ip.xz), cut = mk.a, press = mk.b, push = mk.xy.sub(0.5).mul(2);
     const stub = kind === 'barley' ? mix(float(1), float(0.16), sst(0.3, 0.7, cut)) : mix(float(1), float(0.45), sst(0.3, 0.7, cut)); const hy = l.y.mul(iv.y).mul(stub), q = vec3(l.x.mul(iv.x), hy, l.z.mul(iv.x)); const w = vec3(q.x.mul(cs).add(q.z.mul(sn)), q.y, q.z.mul(cs).sub(q.x.mul(sn)));
     const sway = vc.w.mul(iv.y).mul(stub), amp = { grass: 0.17, flower: 0.13, barley: 0.2, wort: 0.1 }[kind]; const wind = this.windAt(ip, amp).mul(sway).mul(press.mul(0.8).oneMinus()); const flat = saturate(press.mul(kind === 'barley' ? 0.8 : 0.9)), lean = vec3(push.x, 0, push.y).mul(hy).mul(1.15);
     const pos = vec3(w.x, w.y.mul(flat.mul(0.72).oneMinus()), w.z).add(lean.mul(saturate(length(push).add(flat)))).add(wind).add(ip.xyz); const nl = normalLocal, n0 = vec3(nl.x.mul(cs).add(nl.z.mul(sn)), nl.y, nl.z.mul(cs).sub(nl.x.mul(sn)));
-    const vv = varying(iv), vC = varying(vc); let color: Node, ao: Node, nrm = n0;
+    const vv = iv, vC = vc; let color: Node, ao: Node, nrm = n0;
     if (kind === 'grass') {
-      const turf = varying(texture(this.tx.turfC, ip.xz.mul(0.25)).level(6).rgb.mul(this.turfTint(ip.xz)).mul(1.5)); const t = vC.x, dry = saturate(vC.z.add(vv.z)); const tip = mix(turf.mul(vec3(1.5, 1.42, 0.95)), vec3(0.72, 0.56, 0.24), dry.mul(0.75)); color = mix(turf.mul(0.62), tip, pow(t, 0.9)).mul(vC.y.mul(0.5).add(0.76)).mul(vv.w); ao = t.mul(0.7).add(0.3); nrm = mix(n0, vec3(0, 1, 0), 0.62);
-    } else if (kind === 'barley') { const mac = varying(this.macro(ip.xz)); color = lin(vC.rgb).mul(mix(vec3(0.96, 0.94, 0.9), vec3(1.22, 1.08, 0.86), mac.x)).mul(vv.w).mul(1.18); ao = sst(0, 0.75, vC.w).mul(0.72).add(0.28); nrm = mix(n0, vec3(0, 1, 0), 0.4); }
+      const turf = texture(this.tx.turfC, ip.xz.mul(0.25)).level(6).rgb.mul(this.turfTint(ip.xz)).mul(1.5).toVar(); const t = vC.x, dry = saturate(vC.z.add(vv.z)); const tip = mix(turf.mul(vec3(1.5, 1.42, 0.95)), vec3(0.72, 0.56, 0.24), dry.mul(0.75)); color = mix(turf.mul(0.62), tip, pow(t, 0.9)).mul(vC.y.mul(0.5).add(0.76)).mul(vv.w); ao = t.mul(0.7).add(0.3); nrm = mix(n0, vec3(0, 1, 0), 0.62);
+    } else if (kind === 'barley') { const mac = this.macro(ip.xz); color = lin(vC.rgb).mul(mix(vec3(0.96, 0.94, 0.9), vec3(1.22, 1.08, 0.86), mac.x)).mul(vv.w).mul(1.09); ao = sst(0, 0.75, vC.w).mul(0.72).add(0.28); nrm = mix(n0, vec3(0, 1, 0), 0.4); }
     else { color = lin(vC.rgb).mul(vv.w); ao = vC.w.mul(0.5).add(0.5); nrm = mix(n0, vec3(0, 1, 0), 0.3); }
-    const glow = kind === 'wort' ? lin(vC.rgb).mul(sst(0.6, 1, vC.w)).mul(sin(time.mul(1.3).add(ip.x)).mul(0.12).add(0.3)) : undefined; void U;
-    return this.plantMaterial({ color, pos, normal: transformNormalToView(normalize(nrm)), ao, trans: kind === 'flower' ? 0.55 : 0.6, glow });
+    const glow = kind === 'wort' ? lin(vC.rgb).mul(sst(0.6, 1, vC.w)).mul(sin(time.mul(1.3).add(ip.x)).mul(0.12).add(0.3)) : undefined; const at = pos.toVar(), m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); void U; m.positionNode = pos; m.outputNode = vec4(varying(this.lit(at, normalize(nrm), color, ao, kind === 'flower' ? 0.55 : 0.6, glow)), 1); /* not the colour: the shadow map would work that out too, and it can't read itself */ return m;
   }
 
   // ---------- people ----------

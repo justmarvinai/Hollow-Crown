@@ -49,7 +49,13 @@ npm run build && npm test
 npm run lab && C=reaver node tools/shoot.mjs tools/jumps.mjs 320 180 q=low
 ```
 
-`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. A film strip of a move without a browser, in about a second:
+`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. What a picture costs, played by a bot in the lab build (seconds, width, height):
+
+```bash
+npm run lab && node tools/perf.mjs 4 3440 1440
+```
+
+A film strip of a move without a browser, in about a second:
 
 ```bash
 node tools/film.mjs warden star whirl,flingEnd /tmp/star.png 8 .05
@@ -102,7 +108,10 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - WebGPU crashes in the container's Chromium, even for one cube. Test with WebGL2.
 - `smoothstep` with reversed edges is undefined on some GPUs. Use the helper in `looks.js`.
 - If surfaces look oddly smooth, check that the noise texture isn't all zeros. It happened once and still looked fine, which is the problem.
-- Effects that write surface directions leave black, hard-edged shapes on the ground. Pass them through `airborne()`.
+- Never resize the canvas after drawing. It turns black until the next picture (`Stage.resize` only makes a note).
+- Never mark a buffer `DynamicDrawUsage`. The engine then sends all of it in every pass, changed or not. Use `StreamDrawUsage` with `needsUpdate` and update ranges.
+- Plants read the sun's shadow map in the vertex shader. A material that casts a shadow must not have that in its `colorNode`, or the map reads itself. Use `outputNode`.
+- After touching the renderer, look at all four quality levels, and run `tools/perf.mjs`: "programs built while playing" must be 0.
 - The picture only updates once per browser frame. Two `HC.play` calls in one go draw once.
 - Sound files are grouped by name without the trailing number. `wind0` and `wind` would be the same sound.
 - Resize textures one channel at a time. Resizing all four together wipes the colour wherever the fourth channel is zero, and in our material maps it often is.

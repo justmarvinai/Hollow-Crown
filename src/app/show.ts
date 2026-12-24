@@ -12,7 +12,6 @@ import { barley, height, pondD, WATER, wornD } from '../sim/field';
 import type { Body, Fight, Foe } from '../sim/fight';
 import { clamp, damp, lerp, ss, TAU, wrap } from '../sim/math';
 import { Effects, Trail, type Col } from '../render/fx';
-import { airborne } from '../render/post';
 import type { Stage } from '../render/stage';
 import { react } from './events';
 import { Lively } from './lively';
@@ -28,7 +27,7 @@ const TIP: Record<FoeKind, [number, number]> = { harvester: [1.12, 0.45], levy: 
 
 export class Show {
   hero!: Actor; cls: Cls = 'warden'; /** the weapon type in the picture */ arm: ArmId = 'shield'; folk = new Map<number, Folk>(); fx: Effects; live: Lively; labels: Label[] = []; private trail = new Trail(STEEL, 1.2, 0.15); private trail2 = new Trail(STEEL, 1.2, 0.12); flash = 0; private glint = 0; time = 0; heat = 0; private pos = new THREE.Vector3(); private look = new THREE.Vector3(); private trauma = 0; private kick: V = [0, 0, 0]; zoomKick = 0; private zoom = 1; gust = 0; wind: V = [1.4, 0, 0.5]; heroP: V = [0, 0, 0]; slow = 0; private started = false; private stepGap = 0; /** a held blow was let go: which one was already heard */ private heard = -1; private hum: (() => void) | void = undefined; private beat = 0; private ease = 0; shock = -1; /** camera for the title and the creation page */ stageCam: { from: V; at: V; fov: number } | null = null;
-  constructor(readonly st: Stage, readonly snd: Sound, readonly set: Settings, public g: Fight) { this.fx = new Effects(st.shade); if (st.q.ao) airborne(this.fx.group); st.world.scene.add(this.fx.group); this.live = new Lively(this); this.dress(); }
+  constructor(readonly st: Stage, readonly snd: Sound, readonly set: Settings, public g: Fight) { this.fx = new Effects(st.shade); st.world.scene.add(this.fx.group); this.live = new Lively(this); this.dress(); }
   /** a new hero stepped in, or the old one changed clothes */
   dress() { const L = this.st.hero.look; this.cls = L.cls; this.arm = this.st.hero.arm; this.hero = makeActor(L.cls, this.st.hero.crowd.rig, 0, TALL[L.tall] ?? 1, this.arm); this.hero.stepped = (_s, p, v) => this.footfall(p, v, true); this.trail.prev = this.trail2.prev = null; }
   /** forget everything about the last fight */
@@ -123,11 +122,13 @@ export class Show {
   }
   /** draw every kind of thing once behind the loading screen, so nothing stutters the first time it appears in a fight */
   async warm() {
-    const h = this.g.hero, p = this.at(h.x, h.z), o = { life: 9, prog: 0.5, alpha: 0.5, col: STEEL, id: -99 }; for (let n = 0; n < 3; n++) {
+    const h = this.g.hero, p = this.at(h.x, h.z), o = { life: 9, prog: 0.5, alpha: 0.5, col: STEEL, id: -99 }, size = this.st.scale; this.st.world.warm(true); for (let n = 0; n < 3; n++) {
+      this.st.scale = n === 1 ? 0.87 : size; // the way it is drawn when it has to be fast needs setting up as well
+
       this.frame(1 / 60, 1, [h.x + 2, 0, h.z + 2], false); (Object.keys(this.st.crowds) as FoeKind[]).forEach((k, i) => { const L = this.st.crowds[k], a = makeActor(k, this.st.rigs[k], 1); a.update(1 / 60, { x: h.x - 3 + i * 1.5, y: p[1] - 1, z: h.z - 2, vx: 0, vz: 0, face: 0, look: null, move: null, t: 0, seq: 0, frozen: false, fall: null }, this.ground, this.wind); a.sk.write(L.palette, 0); L.flush(1); }); this.live.warm(h.x, h.z);
       this.fx.scraps(p, [0, 1, 0], 3, 'straw', 1); this.fx.dust(p, 2, 0.5, 1); this.fx.sparks(p, [0, 1, 0], 3, 4); this.fx.star(p, 1, 1, STEEL, 0.2); this.fx.ring(p, 1, 1, STEEL, 0.2); for (let k = 0; k < 4; k++) this.fx.decals.arc(h.x, h.z, 0, 1, 2, { ...o, kind: k }); this.trail.prev = null; for (let i = 0; i < 4; i++) this.fx.track(this.trail, p, [p[0] + Math.sin(i), p[1], p[2] + Math.cos(i)], [p[0] + 2 * Math.sin(i), p[1], p[2] + 2 * Math.cos(i)], true, 1 / 60); this.fx.update(1 / 60, 0, 0);
       this.st.render(this.focus(), 1 / 60); await new Promise((r) => requestAnimationFrame(r));
-    } this.live.reset(); this.fx.clear(); this.trail.pts.length = 0; this.trail.prev = null;
+    } this.st.scale = size; this.st.world.warm(false); this.live.reset(); this.fx.clear(); this.trail.pts.length = 0; this.trail.prev = null;
   }
   snapCamera() { this.started = false; }
   focus() { return new THREE.Vector3(this.heroP[0], this.heroP[1] + 0.9, this.heroP[2] - 1.5); }

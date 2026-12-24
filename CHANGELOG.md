@@ -4,6 +4,14 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### Before M5: a smooth picture
+- **The black flashes are gone.** The game lowered its resolution when it got slow and wiped the screen each time it did. It now changes size without the screen ever being empty.
+- **A steady rhythm.** The game measures your monitor and your graphics card and settles on a pace it can keep, for example an even 90 on a 180 Hz screen instead of something between 70 and 140.
+- **Far less work per picture.** Plants, ground and shadows are drawn in a new way that looks the same and costs about half in our measurements. The barley field, the heaviest place, went from 12.5 to about 3.5 million triangles.
+- **No more hiccups** the first time something appears: everything is prepared while the game loads.
+- When a computer still can't keep up, the world is drawn a little smaller and scaled up sharply. Text and interface always stay at full resolution.
+- The speed report (`F3`) now tells the time your graphics card needs.
+
 ### M4: Arsenal
 Fifteen kinds of weapon, 27 abilities, levels, and a window of coloured glass to spend your points in.
 

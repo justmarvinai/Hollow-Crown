@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { attr, type Loader, type Pack } from './assets';
 import type { Shade, Tint } from './shade';
+import { patch } from './upload';
 
 export type Rig = { names: string[]; parent: Int16Array; bind: Float32Array; index: Record<string, number> };
 export type Look = { c: THREE.Texture; n: THREE.Texture; m: THREE.Texture };
@@ -33,7 +34,7 @@ export class Crowd {
   private tex: THREE.DataTexture; private fxA: THREE.InstancedBufferAttribute;
   constructor(private sh: Shade, public rig: Rig, readonly max: number, parts: { model: Model; bone?: string }[] = [], private fit: Fit | null = null) {
     const rows = max * (fit ? 2 : 1); this.bones = rig.names.length; this.palette = new Float32Array(this.bones * 12 * rows); this.tex = new THREE.DataTexture(this.palette, this.bones * 3, rows, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true;
-    this.fx = new Float32Array(max * 4); for (let i = 0; i < max; i++) this.fx[i * 4 + 3] = 1; this.fxA = new THREE.InstancedBufferAttribute(this.fx, 4); this.fxA.setUsage(THREE.DynamicDrawUsage);
+    this.fx = new Float32Array(max * 4); for (let i = 0; i < max; i++) this.fx[i * 4 + 3] = 1; this.fxA = new THREE.InstancedBufferAttribute(this.fx, 4); this.fxA.setUsage(THREE.StreamDrawUsage);
     for (const h of parts) this.add(h.model, h.bone);
   }
   /** bone = hang the whole model on one bone; otherwise it brings its own weights for this rig */
@@ -86,5 +87,5 @@ export class Crowd {
   remove(mesh: THREE.Mesh) { this.meshes = this.meshes.filter((m) => m !== mesh); mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
   dispose() { for (const m of [...this.meshes]) this.remove(m); this.tex.dispose(); }
   /** call after writing palette rows 0..n-1 */
-  flush(n: number) { this.count = n; for (const m of this.meshes) { (m.geometry as THREE.InstancedBufferGeometry).instanceCount = n; m.visible = n > 0; } if (n) { this.tex.needsUpdate = true; this.fxA.needsUpdate = true; } }
+  flush(n: number) { this.count = n; for (const m of this.meshes) { (m.geometry as THREE.InstancedBufferGeometry).instanceCount = n; m.visible = n > 0; } if (n) { patch(this.tex, 0, 0, this.bones * 3, n); if (this.fit) patch(this.tex, 0, this.max, this.bones * 3, n); this.fxA.needsUpdate = true; } }
 }
