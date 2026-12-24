@@ -1,0 +1,3 @@
+{ "name": "hollow-crown-style-lab", "private": true, "type": "module", "description": "Throwaway art-direction test. Not game code.",
+  "scripts": { "assets": "python assets/build.py public", "build": "esbuild src/main.js --bundle --format=iife --minify --outfile=public/lab.js", "shoot": "node shoot.cjs" },
+  "dependencies": { "three": "0.187.0" }, "devDependencies": { "esbuild": "^0.25.0" } }

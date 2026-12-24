@@ -1,0 +1,62 @@
+# Working on Hollow Crown
+
+Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
+
+**Current state: M0. No game code yet. Do not start M1 until the user says GO.**
+
+## Read first
+
+| For | Read |
+|---|---|
+| What to build next | [ROADMAP.md](ROADMAP.md) |
+| Any mechanic or number | [docs/GDD.md](docs/GDD.md) |
+| Any model, colour, light, effect | [docs/ART.md](docs/ART.md) |
+| Any code structure or dependency | [docs/TECH.md](docs/TECH.md) |
+| Any text a player will see | [docs/WRITING.md](docs/WRITING.md), then [docs/STORY.md](docs/STORY.md) |
+| Open decisions | [USER_QUESTIONS.md](USER_QUESTIONS.md) |
+
+## Rules
+
+1. **Stop at every milestone.** Say what to test, then wait for GO.
+2. **No placeholders in a finished milestone.** No grey boxes, "coming soon" or dead buttons.
+3. **`sim/` never imports three.js, the DOM, `render/` or `ui/`.** It must run in Node.
+4. **Content is data** in `src/content/`. Player-facing text never sits inline in code.
+5. **All assets are made here**, by script. Nothing downloaded or bought, fonts under open licences excepted.
+6. **Look at what you made.** Any visual change needs a screenshot you have actually viewed, at the real camera distance.
+7. **Red ground shapes are only ever enemy attacks.** See the reserved colours in ART.md.
+8. Dependencies are pinned and need a reason in TECH.md.
+9. Saves are versioned. A format change ships with a migration and a test.
+10. If a design doc and the code disagree, fix one of them in the same commit.
+
+## Commands
+
+Style lab (throwaway, not game code):
+
+```bash
+cd prototypes/style-lab && npm install && npm run build
+```
+
+```bash
+cd prototypes/style-lab && node shoot.cjs summer,oil,illumin field,battle 960 540 0.3 /tmp
+```
+
+The first needs the built assets, which are not in Git (see below). The second captures screenshots: looks, views, width, height, vegetation density, output folder. It needs `playwright` to be resolvable.
+
+Rebuilding assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow scikit-image fast-simplification`:
+
+```bash
+cd prototypes/style-lab && python assets/build.py public && python assets/clouds.py public/clouds.webp
+```
+
+## Known traps
+
+- The dev container has no GPU. Rendering is software: correct pictures, meaningless frame rates. Never quote fps from it.
+- WebGPU crashes in the container's Chromium, even for one cube. Test with WebGL2.
+- `smoothstep` with reversed edges is undefined on some GPUs. Use the helper in `looks.js`.
+- If surfaces look oddly smooth, check that the noise texture isn't all zeros. It happened once and still looked fine, which is the problem.
+- Capture independent views in parallel, at low size and density while iterating.
+
+## Finishing work
+
+- Update CHANGELOG.md in plain language, tick ROADMAP.md, and add new lessons to "Known traps" or ART.md.
+- Commits: short imperative subject; the body says why.

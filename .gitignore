@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vercel/
+__pycache__/
+*.log
+.DS_Store
+.env*
+# style lab build output, rebuilt by script (see AGENTS.md)
+prototypes/style-lab/public/assets.bin
+prototypes/style-lab/public/assets.json
+prototypes/style-lab/public/lab.js

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hollow Crown art directions</title>
+<meta name="claude:search" content="Interactive style test for Hollow Crown, a browser action RPG in a bright medieval kingdom. One real-time 3D meadow scene is shown in three art directions, with a field camera and a turn-based battle camera, plus a sample game HUD. The viewer switches looks and compares strengths, risks and cost. Also: concept art, art style comparison, three.js demo.">
+<link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:wght@600;700&family=IM+Fell+DW+Pica&family=Grenze+Gotisch:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7ea,#17213a);--ink:light-dark(#1b2440,#f3ecd8);--soft:light-dark(#4c5470,#bfc3d2);--blue:#2348a8;--gold:#e9b53c;--line:light-dark(#d9cfae,#33406a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",Candara,sans-serif;overflow-x:clip}
+h1,h2{font-family:Alegreya,Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4.2vw,42px)}h2{font-size:clamp(28px,3.6vw,38px)}h3{font:700 17px/1.3 "Alegreya Sans",sans-serif;margin:0 0 2px}p{margin:0 0 .7em;max-width:66ch}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--blue);color:#fff;padding-block:18px 16px}header p{margin:6px 0 0;color:#dfe6fb}
+#stage{position:relative;background:#0f1730;width:100%;aspect-ratio:16/9;max-height:86vh;overflow:hidden}
+#stage canvas,#stage>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#stage canvas{opacity:0;transition:opacity .5s}#stage.live canvas{opacity:1}
+#msg{position:absolute;left:12px;top:12px;background:#0f1730d9;color:#fff;padding:5px 12px;border-radius:4px;font-size:15px;z-index:3}#msg:empty{display:none}
+.bar{background:var(--gold);color:#1b2440}.bar .w{display:flex;flex-wrap:wrap;gap:8px 10px;padding-block:10px;align-items:center}
+button{font:700 17px/1.1 "Alegreya Sans",sans-serif;min-height:44px;padding:8px 16px;border:0;border-radius:4px;background:#fff6;color:#1b2440;cursor:pointer}button:hover{background:#fffa}button[aria-pressed=true]{background:#1b2440;color:#fff}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sp{flex:1}
+/* --- sample HUD --- */
+#hud{position:absolute;inset:0;pointer-events:none;color:var(--ht);font:600 clamp(11px,1.15vw,15px)/1.15 var(--hf);container-type:inline-size;--u:1cqw;z-index:2}
+#hud[hidden]{display:none}
+#hud .pn{background:var(--hb);border:var(--hw) solid var(--hl);border-radius:var(--hr);box-shadow:0 2px 10px #0006}
+.dock{position:absolute;left:50%;bottom:1.5cqw;transform:translateX(-50%);display:flex;align-items:center;gap:.5cqw;padding:.55cqw .8cqw}
+.sk{position:relative;width:4.2cqw;height:4.2cqw;background:var(--hs);border:var(--hw) solid var(--hl);border-radius:var(--hk);display:grid;place-items:center;margin-bottom:.9cqw}
+.sk svg{width:64%;height:64%;fill:none;stroke:var(--hi);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.sk i{position:absolute;left:50%;top:calc(100% + .1cqw);transform:translateX(-50%);font-style:normal;font-size:max(9px,.95cqw);line-height:1;white-space:nowrap}.sk.cd::after{content:"";position:absolute;inset:0;border-radius:inherit;background:conic-gradient(#0000 0 62%,#000a 0)}
+.br{width:15cqw}.br b{display:block;height:1.25cqw;background:#0008;border:1px solid var(--hl);border-radius:calc(var(--hr)/2);overflow:hidden;margin:.22cqw 0}.br u{display:block;height:100%}.br small{font-size:max(9px,.95cqw)}
+.pt{position:absolute;left:1.4cqw;top:1.4cqw;display:grid;gap:.5cqw}.pt div{display:flex;gap:.6cqw;align-items:center;padding:.35cqw .7cqw .35cqw .35cqw}.pt em{width:2.8cqw;height:2.8cqw;border-radius:var(--hk);border:var(--hw) solid var(--hl);display:block}.pt b{display:block;width:8cqw;height:.55cqw;background:#0008;margin-top:.25cqw}.pt u{display:block;height:100%;background:var(--hp)}
+.ob{position:absolute;right:1.4cqw;top:1.4cqw;padding:.7cqw 1cqw;width:20cqw}.ob strong{display:block;font-size:1.15em;color:var(--hi)}
+.tl{position:absolute;left:50%;top:1.4cqw;transform:translateX(-50%);display:flex;gap:.45cqw;align-items:center;padding:.5cqw .7cqw}.tl em{width:3.3cqw;height:3.3cqw;border-radius:var(--hk);border:var(--hw) solid var(--hl);opacity:.88}.tl em:first-child{width:4.4cqw;height:4.4cqw;opacity:1;border-color:var(--hi)}.tl em.x{border-color:#d63a22}
+.bs{position:absolute;left:50%;top:7.6cqw;transform:translateX(-50%);width:34cqw;text-align:center;text-shadow:0 1px 3px #000}.bs b{display:block;height:.95cqw;background:#0009;border:1px solid var(--hl);margin-top:.3cqw}.bs u{display:block;height:100%;width:71%;background:#c8341d}.bs s{display:block;height:.4cqw;width:44%;background:var(--hi);margin-top:.15cqw}
+.cm{position:absolute;right:1.6cqw;bottom:1.8cqw;padding:.6cqw;display:grid;gap:.3cqw;width:21cqw}.cm div{display:flex;justify-content:space-between;padding:.5cqw .8cqw;border-radius:calc(var(--hr)/2)}.cm div:first-child{background:var(--hi);color:var(--hs)}
+[data-look=summer]{--hf:"Alegreya Sans";--ht:#fdf6e3;--hb:#1c2744d9;--hl:#d9b45a;--hw:1.5px;--hr:6px;--hk:50%;--hs:#233463;--hi:#ffd879;--hp:#7cc256}
+[data-look=oil]{--hf:"IM Fell DW Pica",Georgia;--ht:#f4e6c6;--hb:#2b1c10e6;--hl:#a77a37;--hw:2px;--hr:2px;--hk:3px;--hs:#3d2917;--hi:#f0c46a;--hp:#a9a03a}
+[data-look=illumin]{--hf:"Grenze Gotisch",Georgia;--ht:#2a160e;--hb:#f6e9c8f2;--hl:#2a160e;--hw:2px;--hr:0px;--hk:0px;--hs:#2348a8;--hi:#e9b53c;--hp:#3f8f55}
+[data-look=illumin] #hud{font-size:clamp(12px,1.35vw,18px)}[data-look=illumin] .ob strong{color:#b3281a}[data-look=illumin] .bs{color:#2a160e;text-shadow:0 0 4px #fff,0 0 8px #fff}
+@media(max-width:600px){#stage{aspect-ratio:4/5}#stage>img{object-position:55% 50%}.ob,.pt{display:none}.dock{gap:4px}.dock .br{display:none}.sk{width:38px;height:38px;margin-bottom:11px}.br{width:70px}.br b{height:9px}.cm{width:48vw}.tl em{width:26px;height:26px}.tl em:first-child{width:34px;height:34px}.bs{width:70vw;top:56px}.bs b{height:9px}}
+/* --- write-up --- */
+section{padding-block:clamp(28px,4vw,56px)}.now{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 48px}.now dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 32px}.now dt{font-weight:700}.now dd{margin:0;color:var(--soft)}
+.sw{display:flex;height:44px;margin-top:14px}.sw i{flex:1}
+.rec{background:var(--blue);color:#fff}.rec p{color:#e6ebfb}
+.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.six button{padding:0;background:none;text-align:left;color:var(--ink);border-radius:0;min-height:0}.six img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:6px}.six button[aria-pressed=true]{background:none;color:var(--ink)}.six button[aria-pressed=true] img{outline:4px solid var(--gold)}
+@media(max-width:760px){.sp{display:none}.rec .w{grid-template-columns:minmax(0,1fr)!important}.now{grid-template-columns:minmax(0,1fr)}.six{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.now dl{grid-template-columns:minmax(0,1fr)}}
+</style></head><body data-look="summer">
+<header><div class="w"><h1>Three ways Hollow Crown could look</h1><p>The same road, the same people, the same fight. Only the art direction changes. Move the mouse to shift the camera.</p></div></header>
+<div id="stage"><img id="poster" src="shots/summer-field.webp" alt="Knight, cantor and axeman fighting straw-hatted harvesters on a meadow road"><canvas id="cv"></canvas><div id="msg">Starting</div><div id="hud"></div></div>
+<div class="bar"><div class="w" id="ctl"></div></div>
+<section><div class="w now" id="now"></div></section>
+<section class="rec"><div class="w" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:center"><div><h2>My pick: High Summer, with the oil painter's skies</h2><p style="margin-top:14px">High Summer is the most readable in a crowded fight and the most flexible across a swamp, a cave and a rose garden. It should also run faster than Oil &amp; Canvas, which filters the whole screen every frame. I'd borrow the heavier clouds and broken light from Oil &amp; Canvas for story moments and boss arenas.</p><p>Illuminated is the boldest. If you want people to recognise the game from a thumbnail, choose that. I'd also happily use it for the map, the loading screens and the story chapters whichever way you go.</p></div><img src="shots/summer-battle.webp" alt="The party facing the giant crowned Reeve in front of the castle, in the High Summer look" style="width:100%;display:block"></div></section>
+<section><div class="w"><h2 style="margin-bottom:18px">All six frames</h2><div class="six" id="six"></div></div></section>
+<section style="padding-top:0"><div class="w"><h2 style="margin-bottom:12px">What this test is, and isn't</h2><p>Everything here was modelled, lit and coded for Hollow Crown: no bought or downloaded art, only open-licence fonts. Speed has not been measured on real graphics cards yet. Characters hold one pose because this is a look test. Rigging, animation, hit effects and sound start with the first milestone. The interface is a sample, so the numbers and names in it are placeholders.</p></div></section>
+<script src="lab.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),E=document.body;
+const L={
+summer:{n:'High Summer',t:'Late afternoon in July. Realistic light on slightly stylised shapes, with saturated flowers and long warm shadows.',a:'Closest to a modern big-budget ARPG. Enemies, loot and warnings stay clear in a crowd.',b:'Realistic light is unforgiving. Weak models and stiff animation show up at once, so it needs the most asset polish.',c:'Medium. No costly full-screen effects beyond ambient shadow and bloom.',d:'Diablo IV density, Kingdom Come sunlight',p:['#2348a8','#8cab34','#f6cb5c','#ffd49a','#a9cbff','#f0381c']},
+oil:{n:'Oil & Canvas',t:'A Romantic landscape painting you can walk through. Visible brush strokes, storm clouds, one shaft of sun.',a:'Strongest mood. Boss arenas and story scenes look like finished paintings, and the brushwork hides small modelling flaws.',b:'Strokes soften fine detail, so small enemies and item drops need extra outlines. It can tire the eyes over long sessions.',c:'High. The brush filter reads the whole screen dozens of times per pixel, so laptops would need a lighter version.',d:'Constable, Bierstadt, a little Dishonored',p:['#2f3a14','#85902f','#eebb4c','#ffc98a','#93abc9','#d8331a']},
+illumin:{n:'Illuminated',t:'A royal chronicle from 1410 come to life. Ink outlines, flat pigments, hatched shadows and a gilded sky.',a:'Instantly recognisable and very readable. Suits the crown story, and flat shading forgives simple geometry.',b:'Less atmosphere. Swamps, caves and night need their own page designs, and some players expect realism from this genre.',c:'Low. Should be the cheapest of the three.',d:'Très Riches Heures, Pentiment, Hades',p:['#2348a8','#7fb55a','#f1c84f','#e9d9b0','#d42a1c','#2a160e']}};
+const V={field:'Field combat',battle:'Boss battle'};let look='summer',view='field',hud=true,lab=null,busy=false;
+const ic={a:'M5 19 17 7V4h3v3h-3M7 13l4 4',b:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v8M8 12h8',c:'M4 20c4-8 4-8 8-16 4 8 4 8 8 16M8 14h8',d:'M6 21V3h12l-3 4 3 4H6',e:'M4 12h5l2-6 3 12 2-6h4',f:'M3 8h9M5 12h11M3 16h9M15 6l6 6-6 6'};
+const sk=(k,i,c='')=>`<div class="sk ${c}"><svg viewBox="0 0 24 24"><path d="${ic[i]}"/></svg><i>${k}</i></div>`;
+const face={w:'linear-gradient(#c9ced6 45%,#2348a8 0)',c:'linear-gradient(#6d3b1f 30%,#d9a382 0 58%,#1f7a72 0)',r:'linear-gradient(#8f2a22 30%,#d9a382 0 55%,#8d7a62 0)',R:'linear-gradient(#e0b04a 35%,#5a554f 0)',h:'linear-gradient(#d3ad5c 42%,#a08a66 0)'};
+const pf=(n,f,h)=>`<div class="pn"><em style="background:${face[f]}"></em><span>${n}<b><u style="width:${h}%"></u></b></span></div>`;
+function drawHud(){const h=$('hud');h.hidden=!hud;h.innerHTML=view==='field'?`<div class="pt">${pf('Hob Tanner','r',82)+pf('Maud Pell','c',64)}</div><div class="pn ob"><strong>The toll road</strong>Clear the hollowed off the gate<br>7 of 16</div><div class="pn dock"><div class="br"><b><u style="width:78%;background:#c8341d"></u></b><small>Health 412 / 528</small></div>${sk('LMB','a')+sk('RMB','b')+sk('Q','c')+sk('E','d','cd')+sk('R','e')+sk('Space','f')}<div class="br"><b><u style="width:55%;background:#4b7fe0"></u></b><small>Guard 55 / 100</small></div></div>`
+:`<div class="pn tl">${['w','R x','c','r','R x','w','h x'].map(q=>`<em class="${q.slice(2)}" style="background:${face[q[0]]}"></em>`).join('')}</div><div class="bs">The Reeve of Kingsacre<b><u></u></b><s></s></div><div class="pn cm"><div><span>Shield charge</span><span>2</span></div><div><span>Hold the line</span><span>1</span></div><div><span>Strike</span><span>0</span></div><div><span>Use item</span><span></span></div></div>`}
+function draw(){E.dataset.look=look;const l=L[look];$('poster').src=`shots/${look}-${view}.webp`;
+$('ctl').innerHTML=Object.keys(L).map(k=>`<button id="b-${k}" data-l="${k}" aria-pressed="${k===look}">${L[k].n}</button>`).join('')+'<span class="sp"></span>'+Object.keys(V).map(k=>`<button id="v-${k}" data-v="${k}" aria-pressed="${k===view}">${V[k]}</button>`).join('')+`<button id="b-hud" data-h="1" aria-pressed="${hud}">Interface</button>`;
+$('now').innerHTML=`<div><h2>${l.n}</h2><p style="margin-top:12px">${l.t}</p><p style="color:var(--soft)">Think of: ${l.d}</p><div class="sw">${l.p.map(c=>`<i style="background:${c}"></i>`).join('')}</div></div><dl><div><dt>Why choose it</dt><dd>${l.a}</dd></div><div><dt>What could go wrong</dt><dd>${l.b}</dd></div><div><dt>Expected graphics cost</dt><dd>${l.c}</dd></div><div><dt>What to look at</dt><dd>${view==='field'?'Can you find the knight, the red danger zone and the treasure in half a second?':'Does the boss feel huge, and would you want to see the next arena?'}</dd></div></dl>`;
+$('six').innerHTML=Object.keys(L).map(k=>['field','battle'].map(v=>`<button id="s-${k}-${v}" data-l="${k}" data-v="${v}" data-top="1" aria-pressed="${k===look&&v===view}"><img loading="lazy" src="shots/${k}-${v}.webp" alt="">${L[k].n}, ${V[v].toLowerCase()}</button>`)).flat().sort((a,b)=>a.includes('-battle"')-b.includes('-battle"')).join('');drawHud()}
+async function go(l,v){look=l;view=v;$('stage').classList.remove('live');const id=document.activeElement?.id;draw();if(id)$(id)?.focus({preventScroll:true});if(!lab)return;busy=true;$('msg').textContent='Repainting';await new Promise(r=>setTimeout(r,60));try{await lab.set(look,view);lab.render(performance.now()/1000)}catch(e){return fail(e)}busy=false;$('msg').textContent='';$('stage').classList.add('live')}
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.h){hud=!hud;draw();return $('b-hud').focus()}go(b.dataset.l||look,b.dataset.v||view);if(b.dataset.top)$('stage').scrollIntoView({behavior:'smooth',block:'center'})});
+const fail=e=>{console.error(e);lab=null;$('stage').classList.remove('live');$('msg').textContent='Showing still images: 3D could not start on this device'};
+const small=matchMedia('(max-width:760px),(pointer:coarse)').matches,still=matchMedia('(prefers-reduced-motion:reduce)').matches;let dpr=small?1:Math.min(devicePixelRatio,1.5),n=0,acc=0,last=0,seen=true;
+new IntersectionObserver(a=>{seen=a[0].isIntersecting}).observe($('stage'));
+function tick(t){requestAnimationFrame(tick);if(!lab||busy||!seen||document.hidden||(still&&n>90)){last=0;return}try{lab.render(still?1:t/1000)}catch(e){return fail(e)}if(last){acc+=t-last;if(++n%45===0){if(acc/45>26&&dpr>.6){dpr=Math.max(.6,dpr-.25);lab.setDpr(dpr)}acc=0}}last=t}
+draw();
+createLab({canvas:$('cv'),quality:small?.3:.9,dpr,onStep:(s,f)=>{$('msg').textContent=s+(f?` ${Math.round(f*100)}%`:'')}}).then(async l=>{lab=l;lab.st.drift=!still;await go(look,view);requestAnimationFrame(tick)}).catch(fail);
+}
+</script></body></html>

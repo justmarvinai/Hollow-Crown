@@ -1,0 +1,75 @@
+# Story bible
+
+**Full spoilers.** Read [WRITING.md](WRITING.md) before writing any line that ends up in the game.
+
+## The situation
+
+Estmere is a farming kingdom. For three hundred years it has not had a failed harvest. People there think this is because they are good at farming.
+
+King Osbert died nine weeks ago. That is the official version. His daughter is missing, the crown is missing, and the Chancellor is running things and signing her own name to them. Wages are late.
+
+Since the funeral, people have started to go *hollow*. A hollowed person keeps doing their job. They don't eat, they don't answer, and if you get between them and the work they kill you. Gold flowers grow on them after a week or so. Farmers call it crownwort and used to think it was lucky.
+
+## What is really going on
+
+The first king made a deal: the land takes from one person, slowly, and gives everybody else good years. The crown is how it takes. Every king and queen since has worn it, and every one of them was empty by the end. The family kept this quiet and called it "the quiet years".
+
+Osbert watched it happen to his father. When his own turn was nearly done he decided his daughter would not be next. He broke the crown into five pieces and gave them to the five officers he trusted most, with orders to go home and bury them.
+
+It did not end the deal. It only took away the person paying. Now the land takes from whoever is nearest, and it takes most from whoever holds a piece. Each officer went hollow in the middle of their job and is still doing it.
+
+- **The Reeve of Kingsacre** cannot stop bringing in the harvest.
+- **The Huntmaster** cannot stop hunting.
+- **The Toll-Dame of the Low Fen** cannot stop collecting.
+- **The Marshal** is still running a tournament that should have ended in spring.
+- **The Mint-Master** is still striking coin, with a dead man's face on it.
+
+Osbert did not die. He is in the great hall at Crownhold, in his chair, with nothing left in him that would count as Osbert.
+
+## People
+
+**You.** Hired as an escort on a grain cart to Kingsacre for eleven shillings, half up front. You never got the other half. This comes up.
+
+**Lady Ismay Corrant, the Chancellor.** Late fifties, tired, funny when she forgets to be careful. She sends you after the pieces and tells you putting the crown back together will stop the hollowing. That is true. She does not tell you somebody has to wear it, or that she has a list. She is not a villain. Her sums are right: one person every thirty years, against hundreds. She just doesn't like saying it out loud.
+
+**Princess Joan.** Nineteen. Knows what the crown does because she nursed her father. Ran away so that nobody could make the noble decision on her behalf.
+
+### Companions
+
+| Who | Joins | Roles | In short |
+|---|---|---|---|
+| **Hob Tanner** | First 15 minutes | Damage / Tank | Was on the same cart. Twin axes, bad knees, owes money in every town. Talks when nervous. |
+| **Maud Pell** | Kingsacre | Support / Tank | Ran the infirmary until the patients stopped lying down. Sings, swears, does not pray. |
+| **Perrin Lusk** | Hartwood | Damage / Support | Poached the king's deer for ten years. The Huntmaster is the only person who ever caught them, and let them go. |
+| **Wat Sedge** | Low Fen | Support / Damage | Catches eels. Sixty-eight. Knows what every plant in the fen does to you, mostly from experience. |
+| **Dame Aveline Roke** | Chalk Downs | Tank / Damage | Lost the final on purpose, for money, and would like you to stop asking. |
+| **Gisla Brandt** | The Deepings | Tank / Damage | Mine forewoman from across the water. Twin hammers. Left forty people below and wants to go back down. |
+| **Tib Farrow** | Hidden | Damage | Locksmith's apprentice, twenty-two, in a cell for a lock that was *too* good. Missable. |
+| **Joan** | The King's Garden | Support / Damage | See above. |
+
+Hob always joins first. If you play a Reaver he arrives set up as your tank, so the first duo works for every class.
+
+## Shape of the story
+
+1. **Kingsacre.** The cart is attacked by its own customers. You and Hob get out. In Harrow Cross the Chancellor's clerk offers you your missing wages, plus a job. You kill the Reeve and find a piece of crown in his chest, grown in.
+2. **Hartwood and the Low Fen.** Two more pieces. It starts to add up: the officers were friends, they were all at Crownhold on the same night, and each was given something to bury. The Toll-Dame has a lucid minute and asks whether the girl got away.
+3. **Harrow Cross, the turn.** With three pieces in one room, half the town goes hollow overnight, including someone you know. You carried them there. The Chancellor admits what she knows and shows you the list. The first name on it is her own. The crown refused her.
+4. **Chalk Downs and the Deepings.** You go on, because leaving the pieces out there is worse. Now you don't agree with the person you work for, and neither does your party. Who you travel with changes some scenes.
+5. **The King's Garden.** Joan. She doesn't want saving. She wants somebody to argue with.
+6. **Crownhold.** Osbert, then the crown itself.
+
+## Endings
+
+You choose after the last fight.
+
+- **Someone wears it.** You, Joan, or the Chancellor if you did the work that makes it possible. The hollowing stops. The fields stay gold. One person starts to go quiet.
+- **You destroy it.** The hollowing stops. So do the perfect harvests. The world you return to has weeds, rain and mud, and an empty barn that everybody has to talk about.
+
+Both are playable afterwards and **both change how the world looks**. The epilogue walks you back through Harrow Cross either way. Neither is labelled as the good one.
+
+## Rules of the world
+
+- No chosen one, no prophecy, no ancient evil waking up.
+- Magic is old, local and mostly practical. People treat it like weather.
+- The hollowed are victims. Characters disagree about what killing them means, and nobody gets to be smug about it.
+- Crownwort marks danger. Where the gold flowers are thickest, something bad happened. Players learn this without being told.
