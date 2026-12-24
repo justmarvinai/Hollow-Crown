@@ -6,9 +6,11 @@ Inspired by the kind of crafted, metal-and-gem fantasy interfaces in `visual_art
 
 | They show | Worth learning | Ours |
 |---|---|---|
-| Navy panels with thin gold filigree | A frame can feel like a made object | Dark iron and oiled oak with a gilt edge and a strip of coloured enamel. No navy, no filigree scrolls. |
+| Navy panels with gold filigree | A frame can feel like a made object, and gold on deep colour looks rich over a bright world | Cast and chased gilt around panels of deep ink-green enamel, with a line of class colour. Corners are barley ears and thorns, not scrolls. *(Changed in M2: the oak and iron of M1 looked dull.)* |
 | Gems, dragons, demon heads on frames | One strong ornament per panel gives identity | Things from Estmere: barley ears, horse brasses, coin rims, tournament ribbons, thorns |
-| Skill bars held by statues, flasks, orbs | Health and resource can be physical | See "The crown" below |
+| Skill bars held by statues, flasks, orbs | Health and resource can be physical | Two glass vessels in gilt cups on either side of the crown |
+| Round minimaps in heavy frames | The map is a thing you own | A round map in a frame like a horse brass, north marked by a barley ear |
+| Item and ability tiles with bevels and glow | An icon can look touchable | Cut-corner enamel tiles with raised gilt pictures |
 | Diamond-shaped skill tree | A tree should look like a place | A rose window. Each class has its own tracery, and glass lights up as you learn. |
 | 3D character between bag and stats | You dress a person, not a table | Same idea, live model, turns with the mouse, reacts to what you put on |
 | Portrait cards in a row for the party | Companions deserve faces | Portraits rendered from the real models, wearing their real gear |
@@ -16,7 +18,9 @@ Inspired by the kind of crafted, metal-and-gem fantasy interfaces in `visual_art
 
 ## The crown
 
-The centre of the bottom bar is a **broken crown with five empty settings**. Every officer you defeat puts one piece back. By the end of the story the thing you have been looking at for twelve hours is whole, and you know what it does. Health curves along its left side, resource along its right, the ability keys sit beneath.
+The centre of the bottom bar is a **broken crown with five empty settings**. Every officer you defeat puts one piece back. By the end of the story the thing you have been looking at for twelve hours is whole, and you know what it does. Health fills a glass vessel on the left, the class resource one on the right, and the ability tiles sit between them.
+
+Each class has its own right-hand vessel: Guard fills like blue glass, Verse lights four notes, Momentum burns higher the longer you keep going.
 
 The enamel takes your class colour: blue for Warden, teal for Cantor, madder red for Reaver.
 

@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M1 is built and waiting for your test.**
+**Now: M2, in progress.** M1 passed your test, with three notes that are now part of M2.
 
 ## Part one: make it feel right
 
@@ -17,9 +17,17 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 **Done when** five minutes of hitting things is fun with no reward at all, and it runs smoothly on your PC.
 
 ### M2: Three Ways to Fight
+*From your M1 feedback:*
+- All three heroes resculpted: heroic proportions, layered armour with a motif of its own, real faces and hair
+- Movement and attacks redone with bigger poses, more weight and a style per class
+- A new interface with sculpted metal, enamel and gems, closer to your examples
+- Map and minimap, moved forward from M5
+
+*As planned:*
 - Cantor and Reaver, each with a weapon and three abilities
 - Two more enemies, pack behaviour, the first elite, things in the world to use against enemies
 - Title screen and character creation
+- The arena becomes a small open area with six named places, so the map has somewhere to go
 
 **Done when** the three classes feel like three different games, and packs make you think.
 
@@ -39,7 +47,7 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 ## Part two: people
 
 ### M5: Harrow Cross
-- The town: traders, smith, dialogue, quests, journal, map
+- The town: traders, smith, dialogue, quests, journal; the map grows to regions
 - The Spare Horse
 
 ### M6: Company

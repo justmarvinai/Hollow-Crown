@@ -50,6 +50,14 @@ Poppies are red too. They stay small, never glow and thin out where fights happe
 
 References in `visual_art_examples/armors/`. What they do well: **one motif per set, told three ways** (silhouette, ornament, material), so you can name a set from across the room. We use that principle with our own motifs. Not ours to use: stag, lion, fortress, dragon, shell, oak leaf, wolf, corsair, sun, raven, desert wanderer, star witch.
 
+**What the three classes start in** (M2). Each has one motif, told in outline, ornament and material:
+
+| Class | Motif | From above you see | Colours |
+|---|---|---|---|
+| Warden | *Windhover*, the small falcon that hangs over the barley | Winged helmet, shoulder plates laid like flight feathers, long cloak | Steel, gilt, blue and cream |
+| Cantor | *Bells* | A gilt ring standing behind the head, stepped mantle, staff with a bell in its ring | Teal, cream, gilt |
+| Reaver | *Fox* | Fox pelt over one shoulder, one spiked plate on the other, trailing red scarf, two axes | Madder red, brown leather, dark iron |
+
 Every region has three sets, one per weight. All classes can wear all of them. Weight changes dash distance.
 
 | Region | Heavy | Medium | Light |
@@ -68,6 +76,7 @@ Every region has three sets, one per weight. All classes can wear all of them. W
 ## Shape
 
 - **From above, a character is a head, shoulders and a back.** Put identity there.
+- Heroes are built larger than life: shoulders 25% wider, hands, boots and weapons a third bigger, narrow waist. M1's Warden had true proportions and looked like a toy.
 - Each class and enemy must be recognisable as a solid black shape at 100 px tall.
 - Hollowed people keep their work clothes. What is wrong with them is posture, pace and flowers.
 - No blood and no gore. Straw, petals, splinters, dust, sparks.

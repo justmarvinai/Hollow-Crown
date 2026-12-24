@@ -74,6 +74,15 @@ A class decides your resource, your Q/E/R and your skill tree. Your **weapon** d
 | Cantor | **Bright Note**: a bouncing bolt that heals allies it touches | **Refrain**: repeats your last chord for free | **Full Choir**: 6 seconds in which every hit is a chord |
 | Reaver | **Reap**: spinning cut that pulls enemies in | **Blood Up**: spend health for speed and leech | **Headsman**: leap; kills reset it |
 
+**How the three play in M2**
+
+| | Warden, sword and shield | Cantor, staff | Reaver, twin axes |
+|---|---|---|---|
+| Left click | Four hits, third is a shield punch | Four sweeps. Each sends a note flying 7 m. | Five fast hits, alternating hands, ends in a leap |
+| Right click | Heavy cut. Held: shield up, loads. | Chord: plays all notes at once around you. Held: wider, and you can walk. | Double chop. Held: a spinning charge through the enemy. |
+| Resource | Guard 0–100 | Up to four notes. A chord of four staggers everyone and heals. | Momentum 0–100: faster, stronger. Drops after 1.6 s without a hit. |
+| Dash | Behind the shield | A turn that leaves a ringing note behind | Low and long. At full Momentum it cuts. |
+
 **Unlocked later.** Nine abilities per class. Only three can be equipped, one per key, next to the left-click chain and right-click heavy. New ones open at levels 4, 7, 10, 13, 16 and 20.
 
 | | Q | E | R |
@@ -106,6 +115,18 @@ Each ability has upgrade choices that change how it behaves. Abilities adapt to 
 - No one-hit kills from full health on Normal.
 
 **Enemy roles**: every pack is built from roles: *press* (rush), *hold* (shield, slow), *reach* (spears), *harass* (ranged), *swell* (buffs or raises others). A pack is a small problem to solve, not a pile.
+
+**Who does what in Kingsacre (M2)**
+
+| Enemy | Role | The question it asks |
+|---|---|---|
+| Harvester | press | They come from the sides. Where is your back? |
+| Levy | reach | They stand shoulder to shoulder. Break the line or go round? |
+| Birdscarer | harass | Slings stones from behind and runs when you come. A perfect block sends the stone back. |
+| Binder | swell | Ties the dead back together. Kill it first, or finish the others so hard that nothing is left to bind. |
+| Wat the Thresher | elite | Whirls his flail at you, then stands dizzy. Wait or be hit. |
+
+**Things to use**: walls to throw people into, cider barrels that roll where you hit them, straw hives full of bees that care about nobody.
 
 **Elites** are fought in the open world. Each has a name, one or two modifiers and one signature move. Every zone has three fixed elites plus roaming ones.
 
@@ -206,7 +227,7 @@ Story, Normal, Hard and Crown, changeable at any time in town. Dying in the fiel
 | Space | Dash | Tab (hold) | Companion orders |
 | F | Interact, help up | Alt (hold) | Show item names |
 | 1 / 2 | Flask, item | Esc | Menu |
-| Wheel | Zoom | | All rebindable |
+| Wheel | Zoom | Z | Minimap size |
 
 ## Interface
 
