@@ -1,6 +1,7 @@
 """The interface kit: tiles, bar, crown, orbs, frames, buttons, title. Drawn with facet.py like cut and painted toys, saved to assets/ui/.
 
 python ui.py [piece …]      no piece = everything
+The rose window is carved from the numbers in src/ui/rose.ts: node ../rosedata.mjs rose.json first, then ROSE=rose.json python ui.py rose
 """
 import sys
 from facet import *
@@ -92,6 +93,7 @@ def burst(T, col, n=8, r0=17, r1=50, z=0, a=0, thin=.42): [T.blade([(50 + r0 * .
 def put(T, px, py, z, f, *q, a=0, flip=False, up=0, **k):
     """draw f at another place inside the current picture"""
     t = T.T; X, Y = T._t([(px, py)])[0]; T.T = (X, Y, t[2] * z, t[3] + a, t[4] ^ flip, 50, 50, t[7] + up * t[2]); f(T, *q, **k); T.T = t
+def tl(T, paths, w, col, a=1.): T.lines([T._t(q) for q in paths], w * T.T[2], col, a)
 def speed(T, col, R): [T.cast([(x, y - 3), (x2 - 6, y - 4), (x2, y), (x2 - 6, y + 4), (x, y + 3), (x - 3, y)], [(0, 0), (2.4, 2)], col) for x, y, x2 in R]
 C = CLS
 def w_light(T): swoosh(T, '#8fd0ff', 176, 318, 52, 58, 56, 15); T.lay(); put(T, 48, 54, .92, sword, a=48, up=2)
@@ -115,19 +117,116 @@ def r_e(T):
 def r_r(T): swoosh(T, '#ffb08a', 200, 300, 46, 60, 62, 14); T.lay(); [T.cast(p, [(0, 0), (4, 5)], 'pewter') for p in ([(2, 86), (24, 76), (42, 86), (34, 99), (4, 99)], [(54, 88), (76, 78), (98, 88), (92, 99), (58, 99)])]; T.lay(); put(T, 48, 48, 1.02, axe, a=128, up=6)
 def dash(T): speed(T, '#e8f2ff', ((2, 26, 30), (-4, 48, 28), (2, 70, 32))); T.relief([(38, 8), (68, 8), (66, 48), (80, 60), (96, 68), (97, 84), (36, 84), (36, 66), (40, 40)], [(54, 24, 9), (52, 52, 11), (56, 72, 10), (80, 74, 7)], 'leather', z=3); T.cast(cutbox(33, 82, 99, 93, 3), [(0, 0), (3, 3)], 'iron', z=4); T.cast(cutbox(33, 4, 73, 20, 4), [(0, 0), (4, 5)], z=6); T.blade([(37, 58), (68, 48)], 4, 4, z=11)
 def flask(T): T.relief([(40, 26), (60, 26), (62, 38), (80, 50), (87, 68), (78, 88), (62, 98), (38, 98), (22, 88), (13, 68), (20, 50), (38, 38)], [(50, 46, 9), (36, 62, 13), (62, 62, 14), (50, 82, 11), (74, 76, 6), (27, 76, 6)], 'gem:#e8232a', jit=.05); T.cast(poly('M40 24 L60 24 L62 40 L38 40 Z'), [(0, 0), (4, 4)], '#c8e4ea', z=5); T.cast(cutbox(33, 32, 67, 42, 4), [(0, 0), (4, 4)], z=8); T.cast(poly('M39 4 L61 4 L58 25 L42 25 Z'), [(0, 0), (5, 5)], 'wood', z=5)
-ICONS = dict(warden=[w_light, w_heavy, w_q, w_e, w_r], cantor=[c_light, c_heavy, c_q, c_e, c_r], reaver=[r_light, r_heavy, r_q, r_e, r_r])
+
+# ---- the other twelve kinds of weapon, each standing upright in 100 by 100
+def mace_(T, z=0):
+    T.blade([(50, 40), (50, 98)], 4, 4.4, 'wood', z=z); T.cast(cutbox(43, 40, 57, 50, 3), [(0, 0), (3, 4)], z=z + 3)
+    for u, m in ((-22, 'pewter'), (22, 'pewter'), (-11, 'steel'), (11, 'steel')): T.mesh([(50 + u * .2, 2, 3), (50 + u, 12, 2), (50 + u * 1.15, 26, 2), (50 + u * .3, 42, 3), (50 + u * .1, 22, 11)], [(0, 1, 4), (1, 2, 4), (2, 3, 4)], m, .05, z=z + 2 + (3 if abs(u) < 15 else 0))
+    T.blade([(50, 0), (50, 20), (50, 42)], [2, 4.4, 3], [4, 9, 4], 'gold', z=z + 9); T.star(ngon(50, 2, 6, 6), 'gold', 5, z=z + 8); T.star(ngon(50, 96, 6, 6), 'gold', 4, z=z + 1)
+def star_(T, z=0):
+    T.blade([(74, 98), (52, 50)], 4, 4.4, 'wood', z=z); T.cast(ngon(51, 48, 6, 6), [(0, 0), (3, 4)], z=z + 2)
+    for u, v in ((48, 40), (42, 33)): T.ring(u, v, 8, [(6, 0), (4.6, 3), (2.6, 3), (1.6, 0)], 'pewter', z=z + 3)
+    for i in range(10): q = i / 10 * 6.283 + .2; T.blade([(30 + 14 * math.cos(q), 20 + 14 * math.sin(q)), (30 + 30 * math.cos(q), 20 + 30 * math.sin(q))], [4.6, .3], [4, .4], 'steel', z=z + 3)
+    T.ball(30, 20, 18, 'pewter', 1, z=z + 4, jit=.06, flat=.7); [T.star(ngon(30 + u, 20 + v, 4.6, 5), 'steel', 7, z=z + 13) for u, v in ((-5, -7), (8, -2), (-3, 7))]
+def ham_(T, z=0): T.blade([(50, 8), (50, 98)], 4, 4.4, 'wood', z=z); T.mesh([(24, 6, 2), (76, 6, 2), (80, 12, 8), (20, 12, 8), (80, 30, 8), (20, 30, 8), (76, 38, 1), (24, 38, 1)], [(0, 1, 2, 3), (3, 2, 4, 5), (5, 4, 6, 7)], 'steel', .03, z=z + 3); [T.cast(cutbox(50 + sd * 22 - 6, 4, 50 + sd * 22 + 6, 40, 3), [(0, 0), (3, 4)], 'pewter', z=z + 9) for sd in (-1, 1)]; T.cast(cutbox(43, 2, 57, 44, 3), [(0, 0), (3, 4)], z=z + 9); T.cast(cutbox(44, 86, 56, 99, 3), [(0, 0), (3, 3)], z=z + 2)
+def great_(T, z=0): blade_(T, y0=-14, y1=62, w=10, z=z); T.blade([(50, 66), (50, 104)], 4, 4.4, 'leather', z=z); T.cast(poly('M16 52 L36 60 L64 60 L84 52 L86 60 L64 72 L36 72 L14 60 Z'), [(0, 0), (3, 5)], z=z + 2); T.gem(diamond(50, 66, 6, 8), '#2f8bff', 4, .4, z=z + 6); T.star(ngon(50, 106, 8, 6), 'gold', 5, z=z + 1)
+def pole_(T, z=0):
+    T.blade([(50, 6), (50, 94)], 4.6, 5, 'wood', z=z)
+    for sd in (0, 1): f = lambda v: 100 - v if sd else v; T.cast([(41, f(-6)), (59, f(-6)), (62, f(8)), (56, f(26)), (44, f(26)), (38, f(8))], [(0, 0), (4, 5)], 'steel', z=z + 1); T.cast(cutbox(43, min(f(26), f(34)), 57, max(f(26), f(34)), 2), [(0, 0), (2.4, 3)], z=z + 3)
+    T.cast(cutbox(43.6, 38, 56.4, 62, 2), [(0, 0), (3, 3)], '#0f8a84', z=z + 3)
+def wand_(T, z=0): T.blade([(50, 24), (50, 98)], [3.2, 4.6], [3.4, 5], 'wood', z=z); T.blade([(44, 34), (36, 20), (46, 4)], [2, 4.4, .4], 4, 'gold', z=z + 1); T.blade([(56, 34), (64, 20), (54, 4)], [2, 4.4, .4], 4, 'gold', z=z + 1); T.gem(ngon(50, 18, 10, 6), '#1fd6c0', 7, .45, z=z + 2); T.cast(cutbox(43, 58, 57, 66, 2), [(0, 0), (2.6, 3)], z=z + 3)
+def tome_(T, z=0):
+    T.cast([(2, 18), (50, 26), (98, 18), (98, 88), (50, 96), (2, 88)], [(0, 0), (3, 3)], '#0f8a84', z=z)
+    for sd in (-1, 1): V = [(50, 24, 1), (50 + sd * 14, 14, 8), (50 + sd * 32, 12, 6), (50 + sd * 43, 16, 2), (50, 90, 1), (50 + sd * 14, 80, 8), (50 + sd * 32, 78, 6), (50 + sd * 43, 82, 2)]; T.mesh(V, [(i, i + 1, i + 5, i + 4) for i in range(3)], 'bone', .02, z=z + 3)
+    T.lay(); tl(T, [[(50 + sd * a, y + (0 if a > 12 else 3)) for a in (10, 20, 38)] for sd in (-1, 1) for y in (28, 38, 48, 58, 68)], 1.8, '#7a5a48', .8); [T.gem(ngon(u, v, 4, 5), '#0f7f80', 2, .4, z=z + 10) for u, v in ((30, 34), (20, 52), (70, 44), (80, 60), (64, 64))]
+def xbow_(T, z=0, col='wood'):
+    T.blade([(50, 14), (50, 100)], [5, 7], [6, 8], col, z=z); T.blade([(2, 44), (14, 26), (34, 14), (50, 12), (66, 14), (86, 26), (98, 44)], [1.6, 4, 5.4, 6, 5.4, 4, 1.6], [3, 5, 6, 7, 6, 5, 3], 'steel', z=z + 2); tl(T, [[(3, 43), (50, 60), (97, 43)]], 2.2, '#f3e8d0', .95); T.blade([(50, 62), (50, 4)], 2.4, 3.4, 'bone', z=z + 8); T.star([(44, 8), (50, -8), (56, 8), (50, 12)], 'steel', 4, z=z + 9); T.cast(cutbox(40, 58, 60, 68, 3), [(0, 0), (3, 4)], z=z + 7); T.cast(cutbox(42, 90, 58, 102, 3), [(0, 0), (3, 4)], z=z + 7)
+def bolt_(T, z=0, col='bone'): T.blade([(50, 14), (50, 92)], 2.6, 3, 'wood', z=z); T.star([(42, 16), (50, -8), (58, 16), (50, 22)], 'steel', 6, z=z + 1); [T.cast([(50, 72), (50 + sd * 11, 82), (50 + sd * 11, 102), (50, 92)], [(0, 0), (3, 3)], col, z=z + 1) for sd in (-1, 1)]
+def short_(T, z=0): T.mesh([(50, 0, 0), (40, 15, 0), (50, 16, 5), (60, 15, 0), (43, 36, 0), (50, 36, 5), (57, 36, 0), (40, 62, 0), (50, 62, 5), (60, 62, 0)], [(0, 1, 2), (0, 2, 3), (1, 4, 5, 2), (2, 5, 6, 3), (4, 7, 8, 5), (5, 8, 9, 6)], 'steel', z=z); T.blade([(50, 66), (50, 86)], 4.4, 4.6, 'leather', z=z); T.cast(cutbox(33, 60, 67, 70, 4), [(0, 0), (3, 4)], z=z + 2); T.ball(50, 92, 8, 'gold', 0, z=z + 1)
+def knife_(T, z=0): T.mesh([(46, 0, 0), (38, 30, 0), (47, 28, 5), (56, 16, 0), (40, 60, 0), (50, 60, 5), (60, 60, 0), (62, 36, 0)], [(0, 1, 2), (0, 2, 3), (1, 4, 5, 2), (2, 5, 6, 7), (2, 7, 3)], 'steel', z=z); T.blade([(50, 64), (50, 88)], 4.4, 4.6, '#b52a20', z=z); T.cast(poly('M34 58 L64 58 L70 64 L60 69 L38 69 L30 64 Z'), [(0, 0), (3, 4)], z=z + 2); T.ring(50, 94, 8, [(8, 0), (6.4, 3.4), (4, 3.4), (2.8, 0)], 'pewter', z=z + 1)
+def gaxe_(T, z=0): T.blade([(50, -6), (50, 104)], 4.4, 5, 'wood', z=z); T.cast(poly('M52 14 L74 0 L98 2 Q112 26 98 54 L74 52 L52 40 Z'), [(0, 0), (12, 6.5)], 'steel', z=z + 1.4); T.cast([(48, 18), (28, 12), (22, 26), (28, 40), (48, 36)], [(0, 0), (5, 5)], 'pewter', z=z + 1.4); T.cast(cutbox(42, 10, 60, 44, 3), [(0, 0), (3, 4.4)], z=z + 3.6); T.cast(cutbox(43, 92, 57, 106, 3), [(0, 0), (3, 4)], z=z + 2)
+def spear_(T, z=0): T.blade([(50, 34), (50, 110)], 4, 4.4, 'wood', z=z); T.mesh([(50, -14, 0), (36, 16, 0), (50, 14, 7), (64, 16, 0), (44, 36, 0), (50, 36, 6), (56, 36, 0)], [(0, 1, 2), (0, 2, 3), (1, 4, 5, 2), (2, 5, 6, 3)], 'steel', z=z); T.cast(cutbox(43, 34, 57, 44, 3), [(0, 0), (3, 4)], z=z + 3); [T.blade([(50 + sd * 3, 46), (50 + sd * 12, 58), (50 + sd * 10, 76)], [3, 6, .6], [3, 4, .4], '#d8322a', z=z + 1) for sd in (-1, 1)]
+
+def ground(T, m='pewter'): [T.cast(p, [(0, 0), (4, 5)], m) for p in ([(4, 84), (24, 74), (44, 84), (36, 98), (6, 98)], [(56, 84), (76, 74), (98, 86), (92, 98), (62, 98)])]
+def ripple(T, col, x=50, y=80, R=((46, 14), (30, 9)), w=4): [T.blade([(x + r * math.cos(q), y + k * math.sin(q)) for q in np.radians(np.linspace(0, 360, 19))], w, 3, col) for r, k in R]
+def arc(T, col, w=15): swoosh(T, col, 176, 318, 52, 58, 56, w); T.lay()
+# light and heavy for every kind of weapon. G = the pale colour of the class
+def one(f, a=46, z=.92, w=15): return lambda T, G: (arc(T, G, w), put(T, 48, 54, z, f, a=a, up=2))
+def pair(f, a=36, z=.9): return lambda T, G: (put(T, 57, 52, z, f, a=a), T.lay(), put(T, 43, 52, z, f, a=-a, flip=True, up=8))
+def slam(f, z=.96, y=44, a=180): return lambda T, G: (burst(T, G, 12, 20, 60, a=.26), T.lay(), ground(T), T.lay(), put(T, 50, y, z, f, a=a, up=6))
+def thrust(f, a=62, z=.94): return lambda T, G: (speed(T, G, ((0, 30, 34), (-6, 52, 30), (0, 74, 36))), T.lay(), put(T, 54, 52, z, f, a=a, up=3))
+def w_star2(T, G): swoosh(T, G, 150, 460, 50, 52, 50, 13); T.lay(); put(T, 54, 50, .86, star_, a=-18, up=3)
+def w_ham2(T, G): burst(T, G, 10, 20, 58, a=.3); T.lay(); [put(T, x, 46, .74, ham_, a=180 + a, up=4) for x, a in ((32, 10), (68, -10))]; T.lay(); T.cast([(8, 80), (92, 80), (84, 88), (66, 90), (66, 100), (34, 100), (34, 90), (20, 88)], [(0, 0), (4, 5)], 'iron', z=8)
+def c_pole2(T, G): [put(T, 50, 50, 1., swoosh, G, a0=205, a1=330, x=50, y=50, r=52, w=16, a=a) for a in (0, 180)]; T.lay(); put(T, 50, 50, .96, pole_, a=38, up=3)
+def c_tome(T, G): put(T, 44, 58, .80, tome_, a=-8); T.lay(); put(T, 60, 46, .92, wand_, a=34, up=9); T.lay(); burstlet(T, 88, 8, G)
+def burstlet(T, x, y, c, r=11): [T.blade([(x, y), (x + r * math.cos(q), y + r * math.sin(q))], [3.4, .3], [3, 0], c, z=12) for q in np.radians(np.arange(0, 360, 60) + 15)]
+def leaf_(T, x, y, a, z=1.): t = T.T; X, Y = T._t([(x, y)])[0]; T.T = (X, Y, t[2] * z, t[3] + a, t[4], 50, 50, t[7] + 4); T.mesh([(30, 24, 0), (50, 20, 6), (72, 26, 1), (30, 76, 1), (50, 72, 6), (72, 80, 0)], [(0, 1, 4, 3), (1, 2, 5, 4)], 'bone', .03); T.T = t
+def c_tome2(T, G): burst(T, G, 10, 18, 56); T.lay(); [leaf_(T, x, y, a, .72) for x, y, a in ((26, 28, -24), (74, 24, 20), (22, 72, 16), (78, 74, -14))]; T.lay(); put(T, 50, 50, .66, wand_, a=0, up=8)
+def c_bow2(T, G): burst(T, G, 8, 14, 60, a=.39); T.lay(); [put(T, 50, 50, 1.04, bolt_, a=45)]; T.lay()
+def c_bow(T, G): speed(T, G, ((-4, 34, 26), (-4, 66, 26))); T.lay(); put(T, 52, 52, .90, xbow_, a=48, up=3)
+def x_bow(T, G): arc(T, G); [put(T, x, 54, .68, bolt_, a=a, up=3) for x, a in ((34, -14), (66, 14))]
+def r_bows(T, G): put(T, 62, 52, .70, xbow_, a=24); T.lay(); put(T, 36, 52, .70, xbow_, a=-24, up=6)
+def r_bows2(T, G): burst(T, G, 12, 16, 58, a=.26); T.lay(); [put(T, 50 + 24 * math.sin(math.radians(a)), 50 - 24 * math.cos(math.radians(a)) + 12, .60, bolt_, a=a, up=3) for a in (-54, -18, 18, 54)]
+def r_knife2(T, G): [T.blade([(8 + i * 22, 92), (30 + i * 20, 46), (48 + i * 22, 4)], [.6, 5.4, .4], [1, 3, 0], G) for i in range(3)]; T.lay(); put(T, 50, 52, .92, knife_, a=52, up=4)
+def r_split(T, G): burst(T, G, 12, 20, 60, a=.26); T.lay(); [T.cast(p, [(0, 0), (4, 5)], 'pewter') for p in ([(4, 78), (40, 74), (48, 98), (6, 98)], [(60, 74), (96, 78), (94, 98), (54, 98)])]; T.lay(); tl(T, [[(50, 70), (46, 80), (54, 88), (50, 100)]], 4, '#ffcf4a', 1); put(T, 50, 42, .90, gaxe_, a=180, up=6)
+def riposte(T, G): put(T, 50, 52, .98, short_, a=-48, up=3); T.lay(); burstlet(T, 38, 34, G, 26); T.lay(); burstlet(T, 38, 34, '#ffffff', 13)
+def lance(T, G): speed(T, G, ((-6, 20, 40), (-8, 40, 34), (-8, 62, 34), (-4, 82, 42))); T.lay(); put(T, 56, 50, .98, spear_, a=90, up=3); T.lay(); burstlet(T, 100, 50, '#fff3c8', 14)
+def plain(f): return lambda T, G: f(T)
+ARM = dict(shield=(plain(w_light), plain(w_heavy)), mace=(one(mace_), slam(mace_)), star=(one(star_, 30, .92), w_star2), hammers=(pair(ham_), w_ham2), great=(one(great_, 46, .84, 19), slam(great_, .84, 40)), staff=(plain(c_light), plain(c_heavy)), pole=(one(pole_, 40, .96), c_pole2), tome=(c_tome, c_tome2), crossbow=(c_bow, c_bow2), short=(one(short_), riposte), knives=(pair(knife_), r_knife2), axes=(plain(r_light), plain(r_heavy)), greataxe=(one(gaxe_, 40, .84, 19), r_split), spear=(thrust(spear_, 58, .88), lance), bows=(r_bows, r_bows2))
+
+# ---- eighteen more abilities
+def hook_(T, z=0): T.ring(50, 8, 10, [(10, 0), (8, 4), (5, 4), (3.4, 0)], 'pewter', z=z); T.blade([(50, 16), (50, 44), (54, 64), (46, 84), (26, 86), (14, 70), (18, 50)], [5, 6.4, 7.4, 8, 7.4, 6, .5], [5, 6, 7, 7, 6, 5, .4], 'steel', z=z + 1)
+def chain_(T, P, r=8, m='pewter', z=0):
+    for i, (u, v) in enumerate(P):
+        if i % 2: T.blade([(u - r * .9, v + r * .9), (u + r * .9, v - r * .9)], 3, 4, m, z=z + 1)
+        else: T.ring(u, v, 10, [(r, 0), (r * .8, 4), (r * .5, 4), (r * .3, 0)], m, z=z)
+def a_hook(T, G): chain_(T, [(100 - i * 9.4, i * 9.4) for i in range(6)]); T.lay(); put(T, 40, 60, .84, hook_, a=42, up=4)
+def a_lowwall(T, G): [T.blade([(x, y), (x + 26, y + 16)], [.6, 4], [1, 3], G) for x, y in ((2, 6), (26, -4), (52, 0), (-4, 34))]; T.lay(); put(T, 58, 58, .84, shield, '#2f6be8', up=3); T.lay(); [T.cast(cutbox(x, y, x + 28, y + 15, 2.4), [(0, 0), (3, 4)], 'pewter', z=16) for x, y in ((2, 86), (33, 86), (64, 86), (18, 70), (49, 70))]
+def a_dare(T, G):
+    [T.blade([(50 + r * math.cos(q) + 10, 50 + r * math.sin(q)) for q in np.radians(np.linspace(-62, 62, 7))], [1, 4, 5, 5.4, 5, 4, 1], 4, G) for r in (36, 50)]; [T.blade([(50 - r * math.cos(q) - 10, 50 + r * math.sin(q)) for q in np.radians(np.linspace(-62, 62, 7))], [1, 4, 5, 5.4, 5, 4, 1], 4, G) for r in (36, 50)]; T.lay()
+    T.relief([(30, 22), (44, 8), (58, 8), (70, 24), (70, 58), (64, 82), (50, 92), (36, 82), (30, 58)], [(50, 22, 13), (40, 40, 11), (60, 40, 11), (50, 62, 13), (42, 76, 8), (58, 76, 8)], 'steel', z=2); T.lay(); T.cast([(34, 40), (47, 45), (47, 51), (34, 47)], [(0, 0), (1, .5)], 'navy', z=16); T.cast([(66, 40), (53, 45), (53, 51), (66, 47)], [(0, 0), (1, .5)], 'navy', z=16); T.cast([(42, 62), (58, 62), (56, 80), (44, 80)], [(0, 0), (1, .5)], 'navy', z=16); T.blade([(50, 2), (50, 28), (50, 56)], [6, 4, 3], [6, 6, 4], 'gold', z=14)
+def a_oath(T, G):
+    T.mesh([(18, 12, 0), (42, 6, 5), (76, 12, 0), (22, 84, 0), (46, 78, 5), (80, 84, 0)], [(0, 1, 4, 3), (1, 2, 5, 4)], 'bone', .02); [T.ring(x, y, 8, [(r, 0), (r * .7, 6), (0, 6)], 'bone', ry=.42, z=3) for x, y, r in ((47, 9, 34), (51, 86, 34))]; T.lay(); tl(T, [[(30, 28), (66, 26)], [(31, 40), (67, 38)], [(32, 52), (54, 51)]], 3, '#8d6c66', .9); T.cast(ngon(64, 68, 17, 10, .2), [(0, 0), (4, 5), (7, 3)], '#c8202a', z=5); T.star(diamond(64, 68, 8), '#ff6a5a', 4, z=9); T.lay(); T.blade([(92, -4), (74, 26), (46, 56)], [9, 6, .6], [5, 4, 1], G, z=9, side=.3)
+def a_gate(T, G): T.cast(poly('M6 26 Q8 -6 50 -8 Q92 -6 94 26 L94 100 L80 100 L80 34 Q78 10 50 10 Q22 10 20 34 L20 100 L6 100 Z'), [(0, 0), (4, 6)], 'pewter'); T.lay(); [T.blade([(x, 12), (x, 78), (x, 98)], [4.6, 4.6, .5], [5, 5, .5], 'iron', z=1) for x in (30, 43.4, 56.8, 70)]; [T.cast(cutbox(20, y, 80, y + 8, 1.6), [(0, 0), (2.4, 3)], 'iron', z=2) for y in (30, 52, 72)]; [T.star(ngon(x, y + 4, 4, 6), 'gold', 3, z=6) for x in (30, 43.4, 56.8, 70) for y in (30, 52, 72)]
+def a_last(T, G): burst(T, G, 14, 22, 62, a=.22); T.lay(); [put(T, x, 48, .62, blade_, a=a) for x, a in ((18, -30), (82, 30))]; T.lay(); put(T, 50, 52, .92, shield, '#2f6be8', up=5); T.lay(); tl(T, [[(42, 12), (48, 30), (38, 46), (46, 62), (40, 82)], [(48, 30), (62, 38)], [(46, 62), (64, 70)]], 3, '#0a1428', .95); tl(T, [[(43.6, 12), (49.6, 30), (39.8, 46), (47.6, 62)]], 1.2, '#ffffff', .8)
+def a_knell(T, G): ripple(T, G); T.lay(); put(T, 50, 40, .92, bell, up=3)
+def a_under(T, G): [T.cast([(20, y), (92, y - s), (104, y + 3), (92, y + 6 + s), (20, y + 6)], [(0, 0), (3, 3)], c) for y, s, c in ((28, 4, '#5fe06a'), (46, 6, '#a6fff0'), (64, 4, '#1fd6c0'))]; T.lay(); T.ring(24, 50, 12, [(32, 0), (27, 6), (19, 6), (14, 0)], z=3); T.lay(); T.gem(ngon(24, 50, 13, 8), '#a6fff0', 7, .5, z=6)
+def a_lullaby(T, G): n = 11; o = [(46 + 42 * math.cos(q), 50 + 42 * math.sin(q)) for q in np.radians(np.linspace(-62, -298, n))]; i = [(64 + 34 * math.cos(q), 46 + 36 * math.sin(q)) for q in np.radians(np.linspace(-280, -82, n))]; T.cast(o + i, [(0, 0), (8, 7)], 'straw'); T.lay(); put(T, 72, 50, .56, note, '#7a8cff', a=6, up=4); T.lay(); [burstlet(T, x, y, '#dfe6ff', r) for x, y, r in ((84, 14, 12), (92, 82, 9), (58, 24, 6))]
+def a_round(T, G):
+    for a in (0, 120, 240): t = np.radians(np.linspace(a - 66, a + 18, 6)); T.blade([(50 + 44 * math.cos(q), 50 + 44 * math.sin(q)) for q in t], [2, 4, 5, 5.4, 5.4, 5], 4.6, 'gold'); q = math.radians(a + 20); T.star([(50 + r * math.cos(q + d), 50 + r * math.sin(q + d)) for r, d in ((56, 0), (44, .34), (32, 0))], 'gold', 5, z=1)
+    T.lay(); [put(T, 50 + 25 * math.cos(q), 50 + 25 * math.sin(q), .42, note, c, up=5) for q, c in ((-1.57, '#ffd23a'), (.52, '#1fd6c0'), (2.62, '#5fe06a'))]
+def a_requiem(T, G): burst(T, '#fff0a0', 14, 20, 62, a=.22); T.lay(); T.cast([(36, 48), (64, 48), (66, 92), (34, 92)], [(0, 0), (6, 7)], 'bone', z=2); T.mesh([(36, 48, 2), (42, 44, 5), (58, 44, 5), (64, 48, 2), (62, 60, 6), (56, 52, 7), (50, 66, 7), (44, 54, 7), (38, 58, 6)], [(0, 1, 7, 8), (1, 2, 5, 7), (2, 3, 4, 5), (7, 5, 6)], 'straw', .03, z=5); T.cast(poly('M20 90 L80 90 L72 102 L28 102 Z'), [(0, 0), (4, 5)], z=4); T.lay(); T.relief(poly('M50 -10 L62 12 L64 28 L56 42 L44 42 L36 28 L40 12 Z'), [(50, 16, 8), (50, 32, 10)], '#ffb42e', z=6); T.lay(); T.relief(poly('M50 14 L56 28 L50 40 L44 28 Z'), [(50, 30, 4)], '#fff3b0', z=17)
+def a_discord(T, G): put(T, 26, 46, .76, note, '#c05aff', a=-24); put(T, 74, 54, .76, note, '#b6e03a', a=22, flip=True); T.lay(); T.cast([(58, -8), (34, 42), (50, 44), (36, 106), (72, 48), (54, 46), (74, -4)], [(0, 0), (5, 6)], 'gold', z=8)
+def a_cut(T, G): [T.blade([(x - 26, 96), (x + 4, 46), (x + 22, 2)], [.6, 8, .4], [1, 5, 0], c) for x, c in ((26, G), (50, '#ffffff'), (74, G))]
+def a_flense(T, G):
+    for s in (0, 180): t = np.radians(np.linspace(196 + s, 326 + s, 8)); T.blade([(50 + 46 * math.cos(q), 50 + 46 * math.sin(q)) for q in t], [1, 4, 6, 7, 7, 6, 5, 4], 4, G); q = math.radians(330 + s); T.star([(50 + r * math.cos(q + d), 50 + r * math.sin(q + d)) for r, d in ((60, 0), (46, .4), (32, 0))], G, 4)
+    T.lay(); put(T, 50, 50, .80, knife_, a=52, up=5)
+def a_feint(T, G):
+    H = 'M50 4 Q78 8 80 42 L92 96 L8 96 L20 42 Q22 8 50 4 Z'; [put(T, x, 50, .84, lambda T: T.cast(poly(H), [(0, 0), (8, 4)], c)) for x, c in ((78, '#6a2a28'), (64, '#8f322c'))]; T.lay(alpha=.8); put(T, 40, 50, .94, lambda T: T.cast(poly(H), [(0, 0), (12, 7)], '#c8382c'), up=5); T.lay(); put(T, 40, 50, .94, lambda T: T.cast(poly('M50 20 Q68 24 67 46 Q64 62 50 66 Q36 62 33 46 Q32 24 50 20 Z'), [(0, 0), (4, -4)], '#2a0a10', z=6), up=5); T.lay(); [T.gem(diamond(x, 44, 6, 4), '#ffd27a', 2, .4, z=14) for x in (32, 48)]
+def a_trophy(T, G):
+    for sd in (-1, 1): x = lambda u: 50 + sd * u; T.blade([(x(8), 58), (x(26), 44), (x(38), 22), (x(32), -6)], [5, 5.4, 4.6, .4], [5, 6, 5, .4], 'bone'); [T.blade([(x(a), b), (x(c), d)], [3.8, .4], [4, .3], 'bone') for a, b, c, d in ((22, 47, 48, 46), (34, 32, 54, 20), (37, 18, 18, 4))]
+    T.lay(); T.relief([(36, 50), (50, 44), (64, 50), (62, 70), (57, 96), (43, 96), (38, 70)], [(50, 58, 9), (50, 80, 10)], 'bone', z=3); [T.star([(50 + sd * 6, 62), (50 + sd * 13, 58), (50 + sd * 12, 68)], 'iron', -2, z=13) for sd in (-1, 1)]; T.lay(); T.gem(diamond(50, 50, 7), '#ff4a2c', 4, .4, z=14)
+def a_harvest(T, G): [ear(T, 50 + u * .3, 98, -90 + u, 4, .86, u * .4, False, '#ff5a34') for u in (-34, 0, 34)]; T.lay(); T.blade([(16, 92), (30, 74)], 5, 5, 'wood', z=8); T.blade([(30, 74), (50, 84), (78, 72), (90, 44), (78, 14)], [5, 8, 9.4, 8, .5], [5, 5, 5, 4, .4], 'steel', z=10, side=-.4)
+def a_swing(T, G): swoosh(T, G, 120, 440, 50, 50, 54, 17); T.lay(); swoosh(T, '#ffcf4a', 150, 420, 50, 50, 38, 7); T.lay(); put(T, 50, 50, .72, axe, a=62, up=5)
+def base(f): return lambda T, G: f(T)
+SKILL = dict(rush=base(w_q), hook=a_hook, lowwall=a_lowwall, banner=base(w_e), dare=a_dare, oath=a_oath, judgement=base(w_r), gate=a_gate, last=a_last, bright=base(c_q), knell=a_knell, under=a_under, refrain=base(c_e), lullaby=a_lullaby, round=a_round, choir=base(c_r), requiem=a_requiem, discord=a_discord, pull=base(r_q), cut=a_cut, flense=a_flense, blood=base(r_e), feint=a_feint, trophy=a_trophy, headsman=base(r_r), harvest=a_harvest, swing=a_swing)
+# what is on the sheet of a class, in this order. src/ui/art.ts counts the same way
+HANDS = dict(warden=['shield', 'mace', 'star', 'hammers', 'great'], cantor=['mace', 'staff', 'pole', 'tome', 'crossbow', 'short'], reaver=['great', 'short', 'knives', 'axes', 'greataxe', 'spear', 'bows']); NINE = {c: list(SKILL)[i * 9:i * 9 + 9] for i, c in enumerate(CLS)}
+SHEET = {c: [(a, i) for a in HANDS[c] for i in (0, 1)] + NINE[c] + ['dash', 'flask'] for c in CLS}
 
 
 def tile(c, n, lit):
     """96 square, frame 84. The picture may stick out over the frame a little, like a thing lying in a box"""
-    T = Toy(96, 96, 2, 3, seed=n * 3 + 1); f = ICONS[c] + [dash, flask]; P = CLS[c]; p = cutbox(6, 6, 90, 90, 13); m = T.mask(cutbox(9, 9, 87, 87, 12)); quiet = n == 6
+    T = Toy(96, 96, 2, 3, seed=n * 3 + 1); P = CLS[c]; p = cutbox(6, 6, 90, 90, 13); m = T.mask(cutbox(9, 9, 87, 87, 12)); w = SHEET[c][n]; quiet = w == 'flask'; pale = dict(warden='#8fd0ff', cantor='#a6fff0', reaver='#ffb08a')[c]
     if lit: X, Y = T.grid(); T.put(hx(P['glow']), nd.gaussian_filter(T.mask(p), 3.2 * T.S) * .9)
     pool(T, m, P['lit'] if lit else ('#1f6a58' if quiet else P['mid']), P['mid'] if lit else ('#0a2a26' if quiet else P['deep']), 48, 50, 48); lattice(T, m, 48, 48, 33, P['glow'] if not quiet else '#8fe0c0', .45 if lit else .20); T.put(np.zeros(3, np.float32), np.clip(T.mask(p) - nd.gaussian_filter(T.mask(cutbox(16, 20, 80, 80, 10)), 3 * T.S), 0, 1) * (.18 if lit else .42))
-    T.cast([hewn(p, T.rng, 26, .35, 2, 2.2), cutbox(13.6, 13.6, 82.4, 82.4, 10)], BEVEL, 'gold'); T.lay(shadow=(0, 3, 3.4, .6), bright=.06 if lit else 0); T.at(48, 48, .70, 0, False, 50, 50, 5); f[n](T); T.lay(shadow=(1.2, 3, 3, .7), bright=.03); return T.image()
+    T.cast([hewn(p, T.rng, 26, .35, 2, 2.2), cutbox(13.6, 13.6, 82.4, 82.4, 10)], BEVEL, 'gold'); T.lay(shadow=(0, 3, 3.4, .6), bright=.06 if lit else 0); T.at(48, 48, .70, 0, False, 50, 50, 5)
+    if w in ('dash', 'flask'): globals()[w](T)
+    else: (ARM[w[0]][w[1]] if isinstance(w, tuple) else SKILL[w])(T, pale)
+    T.lay(shadow=(1.2, 3, 3, .7), bright=.03); return T.image()
 def tileset(c):
-    W = Image.new('RGBA', (192 * 7, 384)); [W.paste(tile(c, n, l), (192 * n, 192 * l)) for n in range(7) for l in (0, 1)]; keep(W, 'tiles_' + c, 78)
-
-
+    """eight in a row, 144 each; the lit ones in the lower half"""
+    L_ = SHEET[c]; R = -(-len(L_) // 8); W = Image.new('RGBA', (144 * 8, 144 * R * 2)); [W.paste(tile(c, n, l).resize((144, 144), Image.LANCZOS), (144 * (n % 8), 144 * (n // 8 + l * R))) for n in range(len(L_)) for l in (0, 1)]; keep(W, 'tiles_' + c, 74)
 # ---------------------------------------------------------------- the bar
 BW, BH, OX, OY, OR = 880, 236, 86, 142, 58
 def slots():
@@ -298,6 +397,33 @@ def bits():
         T.lay(shadow=(0, 1.6, 1.6, .6)); W.paste(T.image(), (64 * k, 0))
     keep(W, 'bits', 86); T = Toy(64, 28, 2, 4, seed=5); p = [(3, 5), (12, 2), (38, 3), (60, 2), (62, 14), (60, 24), (40, 23), (20, 25), (4, 23), (2, 12)]; T.fill(p, '#0a1c33', .96); T.cast(p, [(0, 0), (2, 1.4)], '#24548a'); T.lay(shadow=(0, 1.6, 1.6, .6)); T.save('cap', 84)
 
+# ---------------------------------------------------------------- the rose window
+def rose():
+    """stone tracery with a gilt rim. The glass shows through and is drawn by the page"""
+    import json
+    R = json.load(open(os.environ['ROSE'])); W = R['side']; c = W / 2; T = Toy(W, W, 2, 2, seed=31); P = lambda p: [(c + u, c + v) for u, v in p]; ci = lambda r, n, a=0: ngon(c, c, r, n, a); (b0, b1), rim = R['band'], R['rim']
+    band = T.mask([ci(b1 + 1, 90), ci(b0 - 1, 90)]); pool(T, band, NAVY, NIGHT, c, c, 460)
+    # the stone: one plate with a hole for every pane
+    T.cast([ci(b0 - 4, 72)] + [P(p['edge']) for p in R['panes']] + [ngon(c + b['at'][0], c + b['at'][1], b['r'] - 5, 14) for b in R['bosses']] + [ci(R['hub'] - 6, 24)], [(0, 0), (1.6, 3.2), (3.4, 4.4)], 'pewter', jit=.05); T.lay(shadow=(0, 3, 4, .6), bright=.04)
+    # gold on the edges that matter: rim, hub, the three ribs, the last panes
+    T.cast([hewn(ci(rim, 60), T.rng, 60, .4, 6, 2.4), ci(b1, 60)], [(0, 0), (4, 6), (9, 6), (13, .6)]); T.cast([ci(b0, 60), ci(b0 - 8, 60)], [(0, 0), (2.6, 4), (5, 4), (8, .4)], z=2); T.cast([ci(R['hub'] + 8, 24), ci(R['hub'] - 6, 24)], [(0, 0), (4, 6), (8, 6), (13, .5)], z=2); T.lay(shadow=(0, 3, 4, .65))
+    for a in R['lights']:
+        q = a + math.pi / 3; e = lambda r, w=0: (c + r * math.cos(q) - w * math.sin(q), c + r * math.sin(q) + w * math.cos(q)); T.blade([e(R['hub'] + 6), e(200), e(b0 - 4)], [4.6, 5, 5.6], [6, 6.6, 7], z=3); T.lay(shadow=(0, 2, 3, .6))
+        for r in (139, 209, 279, 347): lozenge(T, *e(r), 8.6, SKY, z=8)
+        lozenge(T, *e((b0 + b1) / 2 + 1), 22, RUBY, z=9, b=20); T.lay(shadow=(0, 2.4, 3, .6))
+    for b in R['bosses']: T.ring(c + b['at'][0], c + b['at'][1], 14, [(b['r'] + 4, 0), (b['r'] + 1, 5), (b['r'] - 3, 5), (b['r'] - 6.4, .5)], a=math.pi / 14, z=4)
+    for p in R['panes']:
+        if p['key']:
+            o = np.array(P(p['edge'])); d = np.roll(o, -1, 0) - o; n = np.stack([d[:, 1], -d[:, 0]], 1) / (np.linalg.norm(d, axis=1)[:, None] + 1e-9); n = n * (1 if area([tuple(q) for q in o]) > 0 else -1); m = n + np.roll(n, 1, 0); m /= np.linalg.norm(m, axis=1)[:, None]; T.cast([[tuple(q) for q in o + m * 5.4], [tuple(q) for q in o - m * 1.2]], [(0, 0), (2.4, 4.4), (4.6, 4.4), (6.6, 1)], z=4)
+    T.lay(shadow=(0, 2.4, 3, .6)); T.save('rose', 66)
+def xp():
+    """the strip under the bar: a channel with ten marks, a plate for the level in the middle"""
+    W, H = 660, 40; T = Toy(W, H, 2, 3, seed=17); y = 20; o = [(26, y - 9), (W - 26, y - 9), (W - 14, y), (W - 26, y + 9), (26, y + 9), (14, y)]; i = [(27, y - 4.6), (W - 27, y - 4.6), (W - 21, y), (W - 27, y + 4.6), (27, y + 4.6), (21, y)]; T.cast([o, i], [(0, 0), (1.8, 2.8), (3, 2.8), (4.6, .3)]); T.lay(shadow=(0, 2, 2.4, .65))
+    for k in range(1, 10):
+        if k != 5: x = 27 + (W - 54) * k / 10; T.cast([(x - 1.3, y - 5), (x + 1.3, y - 5), (x + 1.3, y + 5), (x - 1.3, y + 5)], [(0, 0), (1, 1)], 'brass')
+    T.lay(shadow=None); p = [(W / 2 - 24, y - 15), (W / 2 + 24, y - 15), (W / 2 + 38, y), (W / 2 + 24, y + 15), (W / 2 - 24, y + 15), (W / 2 - 38, y)]; pool(T, T.mask(p), '#1d4a72', '#0c213c', W / 2, y, 44); T.cast([p, [(W / 2 - 22, y - 10.6), (W / 2 + 22, y - 10.6), (W / 2 + 31.6, y), (W / 2 + 22, y + 10.6), (W / 2 - 22, y + 10.6), (W / 2 - 31.6, y)]], [(0, 0), (2, 3), (3.4, 3), (5.4, .4)]); T.lay(shadow=(0, 2, 2.6, .6)); T.save('xp', 82)
+
+
 # ---------------------------------------------------------------- places for things: the better the thing, the more the frame has going on
 TIER = [('pewter', '#5c6a80', '#1c2536', '#aebdd2'), ('brass', '#4fa83c', '#0f3320', '#a4ee84'), ('steel', '#2f86e8', '#0b2450', '#9fd4ff'), ('gold', '#9a55e8', '#2a1050', '#dcb4ff'), ('gold', '#ff9c1e', '#5a2006', '#ffe08a')]
 def cell(k):
@@ -336,7 +462,7 @@ def marks():
 
 
 def job(a): globals()[a[0]](*a[1:])
-JOBS = [('tileset', c) for c in CLS] + [('bar', c) for c in CLS] + [('logo',), ('orbs',), ('orb',), ('panel',), ('finial',), ('rule',), ('button', 'off'), ('button', 'on'), ('chip', 'off'), ('chip', 'on'), ('chip', 'off', True), ('chip', 'on', True), ('ring', 'off'), ('ring', 'on'), ('elite',), ('brass',)] + [('crest', c) for c in CLS] + [('pins',), ('cursors',), ('bits',), ('cells',), ('marks',)]
+JOBS = [('tileset', c) for c in CLS] + [('bar', c) for c in CLS] + [('logo',), ('orbs',), ('orb',), ('panel',), ('finial',), ('rule',), ('button', 'off'), ('button', 'on'), ('chip', 'off'), ('chip', 'on'), ('chip', 'off', True), ('chip', 'on', True), ('ring', 'off'), ('ring', 'on'), ('elite',), ('brass',)] + [('crest', c) for c in CLS] + [('pins',), ('cursors',), ('bits',), ('cells',), ('marks',), ('xp',)] + [('rose',)] * ('ROSE' in os.environ)
 if __name__ == '__main__':
     from multiprocessing import Pool
     want = sys.argv[1:]; L_ = [j for j in JOBS if not want or j[0] in want or '_'.join(map(str, j)) in want]

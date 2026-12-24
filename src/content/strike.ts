@@ -1,0 +1,11 @@
+/** The words every move is written in. Times in seconds, matching the poses in poses/. Angles in degrees, + is to the left. */
+export type Force = 'light' | 'medium' | 'heavy';
+export type Hit = { t0: number; t1: number; from: number; to: number; range: number; dmg: number; poise: number; force: Force; knock: number; lift: number; stop: number; /** also strikes this far around the point of impact */ ring?: number; /** a thrust or a crack in the ground: a lane this wide instead of an arc */ width?: number; /** a full load also shakes everyone this close off their feet */ shock?: number };
+/** something that flies. n = how many at once, fan = degrees between the outer two, pierce = goes through people, burst = metres around the point of impact, home = turns towards people */
+export type ShotDef = { t: number; kind: 'bolt' | 'rune' | 'page' | 'blade'; dmg: number; poise: number; force: Force; knock: number; speed: number; range: number; n?: number; fan?: number; pierce?: boolean; burst?: number; home?: boolean; /** which hand, for two crossbows */ hand?: 'L' | 'R' };
+export type HeroMove = { dur: number; next: number; walk: number; lock: number; slide: [number, number, number]; assist: number; hits: Hit[]; /** when a note, bolt or shout leaves the hero */ cast?: number; shots?: ShotDef[]; /** you can walk meanwhile, at this share of your speed */ stroll?: number; /** nothing stops you between these two moments */ firm?: [number, number] };
+
+export const hit = (t0: number, t1: number, from: number, to: number, range: number, dmg: number, poise: number, force: Force, knock: number, lift: number, stop: number, ring?: number): Hit => ({ t0, t1, from, to, range, dmg, poise, force, knock, lift, stop, ring });
+/** straight ahead: a lane instead of an arc */
+export const lane = (t0: number, t1: number, width: number, range: number, dmg: number, poise: number, force: Force, knock: number, lift: number, stop: number): Hit => ({ t0, t1, from: -30, to: 30, range, dmg, poise, force, knock, lift, stop, width });
+export const mv = (dur: number, next: number, walk: number, lock: number, slide: [number, number, number], assist: number, hits: Hit[] = [], more: Partial<Pick<HeroMove, 'cast' | 'shots' | 'stroll' | 'firm'>> = {}): HeroMove => ({ dur, next, walk, lock, slide, assist, hits, ...more });

@@ -1,16 +1,22 @@
 /** Every page that is not the fight itself: title, characters, creation, how you fight, pause, settings, map. */
 import { BEARDS, CLASSES, CLOTHS, DEFAULT, FACES, HAIRS, HUES, SKINS, surprise, type Cls, type Look } from '../content/look';
-import { TEXT, type Skill } from '../content/text';
+import { SKILL_KEYS } from '../content/abilities';
+import type { ArmId } from '../content/arms';
+import { WEAPONS } from '../content/items';
+import { TEXT } from '../content/text';
+import { ABILITY_TEXT, ARM_TEXT, HEAVY_TOO, LIGHT_TOO } from '../content/text/skills';
+import type { Keys } from '../sim/growth';
 import { BAG_TEXT } from '../content/text/bag';
 import type { Settings } from '../app/settings';
 import { pack, SLOTS, unpack, type Character, type Saves } from '../app/save';
-import { sky } from './art';
-import { Bag, type Own } from './bag';
-import { cap, tile } from './hud';
+import { sky, tile, type Spot, type TileName } from './art';
+import { Bag, type Own, type OwnPage } from './bag';
+import { cap } from './hud';
 import { PINS, type Pin } from './chart';
 
-export type Page = 'none' | 'title' | 'roster' | 'create' | 'how' | 'pause' | 'settings' | 'controls' | 'dead' | 'map' | 'bag' | 'char' | 'stall';
-export type Hooks = { play: (c: Character) => void; resume: () => void; leave: () => void; up: () => void; change: (k: keyof Settings) => void; sound: (n: string) => void; look: (l: Look, fresh: boolean) => void; turn: (dx: number) => void; near: (d: number) => void; create: (on: boolean) => void; mark: (u: number, v: number) => void; cls: () => Cls; home: () => 'cart' | 'candles'; own: Own };
+const OWN: OwnPage[] = ['bag', 'char', 'skills', 'stall', 'rack'];
+export type Page = 'none' | 'title' | 'roster' | 'create' | 'how' | 'pause' | 'settings' | 'controls' | 'dead' | 'map' | OwnPage;
+export type Hooks = { /** what is in the hero's hands, and on the keys */ hands: () => { arm: ArmId; keys: Keys }; play: (c: Character) => void; resume: () => void; leave: () => void; up: () => void; change: (k: keyof Settings) => void; sound: (n: string) => void; look: (l: Look, fresh: boolean) => void; turn: (dx: number) => void; near: (d: number) => void; create: (on: boolean) => void; mark: (u: number, v: number) => void; cls: () => Cls; home: () => 'cart' | 'candles'; own: Own };
 type Kid = Node | string | null | undefined | false;
 const h = (tag: string, cls = '', ...kids: Kid[]) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of kids) if (k) e.append(k); return e; };
 const M = TEXT.menu;
@@ -25,11 +31,11 @@ export class Menus {
   private btn(t: string, f: () => void, c = 'b') { const b = h('button', c, t) as HTMLButtonElement; b.type = 'button'; b.onclick = () => { this.on.sound('press'); f(); }; return b; }
   private panel(cls: string, title: string, ...kids: Kid[]) { return h('div', 'panel ' + cls, h('div', 'top'), title && h('h2', '', title), title && h('div', 'rule'), ...kids); }
   open(p: Page) {
-    if (p === 'settings' || p === 'controls' || p === 'how' || p === 'roster') { if (this.page === 'title' || this.page === 'pause') this.from = this.page; } const was = this.mine; this.page = p; if (was && !this.mine) this.own.shut(); this.chart = null; const e = this.el; if (p === 'bag' || p === 'char' || p === 'stall') { e.className = 'on own-page'; const o = this.own.open(p, true); e.replaceChildren(o); this.fitOwn(o); return; } e.className = p === 'none' ? '' : `on ${p}${p === 'title' || p === 'create' ? '' : ' dim'}`; e.replaceChildren(); if (p === 'none') return;
-    const kids = { title: () => this.title(), roster: () => this.roster(), create: () => this.create(), how: () => this.how(), pause: () => this.pause(), settings: () => this.settings(), controls: () => this.controls(), dead: () => this.dead(), map: () => this.map() }[p](); e.append(...kids); (e.querySelector('.first') as HTMLElement | null)?.focus({ preventScroll: true });
+    if (p === 'settings' || p === 'controls' || p === 'how' || p === 'roster') { if (this.page === 'title' || this.page === 'pause') this.from = this.page; } const was = this.mine; this.page = p; if (was && !this.mine) this.own.shut(); this.chart = null; const e = this.el; if (OWN.includes(p as OwnPage)) { e.className = 'on own-page'; const o = this.own.open(p as OwnPage, true); e.replaceChildren(o); this.fitOwn(o); return; } e.className = p === 'none' ? '' : `on ${p}${p === 'title' || p === 'create' ? '' : ' dim'}`; e.replaceChildren(); if (p === 'none') return;
+    const kids = { title: () => this.title(), roster: () => this.roster(), create: () => this.create(), how: () => this.how(), pause: () => this.pause(), settings: () => this.settings(), controls: () => this.controls(), dead: () => this.dead(), map: () => this.map() }[p as Exclude<Page, 'none' | OwnPage>](); e.append(...kids); (e.querySelector('.first') as HTMLElement | null)?.focus({ preventScroll: true });
   }
   /** the bag, the character page or the cart is open */
-  get mine() { return this.page === 'bag' || this.page === 'char' || this.page === 'stall'; }
+  get mine() { return OWN.includes(this.page as OwnPage); }
   /** these pages are 176 rem wide and shrink as a whole on narrow screens */
   private fitOwn(o: HTMLElement) { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); o.style.zoom = String(Math.min(1, innerWidth / rem / 184, innerHeight / rem / 103)); }
   /** Esc: one step back, never a dead end */
@@ -64,8 +70,8 @@ export class Menus {
       this.panel('', '', row(T.body, seg('body', T.bodies)), row(T.build, seg('build', T.builds)), row(T.tall, seg('tall', T.talls)), h('h3', '', T.face), h('div', 'chips', ...n(FACES).map((i) => head('face', i))), h('h3', '', T.hair), h('div', 'chips', ...[0, 9, 10, ...n(HAIRS).slice(1, 9)].map((i) => head('hair', i))), h('h3', '', T.beard), h('div', 'chips', ...n(BEARDS).map((i) => head('beard', i))), h('h3', '', T.skin), dots('skin', SKINS), h('h3', '', T.hue), dots('hue', HUES), h('h3', '', T.cloth), dots('cloth', CLOTHS), row(T.helm, helm), row(T.armour, bare))];
   }
   private how() {
-    const c = this.hero?.look.cls ?? this.on.cls(), C = TEXT.classes[c]; document.documentElement.dataset.cls = c; const one = (k: Skill | 'dash' | 'flask', [a, b]: string[]) => { const t = h('div', 'tile'); t.innerHTML = `<u style="${tile(c, k)}"></u><b>${cap(k)}</b>`; return h('div', 'skill', t, h('div', '', h('strong', '', a), h('p', '', b))); }; const go = this.hero; const S = C.skills;
-    return [this.panel('howto', TEXT.how.title(C.name), h('p', 'gauge', `${C.gauge}: ${C.gaugeText}`), h('div', 'grid', one('light', S.light), one('q', S.q), one('heavy', S.heavy), one('e', S.e), one('dash', TEXT.dash), one('r', S.r), one('flask', TEXT.flask)), h('div', 'rowb', go ? this.btn(TEXT.how.go, () => { this.hero = null; this.on.play(go); }, 'b big first') : this.btn(M.back, () => this.back(), 'b first')))];
+    const c = this.hero?.look.cls ?? this.on.cls(), C = TEXT.classes[c]; document.documentElement.dataset.cls = c; const go = this.hero, { arm, keys } = go ? { arm: WEAPONS[go.gear.worn.weapon!.base]!.arm, keys: go.grown.keys } : this.on.hands(), A = ARM_TEXT[arm], one = (k: Spot, n: TileName, a: string, ...b: string[]) => { const t = h('div', 'tile'); t.innerHTML = `<u style="${tile(c, n)}"></u><b>${cap(k)}</b>`; return h('div', 'skill', t, h('div', '', h('strong', '', a), h('p', '', b.filter(Boolean).join(' ')))); }, [q, e, r] = SKILL_KEYS.map((k) => one(k, keys[k], ...ABILITY_TEXT[keys[k]]));
+    return [this.panel('howto', TEXT.how.title(C.name), h('p', 'gauge', `${C.gauge}: ${C.gaugeText}`), h('div', 'grid', one('light', `light.${arm}`, A.name, A.light, LIGHT_TOO[c](arm)), q!, one('heavy', `heavy.${arm}`, ...A.heavy, HEAVY_TOO[c](arm)), e!, one('dash', 'dash', TEXT.dash[0]!, TEXT.dash[1]!), r!, one('flask', 'flask', TEXT.flask[0]!, TEXT.flask[1]!)), h('div', 'rowb', go ? this.btn(TEXT.how.go, () => { this.hero = null; this.on.play(go); }, 'b big first') : this.btn(M.back, () => this.back(), 'b first')))];
   }
 
   // ---------- during play ----------

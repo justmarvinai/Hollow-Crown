@@ -45,13 +45,13 @@ function props(sh: Shade, pack: Pack) {
 }
 
 /** things that move, open or get picked up. The ribbons of finds (…_tie) take a colour of their own */
-const LOOSE = { barrel: 32, hive: 12, goose: 6, chest: 6, chest_lid: 6, bundle: 40, bundle_tie: 40, parcel: 24, parcel_tie: 24, pouch: 24, pouch_tie: 24, coins: 30 };
+const LOOSE = { barrel: 32, hive: 12, goose: 6, chest: 6, chest_lid: 6, bundle: 40, bundle_tie: 40, parcel: 24, parcel_tie: 24, pouch: 24, pouch_tie: 24, coins: 30, dummy: 4, rack: 1, gate: 4 };
 export type LooseKind = keyof typeof LOOSE;
 export class Loose {
-  readonly group = new THREE.Group(); private sets = new Map<string, THREE.InstancedMesh>(); private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ'); private p = new THREE.Vector3(); private s = new THREE.Vector3(); private c = new THREE.Color();
+  readonly group = new THREE.Group(); private sets = new Map<string, THREE.InstancedMesh>(); private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ'); private q2 = new THREE.Quaternion(); private e2 = new THREE.Euler(); private p = new THREE.Vector3(); private s = new THREE.Vector3(); private c = new THREE.Color();
   constructor(sh: Shade, props: Pack, loot: Pack) { const mat = sh.kit(), silk = sh.kit(); for (const [k, n] of Object.entries(LOOSE)) { const tie = k.endsWith('_tie'), im = new THREE.InstancedMesh(propGeo(k in loot.meta.props ? loot : props, k), tie ? silk : mat, n); if (tie) for (let i = 0; i < n; i++) im.setColorAt(i, this.c.set('#ffffff')); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.count = 0; this.sets.set(k, im); this.group.add(im); } }
   begin() { for (const s of this.sets.values()) s.count = 0; }
-  put(k: LooseKind, x: number, y: number, z: number, ry: number, rx = 0, rz = 0, s = 1, tone?: string) { const im = this.sets.get(k)!; if (im.count >= im.instanceMatrix.count) return; if (tone && im.instanceColor) { im.setColorAt(im.count, this.c.set(tone)); im.instanceColor.needsUpdate = true; } im.setMatrixAt(im.count++, this.m.compose(this.p.set(x, y, z), this.q.setFromEuler(this.e.set(rx, ry, rz)), this.s.setScalar(s))); }
+  put(k: LooseKind, x: number, y: number, z: number, ry: number, rx = 0, rz = 0, s = 1, tone?: string, /** leaning over from its foot, towards +z and +x */ lean?: [number, number]) { const im = this.sets.get(k)!; if (im.count >= im.instanceMatrix.count) return; if (tone && im.instanceColor) { im.setColorAt(im.count, this.c.set(tone)); im.instanceColor.needsUpdate = true; } im.setMatrixAt(im.count++, this.m.compose(this.p.set(x, y, z), lean ? this.q.setFromEuler(this.e2.set(lean[0], 0, lean[1])).multiply(this.q2.setFromEuler(this.e.set(rx, ry, rz))) : this.q.setFromEuler(this.e.set(rx, ry, rz)), this.s.setScalar(s))); }
   end() { for (const s of this.sets.values()) { s.visible = s.count > 0; s.instanceMatrix.needsUpdate = true; } }
   static readonly kinds = Object.keys(LOOSE) as LooseKind[];
 }

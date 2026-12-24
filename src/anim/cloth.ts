@@ -6,8 +6,9 @@ type Node = { p: V; o: V; rest: V; l: number };
 export type ClothStyle = { stiff: number; drag: number; gravity: number; closed: boolean };
 const DT = 1 / 120;
 export class Cloth {
+  /** how far a chain is let out, 1 = as it hangs */ out = 1;
   private col: Node[][] = []; private ids: number[][] = []; private ends: V[][] = []; private anchorBone: string; private acc = 0; private wl: number[][] = []; private fresh = true;
-  constructor(private sk: Skeleton, prefix: string, cols: number, rows: number, anchor: string, private st: ClothStyle, private caps: [string, string, number][]) {
+  constructor(private sk: Skeleton, readonly prefix: string, cols: number, rows: number, anchor: string, private st: ClothStyle, private caps: [string, string, number][]) {
     this.anchorBone = anchor; const I = sk.def.index;
     for (let i = 0; i < cols; i++) { const names = Array.from({ length: rows }, (_, j) => (cols === 1 ? `${prefix}${j}` : `${prefix}${i}_${j}`)); this.ids.push(names.map((n) => I[n]!)); const pts = names.map((n) => sk.bind(n)); pts.push(add(pts[rows - 1]!, sub(pts[rows - 1]!, pts[rows - 2]!))); this.ends.push(pts); this.col.push(pts.map((p, j) => ({ p: [...p], o: [...p], rest: p, l: j ? len(sub(p, pts[j - 1]!)) : 0 }))); }
     for (let i = 0; i < cols; i++) this.wl.push(this.ends[i]!.map((p, j) => { const k = this.next(i); return k < 0 ? 0 : len(sub(p, this.ends[k]![j]!)); }));
@@ -22,7 +23,7 @@ export class Cloth {
       this.col.forEach((c, i) => { c[0]!.p = mad(old[i]!, sub(tops[i]!, old[i]!), f); for (let j = 1; j < c.length; j++) { const n = c[j]!, vel = mul(sub(n.p, n.o), damp); n.o = n.p; const k = (this.st.stiff * (1.25 - j / c.length)) * DT * 60, g = j / c.length; n.p = add(n.p, [vel[0] + (wind[0] * this.st.drag * DT * DT) * (0.4 + g), vel[1] - this.st.gravity * DT * DT + wind[1] * DT * DT, vel[2] + (wind[2] * this.st.drag * DT * DT) * (0.4 + g)]); n.p = mad(n.p, sub(T[i]![j]!, n.p), Math.min(0.9, k)); } });
       for (let it = 0; it < 2; it++) {
         this.col.forEach((c, i) => {
-          for (let j = 1; j < c.length; j++) { const a = c[j - 1]!, b = c[j]!, d = sub(b.p, a.p), l = len(d) || 1e-5, e = (l - b.l) / l; if (j === 1) b.p = mad(b.p, d, -e); else { b.p = mad(b.p, d, -e * 0.65); a.p = mad(a.p, d, e * 0.35); } }
+          for (let j = 1; j < c.length; j++) { const a = c[j - 1]!, b = c[j]!, d = sub(b.p, a.p), l = len(d) || 1e-5, L = b.l * this.out, e = (l - L) / l; if (j === 1) b.p = mad(b.p, d, -e); else { b.p = mad(b.p, d, -e * 0.65); a.p = mad(a.p, d, e * 0.35); } }
           const k = this.next(i); if (k >= 0) for (let j = 1; j < c.length; j++) { const a = c[j]!, b = this.col[k]![j]!, w = this.wl[i]![j]!, d = sub(b.p, a.p), l = len(d) || 1e-5; const e = l > w * 1.12 ? (l - w * 1.12) / l : l < w * 0.72 ? (l - w * 0.72) / l : 0; if (e) { a.p = mad(a.p, d, e * 0.35); b.p = mad(b.p, d, -e * 0.35); } }
         });
         for (const c of this.col) for (let j = 1; j < c.length; j++) { const n = c[j]!; for (const [a, b, r] of caps) { const ab = sub(b, a), t = Math.max(0, Math.min(1, ((n.p[0] - a[0]) * ab[0] + (n.p[1] - a[1]) * ab[1] + (n.p[2] - a[2]) * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 + 1e-9))), q = mad(a, ab, t), d = sub(n.p, q), l = len(d); if (l < r && l > 1e-5) n.p = mad(q, d, r / l); } if (n.p[1] < floor + 0.02) n.p[1] = floor + 0.02; }

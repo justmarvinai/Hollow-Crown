@@ -2,9 +2,10 @@
 import { checkLook, type Look } from '../content/look';
 import type { PlaceId } from '../sim/field';
 import { checkOwned, type Owned } from '../sim/gear';
+import { checkGrown, type Grown } from '../sim/growth';
 
-export const VERSION = 3, SLOTS = 6;
-export type Character = { id: string; look: Look; day: number; home: 'cart' | 'candles'; seen: PlaceId[]; /** squares of the map already walked */ walked: string; mark: [number, number] | null; /** what they wear and carry */ gear: Owned; /** chests already opened today */ opened: PlaceId[]; secs: number; at: number };
+export const VERSION = 4, SLOTS = 6;
+export type Character = { id: string; look: Look; day: number; home: 'cart' | 'candles'; seen: PlaceId[]; /** squares of the map already walked */ walked: string; mark: [number, number] | null; /** what they wear and carry */ gear: Owned; /** level, experience, panes and which ability sits on which key */ grown: Grown; /** chests already opened today */ opened: PlaceId[]; secs: number; at: number };
 export type SaveFile = { v: number; last: string | null; list: Character[] };
 const KEY = 'hollow-crown.save', IDS: PlaceId[] = ['gate', 'floor', 'barley', 'orchard', 'pond', 'candles'];
 /** one step per version: MOVE[n] turns a save of version n into version n + 1 */
@@ -15,13 +16,15 @@ export const MOVE: Record<number, (s: any) => any> = {
   1: (s) => ({ ...s, v: 2 }),
   // before the two bodies: six faces in one row, his and hers by turns. Now each body has three of its own
   2: (s) => ({ ...s, v: 3, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => { const f = c?.look?.face; return Number.isInteger(f) && f >= 0 && f < 6 ? { ...c, look: { ...c.look, body: f % 2, face: f >> 1 } } : c; }) }),
+  // before levels: things counted 1, 2, 3 …; now they carry the level of whoever dropped them, two steps apart. The missing growth starts at level 1 when the list is read
+  3: (s) => { const up = (i: any) => (i && typeof i === 'object' && Number.isFinite(i.lvl) ? { ...i, lvl: i.lvl * 2 - 1 } : i); return { ...s, v: 4, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => (c?.gear && typeof c.gear === 'object' ? { ...c, gear: { ...c.gear, bag: Array.isArray(c.gear.bag) ? c.gear.bag.map(up) : c.gear.bag, worn: c.gear.worn && typeof c.gear.worn === 'object' ? Object.fromEntries(Object.entries(c.gear.worn).map(([k, i]) => [k, up(i)])) : c.gear.worn } } : c)) }; },
 };
 const places = (x: unknown): PlaceId[] => (Array.isArray(x) ? x : []).filter((p) => IDS.includes(p));
 const num = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 export function read(raw: string | null): SaveFile {
   const none: SaveFile = { v: VERSION, last: null, list: [] }; if (!raw) return none; let s: any; try { s = JSON.parse(raw); } catch { return none; } if (!s || typeof s !== 'object') return none;
   let v = num(s.v, 0); if (v > VERSION) return none; while (v < VERSION) { s = MOVE[v]!(s); v++; }
-  const list: Character[] = []; for (const c of Array.isArray(s.list) ? s.list.slice(0, SLOTS) : []) { const look = checkLook(c?.look); if (!look) continue; const m = c.mark; list.push({ id: String(c.id ?? list.length), look, day: Math.max(0, Math.floor(num(c.day, 0))), home: c.home === 'candles' ? 'candles' : 'cart', seen: places(c.seen), walked: typeof c.walked === 'string' ? c.walked : '', mark: Array.isArray(m) && m.length === 2 && m.every((q: any) => Number.isFinite(q)) ? [m[0], m[1]] : null, gear: checkOwned(look.cls, c.gear), opened: places(c.opened), secs: num(c.secs, 0), at: num(c.at, 0) }); }
+  const list: Character[] = []; for (const c of Array.isArray(s.list) ? s.list.slice(0, SLOTS) : []) { const look = checkLook(c?.look); if (!look) continue; const m = c.mark; list.push({ id: String(c.id ?? list.length), look, day: Math.max(0, Math.floor(num(c.day, 0))), home: c.home === 'candles' ? 'candles' : 'cart', seen: places(c.seen), walked: typeof c.walked === 'string' ? c.walked : '', mark: Array.isArray(m) && m.length === 2 && m.every((q: any) => Number.isFinite(q)) ? [m[0], m[1]] : null, gear: checkOwned(look.cls, c.gear), grown: checkGrown(look.cls, c.grown), opened: places(c.opened), secs: num(c.secs, 0), at: num(c.at, 0) }); }
   return { v: VERSION, last: list.some((c) => c.id === s.last) ? s.last : list[0]?.id ?? null, list };
 }
 const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
@@ -33,7 +36,7 @@ export class Saves {
   constructor(private box: Pick<Storage, 'getItem' | 'setItem'> | null = typeof localStorage === 'undefined' ? null : localStorage) { let raw: string | null = null; try { raw = this.box?.getItem(KEY) ?? null; } catch { /* storage switched off */ } this.file = read(raw); }
   get last() { return this.file.list.find((c) => c.id === this.file.last) ?? null; }
   get full() { return this.file.list.length >= SLOTS; }
-  add(look: Look): Character { const c: Character = { id: newId(), look, day: 0, home: 'cart', seen: [], walked: '', mark: null, gear: checkOwned(look.cls, null), opened: [], secs: 0, at: Date.now() }; this.file.list.unshift(c); this.file.last = c.id; this.write(); return c; }
+  add(look: Look): Character { const c: Character = { id: newId(), look, day: 0, home: 'cart', seen: [], walked: '', mark: null, gear: checkOwned(look.cls, null), grown: checkGrown(look.cls, null), opened: [], secs: 0, at: Date.now() }; this.file.list.unshift(c); this.file.last = c.id; this.write(); return c; }
   /** a character from a file. It moves in next to the others, even if it once came from here */
   take(c: Character): Character | null { if (this.full) return null; const n = { ...c, id: newId(), at: Date.now() }; this.file.list.unshift(n); this.file.last = n.id; this.write(); return n; }
   use(id: string) { this.file.last = id; this.write(); }

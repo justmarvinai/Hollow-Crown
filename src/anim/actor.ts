@@ -80,6 +80,7 @@ export class Actor {
     if (full) {
       const d = full.def, t = v.t; if (d.air && t >= d.air[0] && t < d.air[1] && d.feet) { for (const k of ['L', 'R'] as const) { const f = F[k]; if (f.mode !== 'free') this.begin(f, 'free', 0.07, 0); f.u = Math.min(1, f.u + dt / f.dur); const q = feetAt(d.feet, t, k), g = this.spot(v, k, q[0], q[1]); g[1] = q[2]; const e = ss(0, 1, f.u); f.p = mix(f.a, g, e); f.yaw = v.face + (q[4] === undefined ? (k === 'L' ? 0.15 : -0.25) : q[4] * D); f.pitch = lerp(f.ap, q[3] * D, e); f.toe = 0; } return; }
       for (const k of ['L', 'R'] as const) if (F[k].mode === 'free' || F[k].mode === 'swing') { const st = d.steps?.some((q) => q[2] === k && t >= q[0] - 0.02 && t < q[1]); if (!st) { if (F[k].mode === 'free' || F[k].p[1] > 0.01) { this.begin(F[k], 'step', 0.09, 0); (F[k] as any).to = undefined; } else this.land(F[k], k, 2); } }
+      for (const f of [this.L, this.R] as any[]) if (f.key && !d.steps?.includes(f.key)) f.key = undefined; // a step the last move never finished
       for (const q of d.steps ?? []) { const f = F[q[2]]; if (t >= q[0] && t < q[1] && !(f as any).key) { this.begin(f, 'step', q[1] - q[0], q[6] ?? 0.09); (f as any).key = q; } if (t >= q[1] && (f as any).key === q) (f as any).key = undefined; }
     } else { (this.L as any).key = (this.R as any).key = undefined; }
     if (moving) {

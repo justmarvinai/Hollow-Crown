@@ -10,7 +10,7 @@ export const BAG_TEXT = {
   full: 'Your bag is full', watched: 'Not while people are after you', coins: (n: number) => `${pence(n)}`,
 
   // ---------- pages
-  tabs: { bag: 'Bag', char: 'Character', stall: "Hob's cart" }, close: 'Close',
+  tabs: { bag: 'Bag', char: 'Character', skills: 'Skills', stall: "Hob's cart", rack: "Hob's rack" }, close: 'Close',
   filter: { all: 'All', weapon: 'Weapons', armour: 'Armour', charm: 'Charms' }, sort: { new: 'Newest', rare: 'Rarest', kind: 'By kind', gain: 'Better first' }, order: 'Order',
   empty: 'Nothing here yet. People drop things when they go down, and there are chests near most places.', none: 'Nothing of that kind.',
   pieces: 'Pieces of each set',
@@ -18,7 +18,7 @@ export const BAG_TEXT = {
   bare: { helm: 'Nothing on your head', charm: 'Room for a charm' }, turn: 'Drag to turn',
 
   // ---------- one thing
-  level: (n: number) => `Level ${n}`, damage: 'Damage', armour: 'Armour', worn: 'You are wearing this', instead: (n: string) => `Instead of ${n}`, extra: 'If you put it on', other: (c: string) => `Only a ${c} can use this`,
+  level: (n: number) => `Level ${n}`, damage: 'Damage', armour: 'Armour', worn: 'You are wearing this', instead: (n: string) => `Instead of ${n}`, extra: 'If you put it on', other: (c: string[]) => `Only a ${c.join(' or a ')} can use this`,
   more: { harm: ['Damage', 'You hit harder', 'You hit less hard'], grit: ['Toughness', 'You last longer', 'You last less long'] } as Record<'harm' | 'grit', [string, string, string]>, same: 'Makes no difference to you',
   setOf: (name: string, have: number) => `${name}, ${have === 1 ? '1 piece' : `${have} pieces`} on you`, two: (what: string) => `Two pieces: ${what}`, price: (n: number) => `Hob pays ${pence(n)}`, price2: (n: number) => `Costs ${pence(n)}`,
   lose: 'You give up', pace: ['Slow, hits hard', 'Even', 'Quick, hits softer'], cm: 'cm of dash', hp: 'health',

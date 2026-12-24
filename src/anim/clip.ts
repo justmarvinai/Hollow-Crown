@@ -12,7 +12,7 @@ export type Key = {
 export type FootKey = [number, number, number, number, number?];
 /** foot steps: from, to, side, x, z, turn (degrees), lift */
 export type Step = [number, number, 'L' | 'R', number, number, number, number?];
-export type ClipDef = { dur: number; keys: Key[]; steps?: Step[]; /** feet travel with the body between these times */ air?: [number, number]; feet?: { t: number; L: FootKey; R: FootKey }[]; /** legs keep walking underneath */ upper?: boolean };
+export interface ClipDef { dur: number; keys: Key[]; steps?: Step[]; /** feet travel with the body between these times */ air?: [number, number]; feet?: { t: number; L: FootKey; R: FootKey }[]; /** legs keep walking underneath */ upper?: boolean; /** between these moments the left hand has something of its own to do, so it lets go of the shaft */ own?: [number, number]; /** drawn differently for somebody whose left hand is busy in another way */ with?: Partial<Record<'shield' | 'blade' | 'shaft' | 'free', Partial<ClipDef>>> }
 
 const D = Math.PI / 180;
 /** groups: first channel, scale per value, how much earlier (-) or later (+) this part moves, seconds */
@@ -22,7 +22,7 @@ type Curve = { ch: number; off: number; t: number[]; y: number[]; m: number[] };
 export class Clip {
   private curves: Curve[] = []; readonly dur: number;
   constructor(public def: ClipDef, base: Key, loop = false) {
-    this.dur = def.dur; const keys = [...def.keys]; if (!loop) { if (!keys.length || keys[0]!.t > 0) keys.unshift({ ...base, t: 0 }); if (keys[keys.length - 1]!.t < def.dur) keys.push({ ...base, t: def.dur }); }
+    this.dur = def.dur; const keys = [...def.keys]; if (!loop) { if (!keys.length || keys[0]!.t > 0) keys.unshift({ ...base, /* a windup this short is simply where the move begins. Going there by way of the resting pose would throw the arms about */ ...(keys[0] && keys[0].t < 0.056 ? keys[0] : {}), t: 0 }); if (keys[keys.length - 1]!.t < def.dur) keys.push({ ...base, t: def.dur }); }
     for (const [g, [ch, sc, off]] of Object.entries(G)) for (let i = 0; i < sc.length; i++) {
       const t: number[] = [], y: number[] = []; for (const k of keys) { const x = (k as any)[g] as number | number[] | undefined; if (x === undefined) continue; t.push(k.t); y.push((Array.isArray(x) ? x[i]! : x) * sc[i]!); }
       if (!t.length) { const x = (base as any)[g]; t.push(0); y.push(((Array.isArray(x) ? x[i] : x) ?? 0) * sc[i]!); } this.curves.push({ ch: ch + i, off, t, y, m: slopes(t, y) });

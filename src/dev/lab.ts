@@ -9,6 +9,9 @@ import { Gear, make, rarity, type Item, type Worn } from '../sim/gear';
 import { rng } from '../sim/math';
 import type { Rarity } from '../content/items';
 import { DEFAULT, TALL, type Look } from '../content/look';
+import { WEAPONS } from '../content/items';
+import { ARMS, ARM_IDS } from '../content/arms';
+import { MOVES } from '../content/moves';
 
 const DT = 1 / 120;
 type Act = { t: number; view: (t: number) => Partial<View> };
@@ -20,7 +23,7 @@ export function lab(game: Game) {
   function idle(secs: number) { const st = stage.render; stage.render = () => {}; const n = Math.max(1, Math.round(secs * 60)); for (let i = 0; i < n; i++) { if (i === n - 1) stage.render = st; game.tick(1 / 60); } stage.render = st; }
   const flat = (x: number, z: number) => height(x, z), focus = new THREE.Vector3(0, height(0, 0) + 0.9, 0); let clear: (() => void) | null = null;
   const actorAt = (kind: Kind, x: number, z: number, t: number, f: Act['view'], face = 0) => {
-    const a = makeActor(kind, isHero(kind) ? stage.hero.crowd.rig : stage.rigs[kind], x, isHero(kind) ? TALL[stage.hero.look.tall] ?? 1 : 1); const at = (s: number): View => { const v = { x, y: 0, z, vx: 0, vz: 0, face, look: null, move: null, t: 0, seq: 0, frozen: false, fall: null, ...f(s) } as View; v.y = flat(v.x, v.z); return v; };
+    const a = makeActor(kind, isHero(kind) ? stage.hero.crowd.rig : stage.rigs[kind], x, isHero(kind) ? TALL[stage.hero.look.tall] ?? 1 : 1, stage.hero.arm); const at = (s: number): View => { const v = { x, y: 0, z, vx: 0, vz: 0, face, look: null, move: null, t: 0, seq: 0, frozen: false, fall: null, ...f(s) } as View; v.y = flat(v.x, v.z); return v; };
     let p = at(-0.8); for (let s = -0.8; s <= t; s += DT) { const v = at(s); v.vx = (v.x - p.x) / DT; v.vz = (v.z - p.z) / DT; p = v; a.update(DT, v, flat, [1.4, 0, 0.5]); } return a;
   };
   /** the same move, later and later from left to right */
@@ -39,5 +42,7 @@ export function lab(game: Game) {
   function outfit(weapon: string, sets: string | string[], rare: Rarity | Rarity[] = 0, ...charms: string[]): Worn { let id = 1; const q = (base: string, r: Rarity): Item => ({ id: id++, base, rare: r, lvl: 1, q: 50, stats: [] }), S = (i: number) => (Array.isArray(sets) ? sets[i]! : sets), R = (i: number) => (Array.isArray(rare) ? rare[i]! : rare); return { weapon: q(weapon, R(0)), ...Object.fromEntries((['helm', 'chest', 'hands', 'legs', 'boots'] as const).map((k, i) => [k, q(`${S(i)}.${k}`, R(i))])), ...Object.fromEntries(charms.map((c, i) => [`charm${i + 1}`, q(c, R(0))])) } as Worn; }
   /** fill the bag with whatever luck brings */
   function loot(n: number, seed = 5, lvl = 2, boost = 3) { const r = rng(seed), g = game.fight.gear; for (let i = 0; i < n; i++) g.add(make(r, { lvl, rare: rarity(r, boost), party: [g.cls] })); }
-  return { loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
+  /** the plainest weapon of each type */
+  const ARMBASE = Object.fromEntries(ARM_IDS.map((a) => [a, Object.keys(WEAPONS).find((b) => WEAPONS[b]!.arm === a)!]));
+  return { ARMBASE, ARMS, WEAPONS, MOVES, loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
 }

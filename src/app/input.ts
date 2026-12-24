@@ -12,6 +12,8 @@ export class Controls {
   }
   /** Alt shows the names of everything lying about */
   get names() { return this.down.has('AltLeft') || this.down.has('AltRight'); }
+  /** ability keys that are down. Some abilities last as long as you hold them */
+  get held() { const d = this.down; return { q: d.has('KeyQ'), e: d.has('KeyE'), r: d.has('KeyR') }; }
   clear() { this.down.clear(); this.mouse.l = this.mouse.r = false; this.press = {}; }
   move(): [number, number] { const d = this.down, x = +(d.has('KeyD') || d.has('ArrowRight')) - +(d.has('KeyA') || d.has('ArrowLeft')), z = +(d.has('KeyS') || d.has('ArrowDown')) - +(d.has('KeyW') || d.has('ArrowUp')), l = Math.hypot(x, z) || 1; return [x / l, z / l]; }
 }

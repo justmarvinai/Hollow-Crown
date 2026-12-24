@@ -1,0 +1,4 @@
+// Film strip of moves, drawn in software in about a second. usage: node tools/film.mjs <class> <weapon type> <move,move:until,…|run|idle|calm|walk> <out.png> [columns] [seconds per frame] [from]
+// Upper row from the front, lower row from the game's camera. A red line ahead = the rules land the blow in this frame. CELL=170 SCALE=.36 BODY=f_body WALK=3
+import { rolldown } from 'rolldown'; import path from 'node:path'; import fs from 'node:fs'; import os from 'node:os'; import { pathToFileURL } from 'node:url';
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'film-')), b = await rolldown({ input: 'tools/film.ts', platform: 'node', logLevel: 'silent' }); await b.write({ file: path.join(dir, 'film.mjs'), format: 'esm' }); await b.close(); await import(pathToFileURL(path.join(dir, 'film.mjs')).href); fs.rmSync(dir, { recursive: true });

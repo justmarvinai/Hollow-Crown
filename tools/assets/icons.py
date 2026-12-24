@@ -1,7 +1,7 @@
 """Pictures of everything you can own, taken from the models the hero really wears.
 
 python icons.py [name …] [out=folder]   renders each one (all of them take about two minutes) and puts the sheet together: assets/ui/items.avif
-The order is the order in src/ui/icons.ts: six sets of five pieces, nine weapons, eight charms, then the sealed sack and a handful of coins.
+The order is the order in src/ui/icons.ts: six sets of five pieces, twenty-one weapons, eight charms, then the sealed sack and a handful of coins.
 """
 import os, re, sys, json, gzip, struct
 import numpy as np
@@ -14,10 +14,12 @@ DT = dict(float32=np.float32, uint32=np.uint32, uint16=np.uint16, uint8=np.uint8
 ARMS = dict(
     sword=[('shield', -98, .16, .06, .92), ('sword', 40, -.10, .02, 1)], share=[('lid', 0, .16, .08, .92), ('share', 40, -.10, .02, 1)], leaf=[('fan', -88, .16, .08, .92), ('leaf', 40, -.10, .02, 1)],
     staff=[('staff', 40, 0, 0, 1)], crook=[('crook', 40, 0, 0, 1)], lantern=[('lantern', 40, 0, 0, 1)],
-    axes=[('axe2', -38, .04, 0, 1), ('axe', 38, -.04, 0, 1)], hooks=[('hookL', -24, .20, 0, 1), ('hookR', 24, -.20, 0, 1)], mauls=[('maulL', -38, .04, 0, 1), ('maulR', 38, -.04, 0, 1)])
+    axes=[('axe2', -38, .04, 0, 1), ('axe', 38, -.04, 0, 1)], hooks=[('hookL', -24, .20, 0, 1), ('hookR', 24, -.20, 0, 1)], mauls=[('maulL', -38, .04, 0, 1), ('maulR', 38, -.04, 0, 1)],
+    mace=[('mace', 40, 0, 0, 1)], star=[('star', 40, 0, 0, 1)], hammers=[('hamL', -38, .04, 0, 1), ('hamR', 38, -.04, 0, 1)], great=[('great', 42, 0, 0, 1)], pole=[('pole', 42, 0, 0, 1)], tome=[('tome', 14, .10, .02, 1.5), ('wand', 40, -.10, .02, 1)],
+    crossbow=[('crossbow', 40, 0, 0, 1)], short=[('short', 42, 0, 0, 1)], knives=[('dagL', -34, .06, 0, 1), ('dagR', 34, -.06, 0, 1)], greataxe=[('greataxe', 40, 0, 0, 1)], spear=[('spear', 42, 0, 0, 1)], bows=[('bowL', -24, .15, -.02, 1), ('bowR', 24, -.13, .02, 1)])
 # how each model has to be turned first, so that it points up and shows its broad side
 LONG = [(-90, 0, 0)]; SPIN = {}; # what is long gets shorter and thicker, or nobody could make it out this small: (from this height down, length, thickness)
-SQUASH = dict(staff=(.55, .36, 1.35), crook=(.62, .36, 1.35), lantern=(.45, .36, 1.35), axe=(.45, .62, 1.12), axe2=(.45, .62, 1.12), maulR=(.40, .62, 1.12), maulL=(.40, .62, 1.12), sword=(9, .84, 1.35), share=(9, .84, 1.25), leaf=(9, .88, 1.25)); FLAT = [(0, 0, -34), (0, -90, 0)]; FACE = dict(shield=FLAT, lid=FLAT, fan=FLAT)
+SQUASH = dict(staff=(.55, .36, 1.35), crook=(.62, .36, 1.35), lantern=(.45, .36, 1.35), axe=(.45, .62, 1.12), axe2=(.45, .62, 1.12), maulR=(.40, .62, 1.12), maulL=(.40, .62, 1.12), sword=(9, .84, 1.35), share=(9, .84, 1.25), leaf=(9, .88, 1.25), mace=(.30, .62, 1.2), great=(9, .74, 1.45), pole=(9, .36, 1.7), spear=(1.0, .28, 1.5), greataxe=(.55, .50, 1.2), hamL=(.3, .7, 1.15), hamR=(.3, .7, 1.15), wand=(9, 1.0, 1.8), short=(9, .9, 1.25), dagL=(9, 1, 1.3), dagR=(9, 1, 1.3), star=(.62, .42, 1.12)); FLAT = [(0, 0, -34), (0, -90, 0)]; FACE = dict(shield=FLAT, lid=FLAT, fan=FLAT)
 CHARMS = ['feather', 'dolly', 'brass', 'holed', 'key', 'whistle', 'bell', 'token']
 NAMES = [f'{s}.{p}' for s in SETS for p in PIECES] + list(ARMS) + CHARMS + ['sack', 'coins']
 VIEW = dict(helm=(26, 6), chest=(22, 8), hands=(40, 10), legs=(24, 4), boots=(38, 24))

@@ -1,7 +1,9 @@
 /** Puts a hero together from separate parts, fetched only when somebody actually wears them. */
 import * as THREE from 'three/webgpu';
-import { fit, type Region, type Shown } from '../content/fit';
-import type { Rarity } from '../content/items';
+import { withFlail } from '../anim/people';
+import type { ArmId } from '../content/arms';
+import { FIRST, fit, type Region, type Shown } from '../content/fit';
+import { WEAPONS, type Rarity } from '../content/items';
 import { BODIES, BUILDS, CLOTHS, faceFile, hairFile, HUES, SKINS, type Look } from '../content/look';
 import type { Worn } from '../sim/gear';
 import { Loader } from './assets';
@@ -25,16 +27,16 @@ const heads = (k: Look, f: ReturnType<typeof fit>): [string, string, string | un
 
 /** One hero in the world: a crowd of one (or more, in the lab) whose parts can be swapped while it stands there. */
 export class HeroBody {
-  crowd!: Crowd; private parts = new Map<string, Part>(); private wanted = 0; look!: Look; private body = ''; /** the weapons are put away */ bare = false;
+  crowd!: Crowd; private parts = new Map<string, Part>(); private wanted = 0; look!: Look; private body = ''; /** the weapons are put away */ bare = false; /** the weapon type in these hands */ arm: ArmId = 'shield';
   constructor(private w: Wardrobe, private scene: THREE.Object3D, private max = 1) {}
   /** without `worn` it shows the class's own set as painted. Returns false when a newer request overtook this one */
   async wear(k: Look, worn?: Worn): Promise<boolean> {
     const n = ++this.wanted, f = fit(k, worn), H = heads(k, f), want: [string, string, string | undefined, Part['kind'], Shown?][] = [...f.shown.map((s) => [s.key, s.m, s.bone, 'gear', s] as [string, string, string | undefined, 'gear', Shown]), ...H];
     const M = await Promise.all(want.map((x) => this.w.model(x[1]))); if (n !== this.wanted) return false; const bi = want.findIndex((x) => x[0] === 'body'), base = M[bi]!, bm = want[bi]![1];
-    if (bm !== this.body) { this.crowd?.dispose(); this.parts.clear(); this.body = bm; this.crowd = new Crowd(this.w.sh, base.rig, this.max, [], fitOf(base)); } /* another body has other bones, so everything is fitted anew */ const names = new Map(want.map((x) => [x[0], x[1]]));
+    if (bm !== this.body) { this.crowd?.dispose(); this.parts.clear(); this.body = bm; this.crowd = new Crowd(this.w.sh, withFlail(base.rig), this.max, [], fitOf(base)); } /* another body has other bones, so everything is fitted anew */ const names = new Map(want.map((x) => [x[0], x[1]]));
     for (const [key, p] of this.parts) if (names.get(key) !== p.m) { this.crowd.remove(p.mesh); this.parts.delete(key); }
     want.forEach(([key, m, bone, kind, is], i) => { const old = this.parts.get(key); if (old) { old.is = is; return; } const model = M[i]!, meta = model.pack.meta, tint = makeTint(!!meta.dyed || kind === 'hair', kind === 'gear' ? is!.cloth : `#${meta.hair ?? '6b4a30'}`, `#${meta.skin ?? 'c99272'}`), how: How = kind === 'hair' ? 'hair' : is?.held ? 'held' : 'gear'; tint.soft = kind === 'body'; tint.hem = kind === 'glove'; if (key === 'face') tint.most.value = 1.5; const mesh = this.crowd.add(model, bone, tint, is?.at, how); if (tint.hem) this.crowd.hem(mesh, model); this.parts.set(key, { mesh, tint, kind, m, is }); this.scene.add(mesh); });
-    this.crowd.parts(this.parts.get('body')!.mesh, base, (r) => !f.under.has(r as Region)); const gl = this.parts.get('glove'); if (gl) { this.crowd.parts(gl.mesh, base, (r) => r === 'wrist' || (!f.under.has('palm') && (r === 'palm' || r === 'finger'))); gl.col = f.glove; gl.tint.wrap.value = f.wrapped ? 1 : 0; } this.parts.get('body')!.tint.tuck.value = names.has('chest') && !names.has('legs') ? 0.013 : 0; this.look = { ...k }; this.colour(k); this.arms(!this.bare); return true;
+    this.crowd.parts(this.parts.get('body')!.mesh, base, (r) => !f.under.has(r as Region)); const gl = this.parts.get('glove'); if (gl) { this.crowd.parts(gl.mesh, base, (r) => r === 'wrist' || (!f.under.has('palm') && (r === 'palm' || r === 'finger'))); gl.col = f.glove; gl.tint.wrap.value = f.wrapped ? 1 : 0; } this.parts.get('body')!.tint.tuck.value = names.has('chest') && !names.has('legs') ? 0.013 : 0; this.look = { ...k }; this.arm = WEAPONS[worn?.weapon?.base ?? FIRST[k.cls]]!.arm; this.colour(k); this.arms(!this.bare); return true;
   }
   /** puts the weapons away while the camera is on the face */
   arms(on: boolean) { this.bare = !on; for (const p of this.parts.values()) if (p.is?.held) p.mesh.visible = on; }

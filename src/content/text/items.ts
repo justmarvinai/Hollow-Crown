@@ -20,6 +20,9 @@ export const ITEMS = {
   base: {
     sword: ['Sword and Shield', ''], share: ['Coulter and Lid', 'A plough knife with a better handle.'], leaf: ['Hedge Blade and Winnow', 'The basket has stopped more than chaff.'],
     staff: ['Choir Staff', ''], crook: ["Shepherd's Crook", 'The sheep went home by themselves.'], lantern: ['Harvest Lantern', 'For people who work late.'],
+    mace: ["Verger's Mace", 'Carried in front of the bishop.'], star: ['Clapper and Chain', 'The bell has been quieter since.'], hammers: ["Smith's Pair", ''], great: ['Gate Sword', 'Hung over a gate for sixty years.'],
+    pole: ['Quarterstaff', ''], tome: ['Quill and Hymnal', 'Page forty is missing.'], crossbow: ['Warren Crossbow', 'For rabbits. Large rabbits.'], short: ['Riding Sword', ''],
+    knives: ['Eel Knives', 'They never quite stop smelling of it.'], greataxe: ['Felling Axe', 'Made for oaks.'], spear: ['Boar Spear', 'The bar is there so the boar stops.'], bows: ['Pair of Latchbows', ''],
     axes: ['Pair of Axes', ''], hooks: ['Reaping Hooks', 'One of them is left-handed.'], mauls: ['Post Mauls', 'Good for fences.'],
     feather: ['Goose Feather', 'Taken without asking.'], dolly: ['Corn Dolly', 'You are supposed to burn it in spring.'], brass: ['Horse Brass', 'The horse was called Duke.'], holed: ['Holed Stone', 'Hang it over the bed, says everyone.'],
     key: ['Old Key', 'It fits something.'], whistle: ['Bone Whistle', 'Dogs come. So does Hob.'], bell: ['Ram Bell', ''], token: ['Toll Token', 'Good for one cart, one way.'],

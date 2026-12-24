@@ -3,7 +3,8 @@ import * as THREE from 'three/webgpu';
 import { makeActor } from '../anim/people';
 import type { Actor } from '../anim/actor';
 import type { V } from '../anim/v3';
-import { HEROES, MOVES } from '../content/moves';
+import { ARMS, type ArmId } from '../content/arms';
+import { MOVES } from '../content/moves';
 import { TALL, type Look } from '../content/look';
 import { SUN_DIR } from '../render/shade';
 import type { Stage } from '../render/stage';
@@ -14,20 +15,21 @@ import { clamp, damp } from '../sim/math';
 
 const HIGH = 420, { atan, float, length, mix, pow, screenUV, sin, time, uniform, vec2, vec3 } = T;
 export class Room {
-  on = false; turn = 0; near = 0; private zoom = 0; private g = new THREE.Group(); private a: Actor | null = null; private x = 0; private z = 0; private t = 0; private move: string | null = null; private mt = 0; private seq = 1; private flash = 0; private mid = uniform(new THREE.Vector2(0.5, 0.5)); private wide = uniform(1.78); private want = ''; private sun = 5.2;
+  on = false; turn = 0; near = 0; private zoom = 0; private g = new THREE.Group(); private a: Actor | null = null; private x = 0; private z = 0; private t = 0; private move: string | null = null; private mt = 0; private seq = 1; private flash = 0; private mid = uniform(new THREE.Vector2(0.5, 0.5)); private wide = uniform(1.78); private want = ''; private arm: ArmId = 'shield'; private sun = 5.2; private stand: THREE.Mesh;
   constructor(private st: Stage) {
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false }), p: Node = screenUV.sub(this.mid).mul(vec2(this.wide, 1)), d = length(p), a = atan(p.x.add(0.55), p.y.add(0.95)), beams = sin(a.mul(23).add(time.mul(0.05))).mul(0.5).add(0.5).mul(sin(a.mul(9).sub(time.mul(0.07))).mul(0.5).add(0.5));
     m.colorNode = mix(vec3(0.075, 0.30, 0.56), vec3(0.006, 0.026, 0.075), pow(sst(0, 0.86, d), float(0.72))).add(vec3(0.10, 0.17, 0.2).mul(beams).mul(sst(0.8, 0.1, d)).mul(sst(1.1, 0.1, p.y.add(0.5)))); const back = new THREE.Mesh(new THREE.SphereGeometry(16, 32, 20), m); back.frustumCulled = false;
-    const stand = new THREE.Mesh(propGeo(st.loot, 'stand'), st.shade.kit()); stand.scale.setScalar(0.84); stand.receiveShadow = stand.castShadow = true; this.g.add(back, stand); this.g.visible = false; st.world.scene.add(this.g);
+    const stand = this.stand = new THREE.Mesh(propGeo(st.loot, 'stand'), st.shade.kit()); stand.scale.setScalar(0.84); stand.receiveShadow = stand.castShadow = true; this.g.add(back, stand); this.g.visible = false; st.world.scene.add(this.g);
   }
   enter(x: number, z: number) { this.on = true; this.x = x; this.z = z; this.g.position.set(x, HIGH, z); this.g.visible = true; this.sun = this.st.world.sun.intensity; this.st.world.sun.intensity = this.sun * 0.62; this.st.renderer.toneMappingExposure = 0.8; this.turn = 0.32; this.near = this.zoom = 0; this.move = null; this.a = null; this.want = ''; }
   leave() { this.on = false; this.g.visible = false; this.a = null; this.st.cam.clearViewOffset(); this.st.renderer.toneMappingExposure = 0.84; this.st.world.sun.intensity = this.sun; }
   /** put something on the hero, for good or only to look at. Fetches what is missing first */
   async dress(look: Look, worn: Worn, show: 'weapon' | 'armour' | null = null) {
-    const k = JSON.stringify([look, Object.values(worn).map((i) => i && [i.base, i.rare]), Object.keys(worn)]); if (k === this.want && !show) return; this.want = k; if (!(await this.st.hero.wear({ ...look }, worn)) || !this.on) return; if (show === 'armour') this.flash = 0.55; if (show === 'weapon') { this.move = HEROES[look.cls].chain[0]!; this.mt = 0; this.seq++; this.flash = 0.3; }
+    const k = JSON.stringify([look, Object.values(worn).map((i) => i && [i.base, i.rare]), Object.keys(worn)]); if (k === this.want && !show) return; this.want = k; if (!(await this.st.hero.wear({ ...look }, worn)) || !this.on) return; if (show === 'armour') this.flash = 0.55; if (show === 'weapon') { this.move = ARMS[this.st.hero.arm].chain[0]!; this.mt = 0; this.seq++; this.flash = 0.3; }
   }
-  frame(dt: number, box: { x: number; y: number; w: number; h: number }) {
-    const st = this.st, L = st.hero.look, W = st.hero.crowd, y = HIGH, H = innerHeight, at = Math.atan2(SUN_DIR.x, SUN_DIR.z) + 0.72; this.t += dt; if (this.a?.sk.def !== W.rig) { this.a = makeActor(L.cls, W.rig, 0, TALL[L.tall] ?? 1); for (let i = 0; i < 24; i++) this.pose(1 / 60, at); } if (this.move && (this.mt += dt) > MOVES[this.move]!.dur * 0.98) this.move = null;
+  /** box = where on the page the hero stands. Without one there is only the light */
+  frame(dt: number, box: { x: number; y: number; w: number; h: number } | null) {
+    const st = this.st, L = st.hero.look, W = st.hero.crowd, y = HIGH, H = innerHeight; this.stand.visible = !!box; if (!box) { W.flush(0); const c = st.cam; c.fov = 22; c.position.set(this.x, y + 1, this.z + 6); c.lookAt(this.x, y + 1, this.z); c.setViewOffset(innerWidth, H, 0, 0, innerWidth, H); this.mid.value.set(0.36, 0.5); this.wide.value = innerWidth / H; st.post.hurt.value = st.post.flash.value = 0; st.render(new THREE.Vector3(this.x, y + 0.9, this.z), 0); return; } const at = Math.atan2(SUN_DIR.x, SUN_DIR.z) + 0.72; this.t += dt; if (this.a?.sk.def !== W.rig || this.arm !== st.hero.arm) { this.arm = st.hero.arm; this.a = makeActor(L.cls, W.rig, 0, TALL[L.tall] ?? 1, this.arm); for (let i = 0; i < 24; i++) this.pose(1 / 60, at); } if (this.move && (this.mt += dt) > MOVES[this.move]!.dur * 0.98) this.move = null;
     this.pose(dt, at); W.put(this.a.sk); this.flash = damp(this.flash, 0, 9, dt); W.fx.set([this.flash, 0, 0, 0.84], 0); W.flush(1); this.zoom = damp(this.zoom, this.near, 7, dt);
     const k = this.zoom, tall = 2.62 + (0.85 - 2.62) * k, up = 0.83 + ((1.62 * (TALL[L.tall] ?? 1)) - 0.83) * k, fov = 22, D = (tall * (H / box.h)) / (2 * Math.tan((fov * Math.PI) / 360)), c = st.cam, e = 0.10 * (1 - k); c.fov = fov; c.position.set(this.x + Math.sin(at) * D * Math.cos(e), y + up + Math.sin(e) * D, this.z + Math.cos(at) * D * Math.cos(e)); c.lookAt(this.x, y + up, this.z); c.setViewOffset(innerWidth, H, innerWidth / 2 - (box.x + box.w / 2), H / 2 - (box.y + box.h / 2), innerWidth, H);
     this.mid.value.set((box.x + box.w / 2) / innerWidth, (box.y + box.h * 0.45) / H); this.wide.value = innerWidth / H; st.post.hurt.value = st.post.flash.value = 0; st.render(new THREE.Vector3(this.x, y + 0.9, this.z), 0);

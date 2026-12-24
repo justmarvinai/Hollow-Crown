@@ -1,10 +1,11 @@
-"""Chests and the things that lie on the ground until somebody picks them up.
+"""Chests, the things that lie on the ground until somebody picks them up, and what stands in the practice yard (yard.py).
 
 python loot.py [out folder]     writes loot.bin
 Parts ending in _tie are drawn in the colour of the item's rarity.
 """
 import sys
 from world import *
+from yard import yard
 
 OAK, IRON, BRASS, LINEN, CREAM, STRAW = (hexc(h) for h in ('86592f', '62666e', 'e8b448', 'e0d3b4', 'ecdfc0', 'e2bd62')); PLUM = hexc('7c1f3e')
 M_IRON, M_BRASS = (.85, .42, 0), (.95, .30, 0); W, D, H = .98, .62, .46              # the coffer's outer size
@@ -142,6 +143,6 @@ def pouch_tie(): return join([sculpt(lambda p: torus(p - A(0, .142, 0), .036, .0
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else '../../assets/world'; from concurrent.futures import ProcessPoolExecutor
-    only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; G = dict(chest=coffer(), chest_lid=coffer_lid(), bundle=bundle(), bundle_tie=bundle_tie(), parcel=parcel(), parcel_tie=parcel_tie(), pouch=pouch(), pouch_tie=pouch_tie(), coins=coins(), stand=stand())
+    only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; G = dict(chest=coffer(), chest_lid=coffer_lid(), bundle=bundle(), bundle_tie=bundle_tie(), parcel=parcel(), parcel_tie=parcel_tie(), pouch=pouch(), pouch_tie=pouch_tie(), coins=coins(), stand=stand(), **yard())
     with ProcessPoolExecutor(2) as ex: res = dict(ex.map(job, [(k, lighten(g, dict(bundle=.6, bundle_tie=.8, parcel=.7).get(k, 1)) if k in ('bundle', 'parcel') else g) for k, g in G.items()]))
     write(f'{out}/loot.bin', res); print(os.path.getsize(f'{out}/loot.bin') // 1024, 'KB', {k: len(g['f']) for k, g in res.items()})

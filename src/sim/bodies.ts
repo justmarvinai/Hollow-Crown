@@ -1,11 +1,14 @@
 /** The people in a fight, as the rules see them, and everything the rules tell the rest of the game. */
 import type { Cls } from '../content/look';
-import { FOES, HEROES, type FoeAttack, type FoeDef, type FoeKind, type Force, type HeroStats } from '../content/moves';
+import { firstKeys, type AbilityId } from '../content/abilities';
+import { ARMS, type Arm, type ArmId } from '../content/arms';
+import { FOES, HEROES, type FoeAttack, type FoeDef, type FoeKind, type Force, type Hit, type HeroStats } from '../content/moves';
 import type { PlaceId } from './field';
-import { might, starter, type Item, type Might } from './gear';
+import type { Keys } from './growth';
+import { armOf, might, starter, type Item, type Might } from './gear';
 
 export type Key = 'q' | 'e' | 'r' | 'flask' | 'dash' | 'heavy';
-export type Input = { mx: number; mz: number; ax: number; az: number; light: boolean; heavy: boolean; press: Partial<Record<'light' | 'heavy' | 'dash' | 'q' | 'e' | 'r' | 'flask' | 'use', boolean>> };
+export type Input = { mx: number; mz: number; ax: number; az: number; light: boolean; heavy: boolean; press: Partial<Record<'light' | 'heavy' | 'dash' | 'q' | 'e' | 'r' | 'flask' | 'use', boolean>>; /** ability keys that are still down */ held?: Partial<Record<'q' | 'e' | 'r', boolean>> };
 export type Fall = { push: [number, number, number]; height: number; spin: number; id: number };
 export type Ev =
   | { t: 'swing'; move: string; charge: number } | { t: 'hit'; id: number; x: number; z: number; dx: number; dz: number; force: Force; dmg: number; back: boolean; crit?: boolean; move: string; kill: boolean; order: number; side: number } | { t: 'land'; move: string; x: number; z: number; charge: number; part: number }
@@ -13,8 +16,14 @@ export type Ev =
   | { t: 'notice'; id: number; first: boolean } | { t: 'charged' } | { t: 'dead' } | { t: 'rise' } | { t: 'burst'; id: number; x: number; z: number; dx: number; dz: number; big: boolean } | { t: 'denied'; key: Key } | { t: 'heal'; n: number } | { t: 'rush' } | { t: 'banner'; x: number; z: number }
   // Cantor
   | { t: 'note'; id: number; x: number; z: number; dx: number; dz: number; pitch: number } | { t: 'rest'; id: number; x: number; z: number; pitch: number } | { t: 'ring'; x: number; z: number; r: number; pitch: number; full: boolean; of: number; wide: number } | { t: 'fade'; x: number; z: number } | { t: 'bounce'; x: number; z: number; n: number } | { t: 'choir'; on: boolean }
+  // any weapon: something flew, something burst, a held heavy keeps going, a whole load shook the ground, somebody stepped round somebody
+  | { t: 'shot'; id: number; kind: ShotKind; x: number; z: number; dx: number; dz: number; hand: 'L' | 'R' } | { t: 'stuck'; kind: ShotKind; x: number; z: number; dx: number; dz: number; foe: boolean } | { t: 'blast'; what: BlastKind; x: number; z: number; r: number } | { t: 'loop'; move: string; on: boolean } | { t: 'shock'; x: number; z: number; r: number } | { t: 'slip'; x: number; z: number; tx: number; tz: number } | { t: 'aside'; x: number; z: number; dx: number; dz: number }
+  // abilities
+  | { t: 'cast'; what: AbilityId; x: number; z: number; r: number } | { t: 'over'; what: AbilityId } | { t: 'hooked'; id: number; x: number; z: number; big: boolean } | { t: 'gate'; on: boolean; x: number; z: number; a: number } | { t: 'wave'; x: number; z: number; r: number; time: number } | { t: 'cutdash'; x: number; z: number; tx: number; tz: number; n: number } | { t: 'marked'; id: number } | { t: 'missed'; x: number; z: number } | { t: 'asleep'; id: number } | { t: 'mad'; id: number } | { t: 'back'; x: number; z: number } | { t: 'crackline'; x: number; z: number; a: number; len: number } | { t: 'spark'; x: number; z: number } | { t: 'overheal' }
+  // getting better at it
+  | { t: 'loan'; on: boolean } | { t: 'rack' } | { t: 'xp'; n: number } | { t: 'level'; lvl: number; n: number }
   // Reaver
-  | { t: 'spin'; on: boolean } | { t: 'pull' } | { t: 'blood'; on: boolean } | { t: 'leap'; x: number; z: number; tx: number; tz: number } | { t: 'again'; key: 'q' | 'e' | 'r' }
+  | { t: 'pull' } | { t: 'blood'; on: boolean } | { t: 'leap'; x: number; z: number; tx: number; tz: number } | { t: 'again'; key: 'q' | 'e' | 'r' }
   // what your gear does by itself
   | { t: 'dodge'; x: number; z: number } | { t: 'toll'; x: number; z: number; r: number } | { t: 'notyet'; x: number; z: number }
   // things to find
@@ -30,22 +39,37 @@ export class Body {
   keep() { this.px = this.x; this.pz = this.z; this.pf = this.face; this.pt = this.mt; }
 }
 export class Hero extends Body {
-  /** what this hero can do right now, gear included */ st: HeroStats; m: Might; /** Guard or Momentum, 0 to 100. Cantors use the notes lying about instead */ power = 0; dashes = 2; refill = 0; safe = 0; charge = 0; braceT = 0; flasks = 3; flaskPart = 0; heal = 0; cd = { q: 0, e: 0, r: 0 }; chain = 0; chainT = 9; aimT = 9; aim = 0; slide = 0; dir: [number, number] = [0, 1]; done = new Set<number>(); landed = 0; cast = false; dead = false; deadT = 0; rushT = 0; full = false; lastHit = 9; /** speed of the current move, and before anything speeds it up */ rate = 1; base = 1; cdFull = { q: 1, e: 1, r: 1 }; /** seconds of being quick after a kill, since the last three-person swing, until a second blow falls */ quick = 0; busyT = 0; second = 0; /** time left in which a blow counts as coming out of a dash */ sprung = 0; slipped = false; spared = false;
-  choir = 0; choirT = 0; lastChord = 0; pitch = 0; blood = 0; streak = 9; spinT = 0; spinHit = 0; cut = false; goal: [number, number] = [0, 0]; from: [number, number] = [0, 0]; released = false;
-  constructor(id: number, public cls: Cls) { super(id); this.st = HEROES[cls]; this.m = might(cls, starter(cls)); this.hp = this.max = this.st.hp; this.r = this.st.r; this.dashes = this.st.dash.charges; this.flasks = this.st.flask.charges; }
+  /** what this hero can do right now, gear included */ st: HeroStats; m: Might; /** the weapon type in hand */ arm: Arm; armId: ArmId; /** which ability is on which key */ keys: Keys; /** Guard or Momentum, 0 to 100. Cantors use the notes lying about instead */ power = 0; /** how high it can go */ limit = 100; dashes = 2; refill = 0; safe = 0; charge = 0; braceT = 0; flasks = 3; flaskPart = 0; heal = 0; cd = { q: 0, e: 0, r: 0 }; chain = 0; chainT = 9; aimT = 9; aim = 0; slide = 0; dir: [number, number] = [0, 1]; done = new Set<number>(); landed = 0; fired = 0; cast = false; /** this move has already left or played its notes */ rung = false; dead = false; deadT = 0; full = false; lastHit = 9; /** speed of the current move, and before anything speeds it up */ rate = 1; base = 1; cdFull = { q: 1, e: 1, r: 1 }; /** seconds of being quick after a kill, since the last three-person swing, until a second blow falls */ quick = 0; busyT = 0; second = 0; /** time left in which a blow counts as coming out of a dash */ sprung = 0; slipped = false; spared = false;
+  /** a held heavy: how long it has been going, until it strikes again, was the button let go before it began */ loopT = 0; loopHit = 0; released = false; /** time in an ability that runs by its own clock */ ownT = 0; ownHit = 0;
+  choir = 0; choirT = 0; lastChord = 0; pitch = 0; blood = 0; streak = 9; cut = false; goal: [number, number] = [0, 0]; from: [number, number] = [0, 0]; /** who the goal belongs to */ goalId = 0;
+  /** abilities that last: seconds left */ oath = 0; owed = 0; last = 0; lastSum = 0; round = 0; vow = 0; feint = 0; sure = 0; harvest = 0; harvestSum = 0; dare = 0; cuts = 0; cutT = 0; mark = 0; markT = 0; markHp = 0;
+  /** panes: blows stopped lately, a second skin on top of your health, the one you keep hitting, time since something may happen again */ iron = 0; ironT = 0; skin = 0; /** health won back that has not hurt anybody yet */ balm = 0; /** this blow has more in it than usual */ mighty = false; sameId = 0; same = 0; still = 0; /** seconds until each of these may happen again */ rest: Record<string, number> = {}; /** seconds since the last dash ended */ land = 9;
+  constructor(id: number, public cls: Cls) { super(id); this.st = HEROES[cls]; const w = starter(cls); this.m = might(cls, w); this.armId = armOf(w); this.arm = ARMS[this.armId]; this.keys = firstKeys(cls); this.hp = this.max = this.st.hp; this.r = this.st.r; this.dashes = this.st.dash.charges; this.flasks = this.st.flask.charges; }
+  has(p: string) { return this.m.panes.has(p); }
+  /** nothing that lasted lasts any longer */
+  calm() { this.choir = this.blood = this.oath = this.owed = this.last = this.round = this.vow = this.feint = this.sure = this.harvest = this.dare = this.cuts = this.cutT = this.mark = this.skin = 0; }
 }
-export type FoeState = 'work' | 'notice' | 'stalk' | 'press' | 'attack' | 'stagger' | 'down' | 'rise' | 'dizzy' | 'home' | 'dead';
+export type FoeState = 'work' | 'notice' | 'stalk' | 'press' | 'attack' | 'stagger' | 'down' | 'rise' | 'dizzy' | 'sleep' | 'home' | 'dead';
 export class Foe extends Body {
-  state: FoeState = 'work'; st = 0; poise = 0; poiseT = 0; token = false; rest = 0; slot = 0; atk: FoeAttack | null = null; atkName = ''; hitDone = false; def: FoeDef; delay = 0; carried = false; gone = false; big = false; hx = 0; hz = 0; hf = 0; wob = 0; pack = ''; flee = 0; tired = 0; spins = 0; target = 0; calls = 0; count = 0; stuck = 0; veer = 0; pulled = false; /** called or tied back together: has nothing on them */ poor = false;
+  state: FoeState = 'work'; st = 0; poise = 0; poiseT = 0; token = false; rest = 0; slot = 0; atk: FoeAttack | null = null; atkName = ''; hitDone = false; def: FoeDef; delay = 0; carried = false; gone = false; big = false; hx = 0; hz = 0; hf = 0; wob = 0; pack = ''; flee = 0; tired = 0; spins = 0; target = 0; calls = 0; count = 0; stuck = 0; veer = 0; pulled = false; /** called or tied back together: has nothing on them */ poor = false; lvl = 1; /** made of straw and only here to be hit */ straw = false;
+  /** seconds left of being slow, and how slow; of taking more, and how much more; held in place; out of their mind; provoked */ slow = 0; slowBy = 0; open = 0; openBy = 0; held = 0; mad = 0; dared = 0; /** drawn along on a chain */ tow = 0; /** thrown, and may knock others over */ flung = 0;
   constructor(id: number, public kind: FoeKind) { super(id); this.def = FOES[kind]; this.hp = this.max = this.def.hp; this.poise = this.def.poise; this.r = this.def.r; }
   get alive() { return this.state !== 'dead'; }
-  get awake() { return this.alive && this.state !== 'work' && this.state !== 'home'; }
+  get awake() { return this.alive && !this.straw && this.state !== 'work' && this.state !== 'home'; }
 }
-/** a sung note, a bright bolt or a stone, in the air */
-export type Shot = { id: number; kind: 'note' | 'bright' | 'stone'; x: number; z: number; px: number; pz: number; vx: number; vz: number; t: number; life: number; mine: boolean; by: number; dmg: number; hits: Set<number>; left: number; aim: number; pitch: number };
+/** what can be in the air */
+export type ShotKind = 'note' | 'bright' | 'stone' | 'bolt' | 'rune' | 'page' | 'blade' | 'hook';
+export type BlastKind = 'rune' | 'page' | 'boil' | 'chaff' | 'topple';
+/** in the air. hit = what it does, move = the move it came from, leaves = a Cantor's note falls out of it, burst = metres around where it ends, back = on its way home */
+export type Shot = { id: number; kind: ShotKind; x: number; z: number; px: number; pz: number; vx: number; vz: number; t: number; life: number; mine: boolean; by: number; dmg: number; hits: Set<number>; left: number; aim: number; pitch: number; hit?: Hit; move?: string; pierce?: boolean; leaves?: boolean; burst?: number; home?: boolean; back?: boolean; hang?: number; wide?: number };
+/** a wall that stands for a while: middle, direction it faces, half width, half depth */
+export type Wall = { x: number; z: number; a: number; w: number; d: number; t: number; max: number };
+/** something widening from a point: strikes everyone once as it passes */
+export type Wave = { x: number; z: number; r: number; t: number; time: number; wait: number; hits: Set<number> };
+export type Sleepy = { x: number; z: number; t: number; r: number };
 export type Note = { id: number; x: number; z: number; t: number; pitch: number };
 /** a barrel, a hive */
 export type Thing = { id: number; kind: 'barrel' | 'hive'; x: number; z: number; px: number; pz: number; vx: number; vz: number; face: number; roll: number; state: 'rest' | 'gone'; hits: Set<number>; left: number; mine: boolean; hx: number; hz: number };
 export type Swarm = { id: number; x: number; z: number; px: number; pz: number; t: number; next: number };
-export type Remains = { x: number; z: number; t: number; kind: FoeKind; pack: string; id: number; hx: number; hz: number; hf: number };
+export type Remains = { x: number; z: number; t: number; kind: FoeKind; pack: string; id: number; hx: number; hz: number; hf: number; lvl: number };
 export type Pack = { id: string; x: number; z: number; state: 'idle' | 'fight' | 'done'; away: number };

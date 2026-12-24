@@ -1,0 +1,14 @@
+/** The long checks of the arsenal, used by the three trials.*.test.ts files, one per class so they run side by side */
+import { expect, it } from 'vitest';
+import { ABILITIES, ABILITY_IDS, type AbilityId } from '../src/content/abilities';
+import type { ArmId } from '../src/content/arms';
+import type { Cls } from '../src/content/look';
+import { Fight, type Ev } from '../src/sim/fight';
+import { armed, armsOf, careful, grown, none, play, trial, TROUBLE } from './bots';
+
+const at = (dz: number) => ({ ...none(), ax: 14, az: 22 + dz }), field = (cls: Cls, arm: ArmId | undefined, grow: ReturnType<typeof grown>) => { const g = new Fight(2, cls, false, 0, armed(cls, arm), grow); g.hero.x = 14; g.hero.z = 22; g.hero.face = 0; return g; };
+const use = (id: AbilityId, arm: ArmId | undefined, hold = 0, secs = 4) => { const A = ABILITIES[id], g = field(A.cls, arm, grown(A.cls, 40, [], { [A.key]: id })), L = g.bring([['harvester', 14, 24.6], ['harvester', 15.6, 25.2], ['levy', 12.4, 25]]); for (const f of L) { f.rest = 99; f.hp = f.max = 5000; } g.hero.power = 100; g.hero.hp = g.hero.max * 0.6; g.hero.lastChord = 4; const hp = g.hero.hp, all: Ev[] = []; g.step({ ...at(3), press: { [A.key]: true }, held: { [A.key]: hold > 0 } }); expect(g.hero.move, `${id} starts`).not.toBeNull(); expect(g.hero.cd[A.key]).toBeGreaterThan(1); play(g, secs, (_g, t) => ({ ...at(3), held: { [A.key]: t < hold } }), (_g, ev) => { all.push(...ev); }); return { g, L, all, hp }; };
+export function trials(c: Cls) {
+  it('every weapon wins every fight in good hands', () => { const rows: string[] = []; for (const a of armsOf(c)) for (const n of Object.keys(TROUBLE)) { const r = trial(c, TROUBLE[n]!, careful, 4, 110, a); rows.push(`${c.padEnd(7)}${a.padEnd(9)} ${n.padEnd(22)} lost ${r.lost.toFixed(2)} won ${r.wins} ${r.time}s`); if (!process.env.SHOW) expect(r.wins, `${c} ${a} against ${n}`).toBeGreaterThanOrEqual(0.5); } if (process.env.SHOW) (globalThis as any).process.getBuiltinModule('node:fs').writeFileSync(`${process.env.SHOW}.arms.${c}`, rows.join('\n') + '\n'); }, 120000);
+  it('every ability does something and comes to an end, with every weapon', () => { for (const id of ABILITY_IDS) if (ABILITIES[id].cls === c) for (const arm of armsOf(ABILITIES[id].cls)) for (const hold of [0, 1.2]) { const { g, L, all } = use(id, arm, hold); expect(g.hero.move, `${id} with ${arm} ends`).toBeNull(); const d = L.reduce((n, f) => n + f.max - f.hp, 0); if (!['banner', 'oath', 'round', 'choir', 'blood', 'feint', 'trophy', 'last', 'dare', 'lullaby', 'harvest', 'discord'].includes(id)) expect(d, `${id} with ${arm} hurts`).toBeGreaterThan(10); expect(all.some((e) => ['cast', 'hit', 'banner', 'blood', 'choir', 'marked', 'heal', 'gate'].includes(e.t)), `${id} shows`).toBe(true); for (const b of [g.hero, ...L]) expect(Number.isFinite(b.x + b.z + b.face)).toBe(true); } }, 60000);
+}

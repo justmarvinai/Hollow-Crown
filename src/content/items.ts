@@ -1,4 +1,5 @@
 /** Everything you can find, wear and carry, as numbers. Names and lines are in text/items.ts, the arithmetic is in sim/gear.ts. */
+import { ARMS, type ArmId } from './arms';
 import type { Cls } from './look';
 
 export type Kind = 'weapon' | 'helm' | 'chest' | 'hands' | 'legs' | 'boots' | 'charm';
@@ -30,19 +31,34 @@ export const WEIGHT: Record<Weight, { armour: number; dash: number }> = { heavy:
 export const SOAK = 300;
 
 // ------------------------------------------------------------------ weapons
-/** held = models and the bones they hang on. swing = how fast, hit = how hard, compared with the class's first weapon. cloth = its paint, if it has any */
-export type WeaponBase = { cls: Cls; held: [string, string][]; swing: number; hit: number; cloth?: string };
+/** arm = the weapon type, which decides the moves and who can use it. held = models and the bones they hang on. swing = how fast, hit = how hard, compared with the first weapon of its type. cloth = its paint, if it has any */
+export type WeaponBase = { arm: ArmId; held: [string, string][]; swing: number; hit: number; cloth?: string };
+const R = 'gripR', L = 'gripL';
 export const WEAPONS: Record<string, WeaponBase> = {
-  sword: { cls: 'warden', held: [['sword', 'gripR'], ['shield', 'gripL']], swing: 1, hit: 1, cloth: '#2b56a3' },
-  share: { cls: 'warden', held: [['share', 'gripR'], ['lid', 'gripL']], swing: 0.94, hit: 1.09, cloth: '#2f6242' },
-  leaf: { cls: 'warden', held: [['leaf', 'gripR'], ['fan', 'gripL']], swing: 1.07, hit: 0.94, cloth: '#cf3f26' },
-  staff: { cls: 'cantor', held: [['staff', 'gripR']], swing: 1, hit: 1, cloth: '#1f7d7a' },
-  crook: { cls: 'cantor', held: [['crook', 'gripR']], swing: 1.07, hit: 0.94 },
-  lantern: { cls: 'cantor', held: [['lantern', 'gripR']], swing: 0.94, hit: 1.09 },
-  axes: { cls: 'reaver', held: [['axe', 'gripR'], ['axe2', 'gripL']], swing: 1, hit: 1, cloth: '#a82f24' },
-  hooks: { cls: 'reaver', held: [['hookR', 'gripR'], ['hookL', 'gripL']], swing: 1.07, hit: 0.94 },
-  mauls: { cls: 'reaver', held: [['maulR', 'gripR'], ['maulL', 'gripL']], swing: 0.94, hit: 1.09 },
+  sword: { arm: 'shield', held: [['sword', R], ['shield', L]], swing: 1, hit: 1, cloth: '#2b56a3' },
+  share: { arm: 'shield', held: [['share', R], ['lid', L]], swing: 0.94, hit: 1.09, cloth: '#2f6242' },
+  leaf: { arm: 'shield', held: [['leaf', R], ['fan', L]], swing: 1.07, hit: 0.94, cloth: '#cf3f26' },
+  staff: { arm: 'staff', held: [['staff', R]], swing: 1, hit: 1, cloth: '#1f7d7a' },
+  crook: { arm: 'staff', held: [['crook', R]], swing: 1.07, hit: 0.94 },
+  lantern: { arm: 'staff', held: [['lantern', R]], swing: 0.94, hit: 1.09 },
+  axes: { arm: 'axes', held: [['axe', R], ['axe2', L]], swing: 1, hit: 1, cloth: '#a82f24' },
+  hooks: { arm: 'axes', held: [['hookR', R], ['hookL', L]], swing: 1.07, hit: 0.94 },
+  mauls: { arm: 'axes', held: [['maulR', R], ['maulL', L]], swing: 0.94, hit: 1.09 },
+  mace: { arm: 'mace', held: [['mace', R]], swing: 1, hit: 1 },
+  star: { arm: 'star', held: [['star', R]], swing: 1, hit: 1 },
+  hammers: { arm: 'hammers', held: [['hamR', R], ['hamL', L]], swing: 1, hit: 1 },
+  great: { arm: 'great', held: [['great', R]], swing: 1, hit: 1 },
+  pole: { arm: 'pole', held: [['pole', R]], swing: 1, hit: 1 },
+  tome: { arm: 'tome', held: [['wand', R], ['tome', L]], swing: 1, hit: 1 },
+  crossbow: { arm: 'crossbow', held: [['crossbow', R]], swing: 1, hit: 1 },
+  short: { arm: 'short', held: [['short', R]], swing: 1, hit: 1 },
+  knives: { arm: 'knives', held: [['dagR', R], ['dagL', L]], swing: 1, hit: 1 },
+  greataxe: { arm: 'greataxe', held: [['greataxe', R]], swing: 1, hit: 1 },
+  spear: { arm: 'spear', held: [['spear', R]], swing: 1, hit: 1 },
+  bows: { arm: 'bows', held: [['bowR', R], ['bowL', L]], swing: 1, hit: 1 },
 };
+/** who can use it */
+export const usersOf = (base: string): Cls[] => ARMS[WEAPONS[base]!.arm].cls;
 /** damage at level 1. Moves are balanced for exactly this */
 export const EDGE = 40;
 
@@ -54,9 +70,9 @@ export type StatId = 'def' | 'int' | 'str' | 'vit' | 'ward' | 'crit' | 'critd' |
 export const MAIN: Record<Cls, StatId> = { warden: 'def', cantor: 'int', reaver: 'str' };
 /** what a good roll is worth at level 1, what each level adds, and where it can appear */
 export const STATS: Record<StatId, { base: number; per: number; on: Kind[] }> = {
-  def: { base: 9, per: 3, on: KINDS }, int: { base: 9, per: 3, on: KINDS }, str: { base: 9, per: 3, on: KINDS }, vit: { base: 8, per: 3, on: KINDS },
-  ward: { base: 7, per: 0.5, on: ['helm', 'chest', 'hands', 'legs', 'boots'] }, crit: { base: 4, per: 0.25, on: ['weapon', 'helm', 'hands', 'charm'] }, critd: { base: 14, per: 1, on: ['weapon', 'hands', 'charm'] }, back: { base: 9, per: 0.7, on: ['weapon', 'hands', 'charm'] },
-  cool: { base: 5, per: 0.3, on: ['helm', 'charm'] }, move: { base: 5, per: 0.2, on: ['boots'] }, rate: { base: 5, per: 0.25, on: ['weapon', 'hands'] }, flask: { base: 9, per: 0.6, on: ['chest', 'legs', 'charm'] }, kill: { base: 3, per: 1, on: ['weapon', 'chest', 'legs', 'charm'] }, find: { base: 7, per: 0.5, on: ['helm', 'boots', 'charm'] }, dash: { base: 9, per: 0.6, on: ['legs', 'boots'] },
+  def: { base: 9, per: 1.5, on: KINDS }, int: { base: 9, per: 1.5, on: KINDS }, str: { base: 9, per: 1.5, on: KINDS }, vit: { base: 8, per: 1.5, on: KINDS },
+  ward: { base: 7, per: 0.25, on: ['helm', 'chest', 'hands', 'legs', 'boots'] }, crit: { base: 4, per: 0.125, on: ['weapon', 'helm', 'hands', 'charm'] }, critd: { base: 14, per: 0.5, on: ['weapon', 'hands', 'charm'] }, back: { base: 9, per: 0.35, on: ['weapon', 'hands', 'charm'] },
+  cool: { base: 5, per: 0.15, on: ['helm', 'charm'] }, move: { base: 5, per: 0.1, on: ['boots'] }, rate: { base: 5, per: 0.125, on: ['weapon', 'hands'] }, flask: { base: 9, per: 0.3, on: ['chest', 'legs', 'charm'] }, kill: { base: 3, per: 0.5, on: ['weapon', 'chest', 'legs', 'charm'] }, find: { base: 7, per: 0.25, on: ['helm', 'boots', 'charm'] }, dash: { base: 9, per: 0.3, on: ['legs', 'boots'] },
 };
 export const STAT_IDS = Object.keys(STATS) as StatId[];
 /** shown with a percent sign */
@@ -72,7 +88,7 @@ export const RARE: Record<Rarity, { stats: [number, number]; /** how much better
   0: { stats: [0, 1], grade: 1, roll: 0.85, weight: 44, coins: 2 }, 1: { stats: [2, 2], grade: 1.05, roll: 0.92, weight: 30, coins: 5 }, 2: { stats: [3, 3], grade: 1.1, roll: 1, weight: 17.5, coins: 12 }, 3: { stats: [4, 4], grade: 1.16, roll: 1.08, weight: 6.5, coins: 30 }, 4: { stats: [4, 4], grade: 1.22, roll: 1.16, weight: 2, coins: 90 },
 };
 /** each level makes the piece itself this much better */
-export const GROW = { edge: 0.1, armour: 0.12, coins: 0.25 };
+export const GROW = { edge: 0.055, armour: 0.065, coins: 0.12 };
 
 // ------------------------------------------------------------------ traits: one on every epic piece
 export type TraitId = 'opener' | 'finisher' | 'steady' | 'clear' | 'padded' | 'mending' | 'busy' | 'grip' | 'rooted' | 'stride' | 'spring' | 'slip' | 'dregs' | 'crumbs';

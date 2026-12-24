@@ -16,10 +16,11 @@ export class Sound {
   levels() { if (!this.ctx) return; const t = this.ctx.currentTime; this.out.gain.setTargetAtTime(this.vol.master, t, 0.05); this.fx.gain.setTargetAtTime(this.vol.effects, t, 0.05); this.bed.gain.setTargetAtTime(this.muted ? 0 : this.vol.world, t, this.muted ? 0.25 : 0.4); }
   /** the field falls silent while a page is open; the page itself can still be heard */
   mute(m: boolean) { this.muted = m; this.levels(); }
-  play(name: string, o: Opt = {}) {
+  /** returns a way to end it early */
+  play(name: string, o: Opt = {}): (() => void) | void {
     const c = this.ctx; if (!c || c.state !== 'running') return; const set = this.sets.get(name); if (!set) return; const now = c.currentTime; if (now - (this.last.get(name) ?? -1) < 0.022 && !o.delay) return; this.last.set(name, now); const b = this.buf.get(set[Math.floor(Math.random() * set.length)]!); if (!b) return;
     let v = o.v ?? 1, pan = 0; if (o.x !== undefined) { const dx = o.x - this.hx, dz = o.z! - this.hz, d = Math.hypot(dx, dz); v *= 1 / (1 + Math.max(0, d - 2.5) * 0.17); pan = clamp(dx / 11, -0.75, 0.75); if (v < 0.03) return; }
-    const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = (o.r ?? 1) * (1 + (Math.random() - 0.5) * 2 * (o.vary ?? 0.05)); g.gain.value = v; p.pan.value = pan; s.connect(g); g.connect(p); p.connect(this.fx); s.start(now + (o.delay ?? 0));
+    const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = (o.r ?? 1) * (1 + (Math.random() - 0.5) * 2 * (o.vary ?? 0.05)); g.gain.value = v; p.pan.value = pan; s.connect(g); g.connect(p); p.connect(this.fx); s.start(now + (o.delay ?? 0)); return () => { const q = c.currentTime; g.gain.cancelScheduledValues(q); g.gain.setTargetAtTime(0, q, 0.05); s.stop(Math.max(q, now + (o.delay ?? 0)) + 0.35); };
   }
   /** keep the beds going; heat = how much of a fight is on */
   beds(heat: number, gust: number, pond = 99) {

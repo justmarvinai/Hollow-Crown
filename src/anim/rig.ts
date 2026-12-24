@@ -15,8 +15,8 @@ export const CH = {
 export const NCH = 27;
 export type Pose = Float64Array;
 export type Foot = { p: V; yaw: number; pitch: number; toe: number };   // p = ankle projected to the sole; pitch + = heel up; toe = how much toes stay flat
-/** edge = direction of the cutting edge in the bind pose; edge2 = the same for a second weapon in the left hand */
-export type Hold = { edge: V; tip: number; shield: boolean; edge2?: V };
+/** edge = direction of the cutting edge in the bind pose; edge2 = the same for a second weapon in the left hand. tip = how far the weapon reaches from the hand. shield = the left hand carries something that has a front. level = held flat like a crossbow: the edge always looks at the ground. butt = how far it reaches behind the hand */
+export type Hold = { edge: V; tip: number; shield: boolean; edge2?: V; level?: boolean; butt?: number };
 
 const EL: V = [0.819, 0.573, 0], ZF: V = [0, 0, 1], DEG = Math.PI / 180;
 /** how far each finger bends at its three joints, in degrees, round a handle and at rest */
@@ -58,7 +58,7 @@ export class Skeleton {
 
   /** root = ground point, yaw = facing, feet in world space. extra = recoil added on top (bend, twist, side) */
   solve(P: Pose, root: V, yaw: number, L: Foot, R: Foot, dt: number, extra: V = [0, 0, 0], edgeHint: V | null = null, edgeHintL: V | null = null) {
-    const I = this.I, F = qy(yaw), c = (k: keyof typeof CH) => P[CH[k]]!; const B = this.bind('pelvis');
+    const I = this.I, F = qy(yaw), c = (k: keyof typeof CH) => P[CH[k]]!; const B = this.bind('pelvis'); this.most = 26 * dt;
     // hips first, low enough for planted feet to reach
     let hip = add(root, rot(F, [c('px'), B[1] + c('py'), c('pz')])); const pq = qmul(F, euler(c('pp') + extra[0] * 0.25, c('pw') + extra[1] * 0.2, c('pr') + extra[2] * 0.3)); const max = (this.leg1 + this.leg2) * 0.992; let need = 0; const ank = (f: Foot, s: string) => this.ankle(f, s);
     for (const [f, s] of [[L, 'L'], [R, 'R']] as const) { const h = add(hip, rot(pq, sub(this.bind('thigh' + s), B))), a = ank(f, s), dx = h[0] - a[0], dz = h[2] - a[2], r = Math.sqrt(Math.max(0.04, max * max - dx * dx - dz * dz)); need = Math.max(need, h[1] - (a[1] + r)); }
@@ -67,18 +67,20 @@ export class Skeleton {
     const hq = qmul(F, euler(c('hp') + extra[0] * 0.55, c('hw') + extra[1] * 0.45, c('hr') + extra[2] * 0.6)); this.child('neck', 'chest', nlerp(q, hq, 0.5)); this.child('head', 'neck', hq);
     // arms
     const piv = this.point('chest', [0, this.bind('armL')[1] - 0.035 * this.size, 0]), far = this.far, xq = qmul(F, euler(extra[0], extra[1], extra[2])); const dirW = (a: number, el: number) => rot(xq, sph(a, el));
-    const blade = dirW(c('ba'), c('be')); const gR = mad(piv, dirW(c('ra'), c('re')), c('rr') * far);
+    const lev = this.hold.level, down = rot(xq, [0, -1, 0]), ahead = rot(xq, [0, 0, 1]), g = c('grip'); let blade = this.clear(dirW(c('ba'), c('be')), root[1], mad(piv, dirW(c('ra'), c('re')), c('rr') * far)); let gR = mad(piv, dirW(c('ra'), c('re')), c('rr') * far), on: V | null = null, hq2: Q | null = null;
+    if (g > 0) { // both hands on one shaft. The second hand has to reach it, so the whole weapon comes closer when it can't
+      const sL = this.point('chest', this.bind('armL')); for (let i = 0; i < 2; i++) { on = mad(gR, blade, c('gd') * this.size); const sd = norm(sub(on, sL)); hq2 = frame(ZF, [0.573, -0.819, 0], blade, lev ? perp([0, -1, 0], blade, ahead) : perp(sd, blade)); const w = sub(sub(on, rot(hq2, sub(this.bind('gripL'), this.bind('handL')))), sL), l = len(w), over = l - (this.arm1 + this.arm2) * 1.02; if (over <= 0) break; gR = mad(gR, w, (-over / l) * g); } on = mad(gR, blade, c('gd') * this.size); blade = this.clear(blade, root[1], gR); }
     let e0 = perp(this.edge, blade); const fore0 = norm(sub(gR, add(this.point('chest', this.bind('armR')), rot(F, [-0.1, -0.22, -0.05])))); const nat = perp(fore0, blade, e0); e0 = edgeHint ? perp(mix(nat, edgeHint, Math.min(1, len(edgeHint))), blade, e0) : nat; this.edge = perp(mix(this.edge, e0, 1 - Math.exp(-26 * dt)), blade, e0);
-    const hr = frame(ZF, this.hold.edge, blade, this.edge); this.arm('R', gR, hr, c('rs'), F, dt, this.armed ? 1 : 0);
-    let gL = mad(piv, dirW(c('la'), c('le')), c('lr') * far), nl = dirW(c('na'), c('ne')); const up = perp(rot(xq, [Math.sin(c('nr')), Math.cos(c('nr')), 0]), nl, [0, 0, 1]); let hl = frame(EL, ZF, nl, up); const g = c('grip');
+    const hr = frame(ZF, this.hold.edge, blade, lev ? perp(down, blade, ahead) : this.edge); this.arm('R', gR, hr, c('rs'), F, dt, this.armed ? 1 : 0);
+    let gL = mad(piv, dirW(c('la'), c('le')), c('lr') * far), nl = dirW(c('na'), c('ne')); if (this.hold.edge2) nl = this.clear(nl, root[1], gL); const up = perp(rot(xq, [Math.sin(c('nr')), Math.cos(c('nr')), 0]), nl, [0, 0, 1]); let hl = frame(EL, ZF, nl, up);
     if (this.hold.edge2) { // a second weapon: N is where it points, its edge leads the swing
-      const f1 = norm(sub(gL, add(this.point('chest', this.bind('armL')), rot(F, [0.1, -0.22, -0.05])))), n1 = perp(f1, nl, this.edgeL), w = edgeHintL ? perp(mix(n1, edgeHintL, Math.min(1, len(edgeHintL))), nl, this.edgeL) : n1; this.edgeL = perp(mix(this.edgeL, w, 1 - Math.exp(-26 * dt)), nl, w); hl = frame(ZF, this.hold.edge2, nl, this.edgeL); }
-    if (g > 0) { const on = mad(gR, blade, c('gd')), sd = norm(sub(on, this.point('chest', this.bind('armL')))), hq2 = frame(ZF, [0.573, -0.819, 0], blade, perp(sd, blade)); gL = mix(gL, on, g); hl = nlerp(hl, hq2, g); }
+      const f1 = norm(sub(gL, add(this.point('chest', this.bind('armL')), rot(F, [0.1, -0.22, -0.05])))), n1 = perp(f1, nl, this.edgeL), w = edgeHintL ? perp(mix(n1, edgeHintL, Math.min(1, len(edgeHintL))), nl, this.edgeL) : n1; this.edgeL = perp(mix(this.edgeL, w, 1 - Math.exp(-26 * dt)), nl, w); hl = frame(ZF, this.hold.edge2, nl, lev ? perp(down, nl, ahead) : this.edgeL); }
+    if (on && hq2) { gL = mix(gL, on, g); hl = nlerp(hl, hq2, g); }
     if (this.fing) { // nothing to hold: the arms hang beside the body, hands as they grew
       this.rest += ((this.armed ? 0 : 1) - this.rest) * (1 - Math.exp(-7 * dt)); const k = this.rest, w = k * k * (3 - 2 * k); if (k > 0.002) { const cq = this.rotOf('chest'); for (const s of ['R', 'L'] as const) {
         const sg = s === 'L' ? 1 : -1, sh = this.point('chest', this.bind('arm' + s)), dn = norm(rot(nlerp(F, cq, 0.35), [sg * 0.2, -1, 0.07])), a0 = norm(sub(this.bind('hand' + s), this.bind('arm' + s))), hq0 = qmul(frameTo(rot(F, a0), dn), F), g0 = add(mad(sh, dn, (this.arm1 + this.arm2) * 0.965), rot(hq0, sub(this.bind('grip' + s), this.bind('hand' + s)))); if (s === 'R') this.arm('R', mix(gR, g0, w), nlerp(hr, hq0, w), c('rs') * (1 - w), F, 0, 0); else { gL = mix(gL, g0, w); hl = nlerp(hl, hq0, w); } } }
     }
-    const both = this.armed ? (this.hold.shield || this.hold.edge2 ? 1 : g) : 0; this.arm('L', gL, hl, c('ls') * (1 - this.rest), F, dt, both); this.want = [this.armed ? 1 : 0, both]; this.hands(dt); this.leg('L', L, pq); this.leg('R', R, pq);
+    const both = this.armed ? (this.hold.shield || this.hold.edge2 ? 1 : g) : 0; this.arm('L', gL, hl, c('ls') * (1 - this.rest), F, dt, both); this.want = [this.armed ? 1 : 0, both]; this.hands(dt); this.leg('L', L, pq); this.leg('R', R, pq); Object.assign(this.bend, this.now);
   }
   /** how far each hand has rolled round the handle, and how much of that it holds on to */
   private roll = { L: 0, R: 0 };
@@ -94,21 +96,31 @@ export class Skeleton {
     if (!this.fing) return this.place(s, grip, hq, swivel, F);
     this.place(s, grip, this.wrist(s, grip, hq, swivel, F, dt, held), swivel, F); if (held > 0) this.q[this.I['grip' + s]!] = hq;
   }
+  /** Elbows and knees swing round to their other side, they don't jump there: which way each one points, turned at most so far in one step */
+  private bend: Record<string, V> = {}; private now: Record<string, V> = {}; private most = 0;
+  private toward(k: string, o: V, t: V, pole: V): V {
+    const ax = norm(sub(t, o)), w = perp(pole, ax), b = this.bend[k]; if (!b) return (this.now[k] = w); const f = perp(b, ax, w), c = dot(f, w), a = Math.acos(Math.max(-1, Math.min(1, c))); if (a <= this.most) return (this.now[k] = w); const m = Math.sign(dot(cross(f, w), ax)) || 1, r = m * this.most; return (this.now[k] = norm(add(mul(f, Math.cos(r)), mul(cross(ax, f), Math.sin(r)))));
+  }
   private place(s: 'L' | 'R', grip: V, hq: Q, swivel: number, F: Q) {
     const sg = s === 'L' ? 1 : -1, cl = 'clav' + s, ar = 'arm' + s, fo = 'fore' + s, ha = 'hand' + s; const wrist = sub(grip, rot(hq, sub(this.bind('grip' + s), this.bind(ha)))); this.child(cl, 'chest'); const cq = this.rotOf('chest'), cp = this.at(cl);
     const d0 = norm(rot(cq, sub(this.bind(ar), this.bind(cl)))), to = norm(sub(wrist, cp)); this.q[this.I[cl]!] = qmul(nlerp([0, 0, 0, 1], frameTo(d0, to), 0.2), cq); this.child(ar, cl);
-    const o = this.at(ar); const pole = rot(nlerp(F, cq, 0.6), norm([sg * (0.45 + swivel), -0.75 + swivel * 0.75, -0.45])); const k = reach(o, wrist, this.arm1, this.arm2, pole);
+    const o = this.at(ar); const pole = rot(nlerp(F, cq, 0.6), norm([sg * (0.45 + swivel), -0.75 + swivel * 0.75, -0.45])); const k = reach(o, wrist, this.arm1, this.arm2, this.toward('arm' + s, o, wrist, pole));
     const u0 = norm(sub(this.bind(fo), this.bind(ar))), f0 = norm(sub(this.bind(ha), this.bind(fo))), h0 = norm(cross(u0, [0, 0, 1])), u = norm(sub(k.mid, o)), f = norm(sub(k.end, k.mid)); let h = cross(u, f); h = len(h) > 1e-3 ? norm(h) : norm(cross(k.side, u)); const aq = frame(u0, h0, u, h); this.q[this.I[ar]!] = aq; this.child(fo, ar);
     const fq = frame(f0, h0, f, h), tw = frame(f, rot(fq, [0, 0, 1]), f, rot(hq, [0, 0, 1])); this.q[this.I[fo]!] = qmul(nlerp([0, 0, 0, 1], tw, 0.55), fq); this.child(ha, fo, hq); this.child('grip' + s, ha); const pad = this.I['pad' + s]; if (pad !== undefined) { this.child('pad' + s, cl); this.q[pad] = nlerp(this.rotOf(cl), aq, 0.45); }
   }
   ankle(f: Foot, s: string): V { const a = this.bind('foot' + s), t = this.bind('toe' + s), piv: V = f.pitch > 0 ? [0, 0, t[2] - a[2]] : [0, 0, -0.07], q = qmul(qy(f.yaw), qx(f.pitch)); return add(f.p, add(rot(qy(f.yaw), piv), rot(q, sub([0, a[1], 0], piv)))); }
   private leg(s: 'L' | 'R', f: Foot, pq: Q) {
-    const th = 'thigh' + s, sh = 'shin' + s, fo = 'foot' + s, sg = s === 'L' ? 1 : -1; this.child(th, 'pelvis'); const o = this.at(th), a = this.ankle(f, s), fw = rot(qy(f.yaw), [0, 0, 1]), pf = rot(pq, [sg * 0.12, 0, 1]); const k = reach(o, a, this.leg1, this.leg2, norm(add(mul(fw, 0.6), mul(pf, 0.7))));
+    const th = 'thigh' + s, sh = 'shin' + s, fo = 'foot' + s, sg = s === 'L' ? 1 : -1; this.child(th, 'pelvis'); const o = this.at(th), a = this.ankle(f, s), fw = rot(qy(f.yaw), [0, 0, 1]), pf = rot(pq, [sg * 0.12, 0, 1]); const k = reach(o, a, this.leg1, this.leg2, this.toward('leg' + s, o, a, norm(add(mul(fw, 0.6), mul(pf, 0.7)))));
     const u0 = norm(sub(this.bind(sh), this.bind(th))), f0 = norm(sub(this.bind(fo), this.bind(sh))), h0: V = [1, 0, 0], u = norm(sub(k.mid, o)), w = norm(sub(k.end, k.mid)); let h = cross(k.side, u); h = norm(h, [1, 0, 0]); h = mul(h, Math.sign(dot(h, rot(pq, [1, 0, 0]))) || 1);
     this.q[this.I[th]!] = frame(u0, h0, u, h); this.child(sh, th); this.q[this.I[sh]!] = frame(f0, h0, w, h); const q = qmul(qy(f.yaw), qx(f.pitch)); this.child(fo, sh, q); this.child('toe' + s, fo, nlerp(q, qmul(qy(f.yaw), qx(Math.min(0, f.pitch))), f.toe));
   }
+  /** a point on the weapon, this far from the hand */
   tip(k: number): V { return this.point('gripR', add(this.bind('gripR'), [0, 0, k * this.size])); }
   tipL(k: number): V { return this.point('gripL', add(this.bind('gripL'), [0, 0, k * this.size])); }
+  /** a weapon that would go deep into the ground is held a little flatter instead. Six centimetres are fine: that is where it struck */
+  private clear(b: V, ground: number, hand: V): V {
+    const L = this.hold.tip * this.size, B = (this.hold.butt ?? 0) * this.size, low = ground - 0.06; let y = b[1]; if (hand[1] + y * L < low) y = Math.max(-1, (low - hand[1]) / L); else if (B > 0 && hand[1] - y * B < low) y = Math.min(1, (hand[1] - low) / B); if (y === b[1]) return b; const h = Math.hypot(b[0], b[2]), k = Math.sqrt(Math.max(0, 1 - y * y)); return h > 1e-4 ? [(b[0] / h) * k, y, (b[2] / h) * k] : b;
+  }
   /** write skin matrices: rows of [size * R, p - R * bind], where bind already carries the size. fit = twelve numbers per bone that first bring a point from the mannequin the armour was made on to this body */
   write(out: Float32Array, o: number, fit: Float32Array | null = null) {
     const S = this.size, n = fit ? fit.length / 12 : this.n;

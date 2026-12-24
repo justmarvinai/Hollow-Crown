@@ -1,16 +1,18 @@
 /** What you own: the bag, the character page and Hob's cart. The hero in the middle is the real one, drawn by app/room.ts. */
 import './bag.css';
-import { BAG, CHARMS, KINDS, SETS, SET_IDS, SLOTS, TONE, WEAPONS, type Kind, type Slot, type StatId } from '../content/items';
-import { CLASSES, type Look } from '../content/look';
+import { BAG, CHARMS, KINDS, SETS, SET_IDS, SLOTS, TONE, usersOf, WEAPONS, type Kind, type Slot, type StatId } from '../content/items';
+import type { Look } from '../content/look';
 import { TEXT } from '../content/text';
 import { BAG_TEXT as T } from '../content/text/bag';
 import { ITEMS } from '../content/text/items';
 import { kindOfText, nameOf, plainName } from '../content/text/names';
 import { armourOf, BARE, edgeOf, fits, gain, grit, harm, itemKind, might, priceOf, setOf, show, slotFor, type Gear, type Item, type Might, type Order, type Worn } from '../sim/gear';
 import { cell, icon, mark } from './icons';
+import { RackPage, type RackOn } from './rack';
+import { SkillPage, type SkillsOn } from './skills';
 
-export type OwnPage = 'bag' | 'char' | 'stall';
-export type Own = { gear: () => Gear; look: () => Look; day: () => number; seed: () => number; /** is the cart in reach */ cart: () => boolean; /** something about the hero changed for good */ changed: (what: 'weapon' | 'armour' | 'looks' | null) => void; /** show it on the hero without putting it on */ try: (w: Worn | null) => void; sound: (n: string, v?: number, r?: number) => void; close: () => void; to: (p: OwnPage) => void };
+export type OwnPage = 'bag' | 'char' | 'skills' | 'stall' | 'rack';
+export type Own = { fight: SkillsOn['fight']; borrow: RackOn['borrow']; gear: () => Gear; look: () => Look; day: () => number; seed: () => number; /** is the cart in reach */ cart: () => boolean; /** something about the hero changed for good */ changed: (what: 'weapon' | 'armour' | 'looks' | 'skills' | null) => void; /** show it on the hero without putting it on */ try: (w: Worn | null) => void; sound: (n: string, v?: number, r?: number) => void; close: () => void; to: (p: OwnPage) => void };
 type Ref = { at: 'bag'; id: number } | { at: 'worn'; slot: Slot } | { at: 'goods'; n: number } | { at: 'sold'; n: number } | { at: 'sack' };
 type Kid = Node | string | null | undefined | false;
 const h = (tag: string, cls = '', ...kids: Kid[]) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of kids) if (k) e.append(k); return e; };
@@ -26,17 +28,18 @@ export function changes(a: Might, b: Might): [number, string][] {
 
 export class Bag {
   page: OwnPage = 'bag'; /** where the hero stands on this page */ view: HTMLElement | null = null; private order: Order = 'new'; private filter: (typeof FILTERS)[number] = 'all'; private pin: Ref | null = null; private hover: Ref | null = null; private hush: Ref | null = null; private cells: [Ref, HTMLElement][] = []; private sheet!: HTMLElement; private sums!: HTMLElement; private wait = 0; private root: HTMLElement | null = null;
-  constructor(private on: Own) {}
+  private tree: SkillPage; private rack: RackPage;
+  constructor(private on: Own) { this.tree = new SkillPage({ fight: on.fight, cart: on.cart, sound: on.sound, pence: T.pence, changed: () => on.changed('skills') }); this.rack = new RackPage({ fight: on.fight, sound: on.sound, borrow: on.borrow, done: on.close }); }
   private get g() { return this.on.gear(); }
   private get cls() { return this.on.look().cls; }
   /** builds the whole page. fresh = it was just opened */
   open(p: OwnPage, fresh = true): HTMLElement {
     if (fresh) { if (this.page !== p) this.pin = null; this.hover = this.hush = null; } this.page = p; this.cells = []; const g = this.g; if (p === 'stall') g.open(this.on.day(), this.on.seed());
     const tab = (k: OwnPage, key: string) => { const b = h('button', 'tab' + (k === p ? ' on' : ''), T.tabs[k], key ? h('b', 'cap', key) : null) as HTMLButtonElement; b.onclick = () => { if (k !== this.page) this.on.to(k); }; return b; }, close = h('button', 'tab shut', T.close, h('b', 'cap', 'Esc')) as HTMLButtonElement; close.onclick = () => this.on.close();
-    this.sums = h('div', 'sums'); this.sheet = h('div', 'panel sheet'); const root = (this.root = h('div', `own ${p}`, h('div', 'tabs', tab('bag', 'B'), tab('char', 'C'), (this.on.cart() || p === 'stall') && tab('stall', ''), h('span', 'purse', icon('coins'), T.pence(g.coins)), close), this.doll(), ...(p === 'char' ? [this.char()] : [this.sheet, this.pack()]))); this.card(); return root;
+    this.sums = h('div', 'sums'); this.sheet = h('div', 'panel sheet'); if (p !== 'skills') this.tree.shut(); const news = g.grew && this.on.fight().grow.points > 0, S = tab('skills', 'K'); if (news && p !== 'skills') S.classList.add('some'); const lent = p === 'rack', root = (this.root = h('div', `own ${p}`, h('div', 'tabs', ...(lent ? [tab('rack', '')] : [tab('bag', 'B'), tab('char', 'C'), S, (this.on.cart() || p === 'stall') && tab('stall', '')]), h('span', 'purse', icon('coins'), T.pence(g.coins)), close), ...(p === 'skills' ? this.tree.open() : lent ? [this.stand(), ...this.rack.open()] : [this.doll(), ...(p === 'char' ? [this.char()] : [this.sheet, this.pack()])]))); if (p !== 'skills' && !lent) this.card(); return root;
   }
   private again() { const old = this.root, at = old?.querySelector('.scroll')?.scrollTop ?? 0; if (!old) return; const n = this.open(this.page, false); n.style.zoom = old.style.zoom; old.replaceWith(n); const s = n.querySelector('.scroll'); if (s) s.scrollTop = at; }
-  shut() { clearTimeout(this.wait); this.root = this.view = null; this.pin = this.hover = null; this.g.sold = []; }
+  shut() { clearTimeout(this.wait); this.tree.shut(); this.root = this.view = null; this.pin = this.hover = null; this.g.sold = []; }
 
   // ---------- things in their frames
   private find(r: Ref | null): Item | null { const g = this.g; return !r || r.at === 'sack' ? null : r.at === 'bag' ? g.get(r.id) : r.at === 'worn' ? g.worn[r.slot] ?? null : r.at === 'goods' ? g.stall?.goods[r.n] ?? null : g.sold[r.n]?.[0] ?? null; }
@@ -45,6 +48,8 @@ export class Bag {
     e.onpointerenter = () => { this.hover = r; if (i?.fresh && r.at === 'bag') { delete i.fresh; e.querySelector('.new')?.remove(); } if (i) this.on.sound('tick', 0.16, 1.2); this.card(); }; e.onpointerleave = () => { if (same(this.hover, r)) { this.hover = this.hush = null; this.card(); } }; e.onclick = () => { this.pin = same(this.pin, r) ? null : r; for (const [q, c] of this.cells) c.classList.toggle('pin', same(q, this.pin)); this.card(); };
     e.ondblclick = () => { this.pin = null; this.act(r); }; e.oncontextmenu = (v) => { v.preventDefault(); v.stopPropagation(); if (this.page === 'stall' && r.at === 'bag') this.sell(r); else this.act(r); }; this.cells.push([r, e]); return e;
   }
+  /** the hero alone, for the rack */
+  private stand() { const L = this.on.look(); this.view = h('div', 'view'); return h('div', 'doll', h('div', 'side'), h('div', 'mid', this.view, h('span', 'tip', T.turn), h('h2', '', L.name || TEXT.classes[L.cls].name), h('p', '', TEXT.classes[L.cls].name)), h('div', 'side')); }
   private doll() {
     const L = this.on.look(), g = this.g, one = (s: Slot) => { const e = this.put({ at: 'worn', slot: s }, g.worn[s] ?? null, 'big'); return h('div', 'slot', e, h('span', '', T.slot[s])); }; this.view = h('div', 'view'); return h('div', 'doll', h('div', 'side', ...LEFT.map(one)), h('div', 'mid', this.view, h('span', 'tip', T.turn), h('h2', '', L.name || TEXT.classes[L.cls].name), h('p', '', `${TEXT.classes[L.cls].name}. ${TEXT.day(this.on.day())}`), this.sums), h('div', 'side', ...RIGHT.map(one)));
   }
@@ -82,7 +87,7 @@ export class Bag {
     const own: [StatId, number][] = i.base in CHARMS ? [CHARMS[i.base]!, ...i.stats] : i.stats, stats = h('div', 'stats', ...own.map(([s, v]) => h('p', '', h('b', '', show(s, v)), ` ${ITEMS.stat[s]}`))), W = k === 'weapon' ? WEAPONS[i.base]! : null, out: Kid[] = [head, h('div', 'rule')];
     if (big) out.push(h('p', 'main', h('strong', '', String(big[1])), ` ${big[0]}`, old && big[1] !== big[2] && h('em', big[1] > big[2] ? 'up' : 'down', `${big[1] > big[2] ? '+' : ''}${big[1] - big[2]}`), h('small', '', W ? T.pace[W.swing < 1 ? 0 : W.swing > 1 ? 2 : 1]! : T.weightNote[SETS[set!].weight]))); if (own.length) out.push(stats);
     if (i.power) out.push(h('p', 'does gold', ITEMS.power[i.power].does)); if (i.trait) out.push(h('p', 'does', ITEMS.trait[i.trait])); if (set) { const n = (now.sets.find(([s]) => s === set)?.[1] ?? 0); out.push(h('p', n >= 2 ? 'set on' : 'set', h('strong', '', T.setOf(ITEMS.sets[set].name, n)), h('span', '', T.two(this.two(set))))); } if (line) out.push(h('p', 'says', line)); out.push(h('div', 'grow'));
-    if (r.at === 'worn') out.push(h('h3', '', T.worn), !BARE.has(slot) && h('p', 'soft', T.stays)); else if (!next) { const c = W?.cls ?? CLASSES[0]!; out.push(h('p', 'alien', T.other(TEXT.classes[c].name))); }
+    if (r.at === 'worn') out.push(h('h3', '', T.worn), !BARE.has(slot) && h('p', 'soft', T.stays)); else if (!next) { out.push(h('p', 'alien', T.other(usersOf(i.base).map((c) => TEXT.classes[c].name)))); }
     else {
       const a = power(now), b = power(next), pc = (x: number, y: number) => Math.round((y / x - 1) * 100), one = (n: 'harm' | 'grit') => { const d = pc(a[n], b[n]); return h('div', d > 0 ? 'up' : d < 0 ? 'down' : '', h('span', '', T.more[n][0]), h('strong', '', d ? `${d > 0 ? '+' : ''}${d}%` : '0%'), d !== 0 && mark(d > 0 ? 'up' : 'down')); }, D = changes(now, next), main = ITEMS.stat[({ warden: 'def', cantor: 'int', reaver: 'str' } as const)[this.cls]], lost = old ? (old.power && old.power !== i.power ? ITEMS.power[old.power].does : old.trait && old.trait !== i.trait ? ITEMS.trait[old.trait] : '') : '';
       out.push(h('h3', '', T.extra), old && h('p', 'soft', T.instead(nameOf(old))), h('div', 'versus', one('harm'), one('grit')), D.length ? h('div', 'diff', ...D.map(([v, t]) => h('span', v > 0 ? 'up' : 'down', `${v > 0 ? '+' : ''}${v}${t && t !== T.hp && t !== T.cm && t !== ITEMS.stat.kill && t !== ITEMS.stat.ward ? '%' : ''} ${t || main}`))) : h('p', 'soft', T.same), lost && h('p', 'lose', h('strong', '', T.lose), ` ${lost}`));
@@ -115,7 +120,7 @@ export class Bag {
   }
   /** true when the key meant something here */
   key(c: string): boolean {
-    if (c === 'Escape') { this.on.close(); return true; } if (c === 'KeyB' || c === 'KeyC') { const to = c === 'KeyB' ? 'bag' : 'char'; if (this.page === to) this.on.close(); else this.on.to(to); return true; } const r = this.hover ?? this.pin, dir = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[c]; if (dir && this.page !== 'char') { this.step(...dir); return true; }
+    if (c === 'Escape') { this.on.close(); return true; } if (this.page === 'rack') return false; if (c === 'KeyB' || c === 'KeyC' || c === 'KeyK') { const to = ({ KeyB: 'bag', KeyC: 'char', KeyK: 'skills' } as const)[c]; if (this.page === to) this.on.close(); else this.on.to(to); return true; } if (this.page === 'skills') return this.tree.key(c); const r = this.hover ?? this.pin, dir = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[c]; if (dir && this.page !== 'char') { this.step(...dir); return true; }
     if (!r) return false; if (c === 'KeyE') this.act(r); else if (c === 'KeyS' && this.page === 'stall') this.sell(r); else if (c === 'KeyL') this.flag(r, 'lock'); else if (c === 'KeyX') this.flag(r, 'junk'); else return false; return true;
   }
 }

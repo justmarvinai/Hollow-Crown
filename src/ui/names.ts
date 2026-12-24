@@ -3,14 +3,14 @@ import { TONE } from '../content/items';
 import { nameOf } from '../content/text/names';
 import { height } from '../sim/field';
 import type { Fight } from '../sim/fight';
-import { gain, type Item } from '../sim/gear';
+import type { Item } from '../sim/gear';
 import { FLIGHT } from '../sim/loot';
 import { sign } from './icons';
 
 const CLOSE = 5, FAR = 24, GOLD = 40;
 export class Names {
   /** how much better a thing is than what you wear, worked out once for every change of clothes */ private better = new WeakMap<Item, boolean>(); private worn = ''; private ups = new Map<number, number>();
-  up(G: Fight, i: Item) { const w = Object.values(G.gear.worn).map((q) => q?.id ?? 0).join(); if (w !== this.worn) { this.worn = w; this.better = new WeakMap(); } let b = this.better.get(i); if (b === undefined) this.better.set(i, (b = gain(G.hero.cls, G.gear.worn, i) > 0.01)); return b; }
+  up(G: Fight, i: Item) { const w = Object.values(G.gear.worn).map((q) => q?.id ?? 0).join() + G.grow.lvl; if (w !== this.worn) { this.worn = w; this.better = new WeakMap(); } let b = this.better.get(i); if (b === undefined) this.better.set(i, (b = G.gear.gain(i) > 0.01)); return b; }
   draw(c: CanvasRenderingContext2D, dt: number, G: Fight, at: (x: number, y: number, z: number) => readonly [number, number], k: number, all: boolean) {
     const h = G.hero, hand = G.spoils.hand(), L: { id: number; i: Item; x: number; y: number; w: number; t: string; a: number; on: boolean; up: boolean }[] = [], s = 21 * k, tall = 30 * k; c.font = `700 ${s}px 'Grenze'`; c.textAlign = 'left'; c.lineJoin = 'round';
     for (const d of G.spoils.lying) {
