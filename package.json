@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "lab": "vite build --mode lab --outDir .lab",
     "shoot": "node tools/shoot.mjs"
   },
   "dependencies": {

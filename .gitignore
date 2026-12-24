@@ -9,3 +9,4 @@ __pycache__/
 prototypes/style-lab/public/assets.bin
 prototypes/style-lab/public/assets.json
 prototypes/style-lab/public/lab.js
+.lab
