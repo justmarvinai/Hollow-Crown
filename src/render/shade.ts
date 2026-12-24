@@ -1,0 +1,118 @@
+/** Materials of the High Summer look. Every surface shares one set of uniforms, so light and wind always agree. */
+import * as THREE from 'three/webgpu';
+import { fbm } from '../sim/math';
+import { T, sst, lin, type Node } from './tsl';
+
+const { Fn, attribute, cameraPosition, cameraViewMatrix, dot, float, floor, fract, int, instanceIndex, ivec2, length, max, min, mix, normalize, normalView, normalWorld, positionLocal, positionWorld, pow, saturate, sin, cos, atan, exp, step, texture, textureLoad, time, transformNormalToView, transformDirection, uniform, uv, varying, vec2, vec3, vec4, clamp, normalLocal, frontFacing, diffuseColor, positionViewDirection } = T;
+
+export const SUN_DIR = new THREE.Vector3(-0.74, 0.6, -0.32).normalize();
+const C = (h: string) => new THREE.Color(h);
+
+/** tileable detail noise: r soft, g fine, b very fine, a large patches */
+export function noiseTexture() {
+  const S = 256, d = new Uint8Array(S * S * 4), st = (q: number) => Math.min(255, Math.max(0, ((q - 0.5) * 1.35 + 0.5) * 255));
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4, n = (f: number, o: number) => fbm((x / S) * f, (y / S) * f, o, f); d[i] = st(n(8, 4)); d[i + 1] = st(n(32, 3)); d[i + 2] = st(n(64, 2)); d[i + 3] = st(n(4, 4)); }
+  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
+export type Tex = Record<'noise' | 'leaf' | 'clouds' | 'turfC' | 'turfN' | 'pathC' | 'pathN' | 'soilC' | 'soilN', THREE.Texture>;
+export type Uni = ReturnType<typeof makeUniforms>;
+export function makeUniforms() {
+  return {
+    sunDir: uniform(SUN_DIR.clone()), sun: uniform(C('#ffd8a2')), wind: uniform(1), cloud: uniform(0.36), fogC: uniform(C('#b4cdea')), fogS: uniform(C('#ffe2b4')), fogD: uniform(0.0027),
+    /** marks on the ground: rg bend direction, b pressed, a cut. rect = x0, z0, 1/w, 1/h */
+    markRect: uniform(new THREE.Vector4(0, 0, 1, 1)), hero: uniform(new THREE.Vector3()), dt: uniform(0.016),
+  };
+}
+
+export class Shade {
+  constructor(public U: Uni, public tx: Tex, public marks: THREE.Texture) {}
+
+  // ---------- shared pieces ----------
+  cloudLight(p: Node = positionWorld): Node { const n = texture(this.tx.noise, p.xz.mul(0.0115).add(vec2(time.mul(0.0035), time.mul(0.0012)))).a; return mix(float(1), sst(0.42, 0.56, n).oneMinus(), this.U.cloud); }
+  /** slow colour drift shared by turf and everything growing on it */
+  macro(xz: Node): Node { const a = texture(this.tx.noise, xz.mul(0.013)).level(0), b = texture(this.tx.noise, xz.mul(0.047)).level(0); return vec2(a.a.mul(0.6).add(b.r.mul(0.4)), b.g); }
+  turfTint(xz: Node): Node { const m = this.macro(xz); return mix(vec3(0.62, 1.02, 0.42), vec3(1.4, 1.34, 0.66), sst(0.34, 0.64, m.x)).mul(m.y.mul(0.5).add(0.76)); }
+  windAt(p: Node, amp: Node | number): Node { const g = texture(this.tx.noise, p.xz.mul(0.021).add(vec2(time.mul(0.045), time.mul(0.02)))).level(0).r.sub(0.36).mul(2.4); const f = sin(time.mul(3.1).add(p.x.mul(1.9)).add(p.z.mul(2.3))).mul(0.16); return vec3(g.add(f).mul(amp), g.mul(-0.22).mul(amp), g.mul(0.35).add(f).mul(amp)).mul(this.U.wind); }
+  mark(xz: Node): Node { return texture(this.marks, xz.sub(this.U.markRect.xy).mul(this.U.markRect.zw)).level(0); }
+  fog(): [Node, Node] { const v = positionWorld.sub(cameraPosition), d = length(v); const f = exp(d.mul(this.U.fogD).mul(exp(max(positionWorld.y, 0).mul(-0.012))).negate()).oneMinus(); const s = pow(saturate(dot(normalize(v), this.U.sunDir)), 4); return [mix(this.U.fogC, this.U.fogS, s.mul(0.9).add(0.1)), saturate(f)]; }
+
+  // ---------- sky ----------
+  sky() {
+    const U = this.U, d = normalize(positionLocal), h = saturate(d.y), s = saturate(dot(d, U.sunDir)); const mid = vec3(0.36, 0.58, 0.88), hor = vec3(0.98, 0.86, 0.68);
+    const base = mix(mix(hor, mid, sst(0, 0.16, h)), vec3(0.09, 0.26, 0.66), sst(0.1, 0.62, h)).add(U.sun.mul(pow(s, 9).mul(0.45).add(pow(s, 900).mul(20))));
+    const az = atan(d.x, d.z.negate()).div(2.0944), y = d.y.mul(1.55).add(0.03), t = texture(this.tx.clouds, vec2(az.add(0.12).add(time.mul(0.0006)), y)).level(0), al = t.a.mul(sst(0, 0.03, y)).mul(sst(1, 0.9, y)), hi = vec3(1.75, 1.6, 1.38), l = pow(t.r, 1.25);
+    const c = mix(base, mix(vec3(0.42, 0.55, 0.8), mix(mid, hi, 0.25), t.g.mul(0.6)).mul(l.oneMinus()).add(hi.mul(l)).add(U.sun.mul(pow(s, 5)).mul(0.5)), al.mul(0.98));
+    const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false }); m.colorNode = mix(c, mix(hor, c, 0.35), sst(0.11, 0, d.y)); return m;
+  }
+
+  // ---------- ground ----------
+  ground() {
+    const { tx, U } = this, g = attribute('aG', 'vec4'), x = positionWorld.xz, a = texture(tx.noise, x.mul(0.052)), b = texture(tx.noise, x.mul(0.21)); const rot = vec2(x.x.mul(0.819).sub(x.y.mul(0.574)), x.x.mul(0.574).add(x.y.mul(0.819)));
+    const two = (t: THREE.Texture, s: number): Node => mix(texture(t, x.mul(s)), texture(t, rot.mul(s * 0.83).add(0.37)), sst(0.4, 0.6, a.r));          // hide the repeat
+    const tc = two(tx.turfC, 0.25), tn = two(tx.turfN, 0.25), pc = two(tx.pathC, 0.25), pn = two(tx.pathN, 0.25), sc = two(tx.soilC, 0.25), sn = two(tx.soilN, 0.25);
+    const wob = a.r.sub(0.5).mul(1.5).add(b.g.sub(0.5).mul(0.8)); const mk = this.mark(x);
+    // height-aware blending: grass creeps in low between stones
+    const e = saturate(sst(0.8, 1.9, g.y.add(wob)).add(tc.a.sub(pc.a).mul(0.35)).sub(0.05)), eg = sst(0.32, 0.66, e); const barl = sst(0.35, 0.65, g.z.add(b.g.sub(0.5).mul(0.4)));
+    const turf = tc.rgb.mul(this.turfTint(x)).mul(1.5), path = pc.rgb.mul(vec3(1.06, 1.05, 0.98)).mul(sst(0.2, 1.1, g.y).mul(0.22).oneMinus().add(0.1)), soil = sc.rgb.mul(1.12);
+    // distant quilt of fields and hedgerows
+    const r = rot.div(vec2(44, 31)).add(a.r.mul(0.2)), cell = floor(r), hh = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453)), f = fract(r), ed = min(min(f.x, f.x.oneMinus()).mul(44), min(f.y, f.y.oneMinus()).mul(31)), row = sin(x.x.mul(hh.mul(1.6).add(0.6)).add(x.y.mul(1.1))).mul(0.07).add(0.93);
+    const crop = mix(mix(vec3(0.3, 0.42, 0.09), vec3(0.78, 0.55, 0.16), step(0.5, hh)), mix(vec3(0.6, 0.5, 0.18), vec3(0.32, 0.17, 0.42), step(0.88, hh)), step(0.72, hh)).mul(row).mul(b.g.mul(0.5).add(0.75)), quilt = mix(vec3(0.07, 0.11, 0.03), crop, sst(0.7, 2, ed.add(b.g)));
+    const near = mix(mix(path, turf, eg), soil, barl), col = mix(near, quilt, g.w); const press = mk.b.mul(eg);
+    const n = mix(mix(pn, tn, eg), sn, barl), k = mix(float(0.9), 0.35, g.w), bump = vec3(n.x.sub(0.5), 0, n.y.sub(0.5)).mul(2).mul(k);
+    const m = new THREE.MeshStandardNodeMaterial(); m.colorNode = col.mul(this.cloudLight()).mul(press.mul(0.28).oneMinus()).mul(mix(n.z.mul(0.55).add(0.45), 1, g.w)); m.roughnessNode = mix(n.w, 0.95, 0.6); m.metalnessNode = float(0); m.normalNode = transformNormalToView(normalize(normalLocal.add(bump))); m.aoNode = mix(n.z.mul(0.8).add(0.2), 1, g.w); void U; return m;
+  }
+
+  // ---------- masonry, timber, cloth ----------
+  kit() {
+    const aC = attribute('aCol', 'vec4'), aM = attribute('aMat', 'vec4'), p = positionWorld, tri = texture(this.tx.noise, p.xy.mul(0.9).add(p.zz.mul(0.7))).rgb, fine = texture(this.tx.noise, p.xy.mul(3.1).add(p.zz.mul(2.3))).rgb, k = tri.g.mul(0.5).add(fine.g.mul(0.35)).add(0.6);
+    const base = lin(aC.rgb).mul(mix(1, k, aM.x.mul(-0.5).add(1))).mul(mix(0.6, 1, aC.a)).mul(1.06); const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }); const V = normalize(cameraPosition.sub(p)), rim = pow(saturate(dot(normalWorld, V)).oneMinus(), 3).mul(saturate(normalWorld.y.mul(0.6).add(0.5)));
+    m.colorNode = base.mul(this.cloudLight()); m.metalnessNode = aM.x; m.roughnessNode = clamp(aM.y.add(tri.r.sub(0.5).mul(0.3)), 0.3, 1); m.aoNode = aC.a; m.normalNode = normalize(normalView.add(tri.sub(0.46).mul(mix(0.3, 0.1, aM.x))).add(fine.sub(0.48).mul(0.3))); m.emissiveNode = lin(aC.rgb).mul(aM.z).mul(2.2).add(base.mul(this.U.sun).mul(rim).mul(0.7).mul(aC.a)); return m;
+  }
+
+  // ---------- anything that grows ----------
+  private plantMaterial(o: { color: Node; pos: Node; normal: Node; ao: Node; trans: number; mask?: Node; glow?: Node }) {
+    const m = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide }), U = this.U; m.colorNode = o.color.mul(this.cloudLight()); m.positionNode = o.pos; m.normalNode = o.normal; m.aoNode = o.ao; if (o.mask) m.maskNode = o.mask; if (o.glow) m.emissiveNode = o.glow;
+    (m as any).setupLightingModel = () => new PlantLight(o.trans, U.sunDir); return m;
+  }
+  leaf() {
+    const aC = attribute('aCol', 'vec4'), t = texture(this.tx.leaf, uv()), base = lin(aC.rgb).mul(pow(t.r, 1.4).mul(2.1)).mul(mix(0.5, 1.1, aC.a)); const sway = this.windAt(positionLocal, 0.1).mul(sst(0.6, 4, positionLocal.y)), jit = sin(time.mul(4.3).add(positionLocal.x.mul(7)).add(positionLocal.z.mul(9))).mul(0.012);
+    return this.plantMaterial({ color: base, pos: positionLocal.add(sway).add(vec3(jit, jit, 0).mul(this.U.wind)), normal: transformNormalToView(normalLocal), ao: aC.a, trans: 0.75, mask: t.a.greaterThan(0.45) });
+  }
+  /** instanced plants. iPos = xyz + turn, iVar = width, height, dryness, shade */
+  flora(kind: 'grass' | 'flower' | 'barley' | 'wort') {
+    const ip = attribute('iPos', 'vec4'), iv = attribute('iVar', 'vec4'), vc = attribute('aCol', 'vec4'), cs = cos(ip.w), sn = sin(ip.w), l = positionLocal, U = this.U, mk = this.mark(ip.xz), cut = mk.a, press = mk.b, push = mk.xy.sub(0.5).mul(2);
+    const stub = kind === 'barley' ? mix(float(1), float(0.16), sst(0.3, 0.7, cut)) : mix(float(1), float(0.45), sst(0.3, 0.7, cut)); const hy = l.y.mul(iv.y).mul(stub), q = vec3(l.x.mul(iv.x), hy, l.z.mul(iv.x)); const w = vec3(q.x.mul(cs).add(q.z.mul(sn)), q.y, q.z.mul(cs).sub(q.x.mul(sn)));
+    const sway = vc.w.mul(iv.y).mul(stub), amp = { grass: 0.17, flower: 0.13, barley: 0.2, wort: 0.1 }[kind]; const wind = this.windAt(ip, amp).mul(sway).mul(press.mul(0.8).oneMinus()); const flat = saturate(press.mul(kind === 'barley' ? 0.8 : 0.9)), lean = vec3(push.x, 0, push.y).mul(hy).mul(1.15);
+    const pos = vec3(w.x, w.y.mul(flat.mul(0.72).oneMinus()), w.z).add(lean.mul(saturate(length(push).add(flat)))).add(wind).add(ip.xyz); const nl = normalLocal, n0 = vec3(nl.x.mul(cs).add(nl.z.mul(sn)), nl.y, nl.z.mul(cs).sub(nl.x.mul(sn)));
+    const vv = varying(iv), vC = varying(vc); let color: Node, ao: Node, nrm = n0;
+    if (kind === 'grass') {
+      const turf = varying(texture(this.tx.turfC, ip.xz.mul(0.25)).level(6).rgb.mul(this.turfTint(ip.xz)).mul(1.5)); const t = vC.x, dry = saturate(vC.z.add(vv.z)); const tip = mix(turf.mul(vec3(1.5, 1.42, 0.95)), vec3(0.72, 0.56, 0.24), dry.mul(0.75)); color = mix(turf.mul(0.62), tip, pow(t, 0.9)).mul(vC.y.mul(0.5).add(0.76)).mul(vv.w); ao = t.mul(0.7).add(0.3); nrm = mix(n0, vec3(0, 1, 0), 0.62);
+    } else if (kind === 'barley') { const mac = varying(this.macro(ip.xz)); color = lin(vC.rgb).mul(mix(vec3(0.96, 0.94, 0.9), vec3(1.22, 1.08, 0.86), mac.x)).mul(vv.w).mul(1.18); ao = sst(0, 0.75, vC.w).mul(0.72).add(0.28); nrm = mix(n0, vec3(0, 1, 0), 0.4); }
+    else { color = lin(vC.rgb).mul(vv.w); ao = vC.w.mul(0.5).add(0.5); nrm = mix(n0, vec3(0, 1, 0), 0.3); }
+    const glow = kind === 'wort' ? lin(vC.rgb).mul(sst(0.6, 1, vC.w)).mul(sin(time.mul(1.3).add(ip.x)).mul(0.12).add(0.3)) : undefined; void U;
+    return this.plantMaterial({ color, pos, normal: transformNormalToView(normalize(nrm)), ao, trans: kind === 'flower' ? 0.55 : 0.6, glow });
+  }
+
+  // ---------- people ----------
+  /** GPU skinning from a palette texture: one row per person, three texels per bone. iFx = flash, unravel, glow, tone */
+  person(t: { c: THREE.Texture; n: THREE.Texture; m: THREE.Texture }, palette: THREE.Texture) {
+    const si = attribute('si', 'vec4'), sw = attribute('sw', 'vec4'), fx = varying(attribute('iFx', 'vec4')), row = int(instanceIndex); const r = [vec4(0).toVar(), vec4(0).toVar(), vec4(0).toVar()] as Node[];
+    const skin = Fn(() => { for (const c of ['x', 'y', 'z', 'w'] as const) { const b = int(si[c].add(0.5)).mul(3), w = sw[c]; for (let i = 0; i < 3; i++) r[i].addAssign(textureLoad(palette, ivec2(b.add(i), row)).mul(w)); } const p = vec4(positionLocal, 1); return vec3(dot(r[0], p), dot(r[1], p), dot(r[2], p)); });
+    const m = new THREE.MeshStandardNodeMaterial(); m.positionNode = skin(); const v = r.map((x) => varying(x.xyz)); const nt = texture(t.n, uv()).xyz.mul(2).sub(1), nw = normalize(vec3(dot(v[0], nt), dot(v[1], nt), dot(v[2], nt)));
+    const alb = texture(t.c, uv()).rgb, o = texture(t.m, uv()), V = normalize(cameraPosition.sub(positionWorld)), fres = pow(saturate(dot(nw, V)).oneMinus(), 3); const n1 = texture(this.tx.noise, uv().mul(5)).g, un = fx.y, edge = sst(un.sub(0.02), un.add(0.07), n1.mul(0.9).add(0.05));
+    m.normalNode = transformDirection(nw, cameraViewMatrix); const lift = mix(1.22, 1.06, o.b); m.colorNode = mix(alb.mul(lift), vec3(0.95, 0.7, 0.25), step(0.001, un).mul(edge.oneMinus()).mul(0.8)).mul(this.cloudLight()).mul(fx.w); m.aoNode = o.r.mul(0.75).add(0.25); m.roughnessNode = clamp(o.g, 0.27, 1); m.metalnessNode = o.b.mul(0.92);
+    const rim = alb.add(0.04).mul(this.U.sun).mul(fres).mul(saturate(nw.y.mul(0.55).add(0.55))).mul(1.15).mul(o.r); m.emissiveNode = rim.add(alb.mul(o.a).mul(fx.z.mul(2.4).add(1.1))).add(vec3(1, 0.93, 0.8).mul(fx.x)).add(vec3(1.0, 0.62, 0.12).mul(step(0.001, un)).mul(sst(0.12, 0, edge.sub(0.5).abs())).mul(1.6));
+    m.maskNode = n1.greaterThan(un.mul(1.02).sub(0.01)); return m;
+  }
+}
+
+/** Soft wrapped sunlight plus light shining through from behind. Both respect shadows. */
+class PlantLight extends (THREE as any).PhongLightingModel {
+  constructor(private trans: number, private sunDir: Node) { super(false); }
+  direct({ lightDirection, lightColor, reflectedLight }: any) {
+    const nl = dot(normalView, lightDirection), wrap = saturate(nl.mul(0.62).add(0.38)), back = saturate(nl.negate().mul(0.5).add(0.5)).mul(this.trans), glare = pow(saturate(dot(positionViewDirection, lightDirection).negate()), 3).mul(this.trans * 1.6); void this.sunDir;
+    reflectedLight.directDiffuse.addAssign(lightColor.mul(diffuseColor.rgb).mul(1 / Math.PI).mul(wrap.add(back.mul(0.55)).add(glare)));
+  }
+}
+export { frontFacing, floor };
