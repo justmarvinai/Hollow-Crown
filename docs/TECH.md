@@ -70,7 +70,7 @@ tests/        rules tests
 | Draw calls | 600. M1 with 16 enemies: about 110 |
 | Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
-| First load to title | 20 MB |
+| First load to title | 20 MB. M1: 22 MB, of which 6 are props stored uncompressed. Pack them in M2 |
 | Each region | 18 MB, loaded in the background |
 | Whole game | 150 MB |
 
