@@ -1,75 +1,92 @@
 # Roadmap
 
-Each milestone ends with something you can play at a link. I stop there, tell you what to try, and wait for your feedback and your **GO** before starting the next one.
+Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M0. Waiting for answers in [USER_QUESTIONS.md](USER_QUESTIONS.md).**
+**Now: M0 is done. Waiting for GO on M1.**
 
-## M0: Direction
-- [x] Test the asset pipeline and renderer for real
-- [x] Three playable art directions, field and boss camera
-- [x] Design, story, writing, art and technical docs
-- [ ] Your answers
-- [ ] Docs updated, look locked
-- [ ] **GO**
+## Part one: make it feel right
 
-## M1: First Fight
-*Is it fun to hit things?* One meadow, no story.
-- Project setup, deployment, performance panel, quality presets
-- Rigged and animated characters; all three classes with one weapon each
-- Movement, dash, chain, heavy, three abilities per class
-- Four enemy types and one elite, pack behaviour, hit feedback, sound
-- The chosen look at full quality, with grass that bends around you
+### M1: The Field
+*Does it look real, and does swinging a sword feel great?*
+- Project setup, quality presets, 21:9 support, performance panel
+- The realism step: one character and one meadow, shown next to the M0 frame before anything is built on top
+- The Warden, fully animated with sword and shield: moving, dash, four-hit chain, heavy, three abilities
+- Hollowed harvesters and levies with full hit reactions and deaths; grass, barley and cloaks that react
+- Sound for all of it
 
-**Done when** a five-minute fight is fun with no rewards at all, and it holds 60 fps on your machine.
+**Done when** five minutes of hitting things is fun with no reward at all, and it runs smoothly on your PC.
 
-## M2: Loot and Growth
-*Do I want one more drop?*
-- Character creation, saves, levels, main stats
-- All eight gear slots, visible on the character; rarities, random stats, drops, chests
-- All 15 weapon types with their own attack chains
-- Inventory, character and skill screens, item comparison, skill trees
+### M2: Three Ways to Fight
+- Cantor and Reaver, each with a weapon and three abilities
+- Two more enemies, pack behaviour, the first elite, things in the world to use against enemies
+- Title screen and character creation
 
-**Done when** you can tell what your character is wearing from the normal camera, and you changed weapon because it felt better.
+**Done when** the three classes feel like three different games, and packs make you think.
 
-## M3: Company and Town
-*Do I care who I'm with?*
-- Harrow Cross, The Spare Horse, traders, smith
-- Dialogue, quests, journal, map
-- Companions: Hob and Maud, orders, gear, skills, tavern swapping
+### M3: Loot
+- Items, rarities, drops, chests; all eight slots visible on your character
+- The first six armour sets, inventory and character screens, the crown bar
+- Saves
+
+**Done when** you can tell what you're wearing from the normal camera, and you want one more drop.
+
+### M4: Arsenal
+- All 15 weapon types with their own chains and heavies
+- Levels, main stats, nine abilities per class, the rose-window skill trees
+
+**Done when** you switched weapon because it *felt* better, not because the number was higher.
+
+## Part two: people
+
+### M5: Harrow Cross
+- The town: traders, smith, dialogue, quests, journal, map
+- The Spare Horse
+
+### M6: Company
+- Companions: Hob and Maud, orders, gear, skills, swapping, first personal scenes
 
 **Done when** you notice Hob is missing after you leave him behind.
 
-## M4: Kingsacre, finished
-*This is the quality bar for the whole game.*
-- The turn-based duel system
-- Kingsacre complete: story, side areas, dungeon, secrets, elites, field work, events
-- The Reeve
-- Prologue and the first story chapter
+### M7: The Duel
+- The turn-based system, complete: timeline, Resolve, break, timed presses, intent
+- The Reeve in three phases, with entrance, music and death
 
-**Done when** it plays as a complete two-hour game from the title screen to the Reeve's death.
+**Done when** you lose to him, know why, and want to go again at once.
 
-## M5: Hartwood and the Low Fen
-- Two regions, two officers, Perrin, Wat and the hidden Tib
-- First dark region
-- The story turn in Harrow Cross
+### M8: Kingsacre
+*The quality bar for everything after.*
+- The whole first region: prologue, story, side areas, dungeon, secrets, elites, events
+- Field work, so what you do outside changes the Reeve's duel
 
-## M6: The Chalk Downs and the Deepings
-- Two regions, two officers, Aveline and Gisla
-- Mounted enemies; underground lighting
+**Done when** it plays as a finished two-hour game from title screen to the Reeve's fall.
 
-## M7: The King's Garden and Crownhold
-- Final regions, Joan, King Osbert, the crown
-- Both endings, both versions of the world afterwards
+## Part three: the kingdom
 
-**Done when** the story can be finished with every class.
+Each region brings its own enemies, elites, dungeon, field work, officer, companion, three armour sets and music.
 
-## M8: Depth
-- All Legendary and Mythical items, crafting, remaining companion quests
-- Crown Tiers, The Long Table
-- Balance pass on all difficulties, using simulated fights and your notes
+| | Region | Officer | Joins you | Also new |
+|---|---|---|---|---|
+| **M9** | Hartwood | The Huntmaster | Perrin | Beasts, hunting and being hunted |
+| **M10** | The Low Fen | The Toll-Dame | Wat | First dark region, water, the story turn in Harrow Cross |
+| **M11** | The Chalk Downs | The Marshal | Aveline | Mounted enemies, the tournament |
+| **M12** | The Deepings | The Mint-Master | Gisla | Underground light, the hidden Tib |
+| **M13** | The King's Garden and Crownhold | King Osbert, the crown | Joan | The endings |
 
-## M9: Release
-- Performance, loading, accessibility, rebinding, tutorial pass
-- Full read-through of every line of text
-- Music and sound mix
-- Bug sweep, final build
+**M13 is done when** the story can be finished with every class.
+
+## Part four: the long game
+
+### M14: Legends
+- All Legendary powers and Mythical items, crafting, every companion's personal quest
+
+### M15: After the Crown
+- Crown Tiers, The Long Table, one-life mode
+- Balance pass on every difficulty, using simulated fights and your notes
+
+### M16: Release
+- Performance, loading, accessibility, key rebinding, tutorial
+- A full read-through of every line of text; music and sound mix; bug sweep
+
+## Why this order
+
+The three things most likely to fail come first and separately: **realism and animation (M1)**, **the group (M6)** and **the switch to turn-based (M7)**. All three are proven before a whole region depends on them, and one region is truly finished before the other five begin.

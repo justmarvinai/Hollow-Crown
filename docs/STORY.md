@@ -65,7 +65,9 @@ You choose after the last fight.
 - **Someone wears it.** You, Joan, or the Chancellor if you did the work that makes it possible. The hollowing stops. The fields stay gold. One person starts to go quiet.
 - **You destroy it.** The hollowing stops. So do the perfect harvests. The world you return to has weeds, rain and mud, and an empty barn that everybody has to talk about.
 
-Both are playable afterwards and **both change how the world looks**. The epilogue walks you back through Harrow Cross either way. Neither is labelled as the good one.
+Both are playable afterwards. The epilogue walks you back through Harrow Cross either way, and neither is labelled as the good one.
+
+**Scope**: the map stays the same. If the crown is destroyed, regions switch to a second set of light, weather and plant settings, and Harrow Cross gets new conversations. No rebuilt places.
 
 ## Rules of the world
 

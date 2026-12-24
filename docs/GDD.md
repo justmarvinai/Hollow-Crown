@@ -1,6 +1,6 @@
 # Hollow Crown: game design
 
-Status: draft, waiting for answers in [USER_QUESTIONS.md](../USER_QUESTIONS.md). A mark like *(Q7)* means that answer can change the line.
+Status: current plan, updated with your answers. They are recorded in [USER_QUESTIONS.md](../USER_QUESTIONS.md). How things move and hit is in [FEEL.md](FEEL.md); the interface is in [UI.md](UI.md).
 
 ## The game in one paragraph
 
@@ -15,6 +15,28 @@ Use these to settle arguments. If a feature serves none of them, cut it.
 3. **Two fights, one build.** Gear, skills and companions matter in both the field and the boss duel. Nothing you earn is useful in only one of them.
 4. **You are not alone.** Companions have jobs, opinions and gear. Losing one in a fight should hurt your plan, not only your numbers.
 5. **Something new in your hands every ten minutes.** A weapon with a different rhythm, a skill change, a new person, a new place.
+
+**Tone of violence**: no blood, anywhere. The hollowed burst into straw and gold petals. Living opponents drop, yield or run.
+
+## Tactics first
+
+Fights should be a real challenge you can solve. Three rules decide every balance question:
+
+1. **The wrong plan loses, even played well. The right plan wins with ordinary reflexes.** Speed helps, thinking decides.
+2. **Every pack asks a question.** Who first? From where? With what? If holding left click answers it, the pack is broken.
+3. **Losing teaches something.** After a death the player can name what killed them and what to change.
+
+Targets on Normal, checked with simulated fights and your notes:
+
+| | Target |
+|---|---|
+| Ordinary pack | Costs a fifth to a third of your health if played carelessly |
+| Elite, first meeting | Won on the first or second try |
+| Officer, first meeting, field work done | Two to four tries |
+| Officer, no field work | Clearly harder; a badge of honour |
+| Dying in the open world | About once every 30 to 45 minutes |
+
+**What tactics are made of**: hitting from behind or the side (+25%), breaking guards with heavies, interrupting casters, splitting packs with doorways and walls, slamming enemies into things, choosing the damage type, companion orders, and **the place itself**. Every region has at least two things to use: dry barley burns, beehives fall, carts roll, mine props give way.
 
 ## The core loop
 
@@ -44,8 +66,6 @@ A class decides your resource, your Q/E/R and your skill tree. Your **weapon** d
 | Alone | Slow and very hard to kill | Not helpless: offensive chords hit hard | Quick kills, thin armour |
 | Weapons | Sword & shield, mace, morning star, twin hammers, greatsword | Staff, combat staff, wand & tome, mace, crossbow, shortsword | Shortsword, twin daggers, twin axes, great axe, greatsword, spear, dual crossbows |
 
-*(Q8 names, Q9 abilities)*
-
 **Starting abilities**
 
 | | Q | E | R |
@@ -54,9 +74,20 @@ A class decides your resource, your Q/E/R and your skill tree. Your **weapon** d
 | Cantor | **Bright Note**: a bouncing bolt that heals allies it touches | **Refrain**: repeats your last chord for free | **Full Choir**: 6 seconds in which every hit is a chord |
 | Reaver | **Reap**: spinning cut that pulls enemies in | **Blood Up**: spend health for speed and leech | **Headsman**: leap; kills reset it |
 
-Each slot unlocks two alternatives by level 20, and each ability has upgrade choices that change how it behaves. So there are nine abilities per class and three equipped.
+**Unlocked later.** Nine abilities per class. Only three can be equipped, one per key, next to the left-click chain and right-click heavy. New ones open at levels 4, 7, 10, 13, 16 and 20.
 
-**Skill trees**: about 45 nodes per class in three branches. No "+2% damage" filler nodes; small stats come from gear. Respec at the tavern for gold *(Q12)*.
+| | Q | E | R |
+|---|---|---|---|
+| Warden | **Hook and Drag**: chain throw that pulls small enemies in, or you to big ones | **Dare**: nearby enemies must attack you; each hit taken fills Guard | **Gatehouse**: raises a stone wall for a few seconds |
+| | **Low Wall**: advance behind the shield, stopping arrows and shoving | **Iron Oath**: take half of an ally's damage | **Last Man**: for six seconds you cannot fall, then heal for damage dealt |
+| Cantor | **Knell**: a widening ring that slows and interrupts | **Lullaby**: a patch of sleep; the first blow on a sleeper crits | **Requiem**: raises downed allies in a burst of light |
+| | **Undertone**: held note, a piercing beam | **Round**: the next companion ability repeats at half strength | **Discord**: enemies fight each other |
+| Reaver | **Cut Through**: up to three slashing dashes | **Feint**: leave an opening; dodging through it guarantees a critical | **Red Harvest**: five seconds in which Momentum cannot drop; kills extend it |
+| | **Flense**: thrown weapon that comes back | **Trophy**: mark one enemy; its death refills everything | **Long Swing**: one huge charged arc, stronger the more it hits |
+
+Each ability has upgrade choices that change how it behaves. Abilities adapt to your weapon, so a Reaver with crossbows leaps and shoots.
+
+**Skill trees**: about 45 nodes per class in three branches. No "+2% damage" filler nodes; small stats come from gear. Respec any time at the tavern for gold: cheap early, never painful.
 
 ## Real-time combat
 
@@ -65,7 +96,7 @@ Each slot unlocks two alternatives by level 20, and each ability has upgrade cho
 - **Space**: dash toward movement. Two charges, about 1.2 s each. Cancels attack recovery and passes through enemies, with a short window of invulnerability.
 - **Q / E / R**: abilities on resource and cooldown. **1**: healing flask, refilled by kills. **2**: utility item.
 - **Input buffer** of 150 ms, so presses during a swing are never lost.
-- **Hit feedback, always all of it**: hit-stop (30 to 90 ms by weight), flash, directional knockback, spark or splinter effect, camera kick, layered sound. Camera shake has a slider.
+- **Hit feedback, always all of it**: hit-stop (35 to 130 ms by weight, exact values in [FEEL.md](FEEL.md)), flash, directional knockback, spark or splinter effect, camera kick, layered sound. Camera shake has a slider.
 
 **Fairness rules**
 - Red ground shapes mean "leave". Every heavy enemy attack has a readable wind-up of at least 0.45 s.
@@ -84,9 +115,10 @@ Reaching an officer cuts to a separate arena built from that zone, at eye level 
 - **Party**: you plus up to three companions. The first boss assumes you and one companion.
 - **Timeline** across the top shows who acts next. Speed matters. Some moves push a target back.
 - **Resolve**: a shared pool. *Strike* adds 1, *Guard* adds 1 and halves the next hit, abilities cost 1 to 4.
-- **Timed presses** *(Q10)*: press left click as your blow lands for a bonus. Press Space as theirs lands to dodge, or right click to parry with a tighter window for a counter. An automatic setting is available.
+- **Timed presses**: press left click as your blow lands for up to 20% more. Press Space as theirs lands to halve it, or right click in a tighter window to parry, take nothing and strike back. Good timing gives an edge. It never replaces a plan: signature moves have to be answered with the right action, not with reflexes. An automatic setting is available.
 - **Break bar**: each officer has two weaknesses among slash, pierce, blunt, fire, frost and light. Break it and they lose their next turn and take extra damage.
 - **Phases**: three each. A phase changes the arena, not just the numbers.
+- **Positions**: front and back row. Tanks can stand in for someone, spears reach over, some attacks hit a whole row.
 - **Intent**: you always see what the boss is about to do, unless hiding it is that boss's trick.
 - **Length**: 6 to 10 minutes. Lose, and you retry at once with a different line-up or loadout.
 
@@ -102,7 +134,7 @@ Reaching an officer cuts to a separate arena built from that zone, at eye level 
 
 ## Companions
 
-Eight can be recruited, three can come along; switch at the tavern in Harrow Cross *(Q11)*. Each has two roles you can put them in, their own weapon types, all eight gear slots, a small skill tree of 12 nodes and a personal quest. Details are in [STORY.md](STORY.md).
+Eight can be recruited, three can come along; switch at the tavern in Harrow Cross. In duels you command everyone. Each has two roles you can put them in, their own weapon types, all eight gear slots, a small skill tree of 12 nodes and a personal quest. Details are in [STORY.md](STORY.md).
 
 - In the field they act on their own and follow three stances: *with me*, *hold*, *go wild*. Hold **Tab** to give a target or place.
 - They never steal the show: they deal about a third of what a player build does, and they draw fire, heal, control or break guards.
@@ -124,6 +156,8 @@ Six regions around one town, joined by roads and gates. Each is wide enough to w
 
 **Each region has**: a main road and at least three side areas, one side dungeon with an elite, three fixed elites, field work, 12 to 20 secrets, two repeating world events and one moment built purely to make you stop and look.
 
+**After the ending**, your choice changes the kingdom's *weather and colours*, not its map. If the crown is destroyed, the same places get rain, weeds, duller fields and fewer flowers, and Harrow Cross has new conversations. This uses the settings every region already has, so it costs little.
+
 **Harrow Cross** is the town. It begins half empty. People you help move in: smith, tailor, herbalist, map seller, a very bad bard. The inn is called The Spare Horse.
 
 ## Items
@@ -140,22 +174,24 @@ Six regions around one town, joined by roads and gates. Each is wide enough to w
 | Mythical | Crimson and gold | 5 | Boss-only. A power plus its own look and effect (two per officer, 14 total) |
 
 - **Main stats** are Defense, Intelligence and Strength, plus Vitality for everyone. Drops lean toward your party (about 70%), so most loot is useful to *someone* you travel with.
-- **Characteristics**: weight changes dash distance, material changes resistances, and origin ("Hartwood-made") counts toward small two-piece bonuses.
-- **You wear what you find.** Every armour slot has separate models per material tier, coloured by the item. Epic and up add trim, glow or moving parts. Weapons are always their real model.
+- **Characteristics**: weight (heavy, medium, light) changes dash distance, material changes resistances, and origin ("Hartwood-made") counts toward small two-piece bonuses.
+- **You wear what you find.** Eighteen regional armour sets with their own theme, listed in [ART.md](ART.md), freely mixed. Higher rarity adds craft: trim, then moving parts, then a unique piece. Weapons are always their real model.
 - **Sources**: enemies, elites, chests, secrets, traders, quests, officers. Beams of light mark Epic and up, with a different sound for each tier.
-- **Smith**: upgrade, reroll one stat, salvage, move a legendary power to another item *(M8)*.
+- **Smith**: upgrade, reroll one stat, salvage, move a legendary power to another item *(M14)*.
 - **Protection against bad luck**: long dry spells quietly raise the chance of an Epic or better.
 
 ## Progression
 
-- Level cap 40; the story ends around 36. Every level gives a skill point. Levels 5, 10, 15 and 20 also open an ability choice.
-- Zones have fixed level ranges, so coming back strong feels strong *(Q13)*.
+- Level cap 40; the story ends around 36. Every level gives a skill point. New abilities open at levels 4, 7, 10, 13, 16 and 20.
+- Zones have fixed level ranges, so coming back strong feels strong. Enemies never level with you; only Crown Tiers scale.
 - Companions share your level.
-- **After the story**: *Crown Tiers* reopen every region with new modifiers, harder officers and Mythical chances, plus **The Long Table**, a boss rush in the Crownhold great hall *(Q15)*.
+- **After the story**: *Crown Tiers* reopen every region with new modifiers, harder officers and Mythical chances, plus **The Long Table**, a boss rush in the Crownhold great hall. An optional one-life mode opens too.
+
+**Length**: about 12 hours for a first, relaxed playthrough with every conversation and plenty of looking around. Rough split: each region about an hour and a half; duels, town and companions the other three hours. Everything there is to find: 25 hours or more.
 
 ## Difficulty
 
-Story, Normal, Hard and Crown, changeable at any time in town. Dying in the field sends you to the last waystone with everything you own; enemies recover *(Q14)*.
+Story, Normal, Hard and Crown, changeable at any time in town. Dying in the field sends you to the last waystone with everything you own; enemies recover. Duels restart at once. Normal is tuned as a proper challenge, not as the easy setting.
 
 ## Controls
 
@@ -173,8 +209,8 @@ Story, Normal, Hard and Crown, changeable at any time in town. Dying in the fiel
 
 ## Interface
 
-Health and resource sit either side of a small ability bar at the bottom centre. Party frames top left, objective and map top right. Nothing else is permanent. Damage numbers can be turned off. Item comparisons say plainly what gets better or worse.
+See [UI.md](UI.md). In short: a broken crown at the bottom centre holds health, resource and abilities, and fills up again as you defeat the officers. Party top left, map and objective top right, nothing else permanent.
 
 ## Out of scope
 
-Multiplayer, trading between players, real money, user accounts *(Q18)*, phones as a main target *(Q2)*.
+Multiplayer, trading between players, real money, user accounts, phones and tablets, controllers (for now), languages other than English (for now).

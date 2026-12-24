@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M0. No game code yet. Do not start M1 until the user says GO.**
+**Current state: M0 done, all questions answered. No game code yet. Do not start M1 until the user says GO.**
 
 ## Read first
 
@@ -11,9 +11,11 @@ Single-player browser ARPG: real-time field combat, turn-based boss duels, brigh
 | What to build next | [ROADMAP.md](ROADMAP.md) |
 | Any mechanic or number | [docs/GDD.md](docs/GDD.md) |
 | Any model, colour, light, effect | [docs/ART.md](docs/ART.md) |
+| Anything that moves, hits or gets hit | [docs/FEEL.md](docs/FEEL.md) |
+| Any screen, panel or icon | [docs/UI.md](docs/UI.md) |
 | Any code structure or dependency | [docs/TECH.md](docs/TECH.md) |
 | Any text a player will see | [docs/WRITING.md](docs/WRITING.md), then [docs/STORY.md](docs/STORY.md) |
-| Open decisions | [USER_QUESTIONS.md](USER_QUESTIONS.md) |
+| What the user decided | [USER_QUESTIONS.md](USER_QUESTIONS.md) |
 
 ## Rules
 
@@ -22,11 +24,14 @@ Single-player browser ARPG: real-time field combat, turn-based boss duels, brigh
 3. **`sim/` never imports three.js, the DOM, `render/` or `ui/`.** It must run in Node.
 4. **Content is data** in `src/content/`. Player-facing text never sits inline in code.
 5. **All assets are made here**, by script. Nothing downloaded or bought, fonts under open licences excepted.
-6. **Look at what you made.** Any visual change needs a screenshot you have actually viewed, at the real camera distance.
-7. **Red ground shapes are only ever enemy attacks.** See the reserved colours in ART.md.
-8. Dependencies are pinned and need a reason in TECH.md.
-9. Saves are versioned. A format change ships with a migration and a test.
-10. If a design doc and the code disagree, fix one of them in the same commit.
+6. **`visual_art_examples/` is inspiration only.** Never copy, trace, recolour, load or ship anything from it, and don't reuse its motifs. Our own are listed in ART.md.
+7. **Look at what you made.** Any visual change needs a screenshot you have actually viewed, at the real camera distance. Any new move needs a filmstrip and a true-speed clip.
+8. **Red ground shapes are only ever enemy attacks.** See the reserved colours in ART.md.
+9. Dependencies are pinned and need a reason in TECH.md.
+10. Saves are versioned. A format change ships with a migration and a test.
+11. If a design doc and the code disagree, fix one of them in the same commit.
+12. **21:9 is a first-class target.** Check every screen at 3440 × 1440 and 1920 × 1080.
+13. The user runs Vercel. Keep `npm run build` producing a plain static `dist/` at the root, and don't touch deployment.
 
 ## Commands
 
