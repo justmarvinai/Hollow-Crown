@@ -17,6 +17,8 @@ type FootS = Foot & { mode: 'plant' | 'step' | 'swing' | 'free'; a: V; ay: numbe
 const D = Math.PI / 180, SIDE = { L: 1, R: -1 } as const;
 export class Actor {
   pose: Pose = newPose(); private tgt = newPose(); private tmp = newPose(); private off = newPose(); private offV = newPose(); private off2 = newPose(); private prev = newPose(); private vel = newPose(); private rate = 20;
+  /** the rules may turn somebody to the mouse at once; the body still has to swing round: [how far behind, how fast it catches up] */
+  private lag: [number, number] = [0, 0]; private faced = 0;
   private run: Clip; private idle: Clip; private runC: Clip | null = null; private idleC: Clip | null = null; private fid: string[] = []; private fidget: string | null = null; private fidT = 0; private still = 0; private nextFid = 5; private calm = 0; private leanV = [0, 0]; private sink = 0; private clips: Record<string, Clip> = {}; L: FootS; R: FootS; private seq = -1; private last: string | null = null; private phase = 0; private walk = 0; private lean = [0, 0]; private pv = [0, 0]; private sv = [0, 0]; private rec = [0, 0, 0]; private recV = [0, 0, 0]; private lookYaw = 0; private lookPitch = 0; private time: number;
   doll: Ragdoll | null = null; private dollId = -1; private from: { q: Q[]; p: V[]; t: Q[] } | null = null; private fromT = 0; private started = false; stepped: ((side: 'L' | 'R', p: V, speed: number) => void) | null = null; hips: V = [0, 0, 0];
   constructor(readonly sk: Skeleton, readonly set: MoveSet, readonly cloth: Cloth[], seed = 0) {
@@ -33,6 +35,7 @@ export class Actor {
 
   update(dt: number, view: View, ground: (x: number, z: number) => number, wind: V) {
     let v = view; this.calm = damp(this.calm, v.calm ?? 0, (v.calm ?? 0) > this.calm ? 2.6 : 13, dt); if (this.fid.length && !v.move && !v.fall && Math.hypot(v.vx, v.vz) < 0.1 && this.calm > 0.95) { this.still += dt; if (this.fidget) { this.fidT += dt; if (this.fidT >= this.clips[this.fidget]!.dur) { this.fidget = null; this.still = 0; this.nextFid = 5 + 6 * ((this.time * 0.77) % 1); } } else if (this.still > this.nextFid) { this.fidget = this.fid[Math.floor(this.time * 1.31) % this.fid.length]!; this.fidT = 0; } } else { this.still = 0; this.fidget = null; } if (this.fidget) v = { ...v, move: this.fidget, t: this.fidT, seq: v.seq + 0.5 };
+    { const j = wrap(v.face - this.faced), lt = v.frozen ? 0 : dt; this.faced = v.face; if (this.started && !this.doll && Math.abs(j) > 0.12 + 26 * dt) this.lag[0] = wrap(this.lag[0] - j); if (this.lag[0] || this.lag[1]) { const [o, w] = this.lag, k = 30, q = w + k * o, e = Math.exp(-k * lt); this.lag = [(o + q * lt) * e, (w - k * q * lt) * e]; if (Math.abs(this.lag[0]) < 1e-3 && Math.abs(this.lag[1]) < 1e-2) this.lag = [0, 0]; v = { ...v, face: v.face + this.lag[0] }; } }
     if (!this.started) { for (const s of ['L', 'R'] as const) { const [x, z, a] = this.rest(s); this[s].p = this.spot(v, s, x, z); this[s].yaw = v.face + a * D; } this.pv = [v.vx, v.vz]; }
     const root: V = [v.x, v.y, v.z];
     if (v.fall && v.fall.id !== this.dollId) { this.dollId = v.fall.id; const u: V = [v.vx * 0.2, 0, v.vz * 0.2]; if (this.doll) this.doll.kick(v.fall.push); else this.doll = new Ragdoll(this.sk, u, v.fall.push, v.fall.height, v.fall.spin); }

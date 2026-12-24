@@ -37,6 +37,8 @@ export class HeroBody {
     this.look = { ...k }; this.colour(k); return true;
   }
   /** colours and build change at once, without fetching anything */
+  /** puts the weapons away while the camera is on the face */
+  arms(on: boolean) { const L = this.look && GEAR[this.look.cls].held; if (L) for (const [m] of L) { const x = this.worn.get(m); if (x) x.mesh.visible = on; } }
   colour(k: Look) { this.look = { ...this.look, ...k }; for (const x of this.worn.values()) { x.tint.dyeTo.value.set(x.kind === 'gear' ? CLOTHS[k.cloth]! : HUES[k.hue]!); x.tint.skinTo.value.set(SKINS[k.skin]!); x.tint.girth.value = x.kind === 'gear' ? BUILDS[k.build]! : 0; } }
   get meshes() { return this.crowd.meshes; }
 }
