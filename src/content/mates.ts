@@ -20,12 +20,12 @@ export const MATES: Record<MateId, MateDef> = {
   hob: {
     cls: 'warden', body: 'reaver', arms: ['axes', 'hammers', 'greataxe'], suits: { warden: 0, cantor: 0, reaver: 1, harrier: 1 },
     roles: [{ id: 'fighter', kind: 'damage', dmg: 0.54, soak: 0.6, draw: 1, wits: 0.6, rest: [0.35, 0.8], does: ['chop'] }, { id: 'loud', kind: 'tank', dmg: 0.36, soak: 0.36, draw: 0.55, wits: 0.85, rest: [0.6, 1.1], does: ['holler', 'crossed'] }],
-    look: { cls: 'reaver', name: 'Hob', body: 0, build: 2, tall: 1, face: 6, hair: 0, beard: 0, skin: 2, hue: 5, cloth: 5, helm: false }, first: { weapon: 'axes', helm: 'carter.helm', chest: 'carter.chest', hands: 'carter.hands', legs: 'carter.legs', boots: 'carter.boots' },
+    look: { cls: 'reaver', name: 'Hob', mate: 'hob', body: 0, build: 2, tall: 1, face: 6, hair: 0, beard: 0, skin: 2, hue: 2, cloth: 5, helm: false }, first: { weapon: 'axes', helm: 'carter.helm', chest: 'carter.chest', hands: 'carter.hands', legs: 'carter.legs', boots: 'carter.boots' },
   },
   maud: {
     cls: 'cantor', body: 'cantor', arms: ['mace', 'staff', 'pole'], suits: { warden: 0, cantor: 1, reaver: 0, harrier: 0 },
     roles: [{ id: 'nurse', kind: 'support', dmg: 0.3, soak: 0.6, draw: 1.35, wits: 0.75, rest: [0.8, 1.5], does: ['tend'] }, { id: 'matron', kind: 'tank', dmg: 0.34, soak: 0.36, draw: 0.55, wits: 0.6, rest: [0.6, 1.1], does: ['apron', 'slap'] }],
-    look: { cls: 'cantor', name: 'Maud', body: 1, build: 2, tall: 1, face: 5, hair: 0, beard: 0, skin: 1, hue: 6, cloth: 6, helm: false }, first: { weapon: 'mace', helm: 'gleaner.helm', chest: 'gleaner.chest', hands: 'gleaner.hands', legs: 'gleaner.legs', boots: 'gleaner.boots' },
+    look: { cls: 'cantor', name: 'Maud', mate: 'maud', body: 1, build: 2, tall: 1, face: 5, hair: 0, beard: 0, skin: 1, hue: 6, cloth: 6, helm: false }, first: { weapon: 'mace', helm: 'gleaner.helm', chest: 'gleaner.chest', hands: 'gleaner.hands', legs: 'gleaner.legs', boots: 'gleaner.boots' },
   },
 };
 /** their own moves: seconds until the next, metres, seconds, shares */
