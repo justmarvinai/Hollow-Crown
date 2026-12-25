@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M5.2**, the fourth class. The rest of M6 is in work and already has its GO.
+**Now: M6 is finished and waits for your test.** Next is M7, after your GO.
 
 ## Part one: make it feel right
 
@@ -78,7 +78,10 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 - [x] Longbow, hunting bow and javelins, nine abilities, 45 panes, a first set of its own
 
 ### M6: Company
-- Companions: Hob and Maud, orders, gear, skills, swapping, first personal scenes
+- [x] Hob Tanner and Maud Pell: faces, clothes, voices and moves of their own
+- [x] Two roles each, twelve knacks each, all eight gear slots, one bag for everybody
+- [x] Orders under `Tab`, helping each other up, more enemies when you bring company
+- [x] Joining, choosing who comes at The Spare Horse, talk on the way, first personal scenes
 
 **Done when** you notice Hob is missing after you leave him behind.
 

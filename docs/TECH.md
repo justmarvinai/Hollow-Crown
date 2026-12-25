@@ -70,7 +70,7 @@ tests/        rules tests
 | Draw calls | 600. M1 with 16 enemies: about 110 |
 | Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
-| First load to title | 20 MB. **M5.2: 18.8 MB**, plus 3.2 MB of sound and 5.3 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
+| First load to title | 20 MB. **M6: 18.8 MB**, plus 3.2 MB of sound and 5.3 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
 | Each region | 18 MB, loaded in the background. **Harrow Cross: 19.4 MB**, a little over; its people share the heroes' bodies, so the next town costs less. The inn adds 14 MB |
 | Whole game | 150 MB |
 
@@ -130,6 +130,15 @@ Ambient occlusion works out surface directions from depth alone. Nothing has to 
 - **Talking** needs no code per person: `src/sim/talk.ts` walks through the lines in `content/text/town.ts` and hands back deeds such as `['next', 'wax']` or `['open', 'smith']`, which `Fight.deed` carries out.
 - Something out of focus (`post.ts`) costs one extra pass, and only while somebody talks to you.
 
+## Company
+
+- **Rules**: `sim/company.ts` knows who has joined, what they wear and what they have learned, and is saved with the character. `sim/mate.ts` is somebody in the field: whom to go for, when to get out of the way, their own moves. `sim/path.ts` finds the way round walls on a grid, and only when the straight line is blocked. Numbers in `content/mates.ts`, words in `content/text/mates.ts`.
+- **Picture**: `app/mates.ts` draws them with the heroes' bodies, moves and weapons and gives them their voices and rings. The same models stand in the orchard and at the inn before they join.
+- **Pages**: `app/room.ts` puts whoever you look at on the stand. Bag, character, forge, cart and box take a person as their subject instead of the hero.
+- **Joining without a stop.** Pictures are unpacked beside the game (`pic` in `assets.ts`), sent to the graphics card a few at a time (`Wardrobe`), and whoever appears for the first time is drawn once unseen, one piece per frame (`Crowd.prime`). In the container the longest frame went from 690 ms to about 50.
+- With both of them in a fight: 153 draw calls instead of 131, and about 3 ms more code per picture in the container.
+- A new companion is data: an entry in `MATES`, twelve knacks, clothes in `mates.py`, words, a place to stand in `content/town.ts`. Their own moves need code in `mate.ts`.
+
 ## Speed
 
 Rebuilt before M5, after your note about black flashes and an uneven picture.
@@ -149,7 +158,7 @@ Rebuilt before M5, after your note about black flashes and an uneven picture.
 |---|---|---|
 | Logic | Damage, loot odds, skills, duel rules, save migration | Every commit |
 | Simulated fights | Bots play each class against each pack; results must stay inside set ranges | Every balance change |
-| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, every button of the bar at the top on its middle and its edges, cart, save files, every menu, a reload and back into the field. Four parts, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack) and `PART=town` (gate, quests, board, forge, inn, box), one to two minutes each | Every push |
+| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, every button of the bar at the top on its middle and its edges, cart, save files, every menu, a reload and back into the field. Five parts, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack), `PART=town` (gate, quests, board, forge, inn, box) and `PART=company` (both join, orders, helping up, their pages, the inn), one to two minutes each | Every push |
 | Screenshots | Fixed views per region, compared by eye | Every visual change |
 | Jumps | `tools/jumps.mjs` plays a wild half minute per class with every weapon type and ability, and lists every hand, foot or blade that moves too far in one frame. `WATCH=footR@riposte@.3` prints the frames of one suspect | Every new move |
 | Weapons inside bodies | `tools/clear.mjs` measures for every class, weapon and set of armour how deep a held weapon goes into its owner, standing, walking and ready. Above 5 cm is a fault | Every new weapon, pose or armour |

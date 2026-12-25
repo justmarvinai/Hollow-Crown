@@ -4,6 +4,19 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### M6: Company
+- **Hob and Maud come along.** Hob stands in Penny Orchard, Maud below Three Candles. Talk to them, do what they need, and they join. This works with the characters you already have.
+- **They fight by themselves**, walk round walls, get out of the way of some blows, and catch up when you run ahead. Hob hits hard or shouts everybody over to him. Maud sings you back to health or stands in front with her apron up. Which of the two they do is your choice and can be changed for nothing.
+- **Orders with `Tab`.** Point at an enemy and tap it: they go there at once, big move first. Tap it at nothing and they come back. Hold it and the world slows down, so you can click a person or a place, or press `Q`, `E` or `R` for *with me*, *hold* or *go wild*.
+- **Going down.** Nobody dies. Whoever runs out of health sits on the ground until you help them up with `F`, the other one does, or it has been quiet for two seconds.
+- **Gear for all three of you.** Tabs in the bag, on the character page, at the cart, the forge and the box. Point at a thing and you see it on them. If a piece does nothing for them, its card says so. They keep their own clothes and hats on unless you switch that off, and what you give them counts either way.
+- **Twelve knacks each**, one when they join and one more every second level of yours. `K`, then their tab.
+- **Company makes more people come.** Each of them brings one more to a small group and two more to a large one. The second has nothing on them, so you don't get more loot than alone.
+- **They talk**: on the way, in a fight, at places they know, and with each other. After a few fights together each of them has something to discuss at The Spare Horse, and you decide how it ends.
+- **The Spare Horse** is also where you say who comes along and who stays.
+- **Clicking on people** means the person under the mouse, also when two stand close together.
+- **Putting on armour no longer catches.** Pictures are unpacked beside the game now. The same goes for somebody joining.
+
 ### M5.2: The Harrier
 - **A fourth class for ranged weapons.** The Harrier carries longbow, hunting bow, javelins, crossbow or two small crossbows. The Reaver now keeps to blades and axes, so abilities and weapons fit together again.
 - **If your Reaver was shooting**, the crossbows are in the bag and the axes back in hand. Only a Harrier can use them now. Put them in the box at The Spare Horse and your Harrier can fetch them.

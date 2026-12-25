@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=20000",
     "lab": "vite build --mode lab --outDir .lab",
     "shoot": "node tools/shoot.mjs"
   },

@@ -144,6 +144,7 @@ One man and one woman, modelled as closely as possible after the two sheets in `
 - **A roof opens only when it hides you.** Houses and crowns are checked along the line from the camera to the hero (`cover.ts`). Standing in front of a wall opens nothing.
 - Royal blue cloth hangs only on the counting house and the gates, and on the clerk. They serve the crown.
 - **People** wear one strong colour each and one thing that names them: apron, ruffle, straw hat, two-coloured doublet. They look up when you come near and keep working until then.
+- **Hob and Maud** must be told apart from you and from the hollowed at the real camera distance, in a crowd. Hob is the rust-red one: a quilted waistcoat to the knee, rolled sleeves, a green neckerchief, a straw hat with a feather, a moustache. Maud is the blue and white one: a blue dress, a wide white apron, a red headscarf with dots. Their clothes are never dyed, and the hat and the cloth stay on over any armour, so you always know who it is.
 - **The inn** has no ceiling and no front wall. Light comes from the fire at the back and the windows on the left; warm wood, a red and yellow rug as the one bright spot.
 - **In conversation** a 25° lens stands two and a half metres away at eye level. Everything in front of and behind the person is out of focus, and bloom goes down, or white collars glare.
 - **Food** for the menu is drawn by `ui.py larder` in the same faceted way as the signs.

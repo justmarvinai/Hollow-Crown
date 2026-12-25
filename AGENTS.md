@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M5 is finished, with fixes after the first tester's feedback (M5.1) and a fourth class for ranged weapons, the Harrier (M5.2). M6 (Company) is in work: its rules are in `sim/`, the companions stay out of the game until `COMING.on` in `content/town.ts`.**
+**Current state: M6 (Company: Hob and Maud) is finished and waits for the user's test. M7 (The Duel) starts after their GO.**
 
 ## Read first
 
@@ -49,7 +49,7 @@ npm run build && npm test
 npm run lab && C=reaver node tools/shoot.mjs tools/jumps.mjs 320 180 q=low
 ```
 
-`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. What a picture costs, played by a bot in the lab build (seconds, width, height; `AT=cross` or `AT=horse` for the town or the inn, `H=23` for the night):
+`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. What a picture costs, played by a bot in the lab build (seconds, width, height; `AT=cross` or `AT=horse` for the town or the inn, `H=23` for the night, `CO=hob,maud` with companions, `LATE=hob,maud` lets them join while playing):
 
 ```bash
 npm run lab && node tools/perf.mjs 4 3440 1440
@@ -68,10 +68,10 @@ node tools/film.mjs warden star whirl,flingEnd /tmp/star.png 8 .05
 ```
 
 
-The whole game with real clicks and keys, from creating a character to continuing after a reload. Four parts, one to two minutes each when they don't draw pictures (leave out the folder), two or three at the same time:
+The whole game with real clicks and keys, from creating a character to continuing after a reload. Five parts, one to two minutes each when they don't draw pictures (leave out the folder), two or three at the same time:
 
 ```bash
-npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & PART=town node tools/tour.mjs & wait)
+npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & PART=town node tools/tour.mjs & wait; PART=company node tools/tour.mjs)
 ```
 
 Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow scikit-image fast-simplification soundfile`. Each script in `tools/assets/` writes into `assets/`; run at most two at once. The results are committed, because Blender can't run on Vercel.
@@ -82,6 +82,8 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | The maps | After any change to a region, two steps: photograph it with `npm run lab && IN=kingsacre OUT=<folder> node tools/shoot.mjs tools/survey.mjs 512 512 q=high` (`cross`, `horse`; `PART=0/2` and `PART=1/2` share the work), then `node ../mapdata.mjs map.json && python map.py map.json <folder>`. For the town `node ../mapdata.mjs cross.json cross && python map.py cross.json <folder>`, for the inn `python map.py horse <folder>` |
 | Houses, stalls, the inn's room | `TOWN_CACHE=<folder> python town.py [name …]` (parts in `build.py`), then `python pack.py ../../assets/world/town.bin`. The folder keeps finished models, so one change takes seconds |
 | Townspeople | `python townsfolk.py <folder> [name …\|tools\|faces]`, then `pack.py`, then `slim.py` once. Who wears what is in `src/content/cast.ts` |
+| Hob and Maud | `python mates.py <folder> [hob\|maud\|hob_own\|maud_own]` (hat and scarf, own clothes; faces come from `townsfolk.py <folder> facem6 facef5`), then `pack.py`, then `slim.py` once. If a point of cloth hangs on the arm and tears into a spike, `python pack.py calm <file.bin>` puts it right without building again |
+| Portraits of Hob and Maud | `MATES=1 HEADS=<folder>` in front of `tools/heads.mjs`, then `thumbs.py` |
 | Pictures of food | `python ui.py larder` |
 | The two bodies and six faces | `python bodies.py …` (shapes in `figure.py` and `visage.py`, skin in `base.py`; each script says how at the top) |
 | Hair 1 to 8, beards | `python heads.py hair3 [folder]`, `python beards.py 2 [folder]`. Hair 9 and 10 come from `bodies.py` |
@@ -161,6 +163,11 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - A new person in town is data: `FOLK` in `content/town.ts`, clothes in `content/cast.ts`, words in `content/text/town.ts`. If the camera in a conversation looks into a wall, give them a line in `CLOSE`.
 - `reach()` in the rules says `spot` for the board and the box, `find` for things you fetch, `talk` for people.
 
+- `HC.go` starts a new fight. Bring companions along (`HC.along(['hob','maud'], …)`) after it, not before.
+- Somebody seen for the first time goes through `prime` in `crowd.ts`, one piece per frame, and their pictures through `pic` in `assets.ts` and the queue in `Wardrobe`. Draw them any other way and the game stops for half a second. `Crowd.flush(n)` makes every piece visible again, so call it after hiding parts, not before.
+- A companion counts blows with `role.soak`, not only with their gear. Whatever shows or compares how tough they are needs both.
+- After any change to enemies or gear, run bots with companions as well and look at how low *they* get. For a while nobody could ever go down and no test said so.
+- `poor` people carry nothing and teach nothing. Use it for everybody who is added only to make a fight bigger.
 - The light follows `fight.clock` (`src/content/sky.ts`). For pictures at a certain hour set `HC.game.fight.clock` before `HC.play`; `world.mood('noon')` holds the clock's hands off, for example for maps.
 - A glow laid over buttons swallows their clicks even when it looks empty. Decoration gets `pointer-events: none`.
 - A surface makes a new program when it stands alone instead of in a row, or takes no shadows. `warm` in `world.ts` knows both; anything else that differs has to be added there.
