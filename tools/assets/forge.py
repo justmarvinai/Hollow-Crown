@@ -124,8 +124,9 @@ def chain(p, joints, band):
     return np.stack(w, 1)
 
 
-def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True, origin=None, occluder=None):
-    """bones: list of (name, parent, bind position). Writes <name>.bin, <name>_c/_n/_m.avif. origin: save relative to this point. occluder: (v, f) of something that only casts shade"""
+def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True, origin=None, occluder=None, apart=False):
+    """bones: list of (name, parent, bind position). Writes <name>.bin, <name>_c/_n/_m.avif. origin: save relative to this point. occluder: (v, f) of something that only casts shade.
+    apart: the groups are never seen together, so they don't shade each other"""
     if FAST: size = min(size, 900)
     t0 = time.time(); say = lambda *a: log and print(f'[{name}] {time.time() - t0:5.1f}s', *a, flush=True); ix = {b[0]: i for i, b in enumerate(bones)}
     for p in pieces:
@@ -152,7 +153,9 @@ def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True,
         s = own == k
         if s.any(): Nn[s], C[s], M[s, 2], M[s, 1], Gl[s], Dy[s] = p.bake(qp[s], np_[s])
     say('painted')
-    ao = ao_image(v, idx, n, uv, size, ao_dist, 10 if FAST else 24, occluder); st = np.array([p.ao for p in pieces])[own]; a = np.clip(ao[ok], 0, 1)
+    away = 0
+    if apart: names = [getattr(p, 'group', None) for p in pieces]; away = np.concatenate([np.full(len(at[k][0]), names.index(names[k])) for k in range(len(pieces))])[:, None] * A(9., 0, 0)
+    ao = ao_image(v + away, idx, n, uv, size, ao_dist, 10 if FAST else 24, occluder); st = np.array([p.ao for p in pieces])[own]; a = np.clip(ao[ok], 0, 1)
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.spatial import cKDTree
     e = np.concatenate([idx[:, :2], idx[:, 1:]]); ch = connected_components(coo_matrix((np.ones(len(e)), e.T), (len(v), len(v))), False)[1][idx[T, 0]]; tiny = np.bincount(ch)[ch] < 260
     if tiny.any() and not tiny.all(): a[tiny] = np.percentile(a[~tiny][cKDTree(qp[~tiny]).query(qp[tiny], k=60)[1]], 75, axis=1)           # islands of a few pixels are missed by the shade bake and came out black

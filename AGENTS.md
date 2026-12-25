@@ -144,6 +144,8 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - Vitest swallows `console.log`. Write tables to a file.
 - What is inside `Fn(() => …)` runs later, when the shader is built. A variable you assign to afterwards already holds the new value by then, and a node that reads itself gives a black picture and "Maximum call stack".
 - A Python script that starts a pool of helpers must not load `bpy` first. The helpers hang.
+- Things that share one place in a model but are never seen together (everything held in a hand) need `apart=True` in `forge`, or they shade each other black.
+- Small folds in thin cloth need more triangles than a piece has. Make the shape smooth and put the folds into `relief`.
 - Short CSS names such as `step`, `board`, `row` are taken. Search before you invent one.
 - A new person in town is data: `FOLK` in `content/town.ts`, clothes in `content/cast.ts`, words in `content/text/town.ts`. If the camera in a conversation looks into a wall, give them a line in `CLOSE`.
 - `reach()` in the rules says `spot` for the board and the box, `find` for things you fetch, `talk` for people.
