@@ -9,6 +9,7 @@ import type { Worn } from '../sim/gear';
 import { Crowd, loadModel, type Model } from './crowd';
 import { HeroBody, Wardrobe } from './heroes';
 import { Marks } from './marks';
+import { loadOfficer, type Officer } from './officer';
 import { makePost, type Post } from './post';
 import { makeUniforms, noiseTexture, Shade } from './shade';
 import { CardTimer } from './timer';
@@ -19,13 +20,14 @@ export const PRESETS: Record<'low' | 'medium' | 'high' | 'ultra', Quality> = {
   low: { fine: 0.5, density: 0.35, shadow: 1024, samples: 0, ao: false, bloom: false, dpr: 0.8 }, medium: { fine: 0.75, density: 0.6, shadow: 2048, samples: 4, ao: false, bloom: true, dpr: 1 },
   high: { fine: 1, density: 1, shadow: 2048, samples: 4, ao: true, bloom: true, dpr: 1 }, ultra: { fine: 1.5, density: 1.5, shadow: 4096, samples: 4, ao: true, bloom: true, dpr: 1 },
 };
-const FOLK: Record<FoeKind, [string, number]> = { harvester: ['scythe', 24], levy: ['bill', 24], birdscarer: ['sling', 8], binder: ['hook', 6], thresher: ['flail', 2] };
+/** the people of the field. Officers come with their own arena */
+const FOLK: Record<Exclude<FoeKind, 'reeve'>, [string, number]> = { harvester: ['scythe', 24], levy: ['bill', 24], birdscarer: ['sling', 8], binder: ['hook', 6], thresher: ['flail', 2] };
 
 /** the engine only allows shadow lookups per pixel; the graphics card allows them per corner just as well */
 function vertexShadows(r: THREE.WebGPURenderer) { const P = Object.getPrototypeOf((r.backend as any).createNodeBuilder(new THREE.Mesh(), r)), old = P.generateTextureCompare; P.generateTextureCompare = function (t: unknown, name: string, uv: string, c: string, d: string, o: string) { return old.call(this, t, name, uv, c, d, o, 'fragment'); }; }
 
 export class Stage {
-  renderer!: THREE.WebGPURenderer; cam = new THREE.PerspectiveCamera(34, 1, 0.5, 1400); U = makeUniforms(); marks = new Marks(); shade!: Shade; rigs = {} as Record<FoeKind, Model['rig']>; wardrobe!: Wardrobe; hero!: HeroBody; world!: ReturnType<typeof buildWorld>; crowds = {} as Record<FoeKind, Crowd>; post!: Post; loot!: Pack; /** how large the picture is worked out, share of the full width */ scale = 1; timer!: CardTimer; private grown = true; /** the people in the field arrive while the title is up */ folk: Promise<void> = Promise.resolve(); there = false; /** the houses of the town come in a file of their own, after the title */ private town: Promise<void> | null = null;
+  renderer!: THREE.WebGPURenderer; cam = new THREE.PerspectiveCamera(34, 1, 0.5, 1400); U = makeUniforms(); marks = new Marks(); shade!: Shade; rigs = {} as Record<FoeKind, Model['rig']>; wardrobe!: Wardrobe; hero!: HeroBody; world!: ReturnType<typeof buildWorld>; crowds = {} as Record<FoeKind, Crowd>; post!: Post; loot!: Pack; /** how large the picture is worked out, share of the full width */ scale = 1; timer!: CardTimer; private grown = true; /** the people in the field arrive while the title is up */ folk: Promise<void> = Promise.resolve(); there = false; /** the houses of the town come in a file of their own, after the title */ private town: Promise<void> | null = null; /** the Reeve and what belongs to him */ officer: Officer | null = null; private acre: Promise<void> | null = null;
   private env: THREE.Texture | null = null;
   constructor(public canvas: HTMLCanvasElement, public q: Quality) {}
 
@@ -40,12 +42,12 @@ export class Stage {
     this.post = makePost(r, S, this.cam, this.q, this.U.night as any); this.resize(); await this.world.flora!.ready(START[0], START[1]);
   }
   /** everything a region needs before you can go there */
-  async fetch(id: LandId) { if (id === 'kingsacre') return; await (this.town ??= new Loader(() => {}).pack('world/town.bin').then((p) => this.world.more(p), (e) => { this.town = null; throw e; })); }
+  async fetch(id: LandId) { if (id === 'kingsacre') return; if (id === 'acre') { await (this.acre ??= loadOfficer(this.shade, this.world).then((o) => { this.officer = o; this.rigs.reeve = o.body.rig; this.crowds.reeve = o.body; }, (e) => { this.acre = null; throw e; })); return; } await (this.town ??= new Loader(() => {}).pack('world/town.bin').then((p) => this.world.more(p), (e) => { this.town = null; throw e; })); }
   /** go to a region: the ground, what grows on it, what lies in the grass */
   visit(id: LandId, x?: number, z?: number) { visit(id); this.marks.visit(id); this.U.markRect.value.copy(this.marks.rect); this.world.visit(x ?? START[0], z ?? START[1]); }
   /** everyone you can fight. Not needed for the title, so nobody waits for them there */
   people() {
-    const L = new Loader(() => {}), sh = this.shade; return (this.folk = Promise.all((Object.keys(FOLK) as FoeKind[]).map(async (k) => { const [body, tool] = await Promise.all([loadModel(L, k), loadModel(L, FOLK[k][0])]); this.rigs[k] = body.rig; const c = (this.crowds[k] = new Crowd(sh, body.rig, import.meta.env.MODE === 'lab' ? 24 : FOLK[k][1], [{ model: body }, { model: tool, bone: k === 'thresher' ? undefined : 'gripR' }])); this.world.scene.add(...c.meshes); })).then(() => { this.there = true; }));
+    const L = new Loader(() => {}), sh = this.shade; return (this.folk = Promise.all((Object.keys(FOLK) as (keyof typeof FOLK)[]).map(async (k) => { const [body, tool] = await Promise.all([loadModel(L, k), loadModel(L, FOLK[k][0])]); this.rigs[k] = body.rig; const c = (this.crowds[k] = new Crowd(sh, body.rig, import.meta.env.MODE === 'lab' ? 24 : FOLK[k][1], [{ model: body }, { model: tool, bone: k === 'thresher' ? undefined : 'gripR' }])); this.world.scene.add(...c.meshes); })).then(() => { this.there = true; }));
   }
   /** the window has a new size. The canvas follows right before the next picture: changing it wipes it, and whoever sees it in between sees black */
   resize() { this.grown = true; this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); }

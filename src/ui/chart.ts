@@ -56,7 +56,7 @@ export class Chart {
   /** have you been in this region? */
   been(id: LandId) { return id === this.at || !!this.from[id] || !!this.sheets.get(id)?.cells.size; }
   /** regions with a map of their own */
-  get lands(): LandId[] { return LAND_IDS.filter((l) => !LANDS[l].inside); }
+  get lands(): LandId[] { return LAND_IDS.filter((l) => !LANDS[l].inside && !LANDS[l].duel); }
   get aspect() { const s = this.sheet(this.view); return s.w / s.h; }
   walk(x: number, z: number) { this.sheet(this.at).walk(x, z); }
   known(x: number, z: number) { return this.sheet(this.at).known(x, z); }

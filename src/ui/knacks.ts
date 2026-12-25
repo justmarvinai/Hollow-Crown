@@ -1,9 +1,11 @@
 /** What somebody who came along has learned, and what they are there for. It stands where your own window stands on your page */
+import { KNACK_DUEL } from '../content/duel';
+import { DUEL_TEXT, giftText } from '../content/text/duel';
 import { KNACKS, knackPoints, knacksOf, type MateId, type Trick } from '../content/mates';
 import { COMPANY_TEXT as T, KNACK_TEXT, ROLE_TEXT, TRICK_TEXT } from '../content/text/mates';
 import type { Fellow } from '../sim/company';
 import type { Fight } from '../sim/fight';
-import { h, heading, rule, swap } from './kit';
+import { h, heading, rule, swap, inDuel } from './kit';
 import { glyph, type Sign } from './signs';
 
 export type KnacksOn = { fight: () => Fight; sound: (n: string, v?: number, r?: number) => void; changed: (w: MateId) => void };
@@ -32,7 +34,7 @@ export class KnackPage {
   /** below the roles: the knack under the pointer, or the moves that belong to this role */
   private tell() {
     const m = this.m, id = this.hot, line = (t: string, c = '') => h('p', c, t); if (!id) { swap(this.card, heading(T.trick), ...m.as.does.map((t) => h('div', 'trick', h('span', 'badge2', glyph(TRICK_SIGN[t])), h('div', '', h('strong', '', TRICK_TEXT[t][0]), h('p', '', TRICK_TEXT[t][1])))), h('div', 'grow'), line(T.calm, 'soft')); return; }
-    const [n, d] = KNACK_TEXT[id]!, k = KNACKS[id]!, why = m.may(id, this.lvl), more = knacksOf(m.who).some((o) => o.row === k.row && o.at > k.at && m.knacks.has(o.id)); swap(this.card, h('h2', '', n), line(k.row === 2 ? T.always : ROLE_TEXT[m.def.roles[k.row]!.id][0], 'soft kind'), line(d, 'says'), h('div', 'grow'), k.row !== 2 && k.row !== m.role && line(T.idleRow, 'soft'), why === 'have' ? line(this.busy ? T.busy : more ? T.forgetMore : T.forget, 'set on') : line(why === 'before' ? T.before : why === 'points' ? T.no : T.learn, why === 'yes' ? 'do' : 'lose'));
+    const [n, d] = KNACK_TEXT[id]!, k = KNACKS[id]!, why = m.may(id, this.lvl), more = knacksOf(m.who).some((o) => o.row === k.row && o.at > k.at && m.knacks.has(o.id)); swap(this.card, h('h2', '', n), line(k.row === 2 ? T.always : ROLE_TEXT[m.def.roles[k.row]!.id][0], 'soft kind'), line(d, 'says'), inDuel(DUEL_TEXT.inDuel, giftText(KNACK_DUEL[id] ?? {})), h('div', 'grow'), k.row !== 2 && k.row !== m.role && line(T.idleRow, 'soft'), why === 'have' ? line(this.busy ? T.busy : more ? T.forgetMore : T.forget, 'set on') : line(why === 'before' ? T.before : why === 'points' ? T.no : T.learn, why === 'yes' ? 'do' : 'lose'));
   }
   private become(i: 0 | 1) { const m = this.m; if (m.role === i) return; if (this.busy) { this.on.sound('denied', 0.4); return; } m.role = i; this.on.sound('press', 0.5); this.on.sound('charged', 0.35); this.on.changed(m.who); this.fill(); }
   act() {

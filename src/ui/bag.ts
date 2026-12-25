@@ -1,4 +1,6 @@
 /** What you own: the bag, the character page, the traders, the box in the inn. The forge, the journal and Nell's shop have files of their own and use the same frame. The hero in the middle is the real one, drawn by app/room.ts. */
+import { POWER_DUEL, TRAIT_DUEL } from '../content/duel';
+import { DUEL_TEXT, giftText } from '../content/text/duel';
 import { BAG, BOX, CHARMS, KINDS, MAIN, SETS, SET_IDS, SLOTS, TONE, usersOf, WEAPONS, type Kind, type Slot, type StatId } from '../content/items';
 import type { Look } from '../content/look';
 import { TEXT } from '../content/text';
@@ -20,7 +22,7 @@ import type { Fellow } from '../sim/company';
 import { KnackPage } from './knacks';
 import { face } from './party';
 import { JournalPage } from './journal';
-import { beside, button, h, heading, rule, swap, tabs, toggle, type Kid } from './kit';
+import { beside, button, h, heading, rule, swap, tabs, toggle, type Kid, inDuel } from './kit';
 import { glyph, type Sign } from './signs';
 import { RackPage, type RackOn } from './rack';
 import { SkillPage, type SkillsOn } from './skills';
@@ -134,7 +136,7 @@ export class Bag {
     out.push(plate, h('div', 'top2', pic, h('div', '', h('h2', nameOf(i).length > 20 ? 'long' : '', nameOf(i)), kind, h('p', 'soft', [i.power && plainName(i.base), T.level(i.lvl), i.up && TOWN_TEXT.smith.stars(i.up)].filter(Boolean).join('. ')))));
     if (big) out.push(h('p', 'main', glyph(k === 'weapon' ? 'sword' : 'shield'), h('strong', '', String(big[1])), ` ${big[0]}`, old && big[1] !== big[2] && h('em', big[1] > big[2] ? 'up' : 'down', `${big[1] > big[2] ? '+' : ''}${big[1] - big[2]}`), h('small', '', W ? (W.swing === 1 ? '' : T.pace[W.swing < 1 ? 0 : 1]!) : this.mate ? '' : T.weightNote[SETS[set!].weight])));
     if (own.length) out.push(h('div', 'inset stats', ...own.map(([s, v]) => h('p', '', glyph(STAT_SIGN[s]), h('b', '', show(s, v)), ` ${ITEMS.stat[s]}`)))); if (W) { const X = ARM_TEXT[W.arm]; out.push(h('p', 'how', h('b', '', T.clicks[0]), X.light), !this.mate && h('p', 'how', h('b', '', T.clicks[1]), `${X.heavy[0]}. ${X.heavy[1]}`)); }
-    if (i.power) out.push(h('p', 'does gold', ITEMS.power[i.power].does)); if (i.trait) out.push(h('p', 'does', ITEMS.trait[i.trait])); if (this.idle(i)) out.push(h('p', 'lose', CO.only(MATE_NAME[this.mate!.who]))); if (set) { const n = (now.sets.find(([s]) => s === set)?.[1] ?? 0); out.push(h('p', n >= 2 ? 'set on' : 'set', h('strong', '', T.setOf(ITEMS.sets[set].name, n)), h('span', '', T.two(this.two(set))))); } if (line) out.push(h('p', 'says', line)); out.push(h('div', 'grow'));
+    if (i.power) out.push(h('p', 'does gold', ITEMS.power[i.power].does)); if (i.trait) out.push(h('p', 'does', ITEMS.trait[i.trait])); { const d = inDuel(DUEL_TEXT.inDuel, giftText({ ...(i.power ? POWER_DUEL[i.power] : {}), ...(i.trait ? TRAIT_DUEL[i.trait] : {}) })); if (d) out.push(d); } if (this.idle(i)) out.push(h('p', 'lose', CO.only(MATE_NAME[this.mate!.who]))); if (set) { const n = (now.sets.find(([s]) => s === set)?.[1] ?? 0); out.push(h('p', n >= 2 ? 'set on' : 'set', h('strong', '', T.setOf(ITEMS.sets[set].name, n)), h('span', '', T.two(this.two(set))))); } if (line) out.push(h('p', 'says', line)); out.push(h('div', 'grow'));
     if (r.at === 'worn') out.push(!BARE.has(slot) && h('p', 'soft', T.stays)); else if (!next) { const L = this.on.fight().company.met.filter((q) => q !== this.mate && q.gear.can(i)); out.push(h('p', 'alien', this.mate ? CO.other(MATE_NAME[this.mate.who]) : T.other(usersOf(i.base).map((c) => TEXT.classes[c].name))), L.length > 0 && h('p', 'suit', ...L.map((q) => face(q.who, 'tiny')), h('span', '', CO.can(L.map((q) => MATE_NAME[q.who]))))); }
     else {
       const a = this.power(now), b = this.power(next), pc = (x: number, y: number) => Math.round((y / x - 1) * 100), one = (n: 'harm' | 'grit') => { const d = pc(a[n], b[n]); return h('div', d > 0 ? 'up' : d < 0 ? 'down' : '', h('span', '', T.more[n][0]), h('strong', '', d ? `${d > 0 ? '+' : ''}${d}%` : '0%'), d !== 0 && mark(d > 0 ? 'up' : 'down')); }, D = changes(now, next).filter(([, t]) => !this.mate || t !== T.cm), main = ITEMS.stat[MAIN[this.cls]], lost = old ? (old.power && old.power !== i.power ? ITEMS.power[old.power].does : old.trait && old.trait !== i.trait ? ITEMS.trait[old.trait] : '') : '';

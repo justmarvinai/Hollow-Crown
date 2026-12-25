@@ -1,11 +1,12 @@
 /** The region you are in right now. Everything else asks here how high the ground is, what is solid and where the water starts, and gets the answer for that region. */
 import type { Land, LandId, PlaceId, Prop, Solid, Thing, Way } from './land';
+import { ACRE } from './lands/acre';
 import { CROSS } from './lands/cross';
 import { HORSE } from './lands/horse';
 import { KINGSACRE } from './lands/kingsacre';
 export type { Land, LandId, PlaceId, Prop, Solid, Thing, Way };
 
-export const LANDS: Record<LandId, Land> = { kingsacre: KINGSACRE, cross: CROSS, horse: HORSE };
+export const LANDS: Record<LandId, Land> = { kingsacre: KINGSACRE, cross: CROSS, horse: HORSE, acre: ACRE };
 export const LAND_IDS = Object.keys(LANDS) as LandId[];
 /** every place of every region */
 export const PLACE_IDS = LAND_IDS.flatMap((l) => Object.keys(LANDS[l].places)) as PlaceId[];

@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M6 (Company: Hob and Maud) is finished and waits for the user's test. M7 (The Duel) starts after their GO.**
+**Current state: M7 (The Duel: the Reeve) is finished and waits for the user's test. M8 (Kingsacre, the whole region) starts after their GO.**
 
 ## Read first
 
@@ -67,11 +67,23 @@ A film strip of a move without a browser, in about a second:
 node tools/film.mjs warden star whirl,flingEnd /tmp/star.png 8 .05
 ```
 
-
-The whole game with real clicks and keys, from creating a character to continuing after a reload. Five parts, one to two minutes each when they don't draw pictures (leave out the folder), two or three at the same time:
+How clothes hang and swing, for everybody and every armour set, with a count of the places where a leg comes through:
 
 ```bash
-npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & PART=town node tools/tour.mjs & wait; PART=company node tools/tour.mjs)
+CELL=240 SCALE=.42 node tools/film.mjs dress all idle,run:0.9,walk:1 /tmp/dress.png
+```
+
+A duel in the lab: `await HC.duel({ who: ['hob'], lvl: 9, hp: .5 })` sets one up (`quick: false`: with his entrance; `phase`, `auto`, `rows`, `seed`, `worn`), then `HC.bout(seconds, (d) => command, press)` plays it at any speed. What it costs from his entrance to his end:
+
+```bash
+npm run lab && AT=duel node tools/perf.mjs 45 1720 720
+```
+
+
+The whole game with real clicks and keys, from creating a character to continuing after a reload. Six parts, one to three minutes each when they don't draw pictures (leave out the folder), two at the same time. `CLASS=0` to `3` picks who plays, `SIZE=1720x720` the window, `STACK=1` prints where an error came from:
+
+```bash
+npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & PART=town node tools/tour.mjs & wait; PART=company node tools/tour.mjs & PART=duel node tools/tour.mjs & wait)
 ```
 
 Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow scikit-image fast-simplification soundfile`. Each script in `tools/assets/` writes into `assets/`; run at most two at once. The results are committed, because Blender can't run on Vercel.
@@ -93,6 +105,11 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | The twelve weapons of M4 | `python arsenal.py <name> <folder>`, then `pack.py`, then `slim.py` once |
 | The Harrier's set, bows and javelins | `python harrier.py <name> <folder>`, then `pack.py`, then `slim.py` once. The measures of the bows are in `content/poses/arms/bow.ts` as well and must stay the same |
 | Chest, bundles, the stand, lanterns in the country, Hob's yard (`yard.py`), arrows, wire, straw man, hawk (`tricks.py`) | `python loot.py <folder>`, copy `loot.bin` to `assets/world/`, then `pack.py` it |
+| The Reeve, his straw, maul and sheaves | `python reeve.py body\|straw\|shard\|maul\|sheaf <folder>`, then `pack.py`, then `slim.py` once |
+| The loaded wagon and the piece of crown on the ground | `python acre.py <folder>` (`ONLY=piece` for that alone), then **`pack.py`**, then copy `acre.bin` to `assets/world/` |
+| Portraits of officers and harvesters in a duel | `OUT=<folder> node tools/shoot.mjs tools/foes.mjs 320 320 q=high`, then `python thumbs.py <folder> ../../assets/ui/foes.avif` |
+| Stones in the crown on the bar, picture of the crown piece | `python ui.py stones shard` |
+| Music | `python music.py [folder] [names]` |
 | Sound | `python sound.py [folder] [names]` |
 
 Style lab (throwaway, not game code):
@@ -145,7 +162,11 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - Capture independent views in parallel, at low size and density while iterating.
 - To copy a frame off the game's canvas, draw it right after `HC.play` and wait for the next browser frame after that. The other way round you get the old picture several times.
 - A new weapon type is data in `content/arms.ts`, poses in `content/poses/arms/`, a look in `content/items.ts`, words in `content/text/`. `arsenal`, `poses` and `trials` tests then cover it by themselves.
-- A skirt gives way outwards only (`Cloth`, `closed`). Pushed away from the leg in the shortest way, it slips to the side and the leg comes out between two folds.
+- A skirt first gets a place to hang (`Cloth.hang`: as steeply as the outline of both legs allows), then it swings about that place. Pushing it out of the legs alone blows it up like a balloon that turns in at the hem. `tests/cloth.test.ts` watches this.
+- Whoever wears a skirt needs `actor.skirt = crowd.skirt` (how far down it reaches). Without it a short coat is pushed by the calves it doesn't even cover. What is left of the chain below the hem must not rest on the ground either, or it lifts the skirt from below. The Reeve looked like a lantern for a day because of that.
+- Wind in plants and banners runs on the real clock (`time` in the shaders is `performance.now`). A picture takes a second in the container, so clips and comparisons from one frame to the next show far more flicker than a player sees. To measure it, put your own `performance.now` in and move it on by 1/60 s per picture.
+- Corn that was cut keeps its whole shape in a tenth of the height. `mown` in `shade.ts` brings its colours close to the ground, or it glitters.
+- A new camera in a duel gets looked at with 16:9 as well, with every line-up from one to three. `cam.aspect` below 2.35 needs a step back.
 - What rests against something in the A-pose but not in the game (a cape over the arms) gets `lit(piece)`, or the shade of the arm is baked into the cloth as a dark patch.
 - The hands of somebody at ease hang wider than you think: robes are 25 cm to each side. Look at every new `calm` pose with the Cantor's robe on.
 - `HC.near` wants three numbers for the eye. With one, the whole picture is black.
@@ -171,6 +192,12 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - `stitched(…)` gets places in the world. A small piece with a frame of its own needs `own=True`, or its writing and lines are silently missing.
 - `poor` people carry nothing and teach nothing. Use it for everybody who is added only to make a fight bigger.
 - The light follows `fight.clock` (`src/content/sky.ts`). For pictures at a certain hour set `HC.game.fight.clock` before `HC.play`; `world.mood('noon')` holds the clock's hands off, for example for maps.
+- `propGeo` can't read a model that hasn't been through `pack.py`: it draws black splinters and says nothing.
+- `duel.css`, `own.css` and the others share one name space. Everything for duels starts with `#duel`, `#lineup` or `#after`; short names without that have hidden text on other pages before.
+- The game's mode `talk` runs the rules of the field. A duel has its own mode (`duel`); whatever returns to it must say so.
+- Don't rebuild `.lab` while a tour or a capture is running. They load files from there until the end.
+- `tour.mjs` switches drawing off, so portraits made on the way (`mugshot`) are empty there. In the game they are not.
+- Duel scripts in `sim/reeve.ts` move the same bodies as the field. After changing the length of a move, change its `hits` in `content/duel.ts` as well, or rings and blows drift apart.
 - A glow laid over buttons swallows their clicks even when it looks empty. Decoration gets `pointer-events: none`.
 - A surface makes a new program when it stands alone instead of in a row, or takes no shadows. `warm` in `world.ts` knows both; anything else that differs has to be added there.
 - `fold`, `calm`, `day` and other short names in long statements: read to the comma before you add one, a missing `const` only shows when the page runs. Type-check before a browser run.

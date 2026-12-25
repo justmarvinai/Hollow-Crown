@@ -8,6 +8,7 @@ import type { Doing, FindId, FolkId, QuestId } from '../content/town';
 import type { LandId, PlaceId } from './land';
 import type { MateId, Stance, Trick } from '../content/mates';
 import type { Step } from './story';
+import type { OfficerId } from '../content/duel';
 import type { Keys } from './growth';
 import { armOf, might, starter, type Item, type Might } from './gear';
 
@@ -35,7 +36,7 @@ export type Ev =
   // things to find
   | { t: 'drop'; id: number; x: number; z: number; /** -1 = coins */ rare: number } | { t: 'took'; id: number; x: number; z: number; item: Item | null; coins: number } | { t: 'chest'; id: PlaceId; x: number; z: number } | { t: 'full' } | { t: 'watched' } | /** nothing to rest for: straight to what Hob left */ { t: 'shop' }
   // other regions and the people in them. way = you are walking out through here, arrive = you are there
-  | { t: 'way'; to: LandId; at: string } | { t: 'arrive'; id: LandId } | { t: 'talk'; who: FolkId } | { t: 'use'; what: 'board' | 'stash' } | { t: 'find'; quest: QuestId; what: FindId; x: number; z: number } | { t: 'quest'; step: Step } | { t: 'paid'; quest: QuestId | 'board'; coins: number; xp: number; item: Item | null } | { t: 'open'; what: string } | { t: 'bed' }
+  | { t: 'way'; to: LandId; at: string } | { t: 'arrive'; id: LandId } | { t: 'talk'; who: FolkId } | { t: 'use'; what: 'board' | 'stash' } | { t: 'find'; quest: QuestId; what: FindId; x: number; z: number } | { t: 'quest'; step: Step } | { t: 'paid'; quest: QuestId | 'board'; coins: number; xp: number; item: Item | null } | { t: 'open'; what: string } | { t: 'bed' } | { /** you stand where an officer can be found, or somebody wants to hear about it */ t: 'lair'; id: OfficerId; told: boolean } | { /** an officer is down */ t: 'beat'; id: OfficerId; told: boolean }
   // whoever came along
   | { t: 'mateMove'; id: number; move: string; x: number; z: number } | { t: 'mateLand'; id: number; move: string; x: number; z: number; face: number } | { t: 'mateHop'; id: number; x: number; z: number; dx: number; dz: number } | { t: 'mateCast'; id: number; what: Trick | 'bell' | 'floor'; x: number; z: number; r: number; to?: number; tx?: number; tz?: number } | { t: 'mateHurt'; id: number; x: number; z: number; dx: number; dz: number; heavy: boolean; held: boolean; dmg: number }
   | { t: 'mateDown'; id: number; who: MateId; x: number; z: number } | { t: 'mateUp'; id: number; who: MateId; by: 'hero' | 'mate' | 'self'; x: number; z: number } | { t: 'joined'; who: MateId } | { t: 'company'; who: MateId; on: boolean } | { t: 'order'; who: MateId[]; k: 'foe' | 'place' | Stance; id: number; x: number; z: number } | { t: 'say'; who: MateId; k: string }

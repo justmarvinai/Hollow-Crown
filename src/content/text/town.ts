@@ -1,11 +1,12 @@
 /** Everything said, asked and written down in Harrow Cross. Rules in docs/WRITING.md: people are busy, they want something small, and nobody explains the plot. */
 import { THANKS, type FindId, type FolkId, type Job, type MealId, type QuestId } from '../town';
 import type { MateId } from '../mates';
+import type { OfficerId } from '../duel';
 import type { Story } from '../../sim/story';
 import type { Rarity } from '../items';
 
 /** what a line or an answer does. The engine is in sim/fight.ts */
-export type Act = ['start', QuestId] | ['next', QuestId] | ['pick', QuestId, string] | ['gift', Rarity, 'weapon' | 'charm'] | ['open', 'smith' | 'gerrit' | 'dye' | 'window' | 'table'] | ['sleep'] | ['eat', MealId] | ['join' | 'come' | 'stay', MateId] | ['coins', number];
+export type Act = ['start', QuestId] | ['next', QuestId] | ['pick', QuestId, string] | ['gift', Rarity, 'weapon' | 'charm'] | ['open', 'smith' | 'gerrit' | 'dye' | 'window' | 'table'] | ['sleep'] | ['eat', MealId] | ['join' | 'come' | 'stay', MateId] | ['coins', number] | [/** the duel with him once more, over a mug */ 'tell', OfficerId];
 export type Line = ['you' | FolkId, string];
 /** the first one whose condition holds is what somebody says. Several `say` lists take turns */
 export type Talk = { id: string; when?: (s: Story) => boolean; say: Line[] | Line[][]; acts?: Act[]; /** answers: what you say, what it does, what they say to that */ ask?: { t: string; acts?: Act[]; say?: Line[]; when?: (s: Story) => boolean }[] };
@@ -27,6 +28,10 @@ export const FOLK_TEXT: Record<FolkId, { name: string; trade: string; talk: Talk
       { id: 'c3', when: free('count'), say: [['crewe', "You came back out of those fields on your feet. That's rarer than you'd think."], ['you', 'How much?'], ['crewe', "Five shillings for a count. Who's still working out there, and how many together. If they have to lie down before you can count them, I won't ask."]], ask: [{ t: "I'll count them.", acts: [['start', 'count']], say: [['crewe', 'Groups, please. Single people go on another form.']] }, { t: 'Not today.' }] },
       { id: 'c4', when: on('count', 0), say: [['crewe', 'I have five lines to fill and an empty page. Take your time, but not all of it.']] },
       { id: 'c5', when: on('count', 1), say: [['crewe', 'Five. And all of them at work?'], ['you', 'Until I got there.'], ['crewe', "I'll put that they were busy. It goes to Lady Corrant tonight."], ['crewe', "Here's your five shillings, and something from the back room. Nobody has asked about it since spring."]], acts: [['next', 'count']] },
+      { id: 'c9', when: free('reeve'), say: [['crewe', 'Lady Corrant has answered. In one afternoon. I had the seal checked.'], ['you', 'What does she want?'], ['crewe', "The Reeve of Kingsacre stopped. He's still bringing in the harvest, and she can't close the books on Kingsacre until it's in."], ['crewe', "Ten shillings. I've never been allowed to write ten before."]], ask: [{ t: 'Where is he?', acts: [['start', 'reeve']], say: [['crewe', "On the Long Acre. It's the last field he has. You go through the Old Tollgate, at the north end of the road."], ['crewe', "Take somebody with you. He used to lift the back end of a cart to look underneath."]] }, { t: 'Not for ten shillings.', say: [['crewe', "I'll leave the line empty, then. For now."]] }] },
+      { id: 'c10', when: on('reeve', 0), say: turns('crewe', "Through the Old Tollgate. If he asks whether you've come for the harvest, you haven't.", "He wrote a very neat hand. I keep looking at his letter.") },
+      { id: 'c11', when: on('reeve', 1), say: [['you', "It's done. He sat down."], ['crewe', 'Did he say anything?'], ['you', "He asked if it was all in. Then he said to send them home."], ['crewe', "That's one line more than I got in his letter."], ['you', 'This was in his chest.'], ['crewe', "Please don't put it on the papers."], ['crewe', "I've no form for that. You'd better carry it until Lady Corrant says where it goes. Ten shillings, sign there."]], acts: [['next', 'reeve']] },
+      { id: 'c12', when: done('reeve'), say: turns('crewe', "Lady Corrant wants to know if the thing is warm. I've put yes. Is that right?", "I've crossed out the Reeve. There was a lot of dust on that page.", "The others are still out there. Nobody has told them that he's stopped, and I don't know who is supposed to.") },
       { id: 'c6', say: turns('crewe', "No answer from Lady Corrant yet. You'll hear it before I've folded it up again.", "If it's about wages, everybody's are late. Mine too.", 'The board on the square is mine as well. I pay by the notice.') },
     ],
     asks: [
@@ -44,7 +49,7 @@ export const FOLK_TEXT: Record<FolkId, { name: string; trade: string; talk: Talk
       { id: 'h3', say: turns('harm', 'What have you bent?', 'Everything you bring me has the same dent in it.', "If it's too hot to hold, it's nearly done.") },
     ],
     services: [{ t: 'Have a look at my gear.', act: ['open', 'smith'], when: done('hammer') }],
-    asks: [{ t: 'Did you know Wat well?', say: [['harm', 'Every August since we were boys. He never stopped until somebody called him in for supper.']] }, { t: 'What do you need scrap for?', when: done('hammer'), say: [['harm', "Good iron doesn't grow. Bring me what you'd sell for a penny, I'll take it apart, and it goes into something better."]] }],
+    asks: [{ t: 'The Reeve is dead.', when: done('reeve'), say: [['harm', 'He had his horses shod in advance. Paid for the whole year, every January.'], ['harm', "I've still got four shoes here with his name on them."]] }, { t: 'Did you know Wat well?', say: [['harm', 'Every August since we were boys. He never stopped until somebody called him in for supper.']] }, { t: 'What do you need scrap for?', when: done('hammer'), say: [['harm', "Good iron doesn't grow. Bring me what you'd sell for a penny, I'll take it apart, and it goes into something better."]] }],
   },
   nell: {
     name: 'Nell Tabb', trade: 'Tailor', barks: ['Arms up. Higher.', 'Who sewed this?'],
@@ -99,7 +104,7 @@ export const FOLK_TEXT: Record<FolkId, { name: string; trade: string; talk: Talk
   ansel: {
     name: 'Ansel Rook', trade: 'Gate',
     talk: [{ id: 'w0', say: [[['ansel', 'The ones with the slings first, then the spears. I watch a lot of people do it the other way round.']], [['ansel', "There's one that stands at the back and gets the others up again. See to that one."]], [['ansel', "If they've gone back to work you can walk past them. Slowly."]], [['ansel', "Nobody's paid me since June. But somebody has to open the gate."]]] }],
-    asks: [{ t: 'Do they ever come here?', say: [['ansel', "One did. She walked in with a rake, raked the square, and walked out again. I held the gate for her."]] }, { t: 'What did you tell Alys?', when: (s) => !s.done.has('marsh'), say: [['ansel', 'That he went to the coast. She asked me every day. You try it.']] }],
+    asks: [{ t: 'Have you heard about the Reeve?', when: done('reeve'), say: [['ansel', "He came through here every quarter day and always said the hinge wanted oil."], ['ansel', 'I did it this morning.']] }, { t: 'Do they ever come here?', say: [['ansel', "One did. She walked in with a rake, raked the square, and walked out again. I held the gate for her."]] }, { t: 'What did you tell Alys?', when: (s) => !s.done.has('marsh'), say: [['ansel', 'That he went to the coast. She asked me every day. You try it.']] }],
   },
   berta: {
     name: 'Berta Dunn', trade: 'The Spare Horse', barks: ['Who had the beef?', 'Not on the table.', 'That chair is taken.'],
@@ -109,10 +114,11 @@ export const FOLK_TEXT: Record<FolkId, { name: string; trade: string; talk: Talk
         { t: 'Let him wash up for it.', acts: [['pick', 'slate', 'dishes'], ['next', 'slate']], say: [['berta', 'Every plate in the house. Then the pots.'], ['berta', "You pay half for your meals from now on. I'm in a good mood all of a sudden."]] }, { t: 'I was only saying.' }] },
       { id: 'b1', when: (s) => on('lute', 1)(s), say: [['berta', 'Is that what I think it is?'], ['you', "It's Rolf's."], ['berta', "Put it in the fire and you'll eat here for nothing as long as I have a pot."]], ask: [{ t: 'Into the fire with it.', acts: [['pick', 'lute', 'berta'], ['next', 'lute']], say: [['berta', "Listen to that. It's the first time it's been in tune."]] }, { t: "I'll think about it." }] },
       { id: 'b0', when: (s) => !s.heard.has('b0'), say: [['berta', 'Boots.'], ['you', 'What about them?'], ['berta', "Wipe them. I've had four guests since the funeral and three of them were mostly field."]] },
+      { id: 'b5', when: (s) => !!s.beaten.reeve && !s.heard.has('b5'), say: [['berta', 'Is it true that he just sat down?'], ['you', 'Not straight away.'], ['berta', "Then tell it properly. There are nine people in here who haven't had a story since the funeral."]] },
       { id: 'b2', when: done('lute', 'rolf'), say: turns('berta', "He's been at it since noon. I've counted two notes he gets right.", 'You brought it back. I know it was you.', "Soup's hot. The beef was hot at noon.") },
       { id: 'b3', say: turns('berta', 'Sit down or order something. You can do both.', "Soup's hot. The beef was hot at noon.", 'Somebody asked if we have music. I said no, thank God.') },
     ],
-    services: [{ t: 'Something to eat.', act: ['open', 'table'] }, { t: 'A bed until morning.', act: ['sleep'] }],
+    services: [{ t: 'Tell them how it went with the Reeve.', act: ['tell', 'reeve'], when: (s) => !!s.beaten.reeve }, { t: 'Something to eat.', act: ['open', 'table'] }, { t: 'A bed until morning.', act: ['sleep'] }],
     asks: [{ t: 'Why The Spare Horse?', say: [['berta', 'My father bet the inn on a horse and lost. He had another horse, so he bet that one, and won the inn back.']] }, { t: "It's quiet in here.", say: [['berta', "It was full every quarter day. Half of them are out in the barley now. I've left their chairs where they were."]] }],
   },
   rolf: {
@@ -185,6 +191,7 @@ export const FOLK_TEXT: Record<FolkId, { name: string; trade: string; talk: Talk
 /** quests: name, and for every goal [what to do, where and why] */
 export const QUEST_TEXT: Record<QuestId, { name: string; goals: [string, string][]; end: string }> = {
   wages: { name: 'Eleven Shillings', goals: [['See the clerk in Harrow Cross', "Half your wages are still owing. The clerk sits outside the counting house in Harrow Cross. Take the road south, past Hob's cart."], ['Find the waybill in Penny Orchard', 'No waybill, no wages. The carter lost it when he ran into Penny Orchard, west of the road in Kingsacre.'], ['Take the waybill to Tilman Crewe', 'You have the waybill. The clerk is at his desk outside the counting house in Harrow Cross.']], end: 'You had your other half, less the time it took.' },
+  reeve: { name: 'All In', goals: [['Stop the Reeve on the Long Acre', "He is bringing in the last field in Kingsacre. Go through the Old Tollgate at the north end of the road. Take whoever will come."], ['Tell Tilman Crewe', 'The harvest is in. The clerk is at his desk in Harrow Cross, and he will want to write it down.']], end: 'The Reeve sat down. You carry what was in his chest.' },
   count: { name: 'A Count of Heads', goals: [['Put down groups in Kingsacre', 'The clerk pays five shillings to know how many are still working in Kingsacre. Put down five groups, any five.'], ['Tell Tilman Crewe', 'Five groups counted. The clerk wants to hear it at his desk in Harrow Cross.']], end: 'Five groups, all busy. The list went to Lady Corrant.' },
   apples: { name: 'Since Tuesday', goals: [['Clear Penny Orchard', "The carter from your cart is hiding in Penny Orchard, west of the road in Kingsacre. Put down the group there so that he can stop picking apples."], ['Talk to Hob Tanner', 'The orchard is clear. Hob is by his tree in the north east corner.']], end: 'Hob Tanner came down from his tree and walks with you.' },
   tags: { name: 'Three Tags', goals: [['Find three tags at Three Candles', 'Maud Pell tied them on her patients. Clear the hill in the north west of Kingsacre and pick up what they dropped.'], ['Take the tags to Maud Pell', 'Maud is standing by the track, east of Three Candles.']], end: 'Maud Pell has her tags, and nobody left to look after but you.' },
@@ -202,8 +209,8 @@ export const PICK_END: Record<string, string> = { 'marsh.work': 'Alys has the ha
 
 const pence = (n: number) => (n === 1 ? '1 penny' : `${n} pence`);
 export const TOWN_TEXT = {
-  land: { kingsacre: ['Kingsacre', 'The west fields'], cross: ['Harrow Cross', 'It has a wall, on one side.'], horse: ['The Spare Horse', 'Beds and soup.'] } as Record<'kingsacre' | 'cross' | 'horse', [string, string]>,
-  talk: (n: string) => `Talk to ${n}`, board: 'Read the board', box: 'Open your box', sleep: 'Go up and rest', bye: 'That is all.', more: 'Go on', skip: 'Skip', asked: 'Asked before', you: 'You',
+  land: { kingsacre: ['Kingsacre', 'The west fields'], cross: ['Harrow Cross', 'It has a wall, on one side.'], horse: ['The Spare Horse', 'Beds and soup.'], acre: ['The Long Acre', 'The last barley in Kingsacre'] } as Record<'kingsacre' | 'cross' | 'horse' | 'acre', [string, string]>,
+  talk: (n: string) => `Talk to ${n}`, board: 'Read the board', box: 'Open your box', sleep: 'Go up and rest', lair: { reeve: 'Go through to the Long Acre' } as Record<OfficerId, string>, lairBusy: 'Not while they are after you', bye: 'That is all.', more: 'Go on', skip: 'Skip', asked: 'Asked before', you: 'You',
   poor: 'You do not have the money.',
 
   quest: { fresh: 'New quest', step: 'Next', done: 'Quest done', count: (n: number, m: number) => `${n} of ${m}`, coins: (n: number) => pence(n), xp: (n: number) => `${n} experience`, jobDone: 'Job done. The board pays.', morning: 'Morning. New notices on the board.' },

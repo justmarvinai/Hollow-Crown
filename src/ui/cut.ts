@@ -120,10 +120,44 @@ const cloth = () => /* as wide as the word on it */ svg(40, 36, poly([[3, 0], [3
 /** the elite's bar carries this in the middle: steel hooks round a red stone */
 const hooks = () => svg(120, 56, [0, 1].map((s) => { const f = (L: P[]) => (s ? flipX(L, 120) : L); return ridge(f([[4, 34], [30, 40], [48, 30], [50, 12], [40, 4]]), 5, { taper: 12, ramp: STEEL }) + ridge(f([[24, 48], [44, 44], [54, 36]]), 3.4, { taper: 7, ramp: STEEL }); }).join('') + ridge(diamond(60, 30, 15, 17), 3.2, { closed: true, ramp: STEEL }) + gem(diamond(60, 30, 10.5, 12), RUBY, { table: 0.4, edge: 0 }));
 
+// ---------- duels (duel.css)
+const AMBER: Ramp = [[-1, '#7a4a08'], [-0.3, '#c98a14'], [0.3, '#ffcf3c'], [1, '#fff4b8']];
+/** a command: a dark blue label, notched where the key sits, pointed at the other end */
+function cmd(on: boolean) {
+  const W = 240, H = 64, o: P[] = [[12, 7], [W - 30, 7], [W - 6, 32], [W - 30, 57], [12, 57], [28, 32]]; let b = poly(o, 'url(#f)') + poly([[22, 11], [W - 32, 11], [W - 14, 29], [30, 29]], on ? '#ffffff26' : '#ffffff0d') + ridge(o, 2.8, { closed: true });
+  b += ridge([[W - 38, 13], [W - 20, 32], [W - 38, 51]], 1.5, { taper: 4, dim: 0.2 }) + gem([[W - 34, 21], [W - 17, 32], [W - 34, 43], [W - 28, 32]], on ? SKY : GOLD, { edge: 0.6 }); return svg(W, H, b, on ? down('f', '#2fb2f2', '#1679c6', '#0d4f94') : down('f', '#14406e', '#0b2648', '#081c38'));
+}
+/** what its key sits in: a round stone in an eye of gold */
+function bezel(r: Ramp) {
+  const W = 100, H = 76, cx = 50, cy = 38, e: P[] = [[2, 38], [26, 12], [50, 5], [74, 12], [98, 38], [74, 64], [50, 71], [26, 64]]; let b = poly(e, '#07142ae8') + ridge(e, 3.4, { closed: true }) + ridge([[14, 38], [31, 19], [50, 13], [69, 19], [86, 38], [69, 57], [50, 63], [31, 57]], 1.3, { closed: true, dim: 0.35, edge: 0 });
+  b += poly(ngon(cx, cy, 23, 24), '#050d1c') + gem(ngon(cx, cy, 21, 16, Math.PI / 16), r, { table: 0.74, edge: 0.8 }); for (const s of [-1, 1]) b += gem([[cx + s * 46, cy], [cx + s * 33, cy - 7], [cx + s * 29, cy], [cx + s * 33, cy + 7]], GOLD, { edge: 0.5 }); return svg(W, H, b);
+}
+/** left and right of who acts next: two long blades and a blue stone */
+function brace() { const W = 92, H = 92, c: P = [30, 46]; return svg(W, H, leaf([86, 4], [38, 48], 4.6) + leaf([86, 88], [38, 44], 4.6) + leaf([70, 22], [14, 46], 3) + leaf([70, 70], [14, 46], 3) + ridge(diamond(c[0], c[1], 19), 3.2, { closed: true }) + gem(diamond(c[0], c[1], 13), SKY, { table: 0.42, edge: 0 })); }
+/** under whoever has the turn */
+function drop1() { const W = 60, H = 52; return svg(W, H, ridge([[4, 6], [30, 47], [56, 6]], 3.4, { taper: 8 }) + ridge(diamond(30, 20, 15, 17), 2.6, { closed: true }) + gem(diamond(30, 20, 10, 12), SKY, { table: 0.4, edge: 0 })); }
+/** a face in the order of turns: a plain steel frame, or a white one for whoever it is */
+function frame(on: boolean) { const S = 96, r: Ramp = on ? [[-1, '#c6d2e4'], [0, '#ffffff'], [1, '#ffffff']] : STEEL; return svg(S, S, ridge(box(5, 5, S - 5, S - 5, 5), on ? 5 : 3.6, { closed: true, ramp: r }) + (on ? '' : ridge(box(10, 10, S - 10, S - 10, 3), 1, { closed: true, dim: 0.5, edge: 0, ramp: STEEL }))); }
+/** round a face in the party: gold, square, with a grain in each corner */
+function face1() { const S = 108; return svg(S, S, ridge(box(6, 6, S - 6, S - 6, 4), 4, { closed: true }) + ridge(box(12.5, 12.5, S - 12.5, S - 12.5, 2), 1.2, { closed: true, dim: 0.35, edge: 0 }) + [[6, 6], [S - 6, 6], [6, S - 6], [S - 6, S - 6]].map(([x, y]) => gem(diamond(x!, y!, 5), GOLD, { edge: 0.6 })).join('')); }
+/** a face standing on its point */
+function lozenge(on: boolean) { const S = 160, c = 80; return svg(S, S, ridge(diamond(c, c, 72), 6, { closed: true }) + ridge(diamond(c, c, 62), 1.6, { closed: true, dim: 0.3, edge: 0 }) + [[c, 8], [S - 8, c], [c, S - 8], [8, c]].map(([x, y]) => gem(diamond(x!, y!, 7), on ? SKY : GOLD, { edge: 0.7 })).join('')); }
+/** a red band with folded ends */
+function ribbon() { const W = 260, H = 56, f = (L: P[], s: number) => (s ? [...flipX(L, W)].reverse() : L); let b = ''; for (const s of [0, 1]) b += poly(f([[2, 14], [44, 14], [44, 53], [2, 53], [16, 33]], s), '#7c230c') + ridge(f([[44, 53], [2, 53], [16, 33], [2, 14], [40, 14]], s), 2, { dim: 0.1 }) + poly(f([[30, 46], [44, 46], [44, 53]], s), '#3d0f05'); const o: P[] = [[30, 4], [W - 30, 4], [W - 30, 46], [30, 46]]; b += poly(o, 'url(#f)') + ridge(o, 2.6, { closed: true }); for (const s of [0, 1]) b += ridge(f([[39, 11], [49, 25], [39, 39]], s), 1.8, { taper: 3 }) + ridge(f([[47, 11], [57, 25], [47, 39]], s), 1.4, { taper: 3, dim: 0.3 }); return svg(W, H, b, down('f', '#d8501a', '#a93208', '#8a2606')); }
+/** the point over whoever you are after */
+const chevron = () => svg(64, 52, poly([[6, 6], [20, 6], [32, 18], [44, 6], [58, 6], [32, 32]], '#ffffff', ' stroke="#0a1428" stroke-width="3" stroke-opacity=".55" paint-order="stroke"') + poly([[14, 25], [22, 25], [32, 35], [42, 25], [50, 25], [32, 45]], '#dfeaff', ' stroke="#0a1428" stroke-width="3" stroke-opacity=".55" paint-order="stroke"'));
+/** what holds the party together: a post with two stones, and a curled line at the top and the bottom. h = how tall, in the same measure as its width of 230 */
+export function stall(h: number): string {
+  const W = 230, x = 22; let b = poly(box(x - 5, 26, x + 5, h - 26, 0), 'url(#f)') + ridge([[x - 6, 14], [x - 6, h - 14]], 2) + ridge([[x + 6, 14], [x + 6, h - 14]], 2);
+  for (const s of [0, 1]) { const f = (L: P[]) => (s ? [...flipY(L, h)].reverse() : L); b += ridge(f([[x - 6, 30], [x - 6, 6], [W - 34, 6], [W - 14, 12], [W - 6, 9], [W - 8, 3], [W - 14, 4]]), 2.4, { taper: 10 }) + ridge(f([[x + 6, 34], [x + 6, 13], [W - 60, 13], [W - 44, 17]]), 1.5, { taper: 8, dim: 0.2 }); }
+  for (const y of h > 260 ? [h * 0.31, h * 0.69] : [h / 2]) b += gem([[x, y - 26], [x + 7, y - 13], [x, y - 8], [x - 7, y - 13]], GOLD) + gem([[x, y + 26], [x - 7, y + 13], [x, y + 8], [x + 7, y + 13]], GOLD) + ridge(diamond(x, y, 17), 3, { closed: true }) + gem(diamond(x, y, 11.5), SKY, { table: 0.42, edge: 0 });
+  return svg(W, h, b, down('f', '#c0803a', '#8a5320', '#c0803a'));
+}
+
 /** everything style.css can ask for as var(--c-…) */
 export const CUT: Record<string, () => string> = {
   panel, plate: () => plate(false), plate1: () => plate(true), thin: () => thin(false), thin1: () => thin(true), note, button: () => button(false), button1: () => button(true), tab, pill, banner: () => banner(GOLD), banner2: () => banner(STEEL), gauge: () => gauge(GOLD), gauge2: () => gauge(STEEL),
-  slot: () => slot(false), slot1: () => slot(true), aim, key: () => key(false), key1: () => key(true), orb, wheel, star, pointer, arrow, vee, knot, bead, grip, rail, badge: () => badge(false), badge1: () => badge(true), disc: () => disc(false), disc1: () => disc(true), medal, cloth, hooks,
+  slot: () => slot(false), slot1: () => slot(true), aim, key: () => key(false), key1: () => key(true), orb, wheel, star, pointer, arrow, vee, knot, bead, grip, rail, badge: () => badge(false), badge1: () => badge(true), cmd: () => cmd(false), cmd1: () => cmd(true), stone0: () => bezel(LEAF), stone1: () => bezel(SKY), stone2: () => bezel(RUBY), stone3: () => bezel(AMBER), stone4: () => bezel(NIGHT), brace, drop1, frame: () => frame(false), frame1: () => frame(true), face1, lozenge: () => lozenge(false), lozenge1: () => lozenge(true), ribbon, chevron, disc: () => disc(false), disc1: () => disc(true), medal, cloth, hooks,
 };
 export const dataUrl = (s: string) => `url("data:image/svg+xml,${s.replace(/"/g, "'").replace(/%/g, '%25').replace(/#/g, '%23').replace(/</g, '%3C').replace(/>/g, '%3E')}")`;
 /** hands all pieces to the style sheet */

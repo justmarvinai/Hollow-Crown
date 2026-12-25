@@ -1,7 +1,7 @@
 /** Harrow Cross: walking between regions, talking, quests, the board, the smith, the inn. */
 import { afterEach, describe, expect, it } from 'vitest';
 import { FOLK_TEXT, QUEST_TEXT, type Line } from '../src/content/text/town';
-import { FOLK, FOLK_IDS, FORGE, JOBS, QUEST_IDS, QUESTS, SPOTS, type FolkId, type QuestId } from '../src/content/town';
+import { FOLK, FOLK_IDS, FORGE, JOBS, LAIRS, QUEST_IDS, QUESTS, SPOTS, type FolkId, type QuestId } from '../src/content/town';
 import { LAND_IDS, LANDS, land, resolve, visit, type LandId } from '../src/sim/field';
 import { Fight, STEP, type Ev, type Input } from '../src/sim/fight';
 import { armourOf, checkItem, Gear, make, statsOf } from '../src/sim/gear';
@@ -49,7 +49,16 @@ describe('people', () => {
   it('use no long dashes and nothing from the list of things nobody says', () => { const all = JSON.stringify([FOLK_TEXT, QUEST_TEXT]); expect(all).not.toMatch(/[–—]|traveller|brave one|destiny|ancient|whisper/i); });
 });
 
+/** to the officer's gate and in */
+function hunt(g: Fight) { g.travel('kingsacre'); g.foes = []; g.packs = []; const l = LAIRS.reeve; expect(g.goal).toMatchObject({ x: l.x, z: l.z }); to(g, l.x, l.z); expect(g.reach()?.k).toBe('lair'); expect(use(g).some((e) => e.t === 'lair' && e.id === 'reeve' && !e.told)).toBe(true); }
+
 describe('quests', () => {
+  it('an officer pays once, and then a little once a day for the story', () => {
+    const g = new Fight(5, 'warden', true, 0, undefined, undefined, { at: 'cross' }), S = g.story; expect(g.won('reeve', 9).paid).toBe(true); expect(S.beaten.reeve).toEqual({ wins: 1, told: -1 }); const c = g.gear.coins; let r = g.won('reeve', 9, true); expect(r.paid).toBe(true); expect(r.items.length).toBe(1); expect(g.gear.coins).toBe(c + 25); r = g.won('reeve', 9, true); expect(r).toMatchObject({ paid: false, xp: 0, coins: 0, items: [] }); expect(g.gear.coins).toBe(c + 25); g.newDay(); expect(g.won('reeve', 9, true).paid).toBe(true); expect(S.beaten.reeve!.wins).toBe(4);
+  });
+  it('out of a duel you are back at the gate, rested, with everybody and everything', () => {
+    const g = new Fight(5, 'warden'); g.company.join('hob', 8); g.muster(); g.travel('acre'); g.hero.hp = 1; g.hero.dead = true; const l = LAIRS.reeve; g.comeBack('kingsacre', l.back, 19.7); expect(g.at).toBe('kingsacre'); expect(g.hero.hp).toBe(g.hero.max); expect(g.hero.dead).toBe(false); expect(g.hero.flasks).toBe(g.hero.st.flask.charges); expect(Math.hypot(g.hero.x - l.back[0], g.hero.z - l.back[1])).toBeLessThan(1); expect(g.clock).toBe(19.7); expect(g.mates.length).toBe(1); run(g, 2); expect(g.hero.dead).toBe(false);
+  });
   it('can all be done, one after another', () => {
     for (const cls of ['warden', 'cantor', 'reaver', 'harrier'] as const) {
       const g = new Fight(9, cls), S = g.story, coins = () => g.gear.coins; expect(S.follow).toBe('wages'); let c = coins();
@@ -61,7 +70,9 @@ describe('quests', () => {
       g.travel('kingsacre'); clear(g, 'orchard'); talk(g, 'hob'); expect(S.done.has('apples')).toBe(true); expect(g.company.is('hob')).toBe(true); expect(g.mates.length).toBe(1); expect(g.folk.some((f) => f.who === 'hob')).toBe(false);
       clear(g, 'candles'); talk(g, 'maud'); expect(S.at.tags).toBeTruthy(); gather(g, 'tags'); talk(g, 'maud'); expect(g.company.out).toEqual(['hob', 'maud']); expect(g.mates.map((m) => m.role.id)).toEqual({ warden: ['fighter', 'nurse'], cantor: ['fighter', 'matron'], reaver: ['loud', 'nurse'], harrier: ['loud', 'nurse'] }[cls]);
       talk(g, 'hob'); expect(g.mates.length).toBe(0); expect(S.at.slate).toBeUndefined(); g.newDay(); g.travel('kingsacre'); expect(g.mates.length).toBe(2); for (const p of ['road', 'pond', 'scarecrow']) clear(g, p); expect(g.company.fights('maud')).toBeGreaterThanOrEqual(3);
-      const purse = (g.gear.coins = 100); talk(g, 'hob'); expect(S.at.slate).toBeTruthy(); talk(g, 'berta', 0); expect(S.picks.slate).toBe('paid'); expect(g.gear.coins).toBe(purse - 60); talk(g, 'hob'); talk(g, 'maud', cls === 'reaver' ? 0 : 1); expect(S.picks.ledger).toBe(cls === 'reaver' ? 'died' : 'ill'); talk(g, 'crewe'); talk(g, 'maud'); expect(S.done.has('ledger')).toBe(true); expect(S.done.size).toBe(QUEST_IDS.length); expect(S.open).toEqual([]); expect(S.follow).toBeNull(); for (const w of FOLK_IDS) if (!FOLK[w].passing) talk(g, w);
+      const purse = (g.gear.coins = 100); talk(g, 'hob'); expect(S.at.slate).toBeTruthy(); talk(g, 'berta', 0); expect(S.picks.slate).toBe('paid'); expect(g.gear.coins).toBe(purse - 60); talk(g, 'hob'); talk(g, 'maud', cls === 'reaver' ? 0 : 1); expect(S.picks.ledger).toBe(cls === 'reaver' ? 'died' : 'ill'); talk(g, 'crewe'); talk(g, 'maud'); expect(S.done.has('ledger')).toBe(true);
+      // the Reeve: sent by Crewe, found behind the tollgate, reported back
+      talk(g, 'crewe'); expect(S.at.reeve, 'reeve').toBeTruthy(); hunt(g); const gold = g.gear.bag.length, w1 = g.won('reeve', 9); expect(w1.paid).toBe(true); expect(w1.items.map((i) => i.rare)).toEqual([4, 3, 2]); expect(g.gear.bag.length).toBe(gold + 3); expect(g.reach()?.k).not.toBe('lair'); talk(g, 'crewe'); expect(S.done.has('reeve')).toBe(true); expect(S.done.size).toBe(QUEST_IDS.length); expect(S.open).toEqual([]); expect(S.follow).toBeNull(); for (const w of FOLK_IDS) if (!FOLK[w].passing) talk(g, w);
     }
   });
   it('offers can be refused and are still there later', () => { const g = new Fight(9, 'warden', true, 0, undefined, undefined, { at: 'cross' }); talk(g, 'grete', 1); expect(g.story.at.wax).toBeUndefined(); talk(g, 'grete', 0); expect(g.story.at.wax).toBeTruthy(); });
@@ -76,7 +87,7 @@ describe('quests', () => {
   });
   it('Hob is where he said he would be, and at his table afterwards', () => { const g = new Fight(9, 'warden'); talk(g, 'hob', 1); expect(g.story.at.apples).toBeUndefined(); talk(g, 'hob', 0); expect(g.story.at.apples!.g).toBe(0); clear(g, 'orchard'); expect(g.story.at.apples!.g).toBe(1); talk(g, 'hob'); expect(g.company.is('hob')).toBe(true); const T = (w: 'come' | 'stay') => g.deed([w, 'hob']); g.travel('horse'); expect(g.mates.length).toBe(0); expect(g.folk.some((f) => f.who === 'hob')).toBe(true); T('stay'); g.travel('cross'); expect(g.mates.length).toBe(0); g.travel('horse'); T('come'); g.travel('cross'); expect(g.mates.length).toBe(1); });
   it('things only lie there once whoever kept them is down, and then stay', () => { const g = new Fight(9, 'warden'); g.story.start('hammer'); expect(g.finds.some((f) => f.what === 'hammer')).toBe(false); clear(g, 'floor'); expect(g.finds.some((f) => f.what === 'hammer')).toBe(true); g.newDay(); expect(g.finds.some((f) => f.what === 'hammer')).toBe(true); });
-  it('the arrow always points somewhere, in every region', () => { for (const q of QUEST_IDS) { const g = new Fight(9, 'warden'); g.story.done.add('wages'); if (QUESTS[q].after) g.story.done.add(QUESTS[q].after!); if (QUESTS[q].along) { const w = QUESTS[q].along![0]; g.company.join(w, 1); g.company.all[w]!.fights = 9; } g.story.start(q); g.story.follow = q; for (let n = 0; n < QUESTS[q].goals.length; n++) { for (const l of LAND_IDS) { g.travel(l as LandId); expect(g.goal, `${q} ${n} ${l}`).toBeTruthy(); } g.story.next(q); } } });
+  it('the arrow always points somewhere, in every region', () => { for (const q of QUEST_IDS) { const g = new Fight(9, 'warden'); g.story.done.add('wages'); if (QUESTS[q].after) g.story.done.add(QUESTS[q].after!); if (QUESTS[q].along) { const w = QUESTS[q].along![0]; g.company.join(w, 1); g.company.all[w]!.fights = 9; } g.story.start(q); g.story.follow = q; for (let n = 0; n < QUESTS[q].goals.length; n++) { for (const l of LAND_IDS) { if (LANDS[l].duel) continue; g.travel(l as LandId); expect(g.goal, `${q} ${n} ${l}`).toBeTruthy(); } g.story.next(q); } } });
   it("Grete's draught and a meal make a difference", () => { const g = new Fight(9, 'warden'), f = g.hero.st.flask.heal; g.story.start('wax'); g.story.at.wax!.g = 2; g.deed(['next', 'wax']); expect(g.hero.st.flask.heal).toBeCloseTo(f * 1.15); });
   it('survive being written down, and rubbish is thrown out', () => {
     const g = new Fight(9, 'warden'); g.story.start('wax'); gather(g, 'wax'); g.story.post(0); const s = checkTold(JSON.parse(JSON.stringify(g.story.told))); expect(s).toEqual(JSON.parse(JSON.stringify(g.story.told))); expect(checkTold(null).track).toEqual(['wages']);

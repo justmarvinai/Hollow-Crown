@@ -9,7 +9,7 @@ import { checkGrown, type Grown } from '../sim/growth';
 import { checkTold, FRESH, TRACK, type Told } from '../sim/story';
 import { TIME } from '../content/time';
 
-export const VERSION = 7, SLOTS = 6;
+export const VERSION = 8, SLOTS = 6;
 export type Character = { id: string; look: Look; /** mornings since the start, how often the field has started over, and the hour */ day: number; round: number; clock: number; home: HomeId; seen: PlaceId[]; /** squares of the map already walked, one line for each region */ walked: Partial<Record<LandId, string>>; mark: Mark | null; /** what they have been asked to do and what they did */ told: Told; /** what they wear and carry */ gear: Owned; /** level, experience, panes and which ability sits on which key */ grown: Grown; /** who has joined, what they wear and know, and who of them comes along */ company: Kept; /** chests already opened today */ opened: PlaceId[]; secs: number; at: number };
 /** a pin on the map */
 export type Mark = { land: LandId; at: [number, number] };
@@ -31,6 +31,8 @@ export const MOVE: Record<number, (s: any) => any> = {
   5: (s) => ({ ...s, v: 6, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => { if (!c || typeof c !== 'object') return c; const t = c.told && typeof c.told === 'object' ? c.told : null, open = Object.keys(t?.at ?? {}); return { ...c, round: c.day, clock: TIME.first, ...(t ? { told: { ...t, track: [...new Set([...(t.follow ? [t.follow] : []), ...open])].slice(0, TRACK) } } : {}) }; }) }),
   // before the companions and the Harrier: nobody had joined yet, and Reavers could shoot. The twin crossbows go into the bag, the axes back into the hands
   6: (s) => ({ ...s, v: 7, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => { if (!c || typeof c !== 'object') return c; const g = c.gear, w = g?.worn?.weapon, off = c.look?.cls === 'reaver' && w?.base === 'bows'; return { ...c, company: { own: {}, out: [] }, ...(off ? { gear: { ...g, worn: { ...g.worn, weapon: { id: 1, base: 'axes', rare: 0, lvl: 1, q: 50, stats: [] } }, bag: [...(Array.isArray(g.bag) ? g.bag : []), w] } } : {}) }; }) }),
+  // before the first officer could be fought: nobody had won a duel
+  7: (s) => ({ ...s, v: 8, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => (c?.told && typeof c.told === 'object' ? { ...c, told: { ...c.told, beaten: {} } } : c)) }),
 };
 const places = (x: unknown): PlaceId[] => (Array.isArray(x) ? x : []).filter((p) => PLACE_IDS.includes(p));
 const num = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? x : d);

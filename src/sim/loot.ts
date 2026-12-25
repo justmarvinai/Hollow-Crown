@@ -25,7 +25,7 @@ export class Spoils {
   }
   /** somebody went down */
   fall(f: Foe) {
-    const D = DROPS[f.kind], r = this.r, k = this.g.gear; if (f.poor) return; if (r() < (f.def.elite ? 1 : 0.55)) this.toss(f.x, f.z, null, Math.round(between(r, D.coins) * (1 + 0.25 * this.g.round)));
+    if (f.poor || f.kind === 'reeve') return; const D = DROPS[f.kind], r = this.r, k = this.g.gear; if (r() < (f.def.elite ? 1 : 0.55)) this.toss(f.x, f.z, null, Math.round(between(r, D.coins) * (1 + 0.25 * this.g.round)));
     if (f.def.elite) { const first = !k.firsts.includes(f.kind); if (first) k.firsts.push(f.kind); for (let n = 0; n < D.n; n++) this.toss(f.x, f.z, this.roll(ELITE.boost, n ? 0 : first ? 3 : 2, f.lvl)); return; } if (r() < D.p) this.toss(f.x, f.z, this.roll(POCKET, 0, f.lvl));
   }
   /** somebody with you had it in their pocket before you saw it */

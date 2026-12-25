@@ -2,11 +2,13 @@
 import type { FoeKind } from './moves';
 import type { StatId } from './items';
 import type { MateId } from './mates';
+import type { OfficerId } from './duel';
 import type { LandId, PlaceId } from '../sim/land';
+import { roadX } from '../sim/lands/kingsacre';
 
 export type FolkId = 'crewe' | 'harm' | 'nell' | 'grete' | 'jost' | 'gerrit' | 'alys' | 'ansel' | 'berta' | 'rolf' | 'peck' | 'clem' | 'sib' | 'edda' | 'tam' | MateId;
-export type QuestId = 'wages' | 'count' | 'hammer' | 'wax' | 'cloth' | 'map' | 'lute' | 'marsh' | 'apples' | 'tags' | 'slate' | 'ledger';
-export const QUEST_IDS: QuestId[] = ['wages', 'count', 'apples', 'tags', 'slate', 'ledger', 'hammer', 'cloth', 'wax', 'marsh', 'map', 'lute'];
+export type QuestId = 'wages' | 'count' | 'hammer' | 'wax' | 'cloth' | 'map' | 'lute' | 'marsh' | 'apples' | 'tags' | 'slate' | 'ledger' | 'reeve';
+export const QUEST_IDS: QuestId[] = ['wages', 'count', 'reeve', 'apples', 'tags', 'slate', 'ledger', 'hammer', 'cloth', 'wax', 'marsh', 'map', 'lute'];
 
 /** what somebody does with their hands. The clips are in poses/town.ts */
 export type Doing = 'stand' | 'write' | 'cross' | 'hammer' | 'trunk' | 'fold' | 'grind' | 'point' | 'wait' | 'guard' | 'wipe' | 'sit' | 'lute' | 'drink' | 'sweep' | 'wash' | 'bucket' | 'peg' | 'pick' | 'lean' | 'rest' | 'sew';
@@ -50,11 +52,13 @@ export type Goal =
   | { k: 'find'; what: FindId; at: [number, number, number][]; /** only there once this group is down */ from?: string; place: PlaceId }
   | { k: 'packs'; n: number }
   | { k: 'pack'; id: string; place: PlaceId }
-  | { k: 'places'; of: PlaceId[] };
+  | { k: 'places'; of: PlaceId[] }
+  | { /** win the duel with this officer */ k: 'duel'; id: OfficerId };
 export type Pay = { coins?: number; xp: number; /** one thing for your class */ item?: { rare: 2 | 3; kind?: 'weapon' | 'charm' } };
 export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through the story */ main?: boolean; after?: QuestId; /** only once you have put down this many groups together */ along?: [MateId, number]; goals: Goal[]; pay: Pay }> = {
   wages: { who: 'crewe', main: true, goals: [{ k: 'talk', who: 'crewe' }, { k: 'find', what: 'waybill', at: [[-43.6, 4.6, 0.6]], place: 'orchard' }, { k: 'talk', who: 'crewe' }], pay: { coins: 66, xp: 90 } },
   count: { who: 'crewe', main: true, after: 'wages', goals: [{ k: 'packs', n: 5 }, { k: 'talk', who: 'crewe' }], pay: { coins: 60, xp: 160, item: { rare: 3 } } },
+  reeve: { who: 'crewe', main: true, after: 'count', goals: [{ k: 'duel', id: 'reeve' }, { k: 'talk', who: 'crewe' }], pay: { coins: 120, xp: 260 } },
   apples: { who: 'hob', goals: [{ k: 'pack', id: 'orchard', place: 'orchard' }, { k: 'talk', who: 'hob' }], pay: { xp: 40 } },
   tags: { who: 'maud', after: 'apples', goals: [{ k: 'find', what: 'tag', at: [[-33.4, -25.2, 0.4], [-39.8, -26.6, 1.5], [-36.2, -24.4, 2.6]], from: 'candles', place: 'candles' }, { k: 'talk', who: 'maud' }], pay: { xp: 90 } },
   slate: { who: 'hob', after: 'apples', along: ['hob', 3], goals: [{ k: 'talk', who: 'berta' }, { k: 'talk', who: 'hob' }], pay: { xp: 80 } },
@@ -66,6 +70,8 @@ export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through th
   map: { who: 'jost', goals: [{ k: 'places', of: ['gate', 'floor', 'barley', 'orchard', 'pond', 'candles'] }, { k: 'talk', who: 'jost' }], pay: { coins: 40, xp: 100 } },
   lute: { who: 'rolf', goals: [{ k: 'find', what: 'lute', at: [[-40.4, -30.6, 0.9]], place: 'candles' }, { k: 'talk', who: 'rolf', or: 'berta' }], pay: { xp: 90 } },
 };
+/** the way to an officer: a place in the open country where you go through, and where you stand when you come back */
+export const LAIRS: Record<OfficerId, { land: LandId; to: LandId; x: number; z: number; r: number; back: [number, number, number] }> = { reeve: { land: 'kingsacre', to: 'acre', x: roadX(-44), z: -44, r: 2.6, back: [roadX(-42.4), -42.4, 0] } };
 /** what a finished quest does for good. Grete's draught heals more, Jost marks the chests, Rolf's whistle is a charm of its own */
 export const DRAUGHT = 15;
 /** what the first evening with each of them leaves behind: what you find gets better, your flasks do */

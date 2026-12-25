@@ -79,8 +79,12 @@ The **broken crown** sits on the bar above your level, and on the title. Barley 
 | Menu | Esc | A column at the left, the field stays visible |
 | Settings | | Four pages: picture, fighting, sound, controls. The camera can lean from 60° down to 38°, 52° is where it starts. A sentence at the right explains the row you are on |
 | Characters | | Everyone you play with a picture, taken when you close the bag. Save to a file, load, delete |
-| Duel | | Procession, party cards, commands beside the acting character, boss intent |
-| Results | | After a duel: what dropped, who levelled, best moment |
+| Before a duel | F at an officer's gate | He stands with his back to you and works. In front of him a card for each of you: portrait, job, three abilities, front or back row, *Change*, *Leave here*. His card says what he is weak to. `1`, `2`, `3` switch rows, Space goes in |
+| Duel | | Top centre the procession, whoever is next leads it. Top left a card each with health, row and what is on them, top right of the middle his health with marks where a phase ends, his break bar, his two weaknesses and a plate with his next move: whom, how hard, what else. The commands fan out beside whoever acts, each with its own coloured stone and key. Point at one and the procession moves to where it would put you, and a line says what it does. Resolve lies along the bottom |
+| Timing | | A ring closes on whoever is about to be hit: white and round for your own blow, red for his, square and red for one that can't be parried. The words *Perfect*, *Good*, *Parried*, *Held*, *Early* say how it went |
+| Defeat | | His portrait, what he had left, the move that did it and what helps against it, one row of numbers. *Again* is the big button |
+| Victory | | Time, damage and who did what on the left, the things in the middle, levels on the right, the piece of crown on its own |
+| The crown on the bar | | Six settings. For every officer who fell a stone is in it for good |
 | Title, creation, loading | | The title shows your own character looking at the castle |
 
 **Character creation**: one live model standing in a field at sunset. On the left name and class, because the class changes the pose and the clothes. On the right one page each for body, face, hair, beard and colours. The camera comes closer by itself for the face. A button for a surprise. Under two minutes, or as long as you like.
@@ -95,6 +99,8 @@ Your monitor is 21:9, so it is a first-class target, not an afterthought.
 | **21:9 (3440 × 1440)** | You see more field left and right. HUD corners move in to a comfortable width (adjustable). Menus stay centred with the live world visible at the sides. |
 | 32:9 | Same as 21:9, view capped so enemies can still see you when you see them |
 | Smaller than 1280 × 720 | Works, HUD shrinks |
+
+**What a thing means in a duel** stands under its ordinary text in light blue (*In a duel*), on legendary powers, traits, knacks, panes and abilities. The lines appear once you know that duels exist, that is, once Crewe has sent you to the Reeve.
 
 Duels and story scenes are composed for 21:9 *and* 16:9: important things stay inside the 16:9 centre, scenery fills the rest.
 

@@ -4,6 +4,25 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### M7: The Duel
+Do the first two quests for Tilman Crewe in Harrow Cross (your wages and the count), then talk to him again. The gate is the Old Tollgate at the north end of the road. A character around level 8 is about right. Older characters come along.
+- **The first turn-based duel.** You, Hob and Maud against the Reeve of Kingsacre, on his last field. You decide for all three. Nobody moves until you have.
+- **Before it starts** you see who comes along, who stands in front, and what he is weak to. Change gear and abilities right there.
+- **Who is next** stands at the top. Point at a command and you see where it would put you: Guard brings your next turn sooner, a big ability later.
+- **What he does next** always stands beside him: whom, how hard, and what comes with it. His moves follow an order you can learn.
+- **Press in time.** Left click when the ring closes on your blow for more damage. Space when it closes on his for half of it, right click in a tighter moment to turn it aside. If you'd rather not, *Settings, Duels, Timing* does it for you.
+- **Resolve** is one pool for everybody. Strikes and Guard fill it, abilities use it.
+- **Break him**: hit him with what he is weak to until the thin bar is empty, and he loses a turn and drops what he carries.
+- **Three phases.** He ties up the sheaves he leaves standing, so cut them. Then he calls for help. Then what is in his chest comes out.
+- **All your abilities, legendary powers, traits, knacks and panes work there too.** From the moment Crewe sends you, their cards say what they do in a duel.
+- **If you lose**, the page tells you what did it and what helps. *Again* starts at once. It costs nothing.
+- **If you win**, there is a legendary for your class and a stone in the crown on your bar, for good.
+- **Tell it at The Spare Horse** and you play it again, as often as you like. Once a day it pays.
+- **Music**, the first in the game. One tune, with one more layer for each phase.
+- **Weapons are put away while you talk to people**, so no staff hangs in front of a face.
+- **Skirts, coats and robes hang properly**, on you, your companions and the townspeople. They used to puff out at the knee and turn in at the hem, which you see at once when the camera stands behind the three of you.
+- **Everybody at a table in The Spare Horse has a stool again.** Some of them used to sit on nothing.
+
 ### M6: Company
 - **Hob and Maud come along.** Hob stands in Penny Orchard, Maud below Three Candles. Talk to them, do what they need, and they join. This works with the characters you already have.
 - **They fight by themselves**, walk round walls, get out of the way of some blows, and catch up when you run ahead. Hob hits hard or shouts everybody over to him. Maud sings you back to health or stands in front with her apron up. Which of the two they do is your choice and can be changed for nothing.

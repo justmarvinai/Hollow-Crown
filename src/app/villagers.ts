@@ -23,7 +23,7 @@ export class Villagers {
   /** the same files, fetched while you are still in the fields */
   ahead(at: LandId) { const who = (Object.keys(FOLK) as TownId[]).filter((w) => !(w in MATES) && FOLK[w].spots.some((s) => s.land === at)); return ahead(['world/town.bin', ...Townsfolk.files(who).flatMap((n) => [`people/${n}.bin`, ...'cnm'].map((c, i) => (i ? `people/${n}_${c}.avif` : c)))]); }
   private async get(who: FolkId, doing: Doing) { const id = `${who}.${doing}`; if (this.people.has(id)) return; const d = await (who in MATES ? this.w.band.folk(who as MateId, doing) : this.wear.dress(who as TownId, doing)); if (!this.people.has(id)) this.people.set(id, { d, a: this.actor(d, id), t: (id.length * 1.7) % 5, say: null, seq: 1, last: '', resting: false, next: id.length, drawn: false, body: null }); }
-  private actor(d: Dressed, id: string) { return makeFolk(d.rig, d.job.set, d.job.hold, id.length, d.cast.tall ?? 1, d.cast.hair?.[0] === 'hair4', d.cast.thigh); }
+  private actor(d: Dressed, id: string) { const a = makeFolk(d.rig, d.job.set, d.job.hold, id.length, d.cast.tall ?? 1, d.cast.hair?.[0] === 'hair4', d.cast.thigh); a.skirt = d.crowd.skirt; return a; }
   /** a new line is on the page: the hands have something to say as well. nod = the last one */
   speak(who: FolkId, nod = false) { for (const p of this.people.values()) if (p.body?.who === who) { p.say = { n: nod ? 'nod' : SAYS[(p.next = (p.next * 5 + 2) % 7) % SAYS.length]!, t: 0 }; p.seq++; } }
   /** where somebody's head is, for the sign over it and the camera */

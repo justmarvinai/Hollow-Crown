@@ -1,4 +1,6 @@
 /** The rose window: 45 panes of glass, nine abilities, three keys. Glass and gold are drawn here, facet by facet, as sharp as the screen allows */
+import { SKILL_DUEL } from '../content/duel';
+import { DUEL_TEXT, SKILL_LINE } from '../content/text/duel';
 import { ABILITIES, choices, SKILL_KEYS, type AbilityId, type SkillKey } from '../content/abilities';
 import type { Cls } from '../content/look';
 import { LEVELS, LIGHTS, NODES, OPENS } from '../content/nodes';
@@ -7,7 +9,7 @@ import { ABILITY_TEXT, LIGHT_TEXT, PANE_TEXT, TREE_TEXT as T } from '../content/
 import type { Fight } from '../sim/fight';
 import { clamp } from '../sim/math';
 import { picture, tile, tileAt } from './art';
-import { button, cap, h, rule, swap, type Kid } from './kit';
+import { button, cap, h, rule, swap, type Kid, inDuel } from './kit';
 import { BAND, HUB, LIGHT_AT, RIM, SIDE, windowOf, type Boss, type Pane, type Pt } from './rose';
 import { signOf } from './signs';
 
@@ -87,8 +89,8 @@ export class SkillPage {
   }
   /** the card: what the thing under the pointer does, and what it takes */
   private tell() {
-    const w = this.hot, g = this.g, line = (t: string, c = '') => h('p', c, t), N = (id: string) => PANE_TEXT[id]![0]; if (w && 'skill' in w) { const A = ABILITIES[w.skill], [n, d] = ABILITY_TEXT[w.skill], key = TEXT.keys[A.key], on = g.keys[A.key] === w.skill; if (g.owns(w.skill)) g.known.add(w.skill); swap(this.card, h('h2', '', n), line(d, 'says'), h('div', 'grow'), line(on ? T.on(key) : !g.owns(w.skill) ? T.learnt(A.lvl) : this.cold(A.key) ? T.busy : T.put(key), on ? 'set on' : g.owns(w.skill) ? 'do' : 'soft')); return; }
-    if (w) { const n = NODES[w.pane]!, [t, d] = PANE_TEXT[n.id]!, L = LIGHT_TEXT[LIGHTS[this.cls][n.light]!]![0], why = g.can(n.id), out: Kid[] = [h('h2', '', t), line(n.key ? `${L}. ${T.key}` : n.up ? `${L}. ${T.changes(ABILITY_TEXT[n.up][0])}` : L, 'soft kind'), line(d, 'says')]; if (n.twin && why !== 'have' && why !== 'swap') out.push(line(T.orr(N(n.twin)), 'soft')); out.push(h('div', 'grow')); const cost = line(T.cost(n.cost), 'soft');
+    const w = this.hot, g = this.g, line = (t: string, c = '') => h('p', c, t), N = (id: string) => PANE_TEXT[id]![0]; if (w && 'skill' in w) { const A = ABILITIES[w.skill], [n, d] = ABILITY_TEXT[w.skill], key = TEXT.keys[A.key], on = g.keys[A.key] === w.skill; if (g.owns(w.skill)) g.known.add(w.skill); swap(this.card, h('h2', '', n), line(d, 'says'), inDuel(`${DUEL_TEXT.inDuel}, ${SKILL_DUEL[w.skill].spend ? DUEL_TEXT.all : DUEL_TEXT.cost(SKILL_DUEL[w.skill].cost)}`, SKILL_LINE[w.skill]), h('div', 'grow'), line(on ? T.on(key) : !g.owns(w.skill) ? T.learnt(A.lvl) : this.cold(A.key) ? T.busy : T.put(key), on ? 'set on' : g.owns(w.skill) ? 'do' : 'soft')); return; }
+    if (w) { const n = NODES[w.pane]!, [t, d] = PANE_TEXT[n.id]!, L = LIGHT_TEXT[LIGHTS[this.cls][n.light]!]![0], why = g.can(n.id), out: Kid[] = [h('h2', '', t), line(n.key ? `${L}. ${T.key}` : n.up ? `${L}. ${T.changes(ABILITY_TEXT[n.up][0])}` : L, 'soft kind'), line(d, 'says')]; { const e = inDuel(DUEL_TEXT.inDuel, n.key ? DUEL_TEXT.key : n.up ? DUEL_TEXT.pane : DUEL_TEXT.paneOther); if (e) out.push(e); } if (n.twin && why !== 'have' && why !== 'swap') out.push(line(T.orr(N(n.twin)), 'soft')); out.push(h('div', 'grow')); const cost = line(T.cost(n.cost), 'soft');
       if (why === 'have') out.push(line(T.taken, 'set on')); else if (why === 'swap') out.push(line(T.swap(N(n.twin!)), 'do')); else if (why === 'yes') out.push(cost, line(T.click, 'do')); else out.push(cost, line(why === 'ring' ? T.opens(OPENS[n.ring - 1]!, L) : why === 'ability' ? T.learnt(ABILITIES[n.up!].lvl) : why === 'keystone' ? T.oneKey : T.poor, 'lose')); swap(this.card, ...out); return; }
     const p = g.cost, coins = this.on.fight().gear.coins, near = this.on.glazier(), wash = button(this.sure ? T.yes : T.wash, () => { if (!this.sure) { this.sure = true; this.on.sound('press'); this.tell(); return; } this.sure = false; this.on.fight().gear.coins -= p; g.wash(); this.on.sound('unpane', 0.8); this.on.sound('coin', 0.5); this.on.changed(); this.paint(); this.fill(); }, { off: !g.spent || !near || coins < p, quiet: true });
     const no = this.sure && button(T.no, () => { this.sure = false; this.tell(); }); swap(this.card, ...LIGHTS[this.cls].map((l, i) => { const e = h('p', 'lightline', h('strong', '', LIGHT_TEXT[l]![0]), h('span', '', LIGHT_TEXT[l]![1])); e.style.setProperty('--c', mix(GLASS[this.cls][i]!, 0)); return e; }), h('div', 'grow'), h('p', 'soft', !g.spent ? T.about : this.sure ? T.washSure : near ? T.washAt(this.on.pence(p)) : T.washFar), g.spent > 0 && h('div', 'acts', wash, no));

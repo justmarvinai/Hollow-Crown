@@ -47,7 +47,7 @@ export const TEXT = {
     shake: ['Camera shake', 'How far the picture jumps when something heavy lands.'], hitStop: ['Weight of blows', 'How long time stands still when you hit. At 0 it never does.'], flash: ['Flashes', 'Turn this down if bright flashes bother you.'],
     numbers: ['Damage numbers', 'Every blow shows what it did.'], bars: ['Health above enemies', 'Shown once somebody is hurt.'],
     hud: ['Interface size', 'Everything on screen while you play, larger or smaller.'], hudWidth: ['Width on wide screens', 'How far apart the corners sit on a wide monitor.'], full: ['Full screen', 'Hides the browser. Usually smoother as well. Esc brings you back.'],
-    master: ['Everything', 'All sound together.'], effects: ['Fighting', 'Blows, steps, abilities.'], world: ['Weather, birds and drums', 'What you hear when nobody is hitting anybody.'],
+    master: ['Everything', 'All sound together.'], effects: ['Fighting', 'Blows, steps, abilities.'], world: ['Weather, birds and drums', 'What you hear when nobody is hitting anybody.'], music: ['Music', 'Plays in duels.'],
   },
   perf: { title: 'Speed report', copy: 'Copy report', copied: 'Copied. Paste it to me.' }, failed: 'The field could not be drawn. This game needs a browser with WebGL 2. Please update your browser or graphics driver.',
 };

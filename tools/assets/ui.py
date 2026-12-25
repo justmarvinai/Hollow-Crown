@@ -246,6 +246,17 @@ def tileset(c):
 def crownlet():
     """the broken crown on the bar"""
     T = Toy(170, 120, 2, 3, seed=8); crown(T, 85, 82, 1.02); T.save('crown', 84)
+def stones():
+    """one stone for each setting of the crown on the bar, side by side, put there when an officer is down"""
+    T = Toy(40 * 5, 40, 2, 4, seed=3)
+    for i, c in enumerate(['#3f9dff', '#e0342f', '#49b04c', '#ffb52e', '#a46cf0']): T.gem(ngon(20 + 40 * i, 20, 15, 8, math.pi / 8), c, 9, .5)
+    T.lay(shadow=(0, 1, 1.5, .5), bright=.12); T.save('stones', 84)
+def shard():
+    """the piece out of the Reeve's chest: one point of the crown with its stone, broken roots under it"""
+    T = Toy(150, 150, 2, 3, seed=5); T.at(75, 96, 1.05)
+    for x, l, k in ((-34, 25, -5), (-20, 34, 3), (-4, 27, -2), (12, 38, 4), (27, 24, 1), (38, 17, 5)): T.blade([(x, 6), (x + k * .4, 6 + l * .5), (x + k * 1.5, 6 + l)], 3.6, 3.4, 'brass')
+    T.lay(shadow=(0, 3, 3, .55), bright=-.08); T.relief([(-45, 13), (-48, -10), (-40, -15), (-33, -43), (-20, -20), (-13, -40), (0, -90), (13, -40), (20, -20), (33, -43), (40, -15), (47, -7), (43, 15), (22, 18), (0, 19), (-23, 18)], [(-34, -20, 8), (34, -20, 8), (0, -52, 11), (0, -24, 14), (-14, -8, 11), (14, -8, 11), (-32, 2, 9), (32, 2, 9)], 'gold', jit=.05); T.lay(shadow=(0, 3, 3, .6))
+    T.cast([(-47, -9), (-22, -5), (0, -4), (22, -5), (47, -7), (43, 14), (22, 18), (0, 19), (-23, 18), (-45, 13)], [(0, 0), (3, 4), (6, 4)], 'gold', z=6); T.lay(shadow=(0, 2, 2, .5), inside=True); q = [(0, -24), (13, -13), (15, 3), (0, 18), (-15, 3), (-13, -13)]; T.cast([(x * 1.3, y * 1.24 + 1) for x, y in q], [(0, 0), (3, 4), (5, 3)], 'gold', z=10); T.gem(q, '#3f9dff', 9, .5, z=12); T.lay(shadow=(0, 2, 2.4, .6), bright=.06); T.at(); T.save('shard', 84)
 # ---------------------------------------------------------------- the bar
 OR = 58
 def orbs():
@@ -389,7 +400,7 @@ def marks():
 
 
 def job(a): globals()[a[0]](*a[1:])
-JOBS = [('tileset', c) for c in CLS] + [('crest', c) for c in CLS] + [('crownlet',), ('logo',), ('orbs',), ('larder',), ('pins',), ('cursors',), ('marks',)]
+JOBS = [('tileset', c) for c in CLS] + [('crest', c) for c in CLS] + [('crownlet',), ('stones',), ('shard',), ('logo',), ('orbs',), ('larder',), ('pins',), ('cursors',), ('marks',)]
 if __name__ == '__main__':
     from multiprocessing import Pool
     want = sys.argv[1:]; L_ = [j for j in JOBS if not want or j[0] in want or '_'.join(map(str, j)) in want]

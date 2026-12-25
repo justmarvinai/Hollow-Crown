@@ -9,6 +9,7 @@ import { nameOf } from '../content/text/names';
 import type { Keys } from '../sim/growth';
 import { BAG_TEXT } from '../content/text/bag';
 import { TOWN_TEXT } from '../content/text/town';
+import { DUEL_TEXT } from '../content/text/duel';
 import type { HomeId } from '../content/packs';
 import { Faces } from '../app/faces';
 import type { Preset, Settings } from '../app/settings';
@@ -29,7 +30,7 @@ import { veil } from './veil';
 const OWN: OwnPage[] = ['bag', 'char', 'skills', 'journal', 'stall', 'forge', 'stash', 'dye', 'rack'];
 export type Page = 'none' | 'title' | 'roster' | 'create' | 'how' | 'pause' | 'settings' | 'controls' | 'dead' | 'map' | 'talk' | 'board' | 'table' | OwnPage;
 type Plain = Exclude<Page, 'none' | OwnPage>;
-export type Hooks = { /** what is in the hero's hands, and on the keys */ hands: () => { arm: ArmId; keys: Keys }; play: (c: Character) => void; resume: () => void; leave: () => void; up: () => void; change: (k: keyof Settings) => void; sound: (n: string, v?: number, r?: number) => void; look: (l: Look, fresh: boolean) => void; turn: (dx: number) => void; near: (d: number) => void; create: (on: boolean) => void; mark: (u: number, v: number) => void; cls: () => Cls; home: () => HomeId; /** a picture of the new character, taken as they stand there */ pose: (id: string) => void; own: Own; map: Chart; speak: SpeakOn; town: TownOn };
+export type Hooks = { /** what is in the hero's hands, and on the keys */ hands: () => { arm: ArmId; keys: Keys }; play: (c: Character) => void; resume: () => void; /** in a duel: how to walk away from it */ duel: () => (() => void) | null; leave: () => void; up: () => void; change: (k: keyof Settings) => void; sound: (n: string, v?: number, r?: number) => void; look: (l: Look, fresh: boolean) => void; turn: (dx: number) => void; near: (d: number) => void; create: (on: boolean) => void; mark: (u: number, v: number) => void; cls: () => Cls; home: () => HomeId; /** a picture of the new character, taken as they stand there */ pose: (id: string) => void; own: Own; map: Chart; speak: SpeakOn; town: TownOn };
 const M = TEXT.menu, S = TEXT.set;
 /** pages that cover the field completely. Nothing behind them has to be drawn */
 const FULL: Page[] = ['roster', 'settings', 'controls', 'map'];
@@ -127,7 +128,7 @@ export class Menus {
   }
 
   // ---------- during play
-  private pause(): Kid[] { const row = (t: string, f: () => void, first = false) => { const b = h('button', `line${first ? ' first' : ''}`, h('span', '', t)) as HTMLButtonElement; b.type = 'button'; b.onclick = () => { voice.play('press'); f(); }; return b; }; return [h('div', 'aside', h('h1', '', M.paused), rule('knot'), glide(h('div', 'lines', row(M.resume, this.on.resume, true), row(M.map, () => this.open('map')), row(M.how, () => this.open('how')), row(M.settings, () => this.open('settings')), row(M.controls, () => this.open('controls')), row(M.leave, this.on.leave)), '.line'))]; }
+  private pause(): Kid[] { const row = (t: string, f: () => void, first = false) => { const b = h('button', `line${first ? ' first' : ''}`, h('span', '', t)) as HTMLButtonElement; b.type = 'button'; b.onclick = () => { voice.play('press'); f(); }; return b; }; return [h('div', 'aside', h('h1', '', M.paused), rule('knot'), glide(h('div', 'lines', row(this.on.duel() ? DUEL_TEXT.goOn : M.resume, this.on.resume, true), this.on.duel() ? row(DUEL_TEXT.giveUp, this.on.duel()!) : row(M.map, () => this.open('map')), this.on.duel() ? null : row(M.how, () => this.open('how')), row(M.settings, () => this.open('settings')), row(M.controls, () => this.open('controls')), row(M.leave, this.on.leave)), '.line'))]; }
   private dead(): Kid[] { return [h('div', 'fallen', h('div', 'banner', h('h1', '', TEXT.dead)), h('p', '', TEXT.deadNote[this.on.home()]), button(TEXT.up, this.on.up, { cls: 'on large first', key: TEXT.keys.dash }))]; }
   /** regions you have been to. Under a roof the map shows what is outside */
   private get lands(): LandId[] { const C = this.on.map; if (LANDS[C.view].inside) C.view = LANDS[C.view].gates[0]!.to; return C.lands.filter((l) => C.been(l) || l === C.view); }
@@ -144,10 +145,10 @@ export class Menus {
   private settings(): Kid[] { this.setTabs = this.settingTabs(); this.setBox = h('div', 'scroll sets'); this.help = h('p', 'help'); this.fillSet(); return [h('header', '', this.setTabs), h('div', 'cols', this.setBox, this.help), h('footer', '', button(M.back, () => this.back(), { key: 'Esc' }))]; }
   private fillSet() {
     const s = this.set, H = S.head, box: Kid[] = [], say = (t: string) => { if (this.help.textContent !== t) swap(this.help, t); }, row = (T: readonly string[], c: Node) => { const r = h('div', 'set', h('span', 'light'), h('span', 'n', T[0]!), c); r.addEventListener('pointerenter', () => { for (const q of this.setBox.querySelectorAll('.set.at')) q.classList.remove('at'); r.classList.add('at'); say(T[1]!); }); r.addEventListener('focusin', () => { for (const q of this.setBox.querySelectorAll('.set.at')) q.classList.remove('at'); r.classList.add('at'); say(T[1]!); }); box.push(r); };
-    const slide = (k: 'zoom' | 'tilt' | 'shake' | 'hitStop' | 'flash' | 'hud' | 'hudWidth' | 'master' | 'effects' | 'world', lo: number, hi: number) => row(S[k], slider(s[k], lo, hi, (v) => { s[k] = v; this.on.change(k); }, k === 'tilt' ? S.degrees : S.percent, k === 'tilt' ? 1 : 0.05)), tick = (k: 'autoRes' | 'numbers' | 'bars') => row(S[k], toggle(s[k], (v) => { s[k] = v; this.on.change(k); }, S.on)), head = (t: string) => { if (box.length) box.push(rule('vee')); box.push(h('h3', '', h('span', '', t))); };
+    const slide = (k: 'zoom' | 'tilt' | 'shake' | 'hitStop' | 'flash' | 'hud' | 'hudWidth' | 'master' | 'effects' | 'world' | 'music', lo: number, hi: number) => row(S[k], slider(s[k], lo, hi, (v) => { s[k] = v; this.on.change(k); }, k === 'tilt' ? S.degrees : S.percent, k === 'tilt' ? 1 : 0.05)), tick = (k: 'autoRes' | 'numbers' | 'bars') => row(S[k], toggle(s[k], (v) => { s[k] = v; this.on.change(k); }, S.on)), head = (t: string) => { if (box.length) box.push(rule('vee')); box.push(h('h3', '', h('span', '', t))); };
     if (this.setPage === 'picture') { const P = Object.keys(S.presets) as Preset[]; let wait = 0; head(H.quality); row(S.preset, choice(P.map((p) => S.presets[p]), P.indexOf(s.preset), (i) => { clearTimeout(wait); wait = window.setTimeout(() => { if (this.set.preset === P[i]) return; this.set.preset = P[i]!; this.on.change('preset'); }, 900); })); tick('autoRes'); row(S.full, toggle(!!document.fullscreenElement, () => this.wide(), S.on)); head(H.layout); slide('hud', 0.8, 1.5); slide('hudWidth', 0.7, 1.6); head(H.camera); slide('tilt', 38, 60); slide('zoom', 0.8, 1.25); }
-    else if (this.setPage === 'feel') { head(H.impact); slide('shake', 0, 1.5); slide('hitStop', 0, 1.5); slide('flash', 0, 1); head(H.read); tick('numbers'); tick('bars'); }
-    else if (this.setPage === 'sound') { head(H.levels); slide('master', 0, 1); slide('effects', 0, 1.5); slide('world', 0, 1.5); }
+    else if (this.setPage === 'feel') { head(H.impact); slide('shake', 0, 1.5); slide('hitStop', 0, 1.5); slide('flash', 0, 1); head(H.read); tick('numbers'); tick('bars'); head(DUEL_TEXT.duels); row(DUEL_TEXT.auto as [string, string], toggle(s.auto, (v) => { s.auto = v; this.on.change('auto'); }, [DUEL_TEXT.hand, DUEL_TEXT.autoWord])); }
+    else if (this.setPage === 'sound') { head(H.levels); slide('master', 0, 1); slide('effects', 0, 1.5); slide('world', 0, 1.5); slide('music', 0, 1.5); }
     else { head(H.all); box.push(h('div', 'keys', ...TEXT.controls.map(([a, d]) => h('div', '', h('span', '', ...a.split('  ').map((k) => cap(k))), h('span', '', d))))); }
     swap(this.setBox, ...box); swap(this.help, ''); const f = this.setBox.querySelector('.set'); if (f) { f.classList.add('at'); const T = { picture: S.preset, feel: S.shake, sound: S.master, controls: S.zoom }[this.setPage]; this.help.textContent = T[1]!; }
   }

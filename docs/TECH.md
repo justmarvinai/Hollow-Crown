@@ -33,10 +33,9 @@ The style lab renders correctly through WebGL2. WebGPU **could not be tested** i
 
 ```
 src/
-  sim/        game rules, no three.js, no DOM, runs in Node
+  sim/        game rules, no three.js, no DOM, runs in Node. duel.ts and reeve.ts are the turn-based fights: scripts (generators) that move the same bodies the field uses
   anim/       poses to bones: limbs, steps, cloth, falling bodies
   render/     scene, materials, post, effects
-  duel/       turn-based rules (pure) and presentation (from M7)
   ui/         HUD, menus, speed report
   audio/
   content/    data: moves, poses, enemies, items, text; later skills, zones
@@ -139,6 +138,17 @@ Ambient occlusion works out surface directions from depth alone. Nothing has to 
 - With both of them in a fight: 153 draw calls instead of 131, and about 3 ms more code per picture in the container.
 - A new companion is data: an entry in `MATES`, twelve knacks, clothes in `mates.py`, words, a place to stand in `content/town.ts`. Their own moves need code in `mate.ts`.
 
+## Duels
+
+- **Rules**: `sim/duel.ts` holds turns, Resolve, rows, presses and what is on whom; `sim/arts.ts` what every ability does here; `sim/reeve.ts` his fixed order of moves and the three phases. Moves are scripts (generators) that move the same bodies as in the field, so nothing had to be animated twice. Numbers in `content/duel.ts`, words in `content/text/duel.ts`. Everything runs in Node, and bots play whole duels in the tests (`tests/duels.ts`: careless, fair, sharp).
+- **Picture**: `app/bout.ts` watches a duel and turns it into camera, light, effects and sound. `render/officer.ts` holds what belongs to him alone.
+- **The way there and back**: `app/duels.ts`. The arena is a region like any other with `duel: true`, but there is no gate to it and nobody saves there: closing the page in the middle of a duel puts you back at the gate.
+- **Screens**: `ui/duel.ts` (with `ui/numbers.ts` for what flies up), `ui/lineup.ts`, `ui/after.ts`, all in `ui/duel.css`.
+- **Presses** are judged in the rules' own time against the picture that was drawn last, which is the one you reacted to. *Automatic* presses in the rules as well.
+- **Music** (`tools/assets/music.py`): one jig in three layers of the same length that run at the same time. Each phase fades in one more, and while you choose, the sound closes a little.
+- **Another officer** needs an entry in `OFFICER`, `LAIRS`, `PRIZE`, a file like `sim/reeve.ts`, an arena in `sim/lands/`, a body and poses.
+- Costs in the container: 150 draw calls, 4.8 million triangles, less code per picture than a fight in the field. `AT=duel` in `perf.mjs` plays one from his entrance to his end.
+
 ## Speed
 
 Rebuilt before M5, after your note about black flashes and an uneven picture.
@@ -158,7 +168,7 @@ Rebuilt before M5, after your note about black flashes and an uneven picture.
 |---|---|---|
 | Logic | Damage, loot odds, skills, duel rules, save migration | Every commit |
 | Simulated fights | Bots play each class against each pack; results must stay inside set ranges | Every balance change |
-| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, every button of the bar at the top on its middle and its edges, cart, save files, every menu, a reload and back into the field. Five parts, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack), `PART=town` (gate, quests, board, forge, inn, box) and `PART=company` (both join, orders, helping up, their pages, the inn), one to two minutes each | Every push |
+| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, every button of the bar at the top on its middle and its edges, cart, save files, every menu, a reload and back into the field. Six parts, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack), `PART=town` (gate, quests, board, forge, inn, box), `PART=company` (both join, orders, helping up, their pages, the inn) and `PART=duel` (sent there, rows, pause, lose, again, win, treasure, home, told at the inn), one to two minutes each; `CLASS=0` to `3` picks who plays it | Every push |
 | Screenshots | Fixed views per region, compared by eye | Every visual change |
 | Jumps | `tools/jumps.mjs` plays a wild half minute per class with every weapon type and ability, and lists every hand, foot or blade that moves too far in one frame. `WATCH=footR@riposte@.3` prints the frames of one suspect | Every new move |
 | Weapons inside bodies | `tools/clear.mjs` measures for every class, weapon and set of armour how deep a held weapon goes into its owner, standing, walking and ready. Above 5 cm is a fault | Every new weapon, pose or armour |

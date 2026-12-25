@@ -15,9 +15,11 @@ export class Marks {
   constructor() { this.tex = new THREE.DataTexture(this.data, NX, NZ, THREE.RGBAFormat); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.visit('kingsacre'); }
   /** another region: what you left behind there is put back */
   visit(id: LandId) {
-    const B = LANDS[id].bounds, D = this.data; X0 = B.x0 - 6; Z0 = B.z0 - 6; this.rect.set(X0, Z0, 1 / W, 1 / H); let k = this.kept.get(id); if (!k) this.kept.set(id, (k = layer())); Object.assign(this, k); this.live.clear();
+    const B = LANDS[id].bounds, D = this.data; X0 = (B.x0 + B.x1 - W) / 2; Z0 = (B.z0 + B.z1 - H) / 2; this.rect.set(X0, Z0, 1 / W, 1 / H); let k = this.kept.get(id); if (!k) this.kept.set(id, (k = layer())); Object.assign(this, k); this.live.clear();
     for (let i = 0; i < NX * NZ; i++) { const p = (k.p[i] = k.floor[i]!), q = i * 4; D[q] = 127.5 + clamp(k.dx[i]!, -1, 1) * 127; D[q + 1] = 127.5 + clamp(k.dz[i]!, -1, 1) * 127; D[q + 2] = clamp(p) * 255; D[q + 3] = clamp(k.cut[i]!) * 255; } this.tex.needsUpdate = true;
   }
+  /** as if nobody had ever been there */
+  forget(id: LandId) { this.kept.delete(id); }
   private each(x: number, z: number, r: number, f: (i: number, px: number, pz: number, d: number) => void) {
     const cx = (x - X0) * RES, cz = (z - Z0) * RES, R = r * RES + 1; for (let j = Math.max(1, Math.floor(cz - R)); j <= Math.min(NZ - 2, cz + R); j++) for (let i = Math.max(1, Math.floor(cx - R)); i <= Math.min(NX - 2, cx + R); i++) { const px = (i + 0.5) / RES + X0 - x, pz = (j + 0.5) / RES + Z0 - z, d = Math.hypot(px, pz); if (d < r + 0.15) f(j * NX + i, px, pz, d); }
   }

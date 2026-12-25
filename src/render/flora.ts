@@ -45,10 +45,12 @@ export class Flora {
   }
   /** resolves once everything within r metres of a point is grown */
   ready(x: number, z: number, r = 40): Promise<void> { const near = new Set(chunksFrom(x, z).filter((c) => { const [a, b] = chunkMin(c); return !this.squares.has(c) && Math.hypot(a + CH / 2 - x, b + CH / 2 - z) < r; })); if (!near.size || this.done) return Promise.resolve(); return new Promise((ok) => { this.waiting = { near, ok }; }); }
+  static stuff(sh: Shade, kind: Kind) { return (Flora.mats[kind] ||= sh.flora(kind)); }
+  static shape(P: Pack, id: string) { let g = Flora.shapes.get(id);
+    if (!g) { const nor = P.get(id + '.nor'); g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P.get(id + '.pos'), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: (nor.length / 4) * 3 }, (_, i) => nor[Math.floor(i / 3) * 4 + (i % 3)]! / 127), 3)); g.setAttribute('aCol', attr(P.get(id + '.col'), 4, true)); g.setIndex(attr(P.get(id + '.idx'), 1)); Flora.shapes.set(id, g); } return g; }
   private bed(k: string, lod: number, shade = false): Bed {
-    const id = `${same(k, lod)}@${lod}`, name = shade ? 'shade' : id; let b = this.beds.get(name); if (b) return b; const P = this.pack, kind = kindOf(k); let g = Flora.shapes.get(id);
-    if (!g) { const nor = P.get(id + '.nor'); g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P.get(id + '.pos'), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: (nor.length / 4) * 3 }, (_, i) => nor[Math.floor(i / 3) * 4 + (i % 3)]! / 127), 3)); g.setAttribute('aCol', attr(P.get(id + '.col'), 4, true)); g.setIndex(attr(P.get(id + '.idx'), 1)); Flora.shapes.set(id, g); }
-    b = new Bed(kind, g, (Flora.mats[kind] ||= this.sh.flora(kind)), kind === 'grass' ? 200 : kind === 'barley' ? 60 : 40, shade); this.beds.set(name, b); this.group.add(b.mesh); return b;
+    const id = `${same(k, lod)}@${lod}`, name = shade ? 'shade' : id; let b = this.beds.get(name); if (b) return b; const kind = kindOf(k), g = Flora.shape(this.pack, id);
+    b = new Bed(kind, g, Flora.stuff(this.sh, kind), kind === 'grass' ? 200 : kind === 'barley' ? 60 : 40, shade); this.beds.set(name, b); this.group.add(b.mesh); return b;
   }
   private show(s: Square, lod: number) { for (const [b, l] of s.held) b.drop(l); s.held = []; s.lod = lod; if (lod < 0) return; for (const k in s.p) { const b = this.bed(k, lod); s.held.push([b, b.put(s.p[k]!)]); if (/barley/.test(k) && lod < 2) { const t = this.bed('barley0', 2, true); s.held.push([t, t.put(thin(s.p[k]!))]); } } }
   update(cam: THREE.PerspectiveCamera, far = 46) {
@@ -64,4 +66,13 @@ export class Flora {
   /** one of every kind far below the ground, and away with it again */
   private spare: [Bed, number[]][] = [];
   warm(on: boolean) { for (const [b, l] of this.spare) b.drop(l); this.spare = []; if (on) { for (const k of ['turf0', 'corn0', 'wort0', 'barley0']) { const b = this.bed(k, 1); this.spare.push([b, b.put(new Float32Array([0, -90, 0, 0, 1, 1, 0, 1]))]); } const t = this.bed('barley0', 2, true); this.spare.push([t, t.put(new Float32Array([0, -90, 0, 0, 1, 1, 0, 1]))]); } for (const b of this.beds.values()) b.flush(); }
+}
+
+/** Plants that come up while somebody is watching. Written anew every frame, as many as there are. Uses the same shapes and the same surface as the ones that were always there */
+export class Sprouts {
+  static readonly MAX = 150; group = new THREE.Group(); private sets: { mesh: THREE.Mesh; data: Float32Array; buf: THREE.InstancedInterleavedBuffer; n: number }[] = [];
+  constructor(sh: Shade, pack: Pack) { const own = sh.flora('wort', true); for (const k of ['wort0', 'wort1']) { const g = new THREE.InstancedBufferGeometry(), s = Flora.shape(pack, `${k}@0`), data = new Float32Array(Sprouts.MAX * N), buf = new THREE.InstancedInterleavedBuffer(data, N); buf.setUsage(THREE.StreamDrawUsage); for (const a of ['position', 'normal', 'aCol']) g.setAttribute(a, s.getAttribute(a)); g.setIndex(s.getIndex()); g.setAttribute('iPos', new THREE.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute('iVar', new THREE.InterleavedBufferAttribute(buf, 4, 4)); const mesh = new THREE.Mesh(g, own); mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.visible = false; this.group.add(mesh); this.sets.push({ mesh, data, buf, n: 0 }); } }
+  begin() { for (const s of this.sets) s.n = 0; }
+  put(i: number, x: number, y: number, z: number, turn: number, wide: number, high: number) { const s = this.sets[i % 2]!; if (s.n < Sprouts.MAX) s.data.set([x, y, z, turn, wide, high, 0, 1], s.n++ * N); }
+  end() { for (const s of this.sets) { (s.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = s.n; s.mesh.visible = s.n > 0; if (s.n) { s.buf.clearUpdateRanges(); s.buf.addUpdateRange(0, s.n * N); s.buf.needsUpdate = true; } } }
 }

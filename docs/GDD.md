@@ -158,17 +158,39 @@ The banner, chords, Refrain, Sworn, Requiem and Round also work for companions.
 
 ## Boss duels (turn-based)
 
-Reaching an officer cuts to a separate arena built from that zone, at eye level instead of top-down.
+Reaching an officer cuts to a separate arena built from that zone, at eye level instead of top-down. The rules are in `src/sim/duel.ts`, the numbers in `src/content/duel.ts`. The same people, gear, abilities and moves as in the field; only who acts when is different.
 
-- **Party**: you plus up to three companions. The first boss assumes you and one companion.
-- **Timeline** across the top shows who acts next. Speed matters. Some moves push a target back.
-- **Resolve**: a shared pool. *Strike* adds 1, *Guard* adds 1 and halves the next hit, abilities cost 1 to 4.
-- **Timed presses**: press left click as your blow lands for up to 20% more. Press Space as theirs lands to halve it, or right click in a tighter window to parry, take nothing and strike back. Good timing gives an edge. It never replaces a plan: signature moves have to be answered with the right action, not with reflexes. An automatic setting is available.
-- **Break bar**: each officer has two weaknesses among slash, pierce, blunt, fire, frost and light. Break it and they lose their next turn and take extra damage.
-- **Phases**: three each. A phase changes the arena, not just the numbers.
-- **Positions**: front and back row. Tanks can stand in for someone, spears reach over, some attacks hit a whole row.
-- **Intent**: you always see what the boss is about to do, unless hiding it is that boss's trick.
-- **Length**: 6 to 10 minutes. Lose, and you retry at once with a different line-up or loadout.
+- **Party**: you plus up to three companions, all commanded by you. The first boss works alone, with one and with two; his health, how often he acts and how much lies about grow with your number.
+- **Procession** across the top shows who acts next. Everybody has a speed, everything you do has a weight: Guard brings your next turn sooner, a heavy ability later. Pointing at a command shows where it would put you. Some moves push the other side back.
+- **Resolve**: one pool for everybody, 10 at most, 3 at the start. *Strike* adds 1, *Guard* adds 1, a parry adds 1, abilities cost 1 to 4.
+- **Commands**, with the mouse or the key next to each: Strike `1`, three abilities `Q` `E` `R`, Guard `2`, Flask `3` (two swallows for everybody together), Step Back or Step Up `4`, and what the moment offers: cut the sheaves `5`, help somebody up or out of a rope `F`. Click a harvester, or press `Tab`, and blows go for them instead of him. Your three abilities are the ones on your keys in the field; companions bring the three moves only they have, cheaper by one when they belong to their job.
+- **Timed presses**: left click as your blow lands, up to 20 % more. Space as theirs lands halves it, right click in a tighter window parries: nothing gets through and you strike back. One press for each blow; too early counts as pressed. Good timing gives an edge, it never replaces a plan: **signature moves** can't be parried, and good timing only takes a quarter off them. The setting *Automatic* presses for you, evenly and a little below a good hand.
+- **Break bar**: two weaknesses in each phase among slash, pierce, blunt, fire, frost and light. A blow of the right kind takes about four times as much from it. Break it and he loses his next turn, takes 35 % more until he is back up, and drops what he carries.
+- **Rows**: in the back row blows do a quarter less to you and yours do a quarter less to him, unless your weapon reaches: spears, bows, staffs, books. A row attack hits the front row. If nobody stands there, it finds the back row. The fewer stand in front, the harder it hits each of them: all of you together always take the same. When he picks one person, whoever stands at the back counts twice.
+- **Named**: some moves are meant for one person, and the picture says who. Somebody may stand in for them.
+- **Intent**: his next move, whom it is for and roughly how much it does always stand next to him. His moves follow a fixed order in each phase. That is meant to be learned.
+- **Phases**: three each. A phase changes the arena, not just the numbers. A blow can't carry him past the start of a phase.
+- **Going down**: whoever is down sits there until somebody helps them up (costs a turn, gives back 40 % the first time and a third less each time after). You lose when nobody is standing. You can go on while your own hero is down.
+- **The window, the pieces, the knacks**: every pane of an ability you learned makes that ability a fifth stronger in a duel, a keystone makes the abilities of its light one Resolve cheaper. Every legendary power, trait and knack has a duel meaning, and its card says which.
+- **Before it starts** a page shows who comes along, in which row, and what he is weak to. Everybody's gear and abilities can be changed from there. Whoever shoots or heals begins at the back. You may turn back until it starts, and walk away at any time after.
+- **Length**: 6 to 10 minutes. Lose, and the page says how much he had left, which move did it and what helps against it. Then you choose: *Again* at once, without entrance or loading; *Change something*; or *Leave*. Losing costs nothing.
+- **His level** is yours, but never below 6.
+- **How hard he should be** (bots, points spent, levels 7 to 12): alone, a first try is usually lost and a good hand wins; with company a careless player wins about half the time, a decent one two of three or better, a good one always. Check it with all four classes after any change to gear, panes or his numbers.
+- **What it pays**: the first time 620 experience, 90 pence, a legendary for your class, an epic and a rare charm. After that, once a day, 140 experience, 25 pence and a rare, or in about one of three cases an epic.
+
+### The Reeve and the Long Acre
+
+He stands in the last uncut field behind the north tollgate, late in the afternoon. A load of sheaves is tied to his maul. Every sheaf makes his blows a tenth harder.
+
+| Phase | Weak to | What it is about |
+|---|---|---|
+| **1. The Harvest** | slash, fire | He wears armour of bound straw: anything but slash and fire does 40 % less. Breaking him tears it off for good. He mows and leaves sheaves standing. In his third turn he ties every sheaf that still stands to the maul, in his fourth the *Whole Load* comes down on the front row. Cut the sheaves, or be somewhere else |
+| **2. All Hands** | blunt, pierce | He cuts the whole field down in one go. The harvesters who stood in it bring him sheaves until you stop them. He ties one of you up; Guard, and the rope slips off. He threshes: five blows in time, five presses |
+| **3. The Last Sheaf** | light, pierce | Dusk. The piece of crown in his chest lies open and crownwort breaks out of the ground. It wants you to do the same thing again: repeat your last command and a flower opens on you, at three you go hollow for a turn and carry a sheaf to him. In the end he names one of you the last sheaf. That blow kills whoever takes it unprepared |
+
+What M8 adds outside changes this: a burnt barn means no straw armour, freed threshers mean no harvesters, his ledger shows three moves instead of one.
+
+**Afterwards** you find a piece of crown, grown into his chest. In The Spare Horse people want to hear how it went: telling it is fighting it again, as often as you like, and paid once a day.
 
 | Officer | Zone | What makes the duel different |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M6 is finished and waits for your test.** Next is M7, after your GO.
+**Now: M7 is finished and waits for your test.** Next is M8, after your GO.
 
 ## Part one: make it feel right
 
@@ -86,8 +86,11 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 **Done when** you notice Hob is missing after you leave him behind.
 
 ### M7: The Duel
-- The turn-based system, complete: timeline, Resolve, break, timed presses, intent
-- The Reeve in three phases, with entrance, music and death
+- [x] The turn-based system, complete: timeline, Resolve, break, timed presses, intent, rows
+- [x] All 36 abilities, the companions' moves, legendary powers, traits, knacks and panes mean something in a duel
+- [x] The Reeve in three phases, with entrance, music and death, on the Long Acre
+- [x] The pages around it: who comes along, defeat with the reason, victory, a stone in the crown
+- [x] The quest that leads there, and telling it again at The Spare Horse
 
 **Done when** you lose to him, know why, and want to go again at once.
 

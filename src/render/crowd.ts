@@ -29,9 +29,16 @@ function pieces(pos: ArrayLike<number>, idx: ArrayLike<number>): Int32Array {
   for (let i = 0; i < idx.length; i += 3) { const a = root(idx[i]!); up[root(idx[i + 1]!)] = a; up[root(idx[i + 2]!)] = a; }
   return Int32Array.from(up, (_, i) => root(i));
 }
+/** how far down a skirt reaches, in links of the chains it hangs on. 0 = no skirt */
+const LONG = new WeakMap<Pack, number>();
+function reach(m: Model, pos: ArrayLike<number>, si: Uint8Array, rig: Rig, at: (b: number) => [number, number, number]) {
+  let l = LONG.get(m.pack); if (l !== undefined) return l; l = 0; const a = rig.index.skirt0_0, b = rig.index.skirt0_1, cloth = rig.names.map((n) => n.startsWith('skirt')); if (a !== undefined && b !== undefined) { const Y = Float32Array.from({ length: si.length / 4 }, (_, v) => (cloth[si[v * 4]!] ? pos[v * 3 + 1]! : 9)).sort(), n = Y.findIndex((y) => y > 8), top = at(a)[1]; if (n) l = Math.max(0, Math.min(3, (top - Y[Math.floor((n < 0 ? Y.length : n) * 0.02)]!) / (top - at(b)[1]))); }
+  LONG.set(m.pack, l); return l;
+}
 export class Crowd {
   /** pieces that were never drawn. The first time costs a few milliseconds each */ private raw = new Set<THREE.Mesh>(); private last: THREE.Mesh | null = null;
   readonly palette: Float32Array; readonly fx: Float32Array; readonly bones: number; count = 0; meshes: THREE.Mesh[] = [];
+  private hems = new Map<THREE.Mesh, number>(); /** of the longest skirt they have on, in links; without one it doesn't matter */ get skirt() { return Math.max(0, ...this.hems.values()) || 3; }
   private tex: THREE.DataTexture; private fxA: THREE.InstancedBufferAttribute;
   constructor(private sh: Shade, public rig: Rig, readonly max: number, parts: { model: Model; bone?: string }[] = [], private fit: Fit | null = null) {
     const rows = max * (fit ? 2 : 1); this.bones = rig.names.length; this.palette = new Float32Array(this.bones * 12 * rows); this.tex = new THREE.DataTexture(this.palette, this.bones * 3, rows, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true;
@@ -40,7 +47,7 @@ export class Crowd {
   }
   /** bone = hang the whole model on one bone; otherwise it brings its own weights for this rig */
   add(m: Model, bone?: string, tint: Tint | null = null, /** hang it turned by this much, and this far away from the bone */ at?: { ry: number; t: [number, number, number] }, how: How = 'gear'): THREE.Mesh {
-    const P = m.pack, g = new THREE.InstancedBufferGeometry(); let pos = P.get('pos') as Float32Array; const n = pos.length / 3; let si = P.get('si') as Uint8Array, sw = P.get('sw') as Uint8Array;
+    const P = m.pack, g = new THREE.InstancedBufferGeometry(); let pos = P.get('pos') as Float32Array; const n = pos.length / 3; let si = P.get('si') as Uint8Array, sw = P.get('sw') as Uint8Array; if (si.length === n) { /* a thing with one joint keeps one number per point */ const wide = (q: Uint8Array) => { const o = new Uint8Array(n * 4); for (let i = 0; i < n; i++) o[i * 4] = q[i]!; return o; }; si = wide(si); sw = wide(sw); }
     // on a base body: its own parts and whatever is held stay as they are, everything else was made on the mannequin and reads the second set of rows
     const own = !this.fit || !!P.meta.body || how !== 'gear', bind = (b: number): [number, number, number] => { const t = this.fit && how !== 'held' ? this.fit.old : this.rig.bind; return [t[b * 3]!, t[b * 3 + 1]!, t[b * 3 + 2]!]; };
     if (P.meta.body) { const map = m.rig.names.map((x) => this.rig.index[x]!); si = Uint8Array.from(si, (v) => map[v]!); }
@@ -67,7 +74,7 @@ export class Crowd {
     if (at) { const c = Math.cos(at.ry), d = Math.sin(at.ry), t = bind(this.rig.index[bone!]!), o = m.pack.get('pos') as Float32Array, N = Int8Array.from(nor); for (let i = 0; i < n; i++) { const x = o[i * 3]!, z = o[i * 3 + 2]!, u = nor[i * 4]!, v = nor[i * 4 + 2]!; pos[i * 3] = t[0] + at.t[0] + c * x + d * z; pos[i * 3 + 1] = t[1] + at.t[1] + o[i * 3 + 1]!; pos[i * 3 + 2] = t[2] + at.t[2] - d * x + c * z; N[i * 4] = Math.round(c * u + d * v); N[i * 4 + 2] = Math.round(-d * u + c * v); } nor = N; }
     g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: n * 3 }, (_, i) => nor[Math.floor(i / 3) * 4 + (i % 3)]! / 127), 3)); g.setAttribute('uv', attr(P.get('uv'), 2, true)); g.setAttribute('si', attr(si, 4)); g.setAttribute('sw', attr(sw, 4, true)); g.setIndex(attr(P.get('idx'), 1)); g.setAttribute('iFx', this.fxA); g.instanceCount = this.count;
     if (tint?.soft) { const f = this.rig.names.map((x) => SOFT.find(([r]) => r.test(x))?.[1] ?? 0), h = this.rig.names.map((x) => (/^(pelvis|spine1|thigh)/.test(x) ? 1 : 0)); g.setAttribute('gw', attr(Float32Array.from({ length: n * 2 }, (_, i) => [0, 1, 2, 3].reduce((a, j) => a + ((i & 1 ? h : f)[si[(i >> 1) * 4 + j]!]! * sw[(i >> 1) * 4 + j]!) / 255, 0)), 2)); }
-    const mesh = new THREE.Mesh(g, this.sh.person(m.look, this.tex, tint, at?.ry, own ? 0 : this.max)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = this.count > 0; this.meshes.push(mesh); this.raw.add(mesh); return mesh;
+    const mesh = new THREE.Mesh(g, this.sh.person(m.look, this.tex, tint, at?.ry, own ? 0 : this.max)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = this.count > 0; this.meshes.push(mesh); this.raw.add(mesh); if (how === 'gear' && !bone) this.hems.set(mesh, reach(m, pos, si, this.rig, own ? (b) => [this.rig.bind[b * 3]!, this.rig.bind[b * 3 + 1]!, this.rig.bind[b * 3 + 2]!] : bind)); return mesh;
   }
   /** Before somebody appears: draws one more of their pieces per call, shrunk to nothing. True when all of them are ready */
   prime(): boolean {
@@ -90,7 +97,7 @@ export class Crowd {
       out[i * 2] = Math.min(v, dot3(p, h.hand, h.arm) + 0.04) * 1000; out[i * 2 + 1] = dot3(p, h.hand, h.along) * 1000 + p[2]! * 260; }
     mesh.geometry.setAttribute('hem', attr(out, 2));
   }
-  remove(mesh: THREE.Mesh) { this.raw.delete(mesh); if (this.last === mesh) this.last = null; this.meshes = this.meshes.filter((m) => m !== mesh); mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
+  remove(mesh: THREE.Mesh) { this.raw.delete(mesh); this.hems.delete(mesh); if (this.last === mesh) this.last = null; this.meshes = this.meshes.filter((m) => m !== mesh); mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
   dispose() { for (const m of [...this.meshes]) this.remove(m); this.tex.dispose(); }
   /** call after writing palette rows 0..n-1 */
   flush(n: number) { this.count = n; this.last = null; if (n) this.raw.clear(); for (const m of this.meshes) { (m.geometry as THREE.InstancedBufferGeometry).instanceCount = n; m.visible = n > 0; } if (n) { patch(this.tex, 0, 0, this.bones * 3, n); if (this.fit) patch(this.tex, 0, this.max, this.bones * 3, n); this.fxA.needsUpdate = true; } }

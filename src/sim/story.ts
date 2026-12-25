@@ -1,6 +1,7 @@
 /** What you have been asked to do, what you have done, and who has moved into town because of it. No words: those are in content/text/town.ts. */
 import { FOLK, FOLK_IDS, JOB_GROW, JOBS, MEALS, QUEST_IDS, QUESTS, type FindId, type FolkId, type Goal, type Job, type MealId, type QuestId, type Spot } from '../content/town';
 import type { FoeKind } from '../content/moves';
+import { OFFICER_IDS, type OfficerId } from '../content/duel';
 import type { StatId } from '../content/items';
 import { DRAUGHT, THANKS } from '../content/town';
 import type { LandId, PlaceId } from './land';
@@ -10,29 +11,30 @@ import { rng } from './math';
 
 export type Standing = { /** which goal */ g: number; /** how far with it */ n: number; /** which of several things you already have */ got: number[]; /** whoever kept it has been put down, so it lies there for the taking */ loose?: boolean };
 export type Notice = { i: number; n: number; paid?: boolean };
-export type Told = { at: Partial<Record<QuestId, Standing>>; done: QuestId[]; /** what you decided */ picks: Record<string, string>; /** what people have already told you */ heard: string[]; board: { day: number; list: Notice[] } | null; meal: MealId | null; /** the ones on your list, upper left and on the map, the most important first */ track: QuestId[] };
+export type Told = { at: Partial<Record<QuestId, Standing>>; done: QuestId[]; /** what you decided */ picks: Record<string, string>; /** what people have already told you */ heard: string[]; board: { day: number; list: Notice[] } | null; meal: MealId | null; /** the ones on your list, upper left and on the map, the most important first */ track: QuestId[]; /** officers who are down: how often you won, and the last day somebody bought you a drink for telling it */ beaten: Beaten };
+export type Beaten = Partial<Record<OfficerId, { wins: number; told: number }>>;
 /** as many as that fit on the list */
 export const TRACK = 5;
 /** something that happened in the field and may matter to somebody */
-export type News = { k: 'pack'; id: string } | { k: 'kill'; kind: FoeKind; elite: boolean } | { k: 'chest' } | { k: 'place'; id: PlaceId };
+export type News = { k: 'pack'; id: string } | { k: 'kill'; kind: FoeKind; elite: boolean } | { k: 'chest' } | { k: 'place'; id: PlaceId } | { k: 'duel'; id: OfficerId };
 export type Step = { id: QuestId; what: 'new' | 'count' | 'step' | 'done' } | { id: 'board'; what: 'count' | 'done'; n: number };
 /** a thing to pick up for somebody */
 export type Find = { quest: QuestId; what: FindId; n: number; x: number; z: number; ry: number };
-export const FRESH = (): Told => ({ at: { wages: { g: 0, n: 0, got: [] } }, done: [], picks: {}, heard: [], board: null, meal: null, track: ['wages'] });
+export const FRESH = (): Told => ({ at: { wages: { g: 0, n: 0, got: [] } }, done: [], picks: {}, heard: [], board: null, meal: null, track: ['wages'], beaten: {} });
 
 export class Story {
-  at: Told['at']; done: Set<QuestId>; picks: Record<string, string>; heard: Set<string>; board: Told['board']; meal: MealId | null; track: QuestId[]; /** what just changed, for whoever shows it */ out: Step[] = []; /** who has joined you. People ask about them */ company: Company | null = null; /** is a group down today, how much is in your purse */ down: (pack: string) => boolean = () => false; purse: () => number = () => 0;
-  constructor(from?: Told, private seed = 7) { const t = from ?? FRESH(); this.at = structuredClone(t.at); this.done = new Set(t.done); this.picks = { ...t.picks }; this.heard = new Set(t.heard); this.board = t.board ? structuredClone(t.board) : null; this.meal = t.meal; this.track = [...t.track]; }
+  at: Told['at']; done: Set<QuestId>; picks: Record<string, string>; heard: Set<string>; board: Told['board']; meal: MealId | null; track: QuestId[]; beaten: Beaten; /** what just changed, for whoever shows it */ out: Step[] = []; /** who has joined you. People ask about them */ company: Company | null = null; /** is a group down today, how much is in your purse */ down: (pack: string) => boolean = () => false; purse: () => number = () => 0;
+  constructor(from?: Told, private seed = 7) { const t = from ?? FRESH(); this.at = structuredClone(t.at); this.done = new Set(t.done); this.picks = { ...t.picks }; this.heard = new Set(t.heard); this.board = t.board ? structuredClone(t.board) : null; this.meal = t.meal; this.track = [...t.track]; this.beaten = structuredClone(t.beaten ?? {}); }
   /** the first on the list. Setting it puts one there */
   get follow(): QuestId | null { return this.track[0] ?? null; }
   set follow(q: QuestId | null) { if (q) this.track = [q, ...this.track.filter((o) => o !== q)].slice(0, TRACK); }
   /** onto the list or off it. False when the list is full */
   toggle(q: QuestId): boolean { if (this.track.includes(q)) { this.track = this.track.filter((o) => o !== q); return true; } if (!this.at[q] || this.track.length >= TRACK) return false; this.track.push(q); return true; }
-  get told(): Told { return { at: this.at, done: [...this.done], picks: this.picks, heard: [...this.heard], board: this.board, meal: this.meal, track: [...this.track] }; }
+  get told(): Told { return { at: this.at, done: [...this.done], picks: this.picks, heard: [...this.heard], board: this.board, meal: this.meal, track: [...this.track], beaten: structuredClone(this.beaten) }; }
   /** the goal you are at, or null */
   goal(q: QuestId): Goal | null { const s = this.at[q]; return s ? QUESTS[q].goals[s.g] ?? null : null; }
   /** how much of the current goal there is to do */
-  most(q: QuestId): number { const g = this.goal(q); return !g || g.k === 'talk' || g.k === 'pack' ? 1 : g.k === 'find' ? g.at.length : g.k === 'packs' ? g.n : g.of.length; }
+  most(q: QuestId): number { const g = this.goal(q); return !g || g.k === 'talk' || g.k === 'pack' || g.k === 'duel' ? 1 : g.k === 'find' ? g.at.length : g.k === 'packs' ? g.n : g.of.length; }
   get open(): QuestId[] { return QUEST_IDS.filter((q) => this.at[q]); }
   /** could somebody ask you for this now? */
   free(q: QuestId) { const Q = QUESTS[q]; return !this.at[q] && !this.done.has(q) && (!Q.after || this.done.has(Q.after)) && (!Q.along || (this.company?.fights(Q.along[0]) ?? 0) >= Q.along[1]); }
@@ -48,9 +50,13 @@ export class Story {
 
   /** something happened */
   note(e: News) {
-    for (const q of this.open) { const g = this.goal(q)!; if (g.k === 'find' && e.k === 'pack' && g.from === e.id) this.at[q]!.loose = true; if (g.k === 'pack' && e.k === 'pack' && e.id === g.id) this.next(q); if (g.k === 'packs' && e.k === 'pack') this.count(q); if (g.k === 'places' && e.k === 'place' && g.of.includes(e.id)) this.count(q, g.of.indexOf(e.id)); }
+    for (const q of this.open) { const g = this.goal(q)!; if (g.k === 'find' && e.k === 'pack' && g.from === e.id) this.at[q]!.loose = true; if ((g.k === 'pack' && e.k === 'pack' && e.id === g.id) || (g.k === 'duel' && e.k === 'duel' && e.id === g.id)) this.next(q); if (g.k === 'packs' && e.k === 'pack') this.count(q); if (g.k === 'places' && e.k === 'place' && g.of.includes(e.id)) this.count(q, g.of.indexOf(e.id)); }
     this.board?.list.forEach((b, n) => { const J = JOBS[b.i]!.job, most = Story.most(J); if (b.paid || b.n >= most) return; if ((J.k === 'kind' && e.k === 'kill' && e.kind === J.kind) || (J.k === 'chests' && e.k === 'chest') || (J.k === 'pack' && e.k === 'pack' && e.id === J.id) || (J.k === 'elite' && e.k === 'kill' && e.elite)) { b.n++; this.out.push({ id: 'board', what: b.n >= most ? 'done' : 'count', n }); } });
   }
+  /** the way to this officer is open: you have been sent there */
+  hunts(o: OfficerId) { return this.open.some((q) => { const g = this.goal(q); return g?.k === 'duel' && g.id === o; }); }
+  /** somebody has told you about a duel, so its words mean something */
+  get duels() { return OFFICER_IDS.some((o) => this.beaten[o] || this.hunts(o)); }
   static most(j: Job) { return j.k === 'kind' || j.k === 'chests' ? j.n : 1; }
   /** things lying about for you. down = the groups that are down today */
   finds(land: LandId, down: (pack: string) => boolean): Find[] { if (land !== 'kingsacre') return []; const L: Find[] = []; for (const q of this.open) { const g = this.goal(q)!; if (g.k !== 'find' || (g.from && !this.at[q]!.loose && !down(g.from))) continue; g.at.forEach(([x, z, ry], n) => { if (!this.at[q]!.got.includes(n)) L.push({ quest: q, what: g.what, n, x, z, ry }); }); } return L; }
@@ -82,7 +88,8 @@ const list = <T extends string>(x: unknown, ok: readonly T[]): T[] => [...new Se
 /** makes sense of what a file says. Anything unknown is left out, and the first quest is always there or done */
 export function checkTold(x: any): Told {
   const f = FRESH(); if (!x || typeof x !== 'object') return f; const done = list(x.done, QUEST_IDS), at: Told['at'] = {};
-  for (const q of QUEST_IDS) { const s = x.at?.[q], G = QUESTS[q].goals; if (done.includes(q) || !s || !Number.isInteger(s.g) || s.g < 0 || s.g >= G.length) continue; const g = G[s.g]!, most = g.k === 'talk' || g.k === 'pack' ? 1 : g.k === 'find' ? g.at.length : g.k === 'packs' ? g.n : g.of.length, got = (Array.isArray(s.got) ? s.got : []).filter((n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < most) as number[]; at[q] = { g: s.g, n: g.k === 'find' || g.k === 'places' ? new Set(got).size : Math.max(0, Math.min(most - 1, Math.round(Number(s.n) || 0))), got: [...new Set(got)], ...(s.loose === true && g.k === 'find' ? { loose: true } : {}) }; }
+  for (const q of QUEST_IDS) { const s = x.at?.[q], G = QUESTS[q].goals; if (done.includes(q) || !s || !Number.isInteger(s.g) || s.g < 0 || s.g >= G.length) continue; const g = G[s.g]!, most = g.k === 'talk' || g.k === 'pack' || g.k === 'duel' ? 1 : g.k === 'find' ? g.at.length : g.k === 'packs' ? g.n : g.of.length, got = (Array.isArray(s.got) ? s.got : []).filter((n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < most) as number[]; at[q] = { g: s.g, n: g.k === 'find' || g.k === 'places' ? new Set(got).size : Math.max(0, Math.min(most - 1, Math.round(Number(s.n) || 0))), got: [...new Set(got)], ...(s.loose === true && g.k === 'find' ? { loose: true } : {}) }; }
   if (!done.includes('wages') && !at.wages) at.wages = f.at.wages; const picks: Record<string, string> = {}; for (const [k, v] of Object.entries(x.picks ?? {})) if ((QUEST_IDS as string[]).includes(k) && typeof v === 'string') picks[k] = v; const b = x.board;
-  return { at, done, picks, heard: (Array.isArray(x.heard) ? x.heard : []).filter((h: unknown): h is string => typeof h === 'string').slice(0, 200), board: b && Number.isInteger(b.day) && Array.isArray(b.list) ? { day: b.day, list: b.list.filter((n: any) => Number.isInteger(n?.i) && JOBS[n.i]).slice(0, 3).map((n: any) => ({ i: n.i, n: Math.max(0, Math.min(Story.most(JOBS[n.i]!.job), Math.round(Number(n.n) || 0))), ...(n.paid === true ? { paid: true } : {}) })) } : null, meal: x.meal in MEALS ? x.meal : null, track: list(x.track, QUEST_IDS).filter((q) => at[q]).slice(0, TRACK) };
+  const beaten: Beaten = {}; for (const o of OFFICER_IDS) { const b = x.beaten?.[o]; if (b && Number.isInteger(b.wins) && b.wins > 0) beaten[o] = { wins: b.wins, told: Number.isInteger(b.told) ? b.told : -1 }; }
+  return { at, done, picks, heard: (Array.isArray(x.heard) ? x.heard : []).filter((h: unknown): h is string => typeof h === 'string').slice(0, 400), board: b && Number.isInteger(b.day) && Array.isArray(b.list) ? { day: b.day, list: b.list.filter((n: any) => Number.isInteger(n?.i) && JOBS[n.i]).slice(0, 3).map((n: any) => ({ i: n.i, n: Math.max(0, Math.min(Story.most(JOBS[n.i]!.job), Math.round(Number(n.n) || 0))), ...(n.paid === true ? { paid: true } : {}) })) } : null, meal: x.meal in MEALS ? x.meal : null, track: list(x.track, QUEST_IDS).filter((q) => at[q]).slice(0, TRACK), beaten };
 }

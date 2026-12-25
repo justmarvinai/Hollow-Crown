@@ -15,6 +15,9 @@ import { ARMS, ARM_IDS } from '../content/arms';
 import { MOVES } from '../content/moves';
 import { MATES, type MateId } from '../content/mates';
 import { trick, wound } from '../sim/mate';
+import { Bout } from '../app/bout';
+import { Duel, type Cmd } from '../sim/duel';
+import { Growth } from '../sim/growth';
 
 const DT = 1 / 120;
 type Act = { t: number; view: (t: number) => Partial<View> };
@@ -51,10 +54,16 @@ export function lab(game: Game) {
   const give = (base: string, rare = 2, lvl = 3) => { const G = game.fight.gear, i = { ...make(rng(base.length * 31 + rare), { lvl, rare: rare as 2, party: [G.cls], base }), id: G.next++ }; G.bag.push(i); return i; };
   /** they come along, whatever the story says. arm = another weapon, set = armour instead of their own clothes, role = 0 or 1 */
   async function along(who: MateId[], o: { arm?: Partial<Record<MateId, string>>; set?: string; role?: 0 | 1; knacks?: string[]; lvl?: number } = {}) { const g = game.fight, C = g.company; for (const w of who) { C.join(w, o.lvl ?? g.grow.lvl); const f = C.all[w]!; if (o.role !== undefined) f.role = o.role; if (o.arm?.[w]) f.gear.worn.weapon = { id: 900, base: o.arm[w]!, rare: 1, lvl: 1, q: 60, stats: [] }; if (o.set) { f.plain = false; for (const k of ['helm', 'chest', 'hands', 'legs', 'boots'] as const) f.gear.worn[k] = { id: 901, base: `${o.set}.${k}`, rare: 2, lvl: 1, q: 60, stats: [] }; } for (const k of o.knacks ?? []) f.knacks.add(k); } g.settleFolk(); g.muster(); for (const m of g.mates) m.dress(g.grow.lvl, true); await game.show.band.ready(); return g.mates.map((m) => m.who); }
+  /** straight into the duel with the Reeve. rows: who stands at the back. hp = share of his health he starts with, phase = which of his three */
+  async function duel(o: { who?: MateId[]; rows?: Partial<Record<'you' | MateId, 0 | 1>>; quick?: boolean; hp?: number; phase?: number; lvl?: number; seed?: number; auto?: boolean; worn?: Worn } = {}) {
+    await stage.fetch('acre'); void game.snd.duel(); const c = stage.hero.look.cls, G = new Gear(c, o.worn ? { worn: o.worn } : { worn: game.fight.gear.worn }), grow = new Growth(c); grow.lvl = o.lvl ?? 8; const f = new Fight(o.seed ?? 11, c, false, 1, G, grow, { at: 'acre' }); game.stage.visit('acre', 0, 0); for (const w of o.who ?? ['hob', 'maud']) f.company.join(w, grow.lvl); f.muster(); const d = new Duel(f, { rows: o.rows ?? { maud: 1 }, seed: o.seed ?? 1, quick: o.quick ?? true, auto: o.auto }); game.fight = f; game.show.g = f; await game.show.band.ready(); game.bout = new Bout(game.show, d); stage.world.clock(f.clock); stage.world.mood('out'); await game.show.warm(); await stage.world.flora?.ready(0, 0); game.mode = 'duel'; game.hud.show(false); game.menus.open('none'); game.ring.start(game.bout); if (o.hp) d.boss.b.hp = d.boss.b.max * o.hp; return d;
+  }
+  /** play the duel for a while, drawing only the last frame. give(duel) says what whoever has the turn does; press = how the blows are timed */
+  function bout(secs: number, give?: (d: Duel) => Cmd | null | undefined, press?: (d: Duel) => void, fps = 60) { const st = stage.render, b = game.bout!; stage.render = () => {}; for (let n = Math.max(1, Math.round(secs * fps)), i = 0; i < n; i++) { if (b.d.ready && give) { const c = give(b.d); if (c) b.d.give(c); } press?.(b.d); if (i === n - 1) stage.render = st; game.tick(1 / fps); } stage.render = st; return { mode: b.d.mode, actor: b.d.actor?.who, move: b.d.him.intent.move, mt: b.d.boss.b.mt, m: b.d.boss.b.move, clock: b.d.clock }; }
   /** the plainest weapon of each type */
   const ARMBASE = Object.fromEntries(ARM_IDS.map((a) => [a, Object.keys(WEAPONS).find((b) => WEAPONS[b]!.arm === a)!]));
   const SKILLS = Object.fromEntries(CLASSES.map((c) => [c, SKILL_KEYS.map((k) => choices(c, k))]));
   /** somebody of yours does something now: one of their own moves, a move of their weapon, or 'fall' */
   const make1 = (n: number, what: string) => { const g = game.fight, m = g.mates[n]!; if (what === 'fall') { m.safe = 0; wound(g, m, 1e5, 0, 1, true, null); return; } m.st = 0; m.begin(null); if (what in MOVES) { m.begin(what); g.ev.push({ t: 'mateMove', id: m.id, move: what, x: m.x, z: m.z }); } else trick(g, m, what as 'tend'); };
-  return { give, does: make1, along, MATES, go, ARMBASE, SKILLS, ARMS, WEAPONS, MOVES, loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
+  return { duel, bout, give, does: make1, along, MATES, go, ARMBASE, SKILLS, ARMS, WEAPONS, MOVES, loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
 }

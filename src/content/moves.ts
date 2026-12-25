@@ -37,7 +37,7 @@ export const WIND = { dmg: 1.9, knock: 1.25, range: 0.4, stop: 0.03 };
 export const SLIP = { reach: 4.6, bare: 2.6, t0: 0.03, t1: 0.17, safe: 0.24 };
 
 // ---------------------------------------------------------------- the hollowed
-export type FoeKind = 'harvester' | 'levy' | 'birdscarer' | 'binder' | 'thresher';
+export type FoeKind = 'harvester' | 'levy' | 'birdscarer' | 'binder' | 'thresher' | 'reeve';
 export type FoeAttack = { dur: number; at: number; lock: number; range: number; arc?: number; width?: number; dmg: number; heavy: boolean; knock: number; slide: number; from: number; /** lets go of a stone */ shot?: number; /** ties a fallen friend back together */ bind?: boolean; /** keeps whirling from the first blow until t1, following you */ spin?: { t1: number; every: number; speed: number }; /** calls for help */ call?: number };
 export type FoeDef = { role: 'press' | 'reach' | 'harass' | 'swell' | 'elite'; hp: number; poise: number; speed: number; run: number; r: number; stand: [number, number]; rest: [number, number]; attacks: Record<string, FoeAttack>; notice: number; elite?: boolean; /** backs off when you come this close */ shy?: number; mass: number };
 export const FOES: Record<FoeKind, FoeDef> = {
@@ -52,6 +52,8 @@ export const FOES: Record<FoeKind, FoeDef> = {
   thresher: { role: 'elite', hp: 2300, poise: 330, speed: 1.9, run: 3.5, r: 0.72, stand: [3.0, 4.2], rest: [0.3, 0.75], notice: 1.1, elite: true, mass: 3.5, attacks: {
     sweep: { dur: 1.7, at: 0.88, lock: 0.66, range: 4.0, arc: 190, dmg: 53, heavy: false, knock: 5, slide: 0.6, from: 3.9 }, slam: { dur: 1.9, at: 1.05, lock: 0.8, range: 4.6, width: 1.9, dmg: 76, heavy: true, knock: 6, slide: 0.9, from: 4.6 },
     whirl: { dur: 4.1, at: 1.05, lock: 9, range: 3.4, arc: 360, dmg: 39, heavy: true, knock: 6.5, slide: 0, from: 7.5, spin: { t1: 3.9, every: 0.46, speed: 4.1 } }, call: { dur: 1.9, at: 0.9, lock: 0.9, range: 0, width: 0, dmg: 0, heavy: false, knock: 0, slide: 0, from: 99, call: 3 } } },
+  /** only ever fought in turns: what counts here is how wide he is. Everything else is in content/duel.ts */
+  reeve: { role: 'elite', hp: 4000, poise: 999, speed: 1.4, run: 3.4, r: 0.85, stand: [3, 5], rest: [1, 2], notice: 1, elite: true, mass: 9, attacks: {} },
 };
 export const DIZZY = { whirl: 2.9, broken: 1.8, dmg: 1.45 };
 /** what a binder can still use, and for how long */

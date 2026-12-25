@@ -50,4 +50,8 @@ describe('saves', () => {
     expect(f.worn.weapon!.base).toBe('sword'); expect(f.worn.chest!.base).toBe('warden.chest'); expect(f.worn.helm).toBeUndefined(); expect(f.worn.charm1!.base).toBe('token'); expect(f.bag.length).toBe(2); expect(f.bag[1]).toMatchObject({ lvl: 1, stats: [['vit', 6]] }); expect(new Set(f.bag.map((i) => i.id)).size).toBe(2); expect(f.coins).toBe(0);
   });
   it('moves a character to another computer as a file', () => { const a = new Saves(box()), c = a.add({ ...DEFAULT.warden, name: 'Hew' }); c.gear.coins = 31; const file = pack(c), b = new Saves(box()), n = b.take(unpack(file)!)!; expect(n).toMatchObject({ look: { name: 'Hew' }, gear: { coins: 31 } }); expect(b.last).toBe(n); expect(unpack('hello')).toBeNull(); while (!b.full) b.take(unpack(file)!); expect(b.take(unpack(file)!)).toBeNull(); });
+  it('nobody had beaten an officer before there were any', () => {
+    const f = read(JSON.stringify({ v: 7, last: 'w', box: [], list: [{ id: 'w', look: { ...DEFAULT.warden, name: 'Wyn' }, day: 3, home: 'cart', grown: { lvl: 9 }, told: { ...FRESH(), beaten: undefined, done: ['wages', 'count'], track: [] }, secs: 5, at: 7 }] })), t = f.list[0]!.told; expect(f.v).toBe(VERSION); expect(t.beaten).toEqual({}); expect(t.done).toEqual(['wages', 'count']);
+    const won = (beaten: unknown) => read(JSON.stringify({ v: VERSION, last: 'w', box: [], list: [{ ...f.list[0], told: { ...t, beaten } }] })).list[0]!.told.beaten; expect(won({ reeve: { wins: 2, told: 5 } })).toEqual({ reeve: { wins: 2, told: 5 } }); expect(won({ reeve: { wins: 'x' }, king: { wins: 3 } })).toEqual({}); expect(won(7)).toEqual({});
+  });
 });

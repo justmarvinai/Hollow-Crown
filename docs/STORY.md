@@ -52,6 +52,10 @@ A small market town, about half of it lived in. The wall was only ever finished 
 | **Peck Lorimer** | Glazier. Made every window in the great hall at Crownhold. One was broken in spring, on the night Osbert broke the crown. He doesn't know why |
 | **Ansel Rook** | Stands at the gate and is kind to people by telling them things that aren't true |
 
+**The Reeve** (M7) is known by his office. In life he was exact and decent: he told Ansel every quarter day that the hinge wanted oil, and paid Harm for the shoes a year ahead. He began to bring in the harvest in May, when nothing was ripe, and while he works he goes through the list of fields that are done. His last letter to Crewe was that list. He isn't cruel, he is behind. When he falls he asks whether it is all in. You say yes, and he wants everybody sent home.
+
+*All In*, the quest: Lady Corrant answers Crewe's letter in one afternoon and wants the Reeve stopped. Afterwards she asks whether the thing is warm. Hob and Maud have something to say on the way back, Harm and Ansel in town, and Berta wants it told in The Spare Horse.
+
 Peck's window and Crewe's last letter from the Reeve are the first two hints at what happened at Crownhold. Nobody points them out.
 
 Some of these people go hollow at the turn (M10). Which ones is decided then, and it should hurt.

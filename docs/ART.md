@@ -122,7 +122,7 @@ One man and one woman, modelled as closely as possible after the two sheets in `
 
 - Field: pitch about 52° (38° to 60° in the settings), 34° lens, slight zoom range, no rotation. In town it leans down to 42°, in the inn to 47°, so you see faces and shop fronts. Leads a little toward the cursor. Framed by height, so wide monitors see more to the sides.
 - Zooming fully in lowers the angle, for looking at your character and the view.
-- Duel: low and wide, around 2 m off the ground, party at the front left, boss right of centre, landmark behind.
+- Duel: low and wide, around 2 m off the ground, party at the front left, boss right of centre, landmark behind. Whoever acts stands nearest, so their commands lie beside them. The camera changes place only between moves, never inside one: over the shoulder while you choose, closer for a blow, low and in front of him for a signature move. Entrances, changes of phase and his end are cut like scenes and can be skipped.
 - Trees between camera and player fade out.
 
 ## Regions
@@ -135,6 +135,20 @@ One man and one woman, modelled as closely as possible after the two sheets in `
 | Chalk Downs | Chalk white | Sea blue | Pavilion stripes | Noon, high wind |
 | The Deepings | Slate blue | Silver | Forge orange | Lamplight |
 | King's Garden, Crownhold | Rose pink | Warm limestone | Royal blue | Sunset |
+
+## The Long Acre and the Reeve
+
+One field, cut round the middle, with the castle, stacks, a loaded wagon and two banners behind it. The wagon is the biggest thing in the picture and tells you how long he has been at it. It exists once, in `acre.bin`, and is fetched only when you get near.
+
+| Phase | Light | What changes |
+|---|---|---|
+| The Harvest | Late afternoon, gold | Standing barley all round, sheaves where he mowed |
+| All Hands | Low sun, longer shadows | The whole field is down. Seventeen metres of stubble, harvesters |
+| The Last Sheaf | Dusk, violet sky | Crownwort breaks through the stubble, and its glow is the brightest thing there |
+
+**He** is two heads taller than you and carries a field on his body: a crown of ears of barley that nobody gave him, straw bound over a royal blue robe, a maul with room for sheaves on it. Three silhouettes for three phases: broad with straw, narrow without it, and bent round the light in his chest at the end. Slow is his strength, so every big blow is wound up behind the back where you can see it, held for a moment, and then falls in a tenth of a second.
+
+**His end**: he goes down on his knees, sits, looks at what he has cut, and comes apart into straw and petals. The piece of crown falls out, turns over once and stays stuck in the ground with its stone towards you. No blood, and only three short lines.
 
 ## Harrow Cross
 
@@ -182,6 +196,7 @@ M1 does all six. Lessons from it:
 - Clamp roughness to 0.3 or above and limit brightness before bloom, or polished steel flares.
 - Quilted cloth in skin-like colours reads as a bare chest. Give padding a strong dye.
 - A front leg pokes through narrow skirts. Widen the front hem by the stride.
+- Look at skirts from behind, standing still. That is how the party stands in a duel, and it is where a coat that puffs out shows first.
 - Noise-based clouds look like static. Clouds are sculpted from lit puffs and baked.
 - Grass must use the ground's own colour at its roots, or it looks like it is floating.
 - Aprons and belts are cut around the hanging arm. A bent arm then crosses them, so leave room at the side.

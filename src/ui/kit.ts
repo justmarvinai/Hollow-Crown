@@ -36,3 +36,5 @@ export function glide(list: HTMLElement, rows: string): HTMLElement {
 }
 /** fills a box with something new: the old goes, the new comes, without a jump */
 export function swap(box: HTMLElement, ...kids: Kid[]) { box.replaceChildren(...(kids.filter(Boolean) as Node[])); box.classList.remove('fresh'); void box.offsetWidth; box.classList.add('fresh'); }
+/** what something is worth in a duel. The style sheet hides it until somebody has sent you to one (`duels` on the body) */
+export const inDuel = (word: string, t: string) => (t ? h('p', 'indu', h('b', '', word), ` ${t}`) : null);
