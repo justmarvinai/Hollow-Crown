@@ -62,8 +62,17 @@ The **broken crown** sits on the bar above your level, and on the title. Barley 
 | On the ground | Alt | Name plates over good finds, over everything while Alt is held. They stack and never cover each other. A green arrow says better than what you wear. What you pick up is listed at the right edge for a moment |
 | Skills | K | The rose window: 45 panes of coloured glass in three lights, abilities set into it as medallions. Point at a pane and the panel says what it does and what it needs; click sets it. Next to it the nine abilities, three rows of three, click puts one on its key. A yellow mark says new. Arrow keys walk from pane to pane |
 | Hob's rack | F at the rack | Every weapon type your class can use, all nine abilities, and your hero on the stand holding what you picked. All of it is lent |
-| Journal | J | Quests, people, places, enemies met |
-| Map | M | A toy board of the region, drawn from the same data the game uses. Unseen ground is night blue and clears as you walk; one mark of your own |
+| Conversation | F at a person | The camera goes in beside you, the person stands left of the middle and everything behind them is out of focus. Name on a plate, one line at a time in large letters, answers below it with a sign for what each opens. `F`, Space or a click goes on, number keys pick, `Esc` leaves at any time |
+| Signs over heads | | A gold gem with `!`: has something for you. With `?`: waiting for what you went to get. Name and trade only when you're near. Muttering comes and goes by itself, one person at a time |
+| Quest tracker | | Top left, one quest: name, what to do, how many. Never more than three lines |
+| Journal | J | Quests and today's notices on the left, what to do and what it pays on the right. `F` follows one. Done ones stay, dimmed, with how they ended. People and enemies met follow in M8 |
+| The board | F at the board | Three notices next to each other, how far you are, a button that pays |
+| Meals | through Berta | Three plates with pictures, what each does, what it costs |
+| Harm's forge | through Harm | Same layout as the bag. Tabs for the three jobs, before and after next to each other, scrap and pence on the button. Two offered stats stay until you choose |
+| Nell's shop | through Nell | The creation page's parts, on the live hero, with the price on the button. Only what you changed is paid |
+| Gerrit's stall | through Gerrit | Like Hob's cart, without sacks |
+| Your box | F at the box | Bag on the left, box on the right, right-click moves a thing across |
+| Map | M | A toy board of the region, drawn from the same data the game uses, one tab for each region. Unseen ground is night blue and clears as you walk; a town is open from the start. Quests, gates, traders and one mark of your own |
 | Menu | Esc | A column at the left, the field stays visible |
 | Settings | | Four pages: picture, fighting, sound, controls. A sentence at the right explains the row you are on |
 | Characters | | Everyone you play with a picture, taken when you close the bag. Save to a file, load, delete |
@@ -93,5 +102,6 @@ Duels and story scenes are composed for 21:9 *and* 16:9: important things stay i
 ## Making a piece
 
 - **Frames, buttons, pointers, lines** are vectors in `src/ui/cut.ts`: short functions that return a drawing, laid under names like `--c-panel` when the game starts. `kit.ts` has the parts pages are put together from (buttons, tabs, sliders, switches, lists), `style.css` says how they look, `hud.css` and `own.css` do the same for play and for the bag. 1 rem is ten pixels at 1080p.
+- **Pages of the town** live in `src/ui/`: `speak.ts`, `journal.ts`, `forge.ts`, `dye.ts`, `town.ts` (board, meals), `people.ts` (everything over heads), all dressed by `town.css`.
 - **Pictures that have to look carved** come from `tools/assets/ui.py`: ability signs, animals, crown, pennons, logo, orbs, map pins, cursors. `python ui.py` makes everything in half a minute, `python ui.py beast crownlet` only those. Ability signs sit in one sheet per class, eight in a row; the order in `src/ui/art.ts` and in `ui.py` must match.
 - The rose window for skills is drawn by `skills.ts` from the numbers in `rose.ts`.

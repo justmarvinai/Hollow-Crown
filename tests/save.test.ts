@@ -20,6 +20,12 @@ describe('saves', () => {
     for (const c of f.list) expect(c.look).toMatchObject({ name: 'Ada', hair: 5, beard: 2, skin: 3 });
     const odd = read(JSON.stringify({ v: 2, last: 'x', list: [{ id: 'x', look: { ...DEFAULT.cantor, face: 77 } }] })); expect(odd.list[0]!.look.face).toBe(DEFAULT.cantor.face);
   });
+  it('gives characters from before Harrow Cross a town, and keeps their map, their pin and their trader', () => {
+    const G = new Gear('reaver'), r = rng(8); for (let i = 0; i < 6; i++) G.add(make(r, { lvl: 3, rare: (i % 4) as 0, party: ['reaver'] })); G.coins = 212; const { scrap: _s, stalls: _t, ...gear } = structuredClone(G.owned) as any, goods = G.open(2, 9).goods.map((x) => structuredClone(x));
+    const old = { v: 4, last: 'w', list: [{ id: 'w', look: { ...DEFAULT.reaver, name: 'Wyn' }, day: 2, home: 'candles', seen: ['pond', 'orchard'], walked: 'AAAAAB', mark: [12, -30], gear: { ...gear, stall: { day: 2, sacks: 1, goods } }, grown: { lvl: 9, xp: 40, main: 'str', keys: {}, panes: [] }, opened: ['c1'], secs: 5000, at: 7 }] };
+    const f = read(JSON.stringify(old)), c = f.list[0]!; expect(f.v).toBe(VERSION); expect(f.box).toEqual([]); expect(c.walked).toEqual({ kingsacre: 'AAAAAB' }); expect(c.mark).toEqual({ land: 'kingsacre', at: [12, -30] }); expect(c.told).toEqual(FRESH());
+    expect(c.gear.coins).toBe(212); expect(c.gear.bag.length).toBe(6); expect(c.gear.scrap).toBe(0); expect(c.gear.stalls.hob?.sacks).toBe(1); expect(c.gear.stalls.hob?.goods.length).toBe(goods.length); expect(c.gear).not.toHaveProperty('stall'); expect(c.day).toBe(2); expect(c.home).toBe('candles'); expect(read(JSON.stringify(f))).toEqual(f);
+  });
   it('keeps everything you own', () => {
     const b = box(), s = new Saves(b), c = s.add({ ...DEFAULT.cantor, name: 'Nell' }), g = new Gear('cantor', c.gear), r = rng(4); for (let i = 0; i < 12; i++) g.add(make(r, { lvl: 1 + (i % 3), rare: (i % 5) as 0, party: ['cantor'] })); g.wear(g.bag.find((i) => i.base in { staff: 1, crook: 1, lantern: 1 } || i.base.includes('.'))!.id); g.lock(g.bag[2]!.id); g.junk(g.bag[3]!.id); g.coins = 77; g.open(0, 9); g.firsts.push('thresher'); g.luck = { dry: 4, gold: 11 };
     c.gear = g.owned; c.opened = ['floor']; s.write(); const t = new Saves(b).last!; expect(t).toEqual(c); expect(new Gear('cantor', t.gear).might()).toEqual(g.might());

@@ -34,6 +34,28 @@ Osbert did not die. He is in the great hall at Crownhold, in his chair, with not
 
 **Princess Joan.** Nineteen. Knows what the crown does because she nursed her father. Ran away so that nobody could make the noble decision on her behalf.
 
+### Harrow Cross
+
+A small market town, about half of it lived in. The wall was only ever finished on one side. All of its lines are in `src/content/text/town.ts`.
+
+| Who | In short |
+|---|---|
+| **Tilman Crewe** | The Chancellor's clerk. Pays wages at a table in front of the counting house. Wants everything in two copies. Not unkind |
+| **Harm Akers** | Smith. Lent Wat his hammer in May. Wat is the elite on the Threshing Floor, and they were friends |
+| **Nell Tabb** | Tailor from Fenside, sitting on her trunk until she has cloth |
+| **Grete Moss** | Herbs. Tried for nine days to cure one of the hollowed. Burns crownwort, which her mother hung over the cradle |
+| **Alys Marsh** | Her husband John is in the barley. You bring back his hat and decide what to say. If you lie she keeps waiting at the gate |
+| **Jost Weir** | Sells maps of places he hasn't been to |
+| **Gerrit Pole** | Sells what people carried in |
+| **Berta Dunn** | The Spare Horse. Hates one song |
+| **Rolf Piper** | Plays that song |
+| **Peck Lorimer** | Glazier. Made every window in the great hall at Crownhold. One was broken in spring, on the night Osbert broke the crown. He doesn't know why |
+| **Ansel Rook** | Stands at the gate and is kind to people by telling them things that aren't true |
+
+Peck's window and Crewe's last letter from the Reeve are the first two hints at what happened at Crownhold. Nobody points them out.
+
+Some of these people go hollow at the turn (M10). Which ones is decided then, and it should hurt.
+
 ### Companions
 
 | Who | Joins | Roles | In short |

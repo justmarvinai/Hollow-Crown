@@ -4,6 +4,9 @@ import * as THREE from 'three/webgpu';
 const urls = import.meta.glob('/assets/**/*.{bin,avif,png,webp}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 export const url = (p: string) => { const u = urls[`/assets/${p}`]; if (!u) throw new Error(`missing asset ${p}`); return u; };
 
+/** files that will be wanted later, one after the other and behind everything else, so that they come out of the browser's own store when the time comes */
+export async function ahead(list: string[]) { for (const p of list) try { await (await fetch(url(p), { priority: 'low' })).arrayBuffer(); } catch { return; } }
+
 type Buf = { o: number; n: number; s: number; t: string };
 type Arr = Float32Array | Uint32Array | Uint16Array | Uint8Array | Int8Array;
 const CT: Record<string, new (b: ArrayBuffer, o: number, n: number) => Arr> = { float32: Float32Array, uint32: Uint32Array, uint16: Uint16Array, uint8: Uint8Array, int8: Int8Array };

@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M4, ready for your test.** M5 starts when you say GO.
+**Now: M5, ready for your test.** M6 starts when you say GO.
 
 ## Part one: make it feel right
 
@@ -51,8 +51,17 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 ## Part two: people
 
 ### M5: Harrow Cross
-- The town: traders, smith, dialogue, quests, journal; the map grows to regions
-- The Spare Horse
+*From your M4 feedback:*
+- [x] The black flashes are gone, and the picture keeps an even rhythm
+- [x] The whole interface rebuilt after your examples
+
+*As planned:*
+- [x] Harrow Cross on foot: gates between regions, a map with a page for each
+- [x] Eleven people to talk to, four more who mutter, eight quests, three small jobs a day, the journal
+- [x] Smith, tailor, traders, herbs, glazier; some of them only once you've helped them
+- [x] The Spare Horse: meals, a bed, a box shared by all your characters
+
+**Done when** you go back to town because you want to see somebody, and not only to sell.
 
 ### M6: Company
 - Companions: Hob and Maud, orders, gear, skills, swapping, first personal scenes

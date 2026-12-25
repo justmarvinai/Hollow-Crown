@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M5 (Harrow Cross) is being built. The renderer and the interface were rebuilt just before it.**
+**Current state: M5 (Harrow Cross) is finished and waits for the user's test. M6 starts with their GO.**
 
 ## Read first
 
@@ -49,7 +49,7 @@ npm run build && npm test
 npm run lab && C=reaver node tools/shoot.mjs tools/jumps.mjs 320 180 q=low
 ```
 
-`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. What a picture costs, played by a bot in the lab build (seconds, width, height):
+`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. What a picture costs, played by a bot in the lab build (seconds, width, height; `AT=cross` or `AT=horse` for the town or the inn):
 
 ```bash
 npm run lab && node tools/perf.mjs 4 3440 1440
@@ -62,10 +62,10 @@ node tools/film.mjs warden star whirl,flingEnd /tmp/star.png 8 .05
 ```
 
 
-The whole game with real clicks and keys, from creating a character to continuing after a reload. Three parts, about a minute each when they don't draw pictures (leave out the folder), two or three at the same time:
+The whole game with real clicks and keys, from creating a character to continuing after a reload. Four parts, one to two minutes each when they don't draw pictures (leave out the folder), two or three at the same time:
 
 ```bash
-npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & wait)
+npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & PART=town node tools/tour.mjs & wait)
 ```
 
 Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow scikit-image fast-simplification soundfile`. Each script in `tools/assets/` writes into `assets/`; run at most two at once. The results are committed, because Blender can't run on Vercel.
@@ -73,7 +73,10 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | To change | Run in `tools/assets/` |
 |---|---|
 | Signs on the bar, animals, crown, logo, orbs, pins | `python ui.py [piece …]` (all of it takes half a minute; `facet.py` is the carving). Frames, buttons and lines are vectors in `src/ui/cut.ts` and need no script |
-| The map | `node ../mapdata.mjs map.json && python map.py map.json` after any change to the field |
+| The maps | `node ../mapdata.mjs map.json && python map.py map.json` after any change to the field; `node ../mapdata.mjs cross.json cross && python map.py cross.json` after any change to the town |
+| Houses, stalls, the inn's room | `TOWN_CACHE=<folder> python town.py [name …]` (parts in `build.py`), then `python pack.py ../../assets/world/town.bin`. The folder keeps finished models, so one change takes seconds |
+| Townspeople | `python townsfolk.py <folder> [name …\|tools\|faces]`, then `pack.py`, then `slim.py` once. Who wears what is in `src/content/cast.ts` |
+| Pictures of food | `python ui.py larder` |
 | The two bodies and six faces | `python bodies.py …` (shapes in `figure.py` and `visage.py`, skin in `base.py`; each script says how at the top) |
 | Hair 1 to 8, beards | `python heads.py hair3 [folder]`, `python beards.py 2 [folder]`. Hair 9 and 10 come from `bodies.py` |
 | Portraits in the creation page | `tools/heads.mjs`, then `thumbs.py`, after any change to faces or hair |
@@ -139,6 +142,11 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - `font:` in CSS also resets the kind of figures. `style.css` puts them right for everything with one rule; canvas text can't have it.
 - Pages of the own kind (`bag`, `skills`, …) use `Q`, `E` for tabs and `F` to act. Don't bind them to anything else there.
 - Vitest swallows `console.log`. Write tables to a file.
+- What is inside `Fn(() => …)` runs later, when the shader is built. A variable you assign to afterwards already holds the new value by then, and a node that reads itself gives a black picture and "Maximum call stack".
+- A Python script that starts a pool of helpers must not load `bpy` first. The helpers hang.
+- Short CSS names such as `step`, `board`, `row` are taken. Search before you invent one.
+- A new person in town is data: `FOLK` in `content/town.ts`, clothes in `content/cast.ts`, words in `content/text/town.ts`. If the camera in a conversation looks into a wall, give them a line in `CLOSE`.
+- `reach()` in the rules says `spot` for the board and the box, `find` for things you fetch, `talk` for people.
 
 ## Finishing work
 

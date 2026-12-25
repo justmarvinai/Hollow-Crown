@@ -113,7 +113,7 @@ With companions (M6) banner, notes, Refrain, Sworn, Requiem and Round also work 
 
 ### The rose window
 
-45 panes per class in three lights of fifteen: Gatehouse, Banner, Hammer; Verse, Hush, Breath; Fox, Harvest, Hunter. Five rings: a ring opens with enough points in its light. A few panes come in pairs of which you choose one. Each light ends in a last pane for three points that changes how you play, and you can have one of the three. No "+2% damage" panes; small stats come from gear. All panes come out again for pence: at Hob's cart for now, at the tavern from M5. The shape is computed in `src/ui/rose.ts`, the panes are data in `src/content/nodes.ts`.
+45 panes per class in three lights of fifteen: Gatehouse, Banner, Hammer; Verse, Hush, Breath; Fox, Harvest, Hunter. Five rings: a ring opens with enough points in its light. A few panes come in pairs of which you choose one. Each light ends in a last pane for three points that changes how you play, and you can have one of the three. No "+2% damage" panes; small stats come from gear. All panes come out again for pence, at Peck Lorimer's table in The Spare Horse. The shape is computed in `src/ui/rose.ts`, the panes are data in `src/content/nodes.ts`.
 
 ## Real-time combat
 
@@ -197,7 +197,37 @@ Six regions around one town, joined by roads and gates. Each is wide enough to w
 
 **After the ending**, your choice changes the kingdom's *weather and colours*, not its map. If the crown is destroyed, the same places get rain, weeds, duller fields and fewer flowers, and Harrow Cross has new conversations. This uses the settings every region already has, so it costs little.
 
-**Harrow Cross** is the town. It begins half empty. People you help move in: smith, tailor, herbalist, map seller, a very bad bard. The inn is called The Spare Horse.
+**Harrow Cross** is the town. It begins half empty, and people you help move in. The inn is called The Spare Horse.
+
+### Harrow Cross, as built in M5
+
+South of Kingsacre, through a gate at the end of the road. Nobody fights there: weapons stay down, dashing works. Whoever was chasing you in Kingsacre goes back to work when you leave, and what is dead stays dead until morning. People and quests are data in `src/content/town.ts`, every word in `src/content/text/town.ts`, the rules in `src/sim/story.ts` and `src/sim/talk.ts`.
+
+| Who | What they do for you | What they ask first |
+|---|---|---|
+| **Tilman Crewe**, clerk | The main road through the story. Pays the board | *Eleven Shillings*: the waybill from Penny Orchard. *A Count of Heads*: put down five groups |
+| **Harm Akers**, smith | The forge | *Lent in May*: his hammer, which Wat still has |
+| **Nell Tabb**, tailor | Hair, beard and cloth for 12 pence | *Twopence Short*: a bale kept at the Old Tollgate. She moves into the empty shop |
+| **Grete Moss**, herbs | Flasks heal 15% more for good | *Bees and Bogbean*: honeycombs, then bogbean |
+| **Alys Marsh** | Her husband's brother's weapon | *The Red Band*: her husband's hat. What you tell her decides whether she waits at the gate or takes a house |
+| **Jost Weir**, maps | Marks every chest in Kingsacre on your map | *Seven Geese*: see all six places |
+| **Rolf Piper**, music | A charm, or silence | *The Middle Part*: his lute. Give it to him, or burn it with Berta and eat free |
+| **Gerrit Pole** | Six things a day, one of them good | |
+| **Berta Dunn**, The Spare Horse | Meals, a bed | |
+| **Peck Lorimer**, glazier | Takes your rose window apart | |
+| **Ansel Rook**, gate | Advice that is actually true | |
+
+Clem, Sib, Edda and Tam only mutter as you pass.
+
+- **Talking**: two or three lines, then you play. Services come first in the list, questions after them. A gold `!` over somebody's head means there is something to do, a `?` that they are waiting for you.
+- **Quests** say where to go. The play screen shows the one you follow, the maps point at it, the journal has all of them. What you are sent for stands in pale gold light and is picked up with `F`.
+- **The board** has three small jobs every day: eight harvesters, three chests, a certain group, an elite. 15 to 34 pence, a fifth more each day.
+- **The forge** has three jobs. *Work over*: 5% better armour or damage and stats, up to five times. *Change a stat*: pick one, choose between two new ones or keep the old; after that only this one can be changed again, dearer each time. *Take apart*: 1, 2, 4, 9 or 22 scrap by rarity, plus half of what went into it. Moving legendary powers comes in M14.
+- **Meals** last until the day is over, one at a time: soup for Vitality, beef for critical damage, tart for better finds. 8 to 12 pence.
+- **A bed** costs 4 pence and brings the next morning. Before M5 only clearing all of Kingsacre did.
+- **Your box** in the inn holds 48 things and belongs to all your characters.
+
+**What a day is worth**, measured with bots on days one to five: 150 to 400 pence on the ground, about as much again if you sell what you don't need, or 30 to 130 scrap if you take it apart. One pass at the forge costs 5 to 200 pence, a new stat about twice that. You can't have everything on one day, and that's the point. Two passes on everything plus a meal win a careless player about one fight in ten more.
 
 ## Items
 
@@ -216,7 +246,7 @@ Six regions around one town, joined by roads and gates. Each is wide enough to w
 - **Characteristics**: weight (heavy, medium, light) changes armour and dash distance, and two pieces of one set give a small bonus. Resistances wait until something in the world burns, freezes or shines (M9).
 - **You wear what you find.** Eighteen regional armour sets with their own theme, listed in [ART.md](ART.md), freely mixed. Rarity shows in the metal of a piece (see ART.md). Weapons are always their real model. You can swap armour and weapons but not take them off; a helmet can be hidden, charms can stay empty.
 - **Sources**: enemies, elites, chests, secrets, traders, quests, officers. Beams of light mark Epic and up, with a different sound for each tier.
-- **Smith**: upgrade, reroll one stat, salvage, move a legendary power to another item *(M14)*.
+- **Smith**: work over, change one stat, take apart (see Harrow Cross). Moving a legendary power to another item comes in M14.
 - **Protection against bad luck**: long dry spells quietly raise the chance of an Epic or better.
 
 ### What M3 has of it
@@ -243,14 +273,14 @@ All numbers live in `src/content/items.ts`, the arithmetic in `src/sim/gear.ts`,
 - **Level of a find** = the level of whoever dropped it.
 - **A day in the field** leaves 7 to 15 things. The bag holds 42.
 - **Pence** come from people, chests and selling. One coin, no change to count.
-- **Hob's cart** buys everything and sells four things a day at five times what he pays, plus sealed sacks. What you sold can be had back for the same money until you leave the game. He is away and has left a note; you meet him in M6.
+- **Hob's cart** buys everything and sells four things a day at five times what he pays, plus sealed sacks. Gerrit in Harrow Cross has six others. What you sold can be had back for the same money until you leave the game. He is away and has left a note; you meet him in M6.
 - **Damage and toughness** on every item card are the real thing: average damage of a plain blow with speed and critical hits counted in, and how much it takes to put you down. The green arrow means that the two together go up.
 
 ## Progression
 
 - Level cap 40; the story ends around 36. Every level gives a skill point, 2 of your main stat and 3 Vitality. It also heals you, fills your flasks and throws people within 4.5 m off balance.
 - Experience to the next level: 30 + 18 × level + 2 × level². People below your level teach less.
-- Until there are regions (M5, M8), Kingsacre grows with the days: everybody is two levels higher each morning.
+- Until Kingsacre is finished (M8), it grows with the days: everybody there is two levels higher each morning.
 - **Health and blows of enemies** bend upwards with their level (`HARDER` in `src/sim/fight.ts`), because gear, levels and panes multiply each other. Measured with bots: somebody of your own level in ordinary gear is as hard at 30 as at 1, and a full window makes you clearly stronger without making it easy.
 - Zones have fixed level ranges, so coming back strong feels strong. Enemies never level with you; only Crown Tiers scale.
 - Companions share your level.
@@ -275,6 +305,8 @@ Story, Normal, Hard and Crown, changeable at any time in town. Dying in the fiel
 | F | Pick up, open, rest, help up | Alt (hold) | Show the names of everything on the ground |
 | 1 / 2 | Flask, item | Esc | Menu |
 | Wheel | Zoom | Z | Minimap size |
+
+`2` is free until there is something to put on it. In menus, `Q` and `E` turn pages and `F` does the main thing.
 
 ## Interface
 

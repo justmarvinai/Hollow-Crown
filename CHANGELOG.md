@@ -4,6 +4,21 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### M5: Harrow Cross
+Take the road south from where you start, past Hob's cart and through the gate.
+- **A town to walk through**: a square with a well and a board, a counting house, forge, tailor, herb garden, stalls, homes, two gates. The camera leans lower there so you see faces. Nobody fights, you can still dash.
+- **People**: eleven to talk to, four who only mutter. The camera goes in beside you and everything behind them goes soft. You can leave a conversation at any time.
+- **Eight quests** that say where to go. It begins with the half of your wages you never got. Two of them end differently depending on what you say, and you can see it in town afterwards. What you are sent for stands in pale light and is picked up with `F`.
+- **The board**: three small jobs, new every day.
+- **Journal** on `J`, one quest always shown at the top left, and arrows on both maps.
+- **Harm's forge**: work a piece over up to five times, swap one of its stats, or take things apart for scrap. He needs his hammer back first.
+- **Nell** changes hair, beard and cloth. **Gerrit** has six things a day. **Grete** makes your flasks stronger. **Jost** puts every chest on your map.
+- **The Spare Horse**: a meal that helps until the day is over, a bed that brings the next morning, and a box shared by all your characters.
+- **Peck Lorimer**, at a table in the inn, now takes your rose window apart. Hob's cart no longer does.
+- **The map** has a page for each region.
+- Your old characters come along. Their map, their pin and what they own stay.
+- The town loads quietly while you are in the fields, so its gate opens at once. The first download is a little smaller than before: 18 MB.
+
 ### Fixes after the rebuild
 
 - Goose Pond has its water back. The rebuild for speed used a picture format without room for see-through things, so the pond was missing, and smoke and dust could look wrong, depending on the graphics card.

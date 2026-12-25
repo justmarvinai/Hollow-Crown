@@ -42,7 +42,7 @@ When a scene fails this order, fix the world first: lower its contrast, not the 
 | Vermilion `#ff3a1c` on the ground | Enemy attack area | Player effects, large props |
 | *Glowing* crownwort gold `#ffae12` | The crown's influence, hollowed enemies | Ordinary flowers, interface, armour trim. Those are metal or pigment and never glow. |
 | Royal blue `#2348a8` | The crown's servants, past and present | Random cloth |
-| Amber light column | Legendary drop | Any other light column |
+| Amber light column | Legendary drop | Any other light column. What you fetch for somebody stands in a *low, pale, wide* light, the colour of straw |
 
 Poppies are red too. They stay small, never glow and thin out where fights happen.
 
@@ -109,7 +109,7 @@ One man and one woman, modelled as closely as possible after the two sheets in `
 
 ## Camera
 
-- Field: pitch about 52°, 34° lens, slight zoom range, no rotation. Leads a little toward the cursor. Framed by height, so wide monitors see more to the sides.
+- Field: pitch about 52°, 34° lens, slight zoom range, no rotation. In town it leans down to 42°, in the inn to 47°, so you see faces and shop fronts. Leads a little toward the cursor. Framed by height, so wide monitors see more to the sides.
 - Zooming fully in lowers the angle, for looking at your character and the view.
 - Duel: low and wide, around 2 m off the ground, party at the front left, boss right of centre, landmark behind.
 - Trees between camera and player fade out.
@@ -124,6 +124,17 @@ One man and one woman, modelled as closely as possible after the two sheets in `
 | Chalk Downs | Chalk white | Sea blue | Pavilion stripes | Noon, high wind |
 | The Deepings | Slate blue | Silver | Forge orange | Lamplight |
 | King's Garden, Crownhold | Rose pink | Warm limestone | Royal blue | Sunset |
+
+## Harrow Cross
+
+- **Colour per roof, timber on everything.** From above a town is roofs, so each trade has its own: clay tiles for homes, blue slate for the crown's counting house, thatch at the edge. Dark timber and pale plaster hold it together.
+- **Houses are built like houses** (`build.py`): stone below, a floor that juts out on joists above, every tile, stone and lattice pane its own piece with its own shade. No house has a texture; the colour sits in the corners of the model, which stays sharp at any distance.
+- **Trades are told by things**: anvil and glow, vats of blue and cloth on lines, drying herbs, a rack of maps, a table with a ledger.
+- Royal blue cloth hangs only on the counting house and the gates, and on the clerk. They serve the crown.
+- **People** wear one strong colour each and one thing that names them: apron, ruffle, straw hat, two-coloured doublet. They look up when you come near and keep working until then.
+- **The inn** has no ceiling and no front wall. Light comes from the fire at the back and the windows on the left; warm wood, a red and yellow rug as the one bright spot.
+- **In conversation** a 25° lens stands two and a half metres away at eye level. Everything in front of and behind the person is out of focus, and bloom goes down, or white collars glare.
+- **Food** for the menu is drawn by `ui.py larder` in the same faceted way as the signs.
 
 ## Models: how they are made
 
@@ -160,6 +171,8 @@ M1 does all six. Lessons from it:
 - A front leg pokes through narrow skirts. Widen the front hem by the stride.
 - Noise-based clouds look like static. Clouds are sculpted from lit puffs and baked.
 - Grass must use the ground's own colour at its roots, or it looks like it is floating.
+- Aprons and belts are cut around the hanging arm. A bent arm then crosses them, so leave room at the side.
+- Whatever lies under an apron is cut away to save triangles. Keep it (`cull=False`) where the apron moves.
 
 ## Effects
 

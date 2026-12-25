@@ -14,7 +14,7 @@
 | Physics | None. Circles, walls and a height map | A top-down ARPG doesn't need a physics engine, and hundreds of enemies stay cheap |
 | Pathfinding | Flow fields for crowds, grid A* for companions | One field serves a whole pack |
 | Sound | Web Audio; effects and music rendered from our own Python scripts | No bought or downloaded audio |
-| Saves | Local storage for now (a character is under 2 KB), IndexedDB once bags and quests need the room; export to a file | No server needed |
+| Saves | Local storage (a character with a full bag, quests and maps is about 10 KB); IndexedDB if that ever gets tight; export to a file | No server needed |
 | Assets | Python 3.13 and Blender 5.3 as a module (`bpy`) | Real modelling, baking and rigging by script |
 | Tests | Vitest for logic, Playwright for the running game | |
 | Hosting | Vercel Hobby, static files only | No server functions, so no function limits |
@@ -70,8 +70,8 @@ tests/        rules tests
 | Draw calls | 600. M1 with 16 enemies: about 110 |
 | Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
-| First load to title | 20 MB. **M4: 18.8 MB**, plus 2.7 MB of sound and 5.5 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
-| Each region | 18 MB, loaded in the background |
+| First load to title | 20 MB. **M5: 18.0 MB**, plus 2.7 MB of sound and 5.3 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
+| Each region | 18 MB, loaded in the background. **Harrow Cross: 19.4 MB**, a little over; its people share the heroes' bodies, so the next town costs less. The inn adds 14 MB |
 | Whole game | 150 MB |
 
 - Crowds are drawn in one call per enemy type, with animation stored in textures.
@@ -120,6 +120,15 @@ Anything not marked is unproven on WebGL2 and gets tested when a region needs it
 
 Ambient occlusion works out surface directions from depth alone. Nothing has to write them, which saves half the memory traffic of the main picture.
 
+## Regions
+
+- `src/sim/field.ts` holds one description per region (`LANDS`): ground, walls, gates, places, light. `visit(id)` makes one of them current, and everything that asks for the height or a wall gets that region's answer.
+- `Fight.travel` moves the hero, `Stage.visit` changes the scene, `Game.pass` darkens the picture in between and fetches what is missing.
+- **Fetching ahead** (`Villagers.ahead`): twelve seconds after you start playing, the town's files go into the browser's store one by one, behind everything else. The inn follows when you enter the town. So a gate opens at once, even though none of it counts towards the first download.
+- Every model in town sits in one packed file (`town.bin`). Townspeople are a hero's body, face and hair with clothes of their own (`src/content/cast.ts`), so a new person costs one garment.
+- **Talking** needs no code per person: `src/sim/talk.ts` walks through the lines in `content/text/town.ts` and hands back deeds such as `['next', 'wax']` or `['open', 'smith']`, which `Fight.deed` carries out.
+- Something out of focus (`post.ts`) costs one extra pass, and only while somebody talks to you.
+
 ## Speed
 
 Rebuilt before M5, after your note about black flashes and an uneven picture.
@@ -131,7 +140,7 @@ Rebuilt before M5, after your note about black flashes and an uneven picture.
 - **Order.** People and walls first, plants next, ground after that, sky last, so hidden pixels cost nothing. Land is cut into squares that only pay for the surfaces they have.
 - **Nothing is set up during play.** `Show.warm` draws one of everything behind the loading screen, including the scaled-down path.
 
-`npm run lab && node tools/perf.mjs 4` prints code per picture, draw calls, triangles, megabytes sent and programs built while playing. The last number must be 0. Triangles went from 6 to 12.5 million per picture to about 3.5.
+`npm run lab && node tools/perf.mjs 4` prints code per picture, draw calls, triangles, megabytes sent and programs built while playing. The last number must be 0. Triangles went from 6 to 12.5 million per picture to about 3.5. `AT=cross` measures the town (3.6 million, 148 draw calls), `AT=horse` the inn.
 
 ## Testing
 
@@ -139,7 +148,7 @@ Rebuilt before M5, after your note about black flashes and an uneven picture.
 |---|---|---|
 | Logic | Damage, loot odds, skills, duel rules, save migration | Every commit |
 | Simulated fights | Bots play each class against each pack; results must stay inside set ranges | Every balance change |
-| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, cart, save files, every menu, a reload and back into the field. Three parts, `PART=field`, `PART=things` and `PART=skill` (rose window, abilities, rack), about a minute each | Every push |
+| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, cart, save files, every menu, a reload and back into the field. Four parts, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack) and `PART=town` (gate, quests, board, forge, inn, box), one to two minutes each | Every push |
 | Screenshots | Fixed views per region, compared by eye | Every visual change |
 | Jumps | `tools/jumps.mjs` plays a wild half minute per class with every weapon type and ability, and lists every hand, foot or blade that moves too far in one frame. `WATCH=footR@riposte@.3` prints the frames of one suspect | Every new move |
 | Animation | Fights rendered frame by frame, reviewed as filmstrips and true-speed clips ([FEEL.md](FEEL.md)) | Every new move |
