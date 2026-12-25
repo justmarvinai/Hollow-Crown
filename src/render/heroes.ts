@@ -17,8 +17,12 @@ export const TRIM: Record<Rarity | -1, [string, number, number, number]> = { [-1
 
 export class Wardrobe {
   private models = new Map<string, Promise<Model>>();
-  constructor(readonly sh: Shade, private L: Loader = new Loader(() => {})) {}
-  model(n: string) { let m = this.models.get(n); if (!m) { m = loadModel(this.L, n); m.catch(() => this.models.delete(n)); this.models.set(n, m); } return m; }
+  constructor(readonly sh: Shade, private L: Loader = new Loader(() => {}), private card: { initTexture(t: THREE.Texture): void } | null = null) {}
+  /** pictures on their way to the card, a few milliseconds' worth per frame. All at once they would hold the game up when somebody new appears */
+  private queue: [THREE.Texture, () => void][] = []; private busy = false;
+  private send(t: THREE.Texture) { return new Promise<void>((done) => { this.queue.push([t, done]); if (!this.busy) { this.busy = true; this.next(); } }); }
+  private next() { const t0 = performance.now(); let q; while ((q = this.queue.shift())) { try { this.card!.initTexture(q[0]); } catch { /* then it goes up when it is drawn */ } q[1](); if (performance.now() - t0 > 4) break; } if (!this.queue.length) { this.busy = false; return; } let gone = false; const go = () => { if (!gone) { gone = true; this.next(); } }; requestAnimationFrame(go); setTimeout(go, 60); /* a hidden window gets no frames */ }
+  model(n: string) { let m = this.models.get(n); if (!m) { m = loadModel(this.L, n).then(async (x) => { if (this.card) await Promise.all([x.look.c, x.look.n, x.look.m].map((t) => this.send(t))); return x; }); m.catch(() => this.models.delete(n)); this.models.set(n, m); } return m; }
 }
 const heads = (k: Look, f: ReturnType<typeof fit>): [string, string, string | undefined, Part['kind']][] => {
   const out: [string, string, string | undefined, Part['kind']][] = [['body', `${BODIES[k.body]!}_body`, undefined, 'body'], ['face', faceFile(k), undefined, 'head']]; if (f.glove) out.push(['glove', `${BODIES[k.body]!}_body`, undefined, 'glove']);

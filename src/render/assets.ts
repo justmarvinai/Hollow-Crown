@@ -29,6 +29,13 @@ export class Loader {
   constructor(private step: (f: number) => void) {}
   private track<X>(p: Promise<X>) { this.total++; return p.then((x) => { this.done++; this.step(this.done / this.total); return x; }); }
   pack(p: string): Promise<Pack> { return this.track(fetch(url(p)).then(async (r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return unpack(await inflate(r)); })); }
+  /** a picture for a model that may turn up in the middle of a fight: it is unpacked beside the game instead of in it. Once it is on the card, the copy in memory goes */
+  pic(p: string, srgb = false): Promise<THREE.Texture> {
+    return this.track(fetch(url(p)).then(async (r) => {
+      if (!r.ok) throw new Error(`${p}: ${r.status}`); const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(b as unknown as HTMLImageElement);
+      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.premultiplyAlpha = false; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { t.onUpdate = null; t.source.data = { width: b.width, height: b.height } as HTMLImageElement; b.close(); }; return t;
+    }));
+  }
   tex(p: string, o: { srgb?: boolean; repeat?: boolean; mips?: boolean; aniso?: number } = {}): Promise<THREE.Texture> {
     return this.track(new THREE.TextureLoader().loadAsync(url(p)).then((t) => {
       t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.premultiplyAlpha = false; t.anisotropy = o.aniso ?? 4;

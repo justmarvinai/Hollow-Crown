@@ -1,9 +1,12 @@
 /** Hob and Maud: walking along, orders, their own moves, all their knacks, going down and getting up. */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Cls } from '../src/content/look';
-import { DOWN, KNACKS, knackPoints, knacksOf, MATE_IDS, MATES, TRICKS, type MateId } from '../src/content/mates';
+import { TRAITS, TRAIT_IDS, type StatId, type TraitId } from '../src/content/items';
+import { DOWN, KNACKS, knackPoints, knacksOf, MATE_IDS, MATES, STANCES, THEIRS, TRICKS, type MateId } from '../src/content/mates';
+import { BANTER, BARKS, KNACK_TEXT, ROLE_TEXT, STANCE_TEXT, TRICK_TEXT } from '../src/content/text/mates';
 import { resolve, visit } from '../src/sim/field';
 import { Fight, STEP, type Ev, type Foe, type Input } from '../src/sim/fight';
+import { might, type Item } from '../src/sim/gear';
 import { K, KW, wound, type Mate } from '../src/sim/mate';
 import { clear, route } from '../src/sim/path';
 import { armed, careful, careless, grown, none, play, TROUBLE, type Line } from './bots';
@@ -96,6 +99,42 @@ describe('knacks', () => {
   it('has a case for every one', () => { expect(Object.keys(CASE).sort()).toEqual(Object.keys(KNACKS).sort()); });
   for (const id of Object.keys(CASE)) it(`${id} does something`, () => { const a = CASE[id]!(true), b = CASE[id]!(false); expect(a, `${id}: ${a} with, ${b} without`).toBeGreaterThan(b); });
   it('saves you only once in a fight', () => { const { g, h, L } = squad('warden', [['maud', 0, 'floor']], [['harvester', 0, 9]]); still(L); g.hurt(1e5, 1, 0, true, null); expect(h.dead).toBe(false); expect(h.hp).toBeCloseTo(h.max * K('floor'), 0); run(g, 2); g.hurt(1e5, 1, 0, true, null); expect(h.dead).toBe(true); expect(KW('cart')).toBe(25); });
+});
+
+describe('what they wear', () => {
+  const base = (t: TraitId) => { const k = TRAITS[t].on; return k === 'weapon' ? 'axes' : k === 'charm' ? 'token' : `gleaner.${k}`; }, slot = (t: TraitId) => { const k = TRAITS[t].on; return k === 'charm' ? 'charm1' : k; };
+  /** Hob with one piece on, and that piece with or without the thing it does */
+  const hob = (t: TraitId, on: boolean, line: Line = [], role: 0 | 1 = 0, seed = 2, ...knacks: string[]) => { const q = squad('warden', [['hob', role, ...knacks]], line, 1, seed), i: Item = { id: 990, base: base(t), rare: 2, lvl: 1, q: 60, stats: [], ...(on ? { trait: t } : {}) }; q.g.company.all.hob!.gear.worn[slot(t)] = i; q.m.dress(1, true); q.m.m.crit = 0; still(q.L); return q; };
+  const first = (g: Fight, m: Mate, secs = 3) => (run(g, secs).find((q) => q.t === 'hit' && q.by === m.id) as any)?.dmg ?? 0;
+  const CASE: Partial<Record<TraitId, (on: boolean) => number>> = {
+    opener: (on) => { const { g, m } = hob('opener', on, [['harvester', 0, 2]]); m.cd.chop = 99; return first(g, m); },
+    finisher: (on) => { const { g, m, L } = hob('finisher', on, [['harvester', 0, 2]]); m.cd.chop = 99; L[0]!.hp = L[0]!.max * 0.2; return first(g, m); },
+    steady: (on) => { const { g, m } = hob('steady', on); m.hp = m.max * 0.28; wound(g, m, 10, 1, 0, false, null); return m.hp; },
+    clear: (on) => { let sum = 0; for (let s = 1; s <= 6; s++) { const { g, m, L } = hob('clear', on, [['harvester', 0, 1.8], ['harvester', 1, 2.2]], 0, s); for (const f of L) f.rest = 0; m.cd.chop = 60; play(g, 6, () => none(), (q) => { q.hero.hp = q.hero.max; m.hp = m.max; }); sum -= m.cd.chop!; } return sum; },
+    padded: (on) => { const { g, m } = hob('padded', on); m.hurtT = 20; wound(g, m, 10, 1, 0, false, null); return m.hp; },
+    mending: (on) => { const { g, m } = hob('mending', on, [['harvester', 0, 14]]); m.hurtT = 20; m.hp = m.max * 0.5; run(g, 3); return m.hp; },
+    busy: (on) => { const { g, m, L } = hob('busy', on, THREE, 0, 2, 'wide'); m.x = 14; m.z = 22.6; g.command({ foe: L[0]!.id }); run(g, 1.2); return -m.cd.chop!; },
+    grip: (on) => { const { g, m, L } = hob('grip', on, [['harvester', 0, 2]]); g.command({ foe: L[0]!.id }); return (run(g, 1.5).find((q) => q.t === 'hit' && q.by === m.id && q.move === 'chop') as any).dmg; },
+    rooted: (on) => { const { g, m } = hob('rooted', on); wound(g, m, 5, 1, 0, true, null); return m.move === 'stagger' ? 0 : 1; },
+    stride: (on) => { const { m } = hob('stride', on); m.quick = 1; return m.pace; },
+    spring: (on) => { const { g, m } = hob('spring', on, [['harvester', 0, 1.8]]); m.cd.chop = 99; m.sprung = 3; return first(g, m); },
+  };
+  it('has a case for everything that counts on them, and the rest does nothing', () => { expect(Object.keys(CASE).sort()).toEqual([...THEIRS.traits].sort()); for (const t of TRAIT_IDS) { const w = { [slot(t)]: { id: 1, base: base(t), rare: 2, lvl: 1, q: 60, stats: [], trait: t } } as any; expect(might('reaver', w, undefined, true).traits.has(t), t).toBe(THEIRS.traits.includes(t)); expect(might('reaver', w).traits.has(t), t).toBe(true); } });
+  for (const id of Object.keys(CASE) as TraitId[]) it(`${id} counts`, () => { const a = CASE[id]!(true), b = CASE[id]!(false); expect(a, `${id}: ${a} with, ${b} without`).toBeGreaterThan(b); });
+  it('the numbers on it count as well', () => {
+    const go = (s: StatId, n: number) => { const q = squad('warden', [['hob', 0]], [['harvester', 0, 2]]); still(q.L); q.g.company.all.hob!.gear.worn.charm1 = { id: 991, base: 'token', rare: 2, lvl: 1, q: 60, stats: [[s, n]] }; q.m.dress(1, true); q.m.m.crit = 0; return q; }, two = (s: StatId, n: number, f: (q: ReturnType<typeof go>) => number) => [f(go(s, n)), f(go(s, 0))] as const;
+    { const [a, b] = two('vit', 30, (q) => q.m.max); expect(a).toBeGreaterThan(b); } { const [a, b] = two('move', 15, (q) => q.m.pace); expect(a).toBeGreaterThan(b); } { const [a, b] = two('rate', 25, ({ g, m }) => { m.cd.chop = 99; return run(g, 8).filter((e) => e.t === 'hit' && e.by === m.id).length; }); expect(a).toBeGreaterThan(b); }
+    { const [a, b] = two('cool', 25, ({ g, m, L }) => { g.command({ foe: L[0]!.id }); run(g, 1.2); return -m.cd.chop!; }); expect(a).toBeGreaterThan(b); } { const [a, b] = two('kill', 20, ({ g, m, L }) => { m.cd.chop = 99; m.hp = m.max * 0.4; L[0]!.hp = 1; run(g, 2); return m.hp; }); expect(a).toBeGreaterThan(b); } { const [a, b] = two('dash', 20, (q) => q.m.wits); expect(a).toBeGreaterThan(b); }
+  });
+  it('the token keeps them on their feet once in a fight', () => { const { g, m, L } = squad('warden', [['hob', 0]], [['harvester', 0, 12]]); still(L); g.company.all.hob!.gear.worn.charm1 = { id: 992, base: 'token', rare: 4, lvl: 1, q: 60, stats: [], power: 'notyet' }; m.dress(1, true); m.safe = 0; wound(g, m, 1e6, 1, 0, true, null); expect(m.up).toBe(true); expect(m.hp).toBe(1); down(g, m); });
+  it('a better nose on one of them finds better things', () => { const go = (n: number) => { const { g, m } = squad('warden', [['hob', 0]]); m.m.find = n; let sum = 0; for (let i = 0; i < 600; i++) sum += g.spoils.roll(1).rare; return sum; }; expect(go(1)).toBeGreaterThan(go(0) * 1.05); });
+});
+
+describe('words', () => {
+  it('there are some for everything they can do, know and say', () => {
+    expect(Object.keys(KNACK_TEXT).sort()).toEqual(Object.keys(KNACKS).sort()); expect(Object.keys(TRICK_TEXT).sort()).toEqual(Object.keys(TRICKS).sort()); expect(Object.keys(STANCE_TEXT).sort()).toEqual([...STANCES].sort());
+    for (const w of MATE_IDS) { for (const r of MATES[w].roles) expect(ROLE_TEXT[r.id].every((x) => x.length > 2), r.id).toBe(true); for (const [k, L] of Object.entries(BARKS[w])) { expect(L.length, `${w} ${k}`).toBeGreaterThan(1); for (const s of L) expect(s.length, s).toBeLessThan(72); } expect(Object.keys(BARKS[w]).sort()).toEqual(Object.keys(BARKS.hob).sort()); expect(BANTER.some((b) => b.who.includes(w) && b.who.length === 1), w).toBe(true); }
+  });
 });
 
 describe('together', () => {

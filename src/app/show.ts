@@ -134,14 +134,14 @@ export class Show {
   /** draw every kind of thing once behind the loading screen, so nothing stutters the first time it appears in a fight */
   private warming = false;
   async warm() {
-    this.warming = true;
+    this.warming = true; await this.band.warm();
     const h = this.g.hero, p = this.at(h.x, h.z), o = { life: 9, prog: 0.5, alpha: 0.5, col: STEEL, id: -99 }, size = this.st.scale; this.st.world.warm(true); for (let n = 0; n < 3; n++) {
       this.st.scale = n === 1 ? 0.87 : size; // the way it is drawn when it has to be fast needs setting up as well
 
-      this.frame(1 / 60, 1, [h.x + 2, 0, h.z + 2], false); (Object.keys(this.st.crowds) as FoeKind[]).forEach((k, i) => { const L = this.st.crowds[k], a = makeActor(k, this.st.rigs[k], 1); a.update(1 / 60, { x: h.x - 3 + i * 1.5, y: p[1] - 1, z: h.z - 2, vx: 0, vz: 0, face: 0, look: null, move: null, t: 0, seq: 0, frozen: false, fall: null }, this.ground, this.wind); a.sk.write(L.palette, 0); L.flush(1); }); this.live.warm(h.x, h.z);
+      this.frame(1 / 60, 1, [h.x + 2, 0, h.z + 2], false); (Object.keys(this.st.crowds) as FoeKind[]).forEach((k, i) => { const L = this.st.crowds[k], a = makeActor(k, this.st.rigs[k], 1); a.update(1 / 60, { x: h.x - 3 + i * 1.5, y: p[1] - 1, z: h.z - 2, vx: 0, vz: 0, face: 0, look: null, move: null, t: 0, seq: 0, frozen: false, fall: null }, this.ground, this.wind); a.sk.write(L.palette, 0); L.flush(1); }); this.band.try(true); this.live.warm(h.x, h.z);
       this.fx.scraps(p, [0, 1, 0], 3, 'straw', 1); this.fx.dust(p, 2, 0.5, 1); this.fx.sparks(p, [0, 1, 0], 3, 4); this.fx.star(p, 1, 1, STEEL, 0.2); this.fx.ring(p, 1, 1, STEEL, 0.2); for (let k = 0; k < 4; k++) this.fx.decals.arc(h.x, h.z, 0, 1, 2, { ...o, kind: k }); this.trail.prev = null; for (let i = 0; i < 4; i++) this.fx.track(this.trail, p, [p[0] + Math.sin(i), p[1], p[2] + Math.cos(i)], [p[0] + 2 * Math.sin(i), p[1], p[2] + 2 * Math.cos(i)], true, 1 / 60); this.fx.update(1 / 60, 0, 0);
       this.st.render(this.focus(), 1 / 60); await new Promise((r) => requestAnimationFrame(r));
-    } this.warming = false; this.st.scale = size; this.st.world.warm(false); this.live.reset(); this.fx.clear(); this.trail.pts.length = 0; this.trail.prev = null;
+    } this.warming = false; this.st.scale = size; this.st.world.warm(false); this.band.try(false); this.live.reset(); this.fx.clear(); this.trail.pts.length = 0; this.trail.prev = null;
   }
   snapCamera() { this.started = false; this.close = null; this.went = 0; }
   focus() { return new THREE.Vector3(this.heroP[0], this.heroP[1] + 0.9, this.heroP[2] - 1.5); }

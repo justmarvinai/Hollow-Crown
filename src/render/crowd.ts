@@ -9,8 +9,8 @@ export type Look = { c: THREE.Texture; n: THREE.Texture; m: THREE.Texture };
 export type Model = { pack: Pack; rig: Rig; look: Look };
 
 export async function loadModel(L: Loader, name: string): Promise<Model> {
-  const [pack, c, n, m] = await Promise.all([L.pack(`people/${name}.bin`), L.tex(`people/${name}_c.avif`, { srgb: true }), L.tex(`people/${name}_n.avif`), L.tex(`people/${name}_m.avif`)]);
-  const b = pack.meta.bones as { n: string; p: number; t: number[] }[]; for (const t of [c, n, m]) t.flipY = false;
+  const [pack, c, n, m] = await Promise.all([L.pack(`people/${name}.bin`), L.pic(`people/${name}_c.avif`, true), L.pic(`people/${name}_n.avif`), L.pic(`people/${name}_m.avif`)]);
+  const b = pack.meta.bones as { n: string; p: number; t: number[] }[];
   return { pack, look: { c, n, m }, rig: { names: b.map((x) => x.n), parent: Int16Array.from(b, (x) => x.p), bind: Float32Array.from(b.flatMap((x) => x.t)), index: Object.fromEntries(b.map((x, i) => [x.n, i])) } };
 }
 
@@ -30,6 +30,7 @@ function pieces(pos: ArrayLike<number>, idx: ArrayLike<number>): Int32Array {
   return Int32Array.from(up, (_, i) => root(i));
 }
 export class Crowd {
+  /** pieces that were never drawn. The first time costs a few milliseconds each */ private raw = new Set<THREE.Mesh>(); private last: THREE.Mesh | null = null;
   readonly palette: Float32Array; readonly fx: Float32Array; readonly bones: number; count = 0; meshes: THREE.Mesh[] = [];
   private tex: THREE.DataTexture; private fxA: THREE.InstancedBufferAttribute;
   constructor(private sh: Shade, public rig: Rig, readonly max: number, parts: { model: Model; bone?: string }[] = [], private fit: Fit | null = null) {
@@ -66,7 +67,12 @@ export class Crowd {
     if (at) { const c = Math.cos(at.ry), d = Math.sin(at.ry), t = bind(this.rig.index[bone!]!), o = m.pack.get('pos') as Float32Array, N = Int8Array.from(nor); for (let i = 0; i < n; i++) { const x = o[i * 3]!, z = o[i * 3 + 2]!, u = nor[i * 4]!, v = nor[i * 4 + 2]!; pos[i * 3] = t[0] + at.t[0] + c * x + d * z; pos[i * 3 + 1] = t[1] + at.t[1] + o[i * 3 + 1]!; pos[i * 3 + 2] = t[2] + at.t[2] - d * x + c * z; N[i * 4] = Math.round(c * u + d * v); N[i * 4 + 2] = Math.round(-d * u + c * v); } nor = N; }
     g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: n * 3 }, (_, i) => nor[Math.floor(i / 3) * 4 + (i % 3)]! / 127), 3)); g.setAttribute('uv', attr(P.get('uv'), 2, true)); g.setAttribute('si', attr(si, 4)); g.setAttribute('sw', attr(sw, 4, true)); g.setIndex(attr(P.get('idx'), 1)); g.setAttribute('iFx', this.fxA); g.instanceCount = this.count;
     if (tint?.soft) { const f = this.rig.names.map((x) => SOFT.find(([r]) => r.test(x))?.[1] ?? 0), h = this.rig.names.map((x) => (/^(pelvis|spine1|thigh)/.test(x) ? 1 : 0)); g.setAttribute('gw', attr(Float32Array.from({ length: n * 2 }, (_, i) => [0, 1, 2, 3].reduce((a, j) => a + ((i & 1 ? h : f)[si[(i >> 1) * 4 + j]!]! * sw[(i >> 1) * 4 + j]!) / 255, 0)), 2)); }
-    const mesh = new THREE.Mesh(g, this.sh.person(m.look, this.tex, tint, at?.ry, own ? 0 : this.max)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = this.count > 0; this.meshes.push(mesh); return mesh;
+    const mesh = new THREE.Mesh(g, this.sh.person(m.look, this.tex, tint, at?.ry, own ? 0 : this.max)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = this.count > 0; this.meshes.push(mesh); this.raw.add(mesh); return mesh;
+  }
+  /** Before somebody appears: draws one more of their pieces per call, shrunk to nothing. True when all of them are ready */
+  prime(): boolean {
+    if (this.count) return true; const show = (m: THREE.Mesh, n: number) => { (m.geometry as THREE.InstancedBufferGeometry).instanceCount = n; m.visible = n > 0; }; if (this.last) { show(this.last, 0); this.last = null; }
+    const [m] = this.raw; if (!m) return true; this.raw.delete(m); show(m, 1); this.last = m; return false;
   }
   /** one person's skeleton into the palette, and once more the way armour needs it */
   put(sk: { write(out: Float32Array, o: number, fit?: Float32Array | null): void }, i = 0) { const w = this.bones * 12; sk.write(this.palette, i * w); if (this.fit) sk.write(this.palette, (this.max + i) * w, this.fit.gear); }
@@ -84,8 +90,8 @@ export class Crowd {
       out[i * 2] = Math.min(v, dot3(p, h.hand, h.arm) + 0.04) * 1000; out[i * 2 + 1] = dot3(p, h.hand, h.along) * 1000 + p[2]! * 260; }
     mesh.geometry.setAttribute('hem', attr(out, 2));
   }
-  remove(mesh: THREE.Mesh) { this.meshes = this.meshes.filter((m) => m !== mesh); mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
+  remove(mesh: THREE.Mesh) { this.raw.delete(mesh); if (this.last === mesh) this.last = null; this.meshes = this.meshes.filter((m) => m !== mesh); mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
   dispose() { for (const m of [...this.meshes]) this.remove(m); this.tex.dispose(); }
   /** call after writing palette rows 0..n-1 */
-  flush(n: number) { this.count = n; for (const m of this.meshes) { (m.geometry as THREE.InstancedBufferGeometry).instanceCount = n; m.visible = n > 0; } if (n) { patch(this.tex, 0, 0, this.bones * 3, n); if (this.fit) patch(this.tex, 0, this.max, this.bones * 3, n); this.fxA.needsUpdate = true; } }
+  flush(n: number) { this.count = n; this.last = null; if (n) this.raw.clear(); for (const m of this.meshes) { (m.geometry as THREE.InstancedBufferGeometry).instanceCount = n; m.visible = n > 0; } if (n) { patch(this.tex, 0, 0, this.bones * 3, n); if (this.fit) patch(this.tex, 0, this.max, this.bones * 3, n); this.fxA.needsUpdate = true; } }
 }

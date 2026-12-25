@@ -32,7 +32,7 @@ export class Villagers {
   clear() { for (const p of this.people.values()) { if (p.drawn) p.d.crowd.flush(0); p.drawn = false; p.body = null; } }
 
   frame(dt: number, k: number, hero: V, all = false) {
-    const g = this.w.g, cam = this.w.st.cam; cam.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const seen = new Set<string>();
+    const g = this.w.g, cam = this.w.st.cam; cam.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const seen = new Set<string>(); if (!all) for (const p of this.people.values()) if (!p.d.crowd.prime()) break;
     for (const v of g.folk) {
       const id = `${v.who}.${v.doing}`, p = this.people.get(id); if (!p) continue; seen.add(id); const y = height(v.x, v.z); this.ball.center.set(v.x, y + 1, v.z); this.ball.radius = 2.6; const near = all || (Math.hypot(v.x - hero[0], v.z - hero[2]) < 34 && this.view.intersectsSphere(this.ball));
       if (p.body !== v || (near && !p.drawn && p.t > 0 && !p.body)) { p.body = v; p.a = this.actor(p.d, id); p.say = null; }

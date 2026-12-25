@@ -1,15 +1,17 @@
 /** Whoever came along, in the picture: their bodies and blades, what happens around them, and the same two as people of the valley before they join. The rules are in sim/mate.ts */
 import * as THREE from 'three/webgpu';
 import type { Actor } from '../anim/actor';
-import { gripOf, makeActor } from '../anim/people';
+import { gripOf, makeActor, withTools } from '../anim/people';
 import type { V } from '../anim/v3';
 import { MATE_MOVES, MATES, TRICKS, type MateId } from '../content/mates';
 import { jobOf } from '../content/poses/town';
-import { TALL, type Look } from '../content/look';
+import { BODIES, TALL, type Look } from '../content/look';
 import { MOVES } from '../content/moves';
 import type { Doing } from '../content/town';
+import { Crowd, fitOf } from '../render/crowd';
 import { Trail, type Col } from '../render/fx';
 import { HeroBody } from '../render/heroes';
+import { makeTint } from '../render/shade';
 import type { Dressed } from '../render/townsfolk';
 import { barley, height } from '../sim/field';
 import type { Fellow } from '../sim/company';
@@ -29,6 +31,10 @@ export class Band {
   private all = new Map<MateId, One>(); private ball = new THREE.Sphere(); private view = new THREE.Frustum(); private m = new THREE.Matrix4();
   constructor(private w: Show) {}
   private one(who: MateId): One { let o = this.all.get(who); if (!o) { const { st } = this.w; o = { who, body: new HeroBody(st.wardrobe, st.world.scene), a: null, on: '', want: '', made: '', trails: [new Trail(EDGE[who], 0.7, 0.13), new Trail(EDGE[who], 0.7, 0.12)], flash: 0, drawn: false, ring: -1, at: [0, 0, 0], things: [] }; this.all.set(who, o); } return o; }
+  /** Their own clothes aren't dyed, and that takes a program the hero never needs. One piece like it is drawn behind the loading screen and hidden afterwards, so the picture doesn't stop when somebody joins */
+  private spare: Crowd | null = null;
+  async warm() { if (this.spare) return; const { st } = this.w, M = await st.wardrobe.model(`${BODIES[st.hero.look.body]!}_body`); this.spare = new Crowd(st.wardrobe.sh, withTools(M.rig), 1, [], fitOf(M)); st.world.scene.add(this.spare.add(M, undefined, makeTint(false, '#6b4a30', '#c99272'))); }
+  try(on: boolean) { const C = this.spare; if (!C) return; if (on) C.put(this.w.hero.sk); C.flush(on ? 1 : 0); }
   /** the body somebody of yours is drawn with, for the pages where you look at them */
   body(who: MateId) { return this.one(who).body; }
   /** put on what they wear now. Fetches whatever is missing */
@@ -56,7 +62,7 @@ export class Band {
     for (const m of g.mates) {
       const o = this.one(m.who), key = this.key(m.own); if (key !== o.want) void this.dress(m.own); if (!o.on) continue; on.add(m.who); const id = `${m.armId} ${o.body.look.own} ${m.id}`; if (o.body.arm !== m.armId) continue; if (id !== o.made || !o.a) { o.made = id; o.a = makeActor(MATES[m.who].body, o.body.crowd.rig, m.n * 3.1 + 1.7, TALL[o.body.look.tall] ?? 1, m.armId, o.body.look.own, m.who); o.a.stepped = (_s, p, v) => w.footfall(p, v, false); for (const t of o.trails) t.prev = null; }
       const fighting = g.foes.some((f) => f.awake && Math.hypot(f.x - m.x, f.z - m.z) < 15), idle = m.up && !m.move && !fighting, eye: V = [w.heroP[0], w.heroP[1] + 1.5, w.heroP[2]], v = w.view(m, k, !m.up || m.move === 'lift' ? null : m.prey ? [m.prey.x, height(m.prey.x, m.prey.z) + 1.3, m.prey.z] : idle && (m.st % 9 < 5 || g.talking) && Math.hypot(h.x - m.x, h.z - m.z) < 5 && Math.hypot(m.vx, m.vz) < 0.3 ? eye : null); v.calm = fighting || m.move || m.hurtT < 2.5 ? 0 : 1; if (v.move === 'downed') v.t = Math.min(v.t, 59); if (Math.hypot(v.vx, v.vz) < 0.05) v.vx = v.vz = 0; o.at = [v.x, v.y, v.z];
-      this.ball.center.set(v.x, v.y + 1, v.z); this.ball.radius = 2.6; if (!all && !this.view.intersectsSphere(this.ball)) { if (o.drawn) this.away(o); continue; }
+      this.ball.center.set(v.x, v.y + 1, v.z); this.ball.radius = 2.6; if (!all && !o.drawn && !o.body.crowd.prime()) continue; if (!all && !this.view.intersectsSphere(this.ball)) { if (o.drawn) this.away(o); continue; }
       o.a.update(dt, v, w.ground, w.wind); const C = o.body.crowd; C.put(o.a.sk); o.flash = damp(o.flash, 0, 17, dt); C.fx.set([o.flash * w.set.flash, 0, 0, 1.3], 0); C.flush(1); if (o.body.bare) o.body.arms(true); for (const t of o.things) t.visible = false; o.drawn = true; if (m.state === 'down') st.marks.press(v.x, v.z, 0.5, 0.85, 0, 0, 0.06); else w.bend(v.x, v.z, m.vx, m.vz, 0.3, dt); this.blade(o, m, dt); this.shelter(o, m);
     }
     for (const o of this.all.values()) if (!on.has(o.who) && o.drawn) this.away(o);

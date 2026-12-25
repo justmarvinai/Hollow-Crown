@@ -35,7 +35,7 @@ export class Stage {
     const [turfC, turfN, pathC, pathN, soilC, soilN, leaf, clouds, flora, props, loot] = await Promise.all([g('turf_c', true), g('turf_n'), g('path_c', true), g('path_n'), g('soil_c', true), g('soil_n'), L.tex('world/leaf.png'), L.tex('world/clouds.webp', { mips: false, repeat: true }), L.pack('world/flora.bin'), L.pack('world/props.bin'), L.pack('world/loot.bin')]);
     const sh = (this.shade = new Shade(this.U, { noise: noiseTexture(), leaf, clouds, turfC, turfN, pathC, pathN, soilC, soilN }, this.marks.tex)); this.loot = loot; this.world = buildWorld(sh, { flora, props, loot }, this.q); this.visit('kingsacre'); const S = this.world.scene;
     const [fc, fd] = sh.fog(); (S as any).fogNode = (fog as any)(fc, fd);
-    this.wardrobe = new Wardrobe(sh, L); this.hero = new HeroBody(this.wardrobe, S, import.meta.env.MODE === 'lab' ? 24 : 1); await this.hero.wear(look, worn);
+    this.wardrobe = new Wardrobe(sh, L, r); this.hero = new HeroBody(this.wardrobe, S, import.meta.env.MODE === 'lab' ? 24 : 1); await this.hero.wear(look, worn);
     const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), sh.sky())); const pm = new THREE.PMREMGenerator(r); this.env = pm.fromScene(s, 0.02, 1, 100).texture; S.environment = this.env; S.environmentIntensity = 0.32;
     this.post = makePost(r, S, this.cam, this.q, this.U.night as any); this.resize(); await this.world.flora!.ready(START[0], START[1]);
   }
