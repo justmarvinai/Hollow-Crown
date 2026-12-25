@@ -8,6 +8,7 @@ import type { Ev } from '../sim/fight';
 import { clamp } from '../sim/math';
 import type { Col } from '../render/fx';
 import { GLEAM } from './finds';
+import { hunt } from './hunt';
 import { PITCH } from './lively';
 import { EMBER, GILT, LIGHT, TEAL, type Show } from './show';
 import { ARMED, BARE, BEGIN, LOOPS, loadAt, TOUCH, touchOf, wayOf } from './touch';
@@ -18,10 +19,11 @@ export const GLASS: Col[] = [[0.22, 0.5, 1.25], [0.25, 1.0, 0.55], [1.3, 0.95, 0
 
 export function react(w: Show, e: Ev) {
   const g = w.g, h = g.hero, fx = w.fx, S = w.snd, M = w.st.marks, C = LIGHT[w.cls], here = w.at(h.x, h.z);
+  if (w.cls === 'harrier' && hunt(w, e)) return;
   switch (e.t) {
     case 'swing': { const m = e.move, o = { x: h.x, z: h.z }, T = TOUCH[h.armId], B = BEGIN[m], d = MOVES[m], L = loadAt(m, h.armId); if (m === 'pull2' || m === 'swing2') { S.play(m === 'pull2' ? 'whirl' : 'wide', { ...o, v: 0.7, r: 1.25 }); break; } if (B) S.play(B[0], { ...o, v: B[1], r: B[2] * h.rate, delay: B[3] });
       else if (ARM_OF[m] && !(m in LOOPS)) { // the loudest part of the sound falls on the blow, however long the weapon takes
-        if (BARE.test(m)) S.play('shove', { ...o, v: 0.6 }); else if (L) { S.play('shove', { ...o, v: 0.25, r: 1 / T.weight ** 0.4 }); if (h.armId === 'crossbow') w.hold('crank', { v: 0.5, r: 0.9 / L.full, delay: 0.14 }); else w.hold('charge', { v: 0.2, delay: L.at * 0.7, r: 0.8 / L.full }); } else { const n = h.arm.chain.indexOf(m), hits = d?.hits ?? [], big = ROLE[m] !== 'chain' && hits[0]?.force === 'heavy', [snd, v, r] = T.swing; for (const x of hits.length ? hits : [null]) S.play(big && T.weight >= 1 && snd !== 'great' && snd !== 'flail' ? 'heavy' : snd, { ...o, v: v * (big ? 1.15 : 1), r: r * h.rate * (big ? 0.95 : 1 + ((n * 0.37) % 1) * 0.12 - 0.04), delay: x ? Math.max(0, x.t0 / h.rate - T.peak) : 0 }); } }
+        if (BARE.test(m)) S.play('shove', { ...o, v: 0.6 }); else if (L) { S.play('shove', { ...o, v: 0.25, r: 1 / T.weight ** 0.4 }); if (h.armId === 'crossbow') w.hold('crank', { v: 0.5, r: 0.9 / L.full, delay: 0.14 }); else if (h.armId === 'longbow' || h.armId === 'huntbow') w.hold('creak', { v: 0.55, r: 1.1 / L.full }); else w.hold('charge', { v: 0.2, delay: L.at * 0.7, r: 0.8 / L.full }); } else { const n = h.arm.chain.indexOf(m), hits = d?.hits ?? [], big = ROLE[m] !== 'chain' && hits[0]?.force === 'heavy', [snd, v, r] = T.swing; for (const x of hits.length ? hits : [null]) S.play(big && T.weight >= 1 && snd !== 'great' && snd !== 'flail' ? 'heavy' : snd, { ...o, v: v * (big ? 1.15 : 1), r: r * h.rate * (big ? 0.95 : 1 + ((n * 0.37) % 1) * 0.12 - 0.04), delay: x ? Math.max(0, x.t0 / h.rate - T.peak) : 0 }); } }
       if (m === 'judgement' || m === 'headsman') w.zoomKick = 0.05; if (m === 'swing') w.hold('charge', { v: 0.24, delay: 0.2, r: 0.8 / SWING.full }); if (d?.firm && T.weight > 1.4 && !B) w.nudge([0, 0.4, 0], 0.03); break; }
     case 'charged': { const p = w.tipNow(); fx.star(p, 1.1, 2, C.high, 0.2, 0.4); fx.ring(p, 0.7, 0.8, C.high, 0.25); S.play(w.cls === 'cantor' && h.armId !== 'crossbow' ? 'note' : 'charged', { v: 0.5, vary: 0, r: w.cls === 'cantor' && h.armId !== 'crossbow' ? 1.5 : 1 }); break; }
     case 'land': land(w, e); break;
@@ -174,7 +176,7 @@ function land(w: Show, e: Extract<Ev, { t: 'land' }>) {
   if (heavy) { if (k >= 1.2 || q > 0.6) fx.decals.arc(px, pz, 0, Math.PI, size * 1.15, { kind: 2, life: 5, prog: 1, alpha: 0.7, col: CRACK, id: -8 }); w.roll(px, pz, size * 1.8, 0.28, 0.6 + q * 0.3, PALE); if (T.hit[0] === 'clang') { S.play('anvil', { ...o, v: 0.35 + q * 0.4, r: 1.25 - q * 0.2 }); fx.sparks(w.at(px, pz, 0.15), [0, 1, 0], 10 + q * 14, 7); } } S.play('wall', { v: heavy ? 0.4 + q * 0.3 : 0.24, r: 1.35 - 0.12 * k - q * 0.15, x: px, z: pz }); w.shake((heavy ? 0.26 : 0.12) * k + q * 0.2, [s, -0.45, c], (heavy ? 0.18 : 0.08) * k); if (e.move === 'split') for (let i = 1; i < 5; i++) crater(e.x + s * i, e.z + c * i, 0.6, 0.35);
 }
 
-const SUNG = /^(note|bright|chord|knell|under|requiem|discord|choir|refrain|goodfor|topnote)$/, SMALL = /^(spin|whirl|twirl|flurry|spray|under|chaff|goodfor|mad|bees|thread)$/, SOLID = /^(rush|rushEnd|chain3|shove|lowwall|barrel|stone|gate|topple|skittles|slam|banner|last)$/, WRIT = /^(page\d|chapter)$/;
+const SUNG = /^(note|bright|chord|knell|under|requiem|discord|choir|refrain|goodfor|topnote)$/, SMALL = /^(weather|lime|spin|whirl|twirl|flurry|spray|under|chaff|goodfor|mad|bees|thread)$/, SOLID = /^(rush|rushEnd|chain3|shove|lowwall|barrel|stone|gate|topple|skittles|slam|banner|last)$/, WRIT = /^(page\d|chapter)$/;
 function hit(w: Show, e: Extract<Ev, { t: 'hit' }>) {
   const fx = w.fx, S = w.snd, h = w.g.hero, foe = w.g.foes.find((f) => f.id === e.id), heavy = e.force === 'heavy', d: V = [e.dx, 0.25, e.dz], q = w.folk.get(e.id), big = q?.body.def.elite, p = w.at(e.x - e.dx * (big ? 0.5 : 0.18), e.z - e.dz * (big ? 0.5 : 0.18), big ? 1.5 : heavy ? 1.15 : 1.2), wait = Math.min(0.2, e.order * 0.022), sung = SUNG.test(e.move), small = SMALL.test(e.move), solid = SOLID.test(e.move), writ = WRIT.test(e.move), armed = !!ARM_OF[e.move] || ARMED.test(e.move), T = armed ? touchOf(e.move, h.armId) : null, k = T?.weight ?? 1, axe = w.cls === 'reaver' && armed;
   if (foe?.straw) w.live.rock(foe, e.dx, e.dz, heavy ? 1.5 : e.force === 'medium' ? 1.15 : small ? 0.35 : 0.7); if (q) { q.flash = Math.max(q.flash, heavy ? 0.85 : small ? 0.35 : 0.55); q.a.hit([e.dx, 0, e.dz], (heavy ? 1.5 : e.force === 'medium' ? 1.25 : small ? 0.5 : 0.7 + 0.2 * k) * (big ? 0.4 : 1), q.body.face); }

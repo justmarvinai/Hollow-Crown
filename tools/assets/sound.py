@@ -173,6 +173,22 @@ def sounds():
     for i in range(3): S[f'rune{i}'] = air(mix(.55, (whoosh(.4, .06, .035, 1500, 3700 + 400 * i, 1500, 1.4, .1), .5, 0), (tone(.5, (587.3, 659.3, 784)[i], .1), .5, .005), (paper(.25, .05, .03), .28, 0)), .22); S[f'page{i}'] = mix(.38, (paper(.34, .07 + .015 * i, .045), 1, 0), (cloth(.3, .08, .05), .3, 0))
     S['runeburst'] = air(mix(.9, (thud(.4, 190, 66, .07), .8, 0), (tone(.8, 392, .2), .5, 0), (tone(.6, 587.3, .14), .3, .012), (whoosh(.5, .03, .07, 2600, 5200, 900, .9, .2), .5, 0), (paper(.4, .1, .1), .3, .01)), .26)
     # ---- eighteen more abilities
+    # ---- the Harrier: a bow being drawn, the string, wire, pot, whistle and hawk
+    def fibres(d=1.25):
+        """fibres that slip one after another, faster and tighter towards the end"""
+        o = np.zeros(int(d * SR)); at = .02
+        while at < d - .08:
+            u = at / d; k = int(.030 * SR); i = int(at * SR); q = np.arange(k) / SR; f = 420 + 620 * u + rng.uniform(-90, 90); o[i:i + k] += (np.sin(2 * np.pi * f * q) + .6 * np.sin(2 * np.pi * f * 2.31 * q + 1) + .35 * np.sin(2 * np.pi * f * 4.1 * q)) * np.exp(-q / .0055) * rng.uniform(.25, 1) * (.25 + .75 * u) * (1 if rng.random() < .8 else 1.9); at += rng.uniform(.6, 1.4) / (24 + 62 * u ** 1.5)
+        return norm(o + .16 * bp(nz(d), 300, 1500) * np.linspace(.1, 1, len(o)) ** 1.4 * np.abs(o).max())
+    S['creak'] = air(fibres(), .14)
+    for i in range(2): S[f'loose{i}'] = air(mix(.62, (crack(.05, 1100, 8200, .0055), .8, 0), (string(.55, 104 + 11 * i, .10), .85, .001), (string(.3, 211 + 17 * i, .045), .4, .001), (wood(.24, 235 + 24 * i), .5, 0), (whoosh(.34, .045, .04, 2700, 5000 + 300 * i, 1500, 1.9, 0), .42, .008)), .15)
+    S['clean'] = air(mix(.7, (crack(.03, 2500, 11000, .003), .5, 0), (modes(.6, (1568, 2349, 3136, 4710), (.20, .15, .10, .05), (1, .6, .4, .2), .001), .5, .002), (whoosh(.2, .03, .03, 4200, 7200, 3000, 1.8, 0), .3, 0)), .24)
+    S['wire'] = air(mix(.8, (crack(.03, 1800, 9000, .004), .5, 0), (string(.7, 318, .16), .8, .001), (string(.5, 479, .08), .4, .003), (jingle(.3, 9, 2600), .16, .02)), .2)
+    S['pot'] = air(mix(.7, (crack(.05, 900, 9000, .007), .8, 0), (modes(.3, (870, 1390, 2210, 3480, 5100), (.035, .03, .022, .016, .01), (1, .9, .7, .5, .3), .05), .8, 0), (jingle(.32, 16, 2700), .5, .015), (jingle(.25, 9, 1900), .4, .09), (lp(nz(.55), 900) * env(.55, .02, .16), .16, .01)), .16)
+    S['volley'] = mix(.75, *[(whoosh(.42, .10 + .012 * (i % 3), .06, 1500 + 190 * i, 3600 + 330 * ((i * 5) % 7), 1900, 2., 0), .34, .024 * i + .01 * rng.random()) for i in range(9)])
+    def pipe(f, d, a=.012, breath=.07, vib=0.): t = T(d); n = len(t); g = np.interp(t / d, np.linspace(0, 1, len(f)), f) * (1 + vib * np.sin(2 * np.pi * 31 * t)); p = 2 * np.pi * np.cumsum(g) / SR; return np.sin(p) * np.clip(t / a, 0, 1) * np.clip((d - t) / .05, 0, 1), p, n
+    a, _, _ = pipe((1500, 2350, 2500, 2450), .17); b, _, _ = pipe((2050, 2900, 2820, 1900), .30); S['whistle'] = air(mix(.75, (a + .10 * bp(nz(.17), 1800, 4200), .7, 0), (b + .10 * bp(nz(.30), 2000, 4600), .8, .20)), .3)
+    c, p, n = pipe((2500, 3250, 3080, 2850, 2500, 2050), .62, .02, vib=.012); rough = 1 + .5 * np.sin(p * .5) + .3 * np.sin(p * .333); S['hawk'] = air(mix(1.1, (norm(np.tanh(1.7 * (c * rough + .35 * np.sin(2 * p) * np.abs(c)))) * np.linspace(1, .45, n) + .06 * bp(nz(n / SR), 2000, 7000)[:n], .75, 0)), .38)
     S['hook'] = mix(.7, (whoosh(.4, .08, .05, 380, 1700, 480, 1.5, .8), .8, 0), (rattle(.6, 30, 1900), .55, .03)); S['hooked'] = air(mix(.7, (crack(.05, 1200, 8000, .006), .8, 0), (steel(.5, 1240, .85, .1), .45, 0), (thud(.3, 150, 58, .06), .9, 0), (rattle(.55, 26, 1700), .5, .03)), .16)
     S['gate'] = air(mix(2.0, (rattle(.3, 16, 1100), .4, 0), (thud(1.1, 130, 30, .34), 1.5, .05), (steel(1.5, 310, .93, .5), .55, .05), (steel(1.2, 466, .9, .34), .3, .06), (plate(.4, 340), .7, .05), (crack(.1, 500, 6000, .016), .9, .05), *[(steel(.4, rng.uniform(700, 1500), .8, .08), .16, .1 + rng.random() * .5) for _ in range(7)]), .3, 1.)
     S['dare'] = air(mix(1.3, (wood(.3, 190), .8, .05), (steel(.5, 1300, .85, .09), .4, .05), (wood(.3, 180), 1, .165), (steel(.6, 1240, .88, .12), .5, .165), (thud(.5, 140, 46, .12), 1, .235), (voice(.85, 116, (620, 1040, 2450), .012, .03, .5, .25, .14), .95, .235), (bp(nz(.8), 700, 3200) * hump(.8, .15, .16), .14, .235)), .3)

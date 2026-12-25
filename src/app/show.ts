@@ -22,7 +22,7 @@ import { BARE, LOOPS, TOUCH } from './touch';
 
 const D = Math.PI / 180, RED: Col = [1.0, 0.07, 0.025]; export const STEEL: Col = [0.86, 0.93, 1.05], GILT: Col = [1.15, 0.86, 0.42], TEAL: Col = [0.35, 0.95, 0.85], EMBER: Col = [1.25, 0.5, 0.2];
 /** the light a class makes: the edge of a swing, and the brighter version for big moments */
-export const LIGHT: Record<Cls, { blade: Col; high: Col }> = { warden: { blade: STEEL, high: [0.72, 0.86, 1.3] }, cantor: { blade: [1.02, 0.95, 0.7], high: GILT }, reaver: { blade: [1.02, 0.9, 0.82], high: EMBER } };
+export const LIGHT: Record<Cls, { blade: Col; high: Col }> = { warden: { blade: STEEL, high: [0.72, 0.86, 1.3] }, cantor: { blade: [1.02, 0.95, 0.7], high: GILT }, reaver: { blade: [1.02, 0.9, 0.82], high: EMBER }, harrier: { blade: [0.96, 0.97, 1], high: [1.3, 1.02, 0.5] } };
 export type Folk = { a: Actor; trail: Trail; flash: number; gone: number; tele: number; row: number; landed: number; body: Foe; far: boolean };
 export type Label = { x: number; y: number; z: number; text: string; age: number; up?: number; vx: number; big: boolean; kind: 'hit' | 'crit' | 'back' | 'hurt' | 'heal' | 'guard' };
 const TIP: Record<FoeKind, [number, number]> = { harvester: [1.12, 0.45], levy: [1.45, 0.45], birdscarer: [0.5, 0.3], binder: [0.4, 0.2], thresher: [1.1, 0.5] };
@@ -32,7 +32,7 @@ export class Show {
   hero!: Actor; cls: Cls = 'warden'; /** the weapon type in the picture */ arm: ArmId = 'shield'; folk = new Map<number, Folk>(); fx: Effects; live: Lively; /** the people of the town */ town: Villagers; labels: Label[] = []; private trail = new Trail(STEEL, 1.2, 0.15); private trail2 = new Trail(STEEL, 1.2, 0.12); flash = 0; private glint = 0; time = 0; heat = 0; private pos = new THREE.Vector3(); private look = new THREE.Vector3(); private trauma = 0; private kick: V = [0, 0, 0]; zoomKick = 0; private zoom = 1; gust = 0; wind: V = [1.4, 0, 0.5]; heroP: V = [0, 0, 0]; slow = 0; private started = false; private stepGap = 0; /** a held blow was let go: which one was already heard */ private heard = -1; private hum: (() => void) | void = undefined; private beat = 0; private ease = 0; shock = -1; /** camera for the title and the creation page */ stageCam: Shot | null = null; /** a close look at somebody: the camera glides there and back */ close: Shot | null = null; private there: Shot | null = null; private went = 0;
   constructor(readonly st: Stage, readonly snd: Sound, readonly set: Settings, public g: Fight) { this.fx = new Effects(st.shade); st.world.scene.add(this.fx.group); this.live = new Lively(this); this.town = new Villagers(this); this.dress(); }
   /** a new hero stepped in, or the old one changed clothes */
-  dress() { const L = this.st.hero.look; this.cls = L.cls; this.arm = this.st.hero.arm; this.hero = makeActor(L.cls, this.st.hero.crowd.rig, 0, TALL[L.tall] ?? 1, this.arm); this.hero.stepped = (_s, p, v) => this.footfall(p, v, true); this.trail.prev = this.trail2.prev = null; }
+  dress() { const L = this.st.hero.look; this.cls = L.cls; this.arm = this.st.hero.arm; this.hero = makeActor(L.cls, this.st.hero.crowd.rig, 0, TALL[L.tall] ?? 1, this.arm); if (this.st.hero.bow) this.hero.sk.string?.set(this.st.hero.bow); this.hero.stepped = (_s, p, v) => this.footfall(p, v, true); this.trail.prev = this.trail2.prev = null; }
   /** forget everything about the last fight */
   begin(g: Fight) { this.g = g; for (const q of this.folk.values()) this.fx.drop(q.trail); this.folk.clear(); this.fx.clear(); this.labels = []; this.live.reset(); this.town.clear(); this.started = false; this.heat = 0; this.dress(); }
   ground = (x: number, z: number) => height(x, z);
@@ -83,7 +83,7 @@ export class Show {
     for (const t of [this.trail, this.trail2]) { t.power = (0.75 + 0.4 * Math.min(1.5, big)) * (1 + q * 0.6) * (this.arm === 'tome' ? 1.4 : 1); t.life = (looped ? 0.17 : 0.1 + 0.035 * big) + q * 0.06; t.col = [lerp(C.blade[0], C.high[0], q), lerp(C.blade[1], C.high[1], q), lerp(C.blade[2], C.high[2], q)]; }
     const ball = this.arm === 'star' ? sk.at('flail2') : null, [g0, g1] = G.glow; if (ball) this.fx.track(this.trail, piv, sk.tip(0.5), ball, on, dt); else this.fx.track(this.trail, piv, sk.tip(g0), sk.tip(g1 + q * 0.08), on, dt); if (G.two) this.fx.track(this.trail2, piv, sk.tipL(g0), sk.tipL(g1 + q * 0.08), on, dt); else if (G.ends) this.fx.track(this.trail2, piv, sk.tip(G.ends[0]), sk.tip(G.ends[1] - q * 0.08), on, dt);
     // light gathers on whatever is being held back
-    const spot = (): V => { const k = lerp(g0, g1, 0.2 + Math.random() * 0.8); return ball && Math.random() < 0.7 ? ball : G.two && Math.random() < 0.5 ? sk.tipL(k) : G.ends && Math.random() < 0.5 ? sk.tip(-k) : sk.tip(k); };
+    const spot = (): V => { const k = lerp(g0, g1, 0.2 + Math.random() * 0.8); if (sk.string) return mad(sk.nock, sk.aim, 0.5 + Math.random() * 0.35); return ball && Math.random() < 0.7 ? ball : G.two && Math.random() < 0.5 ? sk.tipL(k) : G.ends && Math.random() < 0.5 ? sk.tip(-k) : sk.tip(k); };
     if (h.charge > 0 && (this.holding() || (looped && !!A.loop?.wind)) && (this.glint -= dt) < 0) { this.glint = 0.07; this.fx.star(spot(), 0.12 + h.charge * 0.3, 0.5 + h.charge, C.high, 0.12); }
     if (this.cls === 'reaver' && (h.power >= MOMENTUM.cut || h.blood > 0 || h.harvest > 0) && (this.glint -= dt) < 0) { this.glint = 0.05; this.fx.glow(spot(), 0.09, 0.9, EMBER, 0.3, 0.6); }
   }
@@ -100,9 +100,9 @@ export class Show {
 
   // ---------- helpers for events ----------
   /** the business end of the weapon, where it is in the picture right now */
-  tipNow(): V { const sk = this.hero.sk, G = gripOf(this.arm); return this.arm === 'star' ? sk.at('flail2') : sk.tip(G.glow[1]); }
+  tipNow(): V { const sk = this.hero.sk, G = gripOf(this.arm); if (sk.string) return this.live.game.tip(); return this.arm === 'star' ? sk.at('flail2') : sk.tip(G.glow[1]); }
   /** where a shot leaves the weapon */
-  muzzle(hand: 'L' | 'R', kind: string): V { const sk = this.hero.sk, k = gripOf(this.arm).glow[1]; return kind === 'page' ? sk.at('handL') : hand === 'L' ? sk.tipL(k) : sk.tip(k); }
+  muzzle(hand: 'L' | 'R', kind: string): V { const sk = this.hero.sk, k = gripOf(this.arm).glow[1]; if (sk.string && kind === 'arrow') return this.live.game.tip(); return kind === 'page' ? sk.at('handL') : hand === 'L' ? sk.tipL(k) : sk.tip(k); }
   /** whoever stands there */
   nearest(x: number, z: number): Folk | null { let b: Folk | null = null, bd = 1; for (const q of this.folk.values()) if (!q.far && q.body.alive) { const d = Math.hypot(q.body.x - x, q.body.z - z); if (d < bd) { bd = d; b = q; } } return b; }
   at(x: number, z: number, y = 1.1): V { return [x, (pondD(x, z) < 0 ? WATER : height(x, z)) + y, z]; }

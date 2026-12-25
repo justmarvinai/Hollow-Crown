@@ -14,7 +14,7 @@ import { signOf } from './signs';
 export type SkillsOn = { fight: () => Fight; /** in front of Peck, who takes panes out */ glazier: () => boolean; changed: () => void; sound: (n: string, v?: number, r?: number) => void; pence: (n: number) => string };
 type C3 = [number, number, number]; type What = { pane: string } | { skill: AbilityId } | null; const TAU = Math.PI * 2;
 /** glass of the three lights */
-const GLASS: Record<Cls, [C3, C3, C3]> = { warden: [[44, 120, 246], [255, 178, 44], [226, 52, 74]], cantor: [[24, 200, 178], [122, 104, 246], [120, 214, 70]], reaver: [[250, 128, 40], [232, 44, 52], [214, 58, 170]] };
+const GLASS: Record<Cls, [C3, C3, C3]> = { warden: [[44, 120, 246], [255, 178, 44], [226, 52, 74]], cantor: [[24, 200, 178], [122, 104, 246], [120, 214, 70]], reaver: [[250, 128, 40], [232, 44, 52], [214, 58, 170]], harrier: [[168, 92, 232], [22, 176, 122], [240, 196, 60]] };
 const mix = (c: C3, k: number): string => `rgb(${c.map((v) => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))).join()})`, NIGHT: C3 = [24, 48, 82], still = (n: number) => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
 
 export class SkillPage {

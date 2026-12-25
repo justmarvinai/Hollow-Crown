@@ -40,7 +40,7 @@ export class Actor {
     const root: V = [v.x, v.y, v.z];
     if (v.fall && v.fall.id !== this.dollId) { this.dollId = v.fall.id; const u: V = [v.vx * 0.2, 0, v.vz * 0.2]; if (this.doll) this.doll.kick(v.fall.push); else this.doll = new Ragdoll(this.sk, u, v.fall.push, v.fall.height, v.fall.spin); }
     if (this.doll) {
-      if (v.fall) { if (!v.frozen) { this.doll.update(dt, ground, root); } this.doll.pose(); this.hips = this.sk.at('pelvis'); for (const c of this.cloth) c.update(dt, wind, ground(v.x, v.z)); return; }
+      if (v.fall) { if (!v.frozen) { this.doll.update(dt, ground, root); } this.doll.pose(); this.sk.slack(v.frozen ? 0 : dt); this.hips = this.sk.at('pelvis'); for (const c of this.cloth) c.update(dt, wind, ground(v.x, v.z)); return; }
       this.from = { q: this.sk.q.map((q) => [...q] as Q), p: this.sk.p.map((p) => [...p] as V), t: [] }; this.fromT = 0; this.doll = null; for (const s of ['L', 'R'] as const) { const [x, z, a] = this.rest(s); Object.assign(this[s], { p: this.spot(v, s, x, z), yaw: v.face + a * D, pitch: 0, mode: 'plant' }); } this.off.fill(0); this.offV.fill(0);
     }
     const ldt = v.frozen ? 0 : dt; this.time += ldt; const speed = Math.hypot(v.vx, v.vz), clip = v.move ? this.clips[v.move] : undefined, full = clip && !clip.def.upper;

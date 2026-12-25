@@ -4,8 +4,8 @@ import type { MoveSet } from '../../anim/actor';
 import type { Hold } from '../../anim/rig';
 import type { Cls } from '../look';
 
-/** what the left hand is busy with: something with a front, a second weapon, the same shaft, or nothing */
-export type Left = 'shield' | 'blade' | 'shaft' | 'free';
+/** what the left hand is busy with: something with a front, a second weapon, the same shaft, nothing, a bow, or a bundle of spare javelins */
+export type Left = 'shield' | 'blade' | 'shaft' | 'free' | 'bow' | 'darts';
 export type Stand = MoveSet['stance'];
 export type Style = {
   hold: Hold; left: Left; /** where along the shaft the second hand sits */ gd?: number; /** from where to where on the weapon a swing glows; ends = the other end glows too */ glow: [number, number]; ends?: [number, number];

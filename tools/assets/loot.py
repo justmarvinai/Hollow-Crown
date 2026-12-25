@@ -6,6 +6,7 @@ Parts ending in _tie are drawn in the colour of the item's rarity.
 import sys
 from world import *
 from yard import yard
+from tricks import tricks         # what the Harrier leaves behind
 from town import lamp, brazier      # what gives light out in the country is the same as in town
 
 OAK, IRON, BRASS, LINEN, CREAM, STRAW = (hexc(h) for h in ('86592f', '62666e', 'e8b448', 'e0d3b4', 'ecdfc0', 'e2bd62')); PLUM = hexc('7c1f3e')
@@ -199,15 +200,23 @@ def hat():
     a_ = lambda p: np.arctan2(p[:, 0], p[:, 2]); r = lambda p: np.hypot(p[:, 0], p[:, 2]); bite = lambda p: np.hypot(p[:, 0] - .24, p[:, 2] - .1) - .055; brim = lambda p: np.maximum(np.maximum(np.abs(p[:, 1] - .035 - .02 * np.sin(a_(p) * 2 + .6) * r(p) / .26) - .008, r(p) - .265), -bite(p)); crown = lambda p: np.maximum(np.maximum(ell(p - A(0, .03, 0), (.125, .155, .14)), .03 - p[:, 1]), -ell(p - A(0, .2, 0), (.035, .035, .08))); f = lambda p: smin(brim(p), crown(p), .02); band = lambda p: (p[:, 1] > .045) & (p[:, 1] < .085) & (r(p) < .16); return sculpt(f, (-.29, -.02, -.29), (.29, .2, .29), .0115, lambda p, n: np.where(band(p)[:, None], hexc('3f63a8'), hexc('dcb964') * (.7 + .4 * (np.sin(r(p) * 210 + np.sin(a_(p) * 40) * .8) > 0) + .15 * fbm(p * 20, 2))[:, None]), (0, .95, 0), .6)
 
 
+def tag():
+    """a wooden tag on a loop of string, as big as two fingers, with a name burnt into it"""
+    ink = lambda p: (np.abs(np.abs(p[:, 2]) - .030) < .006) & (np.abs(p[:, 0] + .02 + .02 * np.sin(p[:, 2] * 90)) < .075 + .02 * np.sin(p[:, 2] * 200)) & (np.sin(p[:, 0] * 260 + p[:, 2] * 90) > -.55)
+    f = lambda p: np.maximum(np.maximum(np.maximum(np.abs(p[:, 0]) - .13, np.abs(p[:, 2]) - .068) , (np.abs(p[:, 0]) + np.abs(p[:, 2]) - .165) * .7), np.maximum(np.abs(p[:, 1] - .016) - .011, .016 - np.hypot(p[:, 0] - .100, p[:, 2])))
+    g = [sculpt(f, (-.15, -.01, -.09), (.15, .04, .09), .0072, lambda p, n: np.where((ink(p) & (n[:, 1] > .5))[:, None], hexc('3a2412'), hexc('e6cf9c') * (.76 + .4 * fbm(p * A(9, 9, 60), 3))[:, None]), (0, .85, 0), .7)]
+    t = np.linspace(0, 6.283, 26); g.append(tube([A(.10 + .10 * (1 - np.cos(a)) , .020 + .012 * np.sin(a * 2) ** 2, .075 * np.sin(a) * (1 + .25 * np.sin(a * 2))) for a in t], [.0062] * 26, 5, hexc('b8402f'))); return join(g)
+
+
 def orient_(g):
     t = g['v'][g['f']]; w = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * g['n'][g['f']].mean(1)).sum(1) < 0; g['f'][w] = g['f'][w][:, ::-1]; return g
 
 
-LOST = dict(waybill=waybill, hammer=smithhammer, comb=comb, bogbean=bogbean, bale=bale, lute=lute, hat=hat)
+LOST = dict(waybill=waybill, hammer=smithhammer, comb=comb, bogbean=bogbean, bale=bale, lute=lute, hat=hat, tag=tag)
 
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else '../../assets/world'; from concurrent.futures import ProcessPoolExecutor
-    only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; G = dict(chest=coffer(), chest_lid=coffer_lid(), bundle=bundle(), bundle_tie=bundle_tie(), parcel=parcel(), parcel_tie=parcel_tie(), pouch=pouch(), pouch_tie=pouch_tie(), coins=coins(), stand=stand(), **{k: orient_(f()) for k, f in LOST.items()}, lamp=orient_(lamp()), brazier=orient_(brazier()), **yard())
+    only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; G = dict(chest=coffer(), chest_lid=coffer_lid(), bundle=bundle(), bundle_tie=bundle_tie(), parcel=parcel(), parcel_tie=parcel_tie(), pouch=pouch(), pouch_tie=pouch_tie(), coins=coins(), stand=stand(), **{k: orient_(f()) for k, f in LOST.items()}, lamp=orient_(lamp()), brazier=orient_(brazier()), **yard(), **{k: orient_(g) for k, g in tricks().items()})
     with ProcessPoolExecutor(2) as ex: res = dict(ex.map(job, [(k, lighten(g, dict(bundle=.6, bundle_tie=.8, parcel=.7).get(k, 1)) if k in ('bundle', 'parcel') else g) for k, g in G.items()]))
     write(f'{out}/loot.bin', res); print(os.path.getsize(f'{out}/loot.bin') // 1024, 'KB', {k: len(g['f']) for k, g in res.items()})

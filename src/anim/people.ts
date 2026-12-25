@@ -3,16 +3,19 @@ import { ARM_OF, type ArmId } from '../content/arms';
 import type { Cls } from '../content/look';
 import type { FoeKind } from '../content/moves';
 import { HAMMERS, MACE, STAR } from '../content/poses/arms/blunt';
+import { bowHold, HUNTBOW, JAVELINS, LONG } from '../content/poses/arms/bow';
 import { BOWS, CROSSBOW, TOME } from '../content/poses/arms/far';
 import { GREAT, GREATAXE, POLE, SPEAR } from '../content/poses/arms/long';
 import { KNIVES, SHORT } from '../content/poses/arms/quick';
 import { CANTOR } from '../content/poses/cantor';
 import { BINDER, BIRDSCARER, HARVESTER, LEVY, THRESHER } from '../content/poses/foes';
+import { HARRIER } from '../content/poses/harrier';
 import { REAVER } from '../content/poses/reaver';
 import { SLEEP } from '../content/poses/skills';
 import { adapt, sway, type Left, type Style } from '../content/poses/style';
 import { WARDEN } from '../content/poses/warden';
 import { Actor, type MoveSet } from './actor';
+import { BOW_BONES } from './bow';
 import { Cloth } from './cloth';
 import { Skeleton, type Hold, type RigDef } from './rig';
 
@@ -23,22 +26,22 @@ const KIND: Record<FoeKind, { set: MoveSet; hold: Hold }> = {
   harvester: { set: HARVESTER, hold: { edge: [0, -1, 0], tip: 1.2, shield: false } }, levy: { set: LEVY, hold: { edge: [0, 1, 0], tip: 1.5, shield: false } }, birdscarer: { set: BIRDSCARER, hold: { edge: [0, -1, 0], tip: 0.5, shield: false } }, binder: { set: BINDER, hold: { edge: [0, 1, 0], tip: 0.4, shield: false } }, thresher: { set: THRESHER, hold: { edge: [0, -1, 0], tip: 1.1, shield: false } },
 };
 /** the weapon every class was drawn with, and what the left hand does in those drawings */
-const OWN: Record<Cls, { arm: ArmId; left: Left; set: MoveSet }> = { warden: { arm: 'shield', left: 'shield', set: WARDEN }, cantor: { arm: 'staff', left: 'shaft', set: CANTOR }, reaver: { arm: 'axes', left: 'blade', set: REAVER } };
-const STYLE: Partial<Record<ArmId, Style>> = { mace: MACE, star: STAR, hammers: HAMMERS, great: GREAT, pole: POLE, tome: TOME, crossbow: CROSSBOW, short: SHORT, knives: KNIVES, greataxe: GREATAXE, spear: SPEAR, bows: BOWS };
+const OWN: Record<Cls, { arm: ArmId; left: Left; set: MoveSet }> = { warden: { arm: 'shield', left: 'shield', set: WARDEN }, cantor: { arm: 'staff', left: 'shaft', set: CANTOR }, reaver: { arm: 'axes', left: 'blade', set: REAVER }, harrier: { arm: 'longbow', left: 'bow', set: HARRIER } };
+const STYLE: Partial<Record<ArmId, Style>> = { mace: MACE, star: STAR, hammers: HAMMERS, great: GREAT, pole: POLE, tome: TOME, crossbow: CROSSBOW, short: SHORT, knives: KNIVES, greataxe: GREATAXE, spear: SPEAR, bows: BOWS, huntbow: HUNTBOW, javelins: JAVELINS };
 /** how each weapon is held, and which part of it glows in a swing. ends = the far end as well */
 export type Grip = { hold: Hold; glow: [number, number]; ends?: [number, number]; two: boolean };
-const GRIP: Partial<Record<ArmId, Grip>> = { shield: { hold: { edge: E, tip: 1.08, shield: true }, glow: [0.22, 1.08], two: false }, staff: { hold: { edge: E, tip: 1.2, shield: false }, glow: [0.55, 1.2], two: false }, axes: { hold: { edge: E, tip: 0.6, shield: false, edge2: [0.573, -0.819, 0] }, glow: [0.22, 0.64], two: true } };
-for (const [k, s] of Object.entries(STYLE)) GRIP[k as ArmId] = { hold: s.hold, glow: s.glow, ends: s.ends, two: !!s.hold.edge2 };
+const GRIP: Partial<Record<ArmId, Grip>> = { shield: { hold: { edge: E, tip: 1.08, shield: true }, glow: [0.22, 1.08], two: false }, staff: { hold: { edge: E, tip: 1.2, shield: false }, glow: [0.55, 1.2], two: false }, axes: { hold: { edge: E, tip: 0.6, shield: false, edge2: [0.573, -0.819, 0] }, glow: [0.22, 0.64], two: true }, longbow: { hold: bowHold(LONG), glow: [0.2, 0.84], two: false } };
+for (const [k, s] of Object.entries(STYLE)) GRIP[k as ArmId] = { hold: s.hold, glow: s.glow, ends: s.ends, two: !!s.hold.edge2 && s.left === 'blade' };
 export const gripOf = (a: ArmId): Grip => GRIP[a]!;
 const sets = new Map<string, MoveSet>();
 /** everything one class can do with one weapon: the weapon's own moves, and the class's moves as that weapon allows them */
 export function setOf(cls: Cls, arm: ArmId): MoveSet {
   const own = OWN[cls]; if (own.arm === arm) return own.set; const id = `${cls}.${arm}`, old = sets.get(id); if (old) return old; const st = STYLE[arm]!, clips: MoveSet['clips'] = {}; for (const [k, d] of Object.entries(own.set.clips)) if (!(k in ARM_OF)) clips[k] = adapt(d, own.left, st);
-  const base = { ...st.base, ...st.tone?.[cls] }, quick = cls === 'reaver' ? 1.5 : 1, set: MoveSet = { base, run: st.run, idle: sway(base, 6.4 / quick, quick * 0.8), stance: st.stance, gait: own.set.gait, clips: { ...clips, ...st.clips }, calm: { base: st.calm.base, run: st.calm.run, idle: sway(st.calm.base, 7.4, 0.9), stance: st.calm.stance } }; sets.set(id, set); return set;
+  const base = { ...st.base, ...st.tone?.[cls] }, quick = cls === 'reaver' ? 1.5 : cls === 'harrier' ? 1.2 : 1, set: MoveSet = { base, run: st.run, idle: sway(base, 6.4 / quick, quick * 0.8), stance: st.stance, gait: own.set.gait, clips: { ...clips, ...st.clips }, calm: { base: st.calm.base, run: st.calm.run, idle: sway(st.calm.base, 7.4, 0.9), stance: st.calm.stance } }; sets.set(id, set); return set;
 }
-/** a hero's skeleton also carries the three joints of a chain, for whoever swings a ball on one */
-export function withFlail<T extends RigDef>(r: T): T { if (r.index.flail0 !== undefined) return r; const g = r.index.gripR!, at = [0, 1, 2].map((i) => r.bind[g * 3 + i]!), Z = [0.5, 0.66, 0.82], n = r.names.length; return { ...r, names: [...r.names, 'flail0', 'flail1', 'flail2'], parent: Int16Array.from([...Array.from(r.parent), g, n, n + 1]), bind: Float32Array.from([...Array.from(r.bind), ...Z.flatMap((z) => [at[0]!, at[1]!, at[2]! + z])]), index: { ...r.index, flail0: n, flail1: n + 1, flail2: n + 2 } }; }
-export const isHero = (k: Kind): k is Cls => k === 'warden' || k === 'cantor' || k === 'reaver';
+/** a hero's skeleton also carries the three joints of a chain, for whoever swings a ball on one, and the joints of a bow */
+export function withTools<T extends RigDef>(r: T): T { if (r.index.flail0 !== undefined) return r; const l = r.index.gripL!, b = [0, 1, 2].map((i) => r.bind[l * 3 + i]!), m = r.names.length + 3; const g = r.index.gripR!, at = [0, 1, 2].map((i) => r.bind[g * 3 + i]!), Z = [0.5, 0.66, 0.82], n = r.names.length; return { ...r, names: [...r.names, 'flail0', 'flail1', 'flail2', ...BOW_BONES], parent: Int16Array.from([...Array.from(r.parent), g, n, n + 1, ...BOW_BONES.map(() => l)]), bind: Float32Array.from([...Array.from(r.bind), ...Z.flatMap((z) => [at[0]!, at[1]!, at[2]! + z]), ...BOW_BONES.flatMap(() => b)]), index: { ...r.index, flail0: n, flail1: n + 1, flail2: n + 2, ...Object.fromEntries(BOW_BONES.map((x, i) => [x, m + i])) } }; }
+export const isHero = (k: Kind): k is Cls => k === 'warden' || k === 'cantor' || k === 'reaver' || k === 'harrier';
 /** somebody from the town at their work: the hero's skeleton and skirt, other moves */
 export function makeFolk(rig: RigDef, set: MoveSet, hold: Hold, seed = 0, size = 1, plait = false, /** half the width of a thigh in its trousers */ thigh = 0.125) {
   const sk = new Skeleton(rig, hold, size), cloth: Cloth[] = []; if (rig.index.skirt0_0 !== undefined) cloth.push(new Cloth(sk, 'skirt', 8, 3, 'pelvis', { stiff: 0.09, drag: 1.6, gravity: 11, closed: true }, [['thighL', 'shinL', thigh], ['thighR', 'shinR', thigh], ['shinL', 'footL', thigh * 0.93], ['shinR', 'footR', thigh * 0.93]])); if (plait && rig.index.tail0 !== undefined) cloth.push(new Cloth(sk, 'tail', 1, 3, 'head', { stiff: 0.05, drag: 1.6, gravity: 10, closed: false }, [['head', 'head', 0.13], ['neck', 'chest', 0.13]])); return new Actor(sk, set, cloth, seed);

@@ -9,6 +9,11 @@ TL, CR, INK = TEAL, 'e9dcbc', '173a40'
 band = lambda q, a, b, w: ss(a - .0015 / w, a + .0015 / w, q) * ss(b + .0015 / w, b - .0015 / w, q)
 
 
+def lit(p, k=.35):
+    """lies under something in the A-pose but not when the arm is raised: only a little of that shade is painted on"""
+    p.ao = k; return p
+
+
 def chest(b):
     J, P = b.J, []; add = lambda *x: P.extend(x)
     ts = torso(b, .004, 1.02, .97)
@@ -46,11 +51,11 @@ def chest(b):
     add(Piece('stem', metal(base=GILT), 'chest', lambda p: np.minimum(np.minimum(seg(p, A(0, 1.36, -.150), A(0, 1.44, -.190), .013, .011), seg(p, A(0, 1.44, -.190), A(-.055, 1.468, -.186), .010, .007)), seg(p, A(0, 1.44, -.190), A(.055, 1.468, -.186), .010, .007)), (-.09, 1.32, -.23), (.09, 1.5, -.11), .0052, 700))
     # --- arms: fitted cream sleeves, then the great bell of the outer sleeve ---
     for c, g in SIDE.items():
-        add(limb('sleeve' + c, b, 'arm' + c, 'fore' + c, .058, .053, fabric(CR, dye=False, dirt=0, fade=0), b.limb_skin(['arm' + c, 'fore' + c]), (.45, .064, 0), lambda u, v: weave(u, v, .004, .0004) + .003 * np.sin(v * 95 + np.sin(u * 40) * .7), 900)); add(limb('under' + c, b, 'fore' + c, 'hand' + c, .053, .038, fabric(CR, dye=False, dirt=0, fade=0), b.limb_skin(['arm' + c, 'fore' + c]), (.25, .056, 0), lambda u, v: .0028 * np.sin(v * 120 + np.sin(u * 40) * .7), 500))
+        add(lit(limb('sleeve' + c, b, 'arm' + c, 'fore' + c, .058, .053, fabric(CR, dye=False, dirt=0, fade=0), b.limb_skin(['arm' + c, 'fore' + c]), (.45, .064, 0), lambda u, v: weave(u, v, .004, .0004) + .003 * np.sin(v * 95 + np.sin(u * 40) * .7), 900))); add(limb('under' + c, b, 'fore' + c, 'hand' + c, .053, .038, fabric(CR, dye=False, dirt=0, fade=0), b.limb_skin(['arm' + c, 'fore' + c]), (.25, .056, 0), lambda u, v: .0028 * np.sin(v * 120 + np.sin(u * 40) * .7), 500))
         L = np.linalg.norm(J['hand' + c] - J['fore' + c]); hs = lambda u: .05 * np.sin(u * 2 * np.pi * 2)
-        for k, (r0, r1, l0, l1, col, nm) in enumerate(((.060, .128, -.045, L - .015, TL, 'bellsleeve'), (.050, .098, .02, L + .008, CR, 'insleeve'))):
+        for k, (r0, r1, l0, l1, col, nm) in enumerate(((.074, .128, -.105, L - .015, TL, 'bellsleeve'), (.062, .098, -.03, L + .008, CR, 'insleeve'))):
             tw = lambda x, r1=r1, l0=l0, l1=l1, k=k: (lambda q, d: np.maximum.reduce([line(d - .008, .0062), line(d - .023, .0016), (scrolls(q[:, 0] * r1 * 6.28, d - .045, r1 * 6.28 / 12, .0024) * band(d, .026, .065, 1) if k == 0 else 0 * d), line(d - .068, .0016) * (k == 0)]))(x['uv'], (1 - x['uv'][:, 1]) * (l1 - l0))
-            add(sleeve(nm + c, b, c, 'fore' + c, fabric(col, thread=tw, dye=k == 0, dirt=0, fade=0), 'fore' + c, 'hand' + c, r0, r1, l0, l1, droop=.045 - .02 * k, nu=57, nv=14, thick=.008, relief=lambda q, p, tw=tw: .0018 * tw(dict(uv=q)) + weave(q[:, 0] * .7, q[:, 1] * .3, .004, .0004), folds=5, amp=.006, density=1.15))
+            add(sleeve(nm + c, b, c, b.limb_skin(['arm' + c, 'fore' + c]), fabric(col, thread=tw, dye=k == 0, dirt=0, fade=0), 'fore' + c, 'hand' + c, r0, r1, l0, l1, droop=.045 - .02 * k, nu=57, nv=14, thick=.008, relief=lambda q, p, tw=tw: .0018 * tw(dict(uv=q)) + weave(q[:, 0] * .7, q[:, 1] * .3, .004, .0004), folds=5, amp=.006, density=1.15))
         ab = Frame(J['arm' + c], J['fore' + c], (0, 0, 1)); add(plate('armband' + c, 'arm' + c, lambda p: rcone(p, .076, .064, ab.L), lambda p: np.abs(p[:, 1] - .20) - .022, (-.1, .15, -.1), (.1, .25, .1), th=.004, rim=.0058, vox=.005, tris=800, frame=ab, base=GILT, field=lambda p: 1 - beads(np.arctan2(p[:, 0], p[:, 2]) * .07, p[:, 1] - .2, .022, .007), fieldc=TL, density=1.1))
     return P
 

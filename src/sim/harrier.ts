@@ -67,7 +67,7 @@ export const HARRIER: Record<'weather' | 'nail' | 'lime' | 'ground' | 'wire' | '
     const d = new Decoy(g.id(), STRAW.time + (h.has('stuffing') ? V('stuffing') : 0)); d.x = h.x + S(h.face) * 0.9; d.z = h.z + C(h.face) * 0.9; g.field(d, d.r); d.face = h.face; d.keep(); if (g.decoy) burst(g); g.decoy = d; h.safe = Math.max(h.safe, 0.35); cast(g, 'strawman', STRAW.r, d); for (const f of near(g, STRAW.r, d)) if (!f.straw) { g.wake(f, true); fool(f, d.time); if (f.state === 'attack' && f.mt < f.atk!.lock) { g.free_(f); f.state = 'stalk'; f.begin(null); f.rest = 0.1; } }
   }),
   yard: {
-    go(g, h, i) { g.start('yard', i); g.ev.push({ t: 'charged' }); },
+    go(g, _h, i) { g.start('yard', i); g.ev.push({ t: 'charged' }); },
     cast(g, h) { const p = g.pick(YARD.range, 0.12), a = p ? Math.atan2(p.x - h.x, p.z - h.z) : h.aim, dmg = YARD.dmg + h.power * YARD.perAim; h.face = a; h.charge = h.power / 100; h.power *= h.has('keep2') ? V('keep2') : 0; arrow(g, a, { dmg, speed: YARD.speed, range: YARD.range, move: 'yard', pierce: true, wide: YARD.wide + (h.has('barn') ? W('barn') : 0), hit: noteHit(dmg, 130, 'heavy', 7, 0.08) }); cast(g, 'yard'); },
     during(_g, h, _i, dt) { if (h.mt < 0.5) h.face = turn(h.face, h.aim, 12 * dt); return false; },
   },

@@ -25,9 +25,9 @@ export const TOUCH: Record<ArmId, Touch> = {
   greataxe: t(['great', 0.8, 0.88], 0.26, ['cut', 0.9, 0.7], ['crush', 1, 0.72], 1, 1.65, 1.8, 1.1),
   spear: t(['spear', 0.5, 1], 0.09, ['stab', 0.8, 0.84], ['crush', 0.85, 1.25], 0.7, 1, 0.8, 1),
   bows: t(['cloth', 0.12, 1.4], 0.09, ['stick', 0.6, 1.2], ['stick', 0.85, 1], 0, 0.8, 0.55, 0.6),
-  longbow: t(['draw', 0.4, 1], 0.14, ['stick', 0.8, 1.05], ['stick', 1, 0.8], 0, 1, 0.8, 0.5),
+  longbow: t(['creak', 0.22, 1.9], 0.14, ['stick', 0.8, 1.05], ['stick', 1, 0.8], 0, 1, 0.8, 0.5),
   huntbow: t(['cloth', 0.12, 1.3], 0.07, ['stick', 0.55, 1.35], ['stick', 0.8, 1.1], 0, 0.6, 0.5, 0.4),
-  javelins: t(['spear', 0.5, 0.92], 0.18, ['stab', 0.85, 0.8], ['crush', 0.9, 1.1], 0, 1.2, 1, 0.8),
+  javelins: t(['cloth', 0.2, 0.9], 0.09, ['stab', 0.85, 0.8], ['crush', 0.9, 1.1], 0, 1.2, 1, 0.8),
 };
 /** moves that keep going. what = sound of one round, every = seconds between two of them */
 export const LOOPS: Record<string, { snd: Snd; every: number }> = { spin: { snd: ['whirl', 0.7, 1], every: 9 }, whirl: { snd: ['flail', 0.62, 0.95], every: 0.46 }, twirl: { snd: ['pole', 0.5, 1.2], every: 0.21 }, flurry: { snd: ['knife', 0.4, 1.12], every: 0.085 }, lance: { snd: ['rush', 0.8, 1.15], every: 9 }, spray: { snd: ['cloth', 0.1, 1.6], every: 9 } };
@@ -36,11 +36,11 @@ export const BEGIN: Record<string, [...Snd, number?]> = {
   rushEnd: ['shove', 0.6, 1], hook: ['shove', 0.35, 1.15], reel: ['dash', 0.6, 1.1], lowwall: ['shove', 0.5, 0.78], shove: ['heavy', 0.5, 1.2], banner: ['shove', 0.5, 0.8], dare: ['dare', 0.85, 1], oath: ['cloth', 0.5, 0.9], judgement: ['leap', 0.8, 1, 0.12], gate: ['chain', 0.5, 1.15], last: ['leap', 0.4, 0.8],
   bright: ['staff', 0.4, 1.3, 0.08], knell: ['staff', 0.5, 0.72, 0.08], under: ['staff', 0.3, 0.85], refrain: ['staff', 0.5, 1.2], lullaby: ['cloth', 0.4, 0.9], round: ['staff', 0.45, 1.1, 0.06], choir: ['leap', 0.5, 1.25, 0.1], requiem: ['leap', 0.4, 0.9, 0.05], discord: ['leap', 0.35, 1.4],
   pull: ['pull', 0.8, 1], flense: ['axe', 0.5, 0.85, 0.05], blood: ['shove', 0.4, 0.9], feint: ['cloth', 0.35, 1.2], headsman: ['leap', 0.9, 0.95, 0.08], harvest: ['shove', 0.4, 0.8], swing: ['shove', 0.4, 0.72],
-  weather: ['draw', 0.5, 0.9], nail: ['draw', 0.45, 1.2], lime: ['cloth', 0.4, 1], ground: ['dash', 0.5, 1.1], wire: ['cloth', 0.4, 1.2], strawman: ['cloth', 0.5, 0.85], yard: ['draw', 0.7, 0.7], hawk: ['cloth', 0.3, 1.1], quiver: ['cloth', 0.5, 1.1], rest: ['cloth', 0.4, 1],
+  weather: ['creak', 0.4, 1.9], nail: ['creak', 0.36, 2.2], lime: ['cloth', 0.4, 1], ground: ['dash', 0.5, 1.1], wire: ['cloth', 0.4, 1.2], strawman: ['cloth', 0.5, 0.85], yard: ['creak', 0.7, 1.5], hawk: ['cloth', 0.3, 1.1], quiver: ['cloth', 0.5, 1.1], rest: ['cloth', 0.4, 1],
 };
 export const touchOf = (m: string, arm: ArmId) => TOUCH[ARM_OF[m] ?? arm];
 /** abilities that strike with whatever is in your hands */
-export const ARMED = /^(judgement|headsman|twice|swing|pull|harvest|cut|dashcut|banner)$/;
+export const ARMED = /^(judgement|headsman|twice|swing|pull|harvest|cut|dashcut|banner|nail|ground|yard|weather)$/;
 /** blows with a shoulder, a boot, a voice or a flagpole: no blade passes through the air */
 export const BARE = /^(chain3|rushEnd|banner|shove|dare|oath|gate|last|choir|requiem|discord|harvest|lullaby|round|hook|reel|knell|blood|feint|trophy|weather|nail|lime|ground|wire|strawman|yard|hawk|quiver|drink|rest)$/;
 /** how each swing goes: a wide arc through the plants, straight down into the ground, or a thrust */

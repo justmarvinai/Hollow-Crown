@@ -33,7 +33,7 @@ export const SOAK = 300;
 // ------------------------------------------------------------------ weapons
 /** arm = the weapon type, which decides the moves and who can use it. held = models and the bones they hang on. swing = how fast, hit = how hard, compared with the first weapon of its type. cloth = its paint, if it has any */
 export type WeaponBase = { arm: ArmId; held: [string, string][]; swing: number; hit: number; cloth?: string };
-const R = 'gripR', L = 'gripL';
+const R = 'gripR', L = 'gripL', BACK = 'chest';
 export const WEAPONS: Record<string, WeaponBase> = {
   sword: { arm: 'shield', held: [['sword', R], ['shield', L]], swing: 1, hit: 1, cloth: '#2b56a3' },
   share: { arm: 'shield', held: [['share', R], ['lid', L]], swing: 0.94, hit: 1.09, cloth: '#2f6242' },
@@ -56,10 +56,10 @@ export const WEAPONS: Record<string, WeaponBase> = {
   greataxe: { arm: 'greataxe', held: [['greataxe', R]], swing: 1, hit: 1 },
   spear: { arm: 'spear', held: [['spear', R]], swing: 1, hit: 1 },
   bows: { arm: 'bows', held: [['bowR', R], ['bowL', L]], swing: 1, hit: 1 },
-  longbow: { arm: 'longbow', held: [['longbow', L]], swing: 1, hit: 1, cloth: '#6b3f86' },
-  poacher: { arm: 'longbow', held: [['poacher', L]], swing: 1.07, hit: 0.94 },
-  muster: { arm: 'longbow', held: [['muster', L]], swing: 0.94, hit: 1.09 },
-  huntbow: { arm: 'huntbow', held: [['huntbow', L]], swing: 1, hit: 1 },
+  longbow: { arm: 'longbow', held: [['longbow', L], ['quiver', BACK]], swing: 1, hit: 1, cloth: '#6b3f86' },
+  poacher: { arm: 'longbow', held: [['poacher', L], ['quiver', BACK]], swing: 1.07, hit: 0.94 },
+  muster: { arm: 'longbow', held: [['muster', L], ['quiver', BACK]], swing: 0.94, hit: 1.09 },
+  huntbow: { arm: 'huntbow', held: [['huntbow', L], ['quiver', BACK]], swing: 1, hit: 1 },
   javelins: { arm: 'javelins', held: [['javelin', R], ['javelins', L]], swing: 1, hit: 1 },
 };
 /** who can use it */

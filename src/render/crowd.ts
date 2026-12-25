@@ -43,7 +43,7 @@ export class Crowd {
     // on a base body: its own parts and whatever is held stay as they are, everything else was made on the mannequin and reads the second set of rows
     const own = !this.fit || !!P.meta.body || how !== 'gear', bind = (b: number): [number, number, number] => { const t = this.fit && how !== 'held' ? this.fit.old : this.rig.bind; return [t[b * 3]!, t[b * 3 + 1]!, t[b * 3 + 2]!]; };
     if (P.meta.body) { const map = m.rig.names.map((x) => this.rig.index[x]!); si = Uint8Array.from(si, (v) => map[v]!); }
-    else if (bone) { const b = this.rig.index[bone]!, t = bind(b); pos = Float32Array.from(pos, (v, i) => v + t[i % 3]!); si = new Uint8Array(n * 4).fill(b); sw = new Uint8Array(n * 4); for (let i = 0; i < n; i++) sw[i * 4] = 255; }
+    else if (bone && (how !== 'held' || m.rig.names.length < 3)) { const b = this.rig.index[bone]!, t = bind(b); pos = Float32Array.from(pos, (v, i) => v + t[i % 3]!); si = new Uint8Array(n * 4).fill(b); sw = new Uint8Array(n * 4); for (let i = 0; i < n; i++) sw[i * 4] = 255; }
     else if (m.rig.names.length < this.bones && m.rig.names[0] !== 'pelvis') { // a tool with joints of its own: find them in this rig, hang it where its first joint is
       const map = m.rig.names.map((x) => this.rig.index[x]!), t = bind(map[0]!); si = Uint8Array.from(si, (v) => map[v]!); pos = Float32Array.from(pos, (v, i) => v + t[i % 3]!); }
     if (!own && !bone) { // what sits above the wrist belongs to the forearm, or a cuff swings away beside the arm when the hand bends. Sleeves stop short of the glove

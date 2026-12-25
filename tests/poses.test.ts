@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import type { View } from '../src/anim/actor';
-import { gripOf, makeActor, setOf, withFlail } from '../src/anim/people';
+import { gripOf, makeActor, setOf, withTools } from '../src/anim/people';
 import type { RigDef } from '../src/anim/rig';
 import { ABILITIES } from '../src/content/abilities';
 import { ARM_OF, ARMS, type ArmId } from '../src/content/arms';
@@ -12,7 +12,7 @@ import { MOVES } from '../src/content/moves';
 
 const pairs = (Object.keys(ARMS) as ArmId[]).flatMap((a) => ARMS[a].cls.map((c) => [c, a] as [Cls, ArmId]));
 const own = (a: ArmId) => Object.keys(ARM_OF).filter((m) => ARM_OF[m] === a), skills = (c: Cls) => Object.values(ABILITIES).filter((A) => A.cls === c).flatMap((A) => A.moves), common = (c: Cls) => ['dashF', 'dashB', 'dashL', 'dashR', 'stagger', 'drink', 'rest', ...(c === 'warden' ? ['block'] : [])];
-const rig = (() => { const f = zlib.gunzipSync(fs.readFileSync('assets/people/m_body.bin')), n = f.readUInt32LE(0), b = JSON.parse(f.subarray(4, 4 + n).toString()).bones as { n: string; p: number; t: number[] }[]; return withFlail({ names: b.map((x) => x.n), parent: b.map((x) => x.p), bind: b.flatMap((x) => x.t), index: Object.fromEntries(b.map((x, i) => [x.n, i])) } as RigDef); })();
+const rig = (() => { const f = zlib.gunzipSync(fs.readFileSync('assets/people/m_body.bin')), n = f.readUInt32LE(0), b = JSON.parse(f.subarray(4, 4 + n).toString()).bones as { n: string; p: number; t: number[] }[]; return withTools({ names: b.map((x) => x.n), parent: b.map((x) => x.p), bind: b.flatMap((x) => x.t), index: Object.fromEntries(b.map((x, i) => [x.n, i])) } as RigDef); })();
 
 describe('moves have pictures', () => {
   it.each(pairs)('%s with %s', (c, a) => {
