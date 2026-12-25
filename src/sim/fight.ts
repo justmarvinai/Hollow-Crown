@@ -6,7 +6,7 @@ import { HEROES, BARREL, BEES, BRACE, DIZZY, FOES, GUARD, MOMENTUM, MOVES, NOTE,
 import { lesson } from '../content/nodes';
 import { POWERS, TRAITS, type PowerId, type TraitId } from '../content/items';
 import { PACKS, RESTS, YARD, type HomeId } from '../content/packs';
-import { FOLK, QUESTS, SPOTS, TALK, type FolkId, type QuestId } from '../content/town';
+import { FOLK, QUESTS, SEATED, SPOTS, TALK, type FolkId, type QuestId } from '../content/town';
 import type { Act } from '../content/text/town';
 import { Foe, Hero, Villager, type BlastKind, type Body, type Ev, type Input, type Key, type Note, type Pack, type Remains, type Shot, type Sleepy, type Swarm, type Thing, type Wall, type Wave } from './bodies';
 import { land, LANDS, PLACES, resolve, START, THINGS, visit, type LandId, type PlaceId } from './field';
@@ -112,14 +112,16 @@ export class Fight {
   settleFolk() { this.folk = this.story.here(this.at).map(([w, s]) => { const old = this.folk.find((v) => v.who === w && v.x === s.x && v.z === s.z && v.doing === s.doing); return old ?? new Villager(w, s.x, s.z, s.face, s.face, s.doing, !!FOLK[w].passing); }); }
   /** has somebody got a new place to be? near = they stand in front of you, so the screen has to go dark for it */
   moved(near = 14) { const L = this.story.here(this.at), h = this.hero, far = (x: number, z: number) => Math.hypot(x - h.x, z - h.z) > near; let any = L.length !== this.folk.length, seen = false; for (const v of this.folk) { const s = L.find(([w]) => w === v.who)?.[1]; if (s && s.x === v.x && s.z === v.z && s.doing === v.doing) continue; any = true; if (!far(v.x, v.z) || (s && !far(s.x, s.z))) seen = true; } return any ? (seen ? 'near' : 'far') : null; }
+  /** while somebody talks to you, you stand still and look at them. Too close, and you take a step back */
+  private listen(i: Input): Input { const h = this.hero, v = this.folk.find((q) => q.who === this.talking); if (!v) return i; const dx = h.x - v.x, dz = h.z - v.z, d = Math.hypot(dx, dz) || 1, k = d < TALK.room ? 0.42 : 0; h.aimT = 0; return { ...i, mx: (dx / d) * k, mz: (dz / d) * k, ax: v.x, az: v.z, light: false, heavy: false, press: {} }; }
   private live(dt: number) {
-    const h = this.hero; for (const v of this.folk) { v.keep(); const dx = h.x - v.x, dz = h.z - v.z, d = Math.hypot(dx, dz), on = this.talking === v.who, m = TALK.r + h.r; if (d < m && d > 1e-4) { h.x = v.x + (dx / d) * m; h.z = v.z + (dz / d) * m; } v.heed += ((on || d < 3.4 ? 1 : 0) - v.heed) * (1 - Math.exp(-5 * dt)); v.face = turn(v.face, on ? Math.atan2(dx, dz) : v.home, 3.4 * dt); v.bark -= dt; }
+    const h = this.hero; for (const v of this.folk) { v.keep(); const dx = h.x - v.x, dz = h.z - v.z, d = Math.hypot(dx, dz), on = this.talking === v.who, m = TALK.r + h.r; if (d < m && d > 1e-4) { h.x = v.x + (dx / d) * m; h.z = v.z + (dz / d) * m; } v.heed += ((on || d < 3.4 ? 1 : 0) - v.heed) * (1 - Math.exp(-5 * dt)); v.face = turn(v.face, on && !SEATED.has(v.doing) ? Math.atan2(dx, dz) : v.home, 3.4 * dt); v.bark -= dt; }
     const w = land.gates.find((g) => Math.hypot(h.x - g.x, h.z - g.z) < g.r + 0.35); if (!w) this.leaving = false; else if (!this.leaving && !h.dead && h.vx * w.out[0] + h.vz * w.out[1] > 0.6) { this.leaving = true; this.ev.push({ t: 'way', to: w.to, at: w.at }); }
   }
   /** morning: the field fills up again, wherever you are */
   newDay() { this.day++; this.left.forEach((l) => { l.lying = l.lying.filter((d) => d.item && d.item.rare >= 3); }); this.fill(); this.spoils.dawn(); this.story.dawn(); this.equip(); this.ev.push({ t: 'day', n: this.day }); }
   /** a night at the inn: up early, rested, at the fire downstairs */
-  sleep() { this.home = 'horse'; const h = this.hero; this.newDay(); h.hp = h.max; h.flasks = h.st.flask.charges; h.flaskPart = 0; h.heal = 0; h.spared = false; }
+  sleep() { this.home = 'horse'; const h = this.hero, f = RESTS.find((q) => q.id === 'horse')!; if (f.land === this.at) { h.x = f.x + f.up[0]; h.z = f.z + f.up[1]; h.face = h.aim = 0; h.vx = h.vz = 0; h.keep(); } this.newDay(); h.hp = h.max; h.flasks = h.st.flask.charges; h.flaskPart = 0; h.heal = 0; h.spared = false; }
 
   /** tell the people who asked you for something what has happened, and pay out what is finished */
   note(e: News) { this.story.note(e); this.hear(); }
@@ -147,7 +149,7 @@ export class Fight {
 
   // ------------------------------------------------------------------ one step
   step(i: Input) {
-    const dt = STEP; this.time += dt; this.hero.keep(); for (const f of this.foes) f.keep(); for (const s of this.shots) { s.px = s.x; s.pz = s.z; } for (const t of this.things) { t.px = t.x; t.pz = t.z; } for (const s of this.swarms) { s.px = s.x; s.pz = s.z; }
+    if (this.talking) i = this.listen(i); const dt = STEP; this.time += dt; this.hero.keep(); for (const f of this.foes) f.keep(); for (const s of this.shots) { s.px = s.x; s.pz = s.z; } for (const t of this.things) { t.px = t.x; t.pz = t.z; } for (const s of this.swarms) { s.px = s.x; s.pz = s.z; }
     for (const k of land.peace ? (['flask', 'dash'] as const) : (['flask', 'light', 'heavy', 'q', 'e', 'r', 'dash'] as const)) if (i.press[k]) this.buf = { k, t: 0.15 }; if (this.buf && (this.buf.t -= dt) <= 0) this.buf = null; if (i.press.use || (land.peace && i.press.light && this.meant(i))) this.use(i);
     if (this.queue.length) { const go = this.queue.filter((q) => (q.t -= dt) <= 0); this.queue = this.queue.filter((q) => q.t > 0); if (!this.hero.dead) for (const q of go) q.f(); }
     this.stepHero(i, dt); direct(this, dt); skills.field(this, dt); for (const f of this.foes) stepFoe(this, f, dt); spread(this); air.stepNotes(this, dt); air.stepShots(this, dt); air.stepWaves(this, dt); this.stepThings(dt); this.foes = this.foes.filter((f) => !f.gone); if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; for (const r of this.remains) r.t += dt; if (this.remains.length) this.remains = this.remains.filter((r) => r.t < REMAINS.life && !this.packs.some((p) => p.id === r.pack && p.state === 'done')); this.spoils.step(dt); this.live(dt); this.watch(dt);

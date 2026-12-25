@@ -57,7 +57,7 @@ function props(M: Mats, pack: Pack) {
 }
 
 /** things that move, open or get picked up. The ribbons of finds (…_tie) take a colour of their own */
-const LOOSE = { barrel: 32, hive: 12, goose: 6, chest: 6, chest_lid: 6, bundle: 40, bundle_tie: 40, parcel: 24, parcel_tie: 24, pouch: 24, pouch_tie: 24, coins: 30, dummy: 4, rack: 1, gate: 4 };
+const LOOSE = { barrel: 32, hive: 12, goose: 6, chest: 6, chest_lid: 6, bundle: 40, bundle_tie: 40, parcel: 24, parcel_tie: 24, pouch: 24, pouch_tie: 24, coins: 30, dummy: 4, rack: 1, gate: 4, waybill: 1, hammer: 1, comb: 3, bogbean: 3, bale: 1, lute: 1, hat: 1 };
 export type LooseKind = keyof typeof LOOSE;
 export class Loose {
   readonly group = new THREE.Group(); private sets = new Map<string, THREE.InstancedMesh>(); private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ'); private q2 = new THREE.Quaternion(); private e2 = new THREE.Euler(); private p = new THREE.Vector3(); private s = new THREE.Vector3(); private c = new THREE.Color();

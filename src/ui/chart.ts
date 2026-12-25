@@ -10,7 +10,7 @@ import { picture } from './art';
 
 const CELL = 4, SEE = 22, VK = 2, SK = 8;
 const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-export type Pin = 'you' | 'rest' | 'folk' | 'elite' | 'quiet' | 'mark' | 'chest' | 'new' | 'back' | 'way' | 'board' | 'smith' | 'trade' | 'inn'; const PIN: Record<Pin, number> = { you: 0, rest: 1, folk: 2, elite: 3, quiet: 4, mark: 5, chest: 6, new: 7, back: 8, way: 9, board: 10, smith: 11, trade: 12, inn: 13 }; export const PINS = Object.keys(PIN).length;
+export type Pin = 'you' | 'rest' | 'folk' | 'elite' | 'quiet' | 'mark' | 'chest' | 'new' | 'back' | 'way' | 'board' | 'smith' | 'trade' | 'inn'; export const PIN: Record<Pin, number> = { you: 0, rest: 1, folk: 2, elite: 3, quiet: 4, mark: 5, chest: 6, new: 7, back: 8, way: 9, board: 10, smith: 11, trade: 12, inn: 13 }; export const PINS = Object.keys(PIN).length;
 export function pin(c: CanvasRenderingContext2D, p: Pin, x: number, y: number, s: number, turn = 0) { const i = picture('pins'); c.save(); c.translate(x, y); if (turn) c.rotate(turn); c.drawImage(i, PIN[p] * 88, 0, 88, 88, -s / 2, -s / 2, s, s); c.restore(); }
 
 /** the drawing of one region and how much of it you have seen */
@@ -18,8 +18,10 @@ class Sheet {
   readonly w: number; readonly h: number; readonly nx: number; readonly nz: number; readonly cells = new Set<number>(); readonly veil: HTMLCanvasElement; readonly shown: HTMLCanvasElement; private bit = canvas(SEE * 2 * SK + 8, SEE * 2 * SK + 8); version = 0;
   constructor(readonly land: Land, walked: string) {
     const M = land.map; this.w = M.x1 - M.x0; this.h = M.z1 - M.z0; this.nx = Math.ceil(this.w / CELL); this.nz = Math.ceil(this.h / CELL); this.veil = canvas(this.w * VK, this.h * VK); this.shown = canvas(this.w * SK, this.h * SK); let b = ''; try { b = atob(walked); } catch { /* an old or broken save: start with a blank map */ }
-    const v = this.veil.getContext('2d')!, s = this.shown.getContext('2d')!; if (land.inside) { v.fillRect(0, 0, this.veil.width, this.veil.height); this.plan(s); return; } for (let i = 0; i < this.nx * this.nz; i++) if (((b.charCodeAt(i >> 3) || 0) >> (i & 7)) & 1) { this.cells.add(i); this.stamp(v, i); } s.drawImage(this.art, 0, 0, this.shown.width, this.shown.height); s.globalCompositeOperation = 'destination-in'; s.imageSmoothingQuality = 'high'; s.drawImage(this.veil, 0, 0, this.shown.width, this.shown.height); s.globalCompositeOperation = 'source-over';
+    const v = this.veil.getContext('2d')!, s = this.shown.getContext('2d')!; if (land.inside) { v.fillRect(0, 0, this.veil.width, this.veil.height); this.plan(s); return; } if (this.open) v.fillRect(0, 0, this.veil.width, this.veil.height); for (let i = 0; i < this.nx * this.nz; i++) if (((b.charCodeAt(i >> 3) || 0) >> (i & 7)) & 1) { this.cells.add(i); if (!this.open) this.stamp(v, i); } s.drawImage(this.art, 0, 0, this.shown.width, this.shown.height); s.globalCompositeOperation = 'destination-in'; s.imageSmoothingQuality = 'high'; s.drawImage(this.veil, 0, 0, this.shown.width, this.shown.height); s.globalCompositeOperation = 'source-over';
   }
+  /** in town you can ask the way, so nothing is hidden there */
+  get open() { return !!(this.land.inside || this.land.peace); }
   get art() { return picture(this.land.id === 'kingsacre' ? 'map' : `map_${this.land.id}`); }
   /** squares walked, as text for the save */
   get walked() { const b = new Uint8Array(Math.ceil((this.nx * this.nz) / 8)); for (const c of this.cells) b[c >> 3]! |= 1 << (c & 7); return btoa(String.fromCharCode(...b)); }
@@ -31,11 +33,11 @@ class Sheet {
   private stamp(v: CanvasRenderingContext2D, i: number) { const x = ((i % this.nx) + 0.5) * CELL * VK, y = (Math.floor(i / this.nx) + 0.5) * CELL * VK, r = SEE * VK, g = v.createRadialGradient(x, y, r * 0.45, x, y, r); g.addColorStop(0, '#000'); g.addColorStop(0.55, '#000a'); g.addColorStop(1, '#0000'); v.fillStyle = g; v.fillRect(x - r, y - r, r * 2, r * 2); }
   cell(x: number, z: number) { return Math.floor((z - this.land.map.z0) / CELL) * this.nx + Math.floor((x - this.land.map.x0) / CELL); }
   walk(x: number, z: number) {
-    const M = this.land.map, a = Math.floor((x - M.x0) / CELL), b = Math.floor((z - M.z0) / CELL); if (this.land.inside || a < 0 || b < 0 || a >= this.nx || b >= this.nz) return; const i = b * this.nx + a; if (this.cells.has(i)) return; this.cells.add(i); this.version++; this.stamp(this.veil.getContext('2d')!, i);
+    const M = this.land.map, a = Math.floor((x - M.x0) / CELL), b = Math.floor((z - M.z0) / CELL); if (this.land.inside || a < 0 || b < 0 || a >= this.nx || b >= this.nz) return; const i = b * this.nx + a; if (this.cells.has(i)) return; this.cells.add(i); if (this.open) return; this.version++; this.stamp(this.veil.getContext('2d')!, i);
     // redo only the square that changed
     const art = this.art, px = Math.round((a + 0.5) * CELL * SK - this.bit.width / 2), py = Math.round((b + 0.5) * CELL * SK - this.bit.height / 2), n = this.bit.width, c = this.bit.getContext('2d')!, k = art.width / this.w / SK; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, n, n); c.drawImage(art, px * k, py * k, n * k, n * k, 0, 0, n, n); c.globalCompositeOperation = 'destination-in'; c.drawImage(this.veil, (px / SK) * VK, (py / SK) * VK, (n / SK) * VK, (n / SK) * VK, 0, 0, n, n); const s = this.shown.getContext('2d')!; s.clearRect(px, py, n, n); s.drawImage(this.bit, px, py);
   }
-  known(x: number, z: number) { return this.land.inside || this.cells.has(this.cell(x, z)) || [[8, 0], [-8, 0], [0, 8], [0, -8]].some(([a, b]) => this.cells.has(this.cell(x + a!, z + b!))); }
+  known(x: number, z: number) { return this.open || this.cells.has(this.cell(x, z)) || [[8, 0], [-8, 0], [0, 8], [0, -8]].some(([a, b]) => this.cells.has(this.cell(x + a!, z + b!))); }
 }
 
 export class Chart {
@@ -77,7 +79,7 @@ export class Chart {
     const S = this.sheet(this.view), M = S.land.map, c = cv.getContext('2d')!, k = cv.width / S.w, at = (x: number, z: number): [number, number] => [(x - M.x0) * k, (z - M.z0) * k], u = cv.height / 900, h = G.hero; c.fillStyle = this.unseen(c)!; c.fillRect(0, 0, cv.width, cv.height); c.imageSmoothingQuality = 'high';
     const o = this.big ??= canvas(cv.width, cv.height), key = `${this.view}${S.version}`; if (o.width !== cv.width || o.height !== cv.height || this.bigV !== key) { o.width = cv.width; o.height = cv.height; const q = o.getContext('2d')!; q.imageSmoothingQuality = 'high'; q.drawImage(S.art, 0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(S.veil, 0, 0, o.width, o.height); this.bigV = key; } c.drawImage(o, 0, 0); this.pins(c, G, S, at, 40 * u, true);
     c.textAlign = 'center'; c.lineJoin = 'round'; for (const [id, p] of Object.entries(S.land.places) as [PlaceId, { x: number; z: number; r: number }][]) { if (!seen.has(id)) continue; const [x, y] = at(p.x, p.z + Math.min(8.4, p.r)), s = 34 * u; c.font = `700 ${s}px 'Grenze'`; c.strokeStyle = '#0a1c33'; c.lineWidth = s * 0.26; c.strokeText(TEXT.place[id][0], x, y); c.fillStyle = '#ffffff'; c.fillText(TEXT.place[id][0], x, y); }
-    if (this.mark?.land === this.view) pin(c, 'mark', ...at(...this.mark.at), (42 + Math.sin(time * 4) * 3) * u); const go = G.goalIn(this.view); if (go) pin(c, 'back', ...at(go.x, go.z), (44 + Math.sin(time * 4) * 3) * u); if (this.view === this.at) pin(c, 'you', ...at(h.x, h.z), 46 * u, Math.PI - h.face);
+    if (this.mark?.land === this.view) pin(c, 'mark', ...at(...this.mark.at), (42 + Math.sin(time * 4) * 3) * u); const go = G.goalIn(this.view); if (go) pin(c, 'back', ...at(go.x, go.z), (44 + Math.sin(time * 4) * 3) * u); if (this.view === this.at) pin(c, 'you', ...at(h.x, h.z), 46 * u, Math.PI - h.face); else { /* under a roof you are at its door */ const d = LANDS[this.at].inside && S.land.gates.find((g) => g.to === this.at); if (d) pin(c, 'you', ...at(d.x, d.z + 3), 46 * u); }
   }
   private big: HTMLCanvasElement | null = null; private bigV = '';
   /** a click on the large map, 0 to 1 in both directions */

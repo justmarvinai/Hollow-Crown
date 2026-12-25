@@ -12,15 +12,17 @@ export class Talking {
   }
   private say(L: Line[], acts: Act[] = []) { this.left = L.slice(); this.then = acts.slice(); this.next(); }
   /** the next line. False when there is nothing more to hear and it is your turn */
-  next(): boolean { const l = this.left.shift(); if (l) { this.line = l; if (!this.left.length) this.act(); return true; } this.act(); return false; }
+  next(): boolean { const l = this.left.shift(); if (l) { this.line = l; if (!this.left.length) this.carry(); return true; } this.carry(); return false; }
   /** the last line is on the page, so what it promises happens now */
-  private act() { for (const a of this.then.splice(0)) this.deed(a); }
+  private carry() { for (const a of this.then.splice(0)) this.deed(a); }
   get more() { return this.left.length > 0; }
   /** nothing left to say: a page with only a goodbye on it would be a waste of a click */
   get done() { return this.over; }
   private get asks(): Ask[] { return (FOLK_TEXT[this.who].asks ?? []).filter((a) => !a.when || a.when(this.story)); }
   private get services(): Service[] { return (FOLK_TEXT[this.who].services ?? []).filter((a) => !a.when || a.when(this.story)); }
   private key(a: Ask) { return `${this.who}:${a.t}`; }
+  /** what a service does, for its sign */
+  act(r: Reply): Act | null { return r.k === 'service' ? this.services[r.n]?.act ?? null : null; }
   /** what you can say now. An open question has to be answered first */
   get replies(): Reply[] { if (this.more) return []; if (this.answering) return this.talk.ask!.map((a, n) => ({ t: a.t, k: 'answer', n })); return [...this.services.map((a, n): Reply => ({ t: a.t, k: 'service', n })), ...this.asks.map((a, n): Reply => ({ t: a.t, k: 'ask', n, ...(this.story.heard.has(this.key(a)) ? { old: true } : {}) })), { t: '', k: 'bye', n: 0 }]; }
   choose(r: Reply) {

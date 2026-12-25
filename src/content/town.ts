@@ -28,9 +28,13 @@ export const FOLK: Record<FolkId, { spots: (Spot & { after?: QuestId; pick?: [Qu
   edda: { spots: [{ land: 'cross', x: 12.3, z: 6.6, face: 1.0, doing: 'bucket' }], passing: true },
   tam: { spots: [{ land: 'horse', x: -0.7, z: 0.42, face: 1.77, doing: 'drink' }], passing: true },
 };
+/** how the camera looks at somebody, where the usual way doesn't work. turn = round from the line between you, from = that line itself, far = metres, up = above their eyes */
+export const CLOSE: Partial<Record<FolkId, { turn?: number; from?: number; far?: number; up?: number }>> = { gerrit: { far: 2.05, up: -0.36, turn: -0.5 }, nell: { turn: -0.95 }, rolf: { turn: -0.85 } };
 export const FOLK_IDS = Object.keys(FOLK) as FolkId[];
 /** how close you have to be to talk, and how wide somebody is */
-export const TALK = { reach: 2.3, r: 0.36, bark: 6.5 };
+export const TALK = { reach: 2.3, r: 0.36, bark: 6.5, /** you step back a little when a conversation begins */ room: 1.85 };
+/** whoever sits stays sitting and only turns their head */
+export const SEATED: ReadonlySet<Doing> = new Set(['trunk', 'sit', 'lute', 'drink']);
 
 /** things that are used on the spot: the board on the square, your box in the inn */
 export const SPOTS: { id: 'board' | 'stash'; land: LandId; x: number; z: number; r: number }[] = [{ id: 'board', land: 'cross', x: 5.4, z: -8, r: 1.9 }, { id: 'stash', land: 'horse', x: -6.5, z: 3.4, r: 1.5 }];
@@ -48,7 +52,7 @@ export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through th
   count: { who: 'crewe', main: true, after: 'wages', goals: [{ k: 'packs', n: 5 }, { k: 'talk', who: 'crewe' }], pay: { coins: 60, xp: 160, item: { rare: 3 } } },
   hammer: { who: 'harm', goals: [{ k: 'find', what: 'hammer', at: [[36.4, -23.2, 0.8]], from: 'floor', place: 'floor' }, { k: 'talk', who: 'harm' }], pay: { xp: 120 } },
   cloth: { who: 'nell', goals: [{ k: 'find', what: 'bale', at: [[5.2, -39.6, 0.5]], from: 'gate', place: 'gate' }, { k: 'talk', who: 'nell' }], pay: { coins: 24, xp: 110 } },
-  wax: { who: 'grete', goals: [{ k: 'find', what: 'comb', at: [[-34.7, 2.5, 0.3], [-45.7, 2.4, 1.2], [-41.6, 11.6, 2.2]], place: 'orchard' }, { k: 'find', what: 'bogbean', at: [[-14.0, 28.0, 0], [-20.4, 24.6, 1], [-35.6, 34.6, 2]], place: 'pond' }, { k: 'talk', who: 'grete' }], pay: { xp: 110 } },
+  wax: { who: 'grete', goals: [{ k: 'find', what: 'comb', at: [[-34.7, 2.5, 0.3], [-45.7, 2.4, 1.2], [-41.6, 11.6, 2.2]], place: 'orchard' }, { k: 'find', what: 'bogbean', at: [[-14.0, 28.0, 0], [-20.4, 24.6, 1], [-18.4, 38.6, 2]], place: 'pond' }, { k: 'talk', who: 'grete' }], pay: { xp: 110 } },
   marsh: { who: 'alys', goals: [{ k: 'find', what: 'hat', at: [[32.6, 11.4, 0.4]], from: 'barley', place: 'barley' }, { k: 'talk', who: 'alys' }], pay: { xp: 110, item: { rare: 2, kind: 'weapon' } } },
   map: { who: 'jost', goals: [{ k: 'places', of: ['gate', 'floor', 'barley', 'orchard', 'pond', 'candles'] }, { k: 'talk', who: 'jost' }], pay: { coins: 40, xp: 100 } },
   lute: { who: 'rolf', goals: [{ k: 'find', what: 'lute', at: [[-40.4, -30.6, 0.9]], place: 'candles' }, { k: 'talk', who: 'rolf', or: 'berta' }], pay: { xp: 90 } },

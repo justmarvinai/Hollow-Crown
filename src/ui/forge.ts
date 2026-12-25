@@ -1,0 +1,58 @@
+/** The right half of the page at Harm's forge: work a piece over, change one stat, or take it apart. sim/gear.ts has the rules. */
+import { CHARMS, TONE, type StatId } from '../content/items';
+import { FORGE } from '../content/town';
+import { BAG_TEXT as B } from '../content/text/bag';
+import { ITEMS } from '../content/text/items';
+import { kindOfText, nameOf } from '../content/text/names';
+import { TOWN_TEXT } from '../content/text/town';
+import { armourOf, edgeOf, itemKind, setOf, show, statsOf, type Gear, type Item } from '../sim/gear';
+import type { Rng } from '../sim/math';
+import { cell, icon } from './icons';
+import { button, h, rule, swap, tabs, type Kid } from './kit';
+import { glyph, type Sign } from './signs';
+import { larder } from './town';
+
+const T = TOWN_TEXT.smith; type Way = 'better' | 'turn' | 'apart'; const WAYS: { id: Way; sign: Sign }[] = [{ id: 'better', sign: 'hammer' }, { id: 'turn', sign: 'dice' }, { id: 'apart', sign: 'crack' }];
+export type ForgeOn = { gear: () => Gear; rng: () => Rng; sound: (n: string, v?: number, r?: number) => void; /** something changed. worn = on the hero as well */ changed: (worn: boolean) => void; /** the grid has to be drawn again */ again: () => void; /** money at the top of the page */ sign: (s: StatId) => Sign };
+export class ForgePage {
+  private way: Way = 'better'; private box!: HTMLElement; private line = -1; id = 0; private lit = false;
+  constructor(private on: ForgeOn) {}
+  private get g() { return this.on.gear(); }
+  private get item(): Item | null { return this.g.any(this.id); }
+  private get worn() { return Object.values(this.g.worn).some((i) => i?.id === this.id); }
+  open(): HTMLElement { this.box = h('div', 'panel forge tiltr'); this.fill(false); return this.box; }
+  pick(id: number) { this.id = id; this.line = -1; this.lit = false; this.fill(true); }
+  private toWay(w: Way) { this.way = w; this.line = -1; this.lit = false; this.fill(true); }
+  private fill(fresh: boolean) {
+    const g = this.g, i = this.item, kids: Kid[] = [h('div', 'heap', larder('scrap'), h('b', '', String(g.scrap)), h('span', '', T.scrap)), tabs(WAYS.map((w) => ({ ...w, t: T.ways[w.id] })), this.way, (w) => this.toWay(w), { cls: 'icons', step: false }), h('p', 'mid lead', T[this.way].line), rule('vee'), ...(i ? this.about(i) : [h('p', 'mid soft pickone', T.pick), h('div', 'grow')])];
+    if (i) kids.push(...this[this.way](i)); if (this.way === 'apart') { const L = g.bag.filter((q) => q.junk), n = L.reduce((s, q) => s + g.scrapOf(q), 0); kids.push(button(T.apart.junk(L.length, n), () => this.junk(), { off: !L.length, quiet: true, sign: 'bin' })); } if (fresh) swap(this.box, ...kids); else this.box.replaceChildren(...(kids.filter(Boolean) as Node[]));
+  }
+  private about(i: Item): Kid[] { const k = cell(i, 'div'), n = h('h2', nameOf(i).length > 20 ? 'long' : '', nameOf(i)); k.classList.add('huge'); if (this.lit) k.classList.add('lit'); const kind = h('p', 'kind', `${ITEMS.rarity[i.rare]}. ${kindOfText(i)}`); kind.style.color = TONE[i.rare]; return [h('div', 'top2', k, h('div', '', n, kind, h('p', 'soft', i.up ? `${B.level(i.lvl)}. ${T.stars(i.up)}` : B.level(i.lvl))))]; }
+  /** what it takes, like a list of ingredients: what you have, what it needs */
+  private costs(s: number, c: number) { const g = this.g, row = (pic: HTMLElement, name: string, have: number, need: number) => h('div', have < need ? 'need short' : 'need', pic, h('span', '', name), h('b', '', `${have} / ${need}`)); return h('div', 'needs', row(larder('scrap'), T.scrap, g.scrap, s), row(icon('coins'), T.money, g.coins, c)); }
+  private poor(s: number, c: number) { return this.g.scrap < s || this.g.coins < c; }
+  private lines(i: Item): [StatId, number][] { return i.base in CHARMS ? [CHARMS[i.base]!, ...statsOf(i)] : statsOf(i); }
+
+  private better(i: Item): Kid[] {
+    const n = i.up ?? 0, pips = h('div', 'passes', ...Array.from({ length: FORGE.up }, (_, k) => h('i', k < n ? 'on' : k === n ? 'next' : ''))); if (n >= FORGE.up) return [pips, ...this.compare(i, i), h('div', 'grow'), h('p', 'done', glyph('star'), T.better.most)]; const [s, c] = this.g.betterCost(i), next = { ...i, up: n + 1 };
+    return [pips, ...this.compare(i, next), h('div', 'grow'), this.costs(s, c), button(this.poor(s, c) ? T.poor : T.better.act, () => this.act(), { cls: this.poor(s, c) ? '' : 'on', off: this.poor(s, c), key: 'F', quiet: true })];
+  }
+  private compare(a: Item, b: Item): Kid[] {
+    const big = itemKind(a.base) === 'weapon' ? [B.damage, edgeOf(a), edgeOf(b), 'sword'] as const : setOf(a.base) ? [B.armour, armourOf(a), armourOf(b), 'shield'] as const : null, row = (sign: Sign, name: string, x: string, y: string) => h('div', x === y ? 'gain' : 'gain more', glyph(sign), h('span', '', name), h('b', '', x), x !== y && glyph('up', 'to'), x !== y && h('b', 'up', y)), L = this.lines(a), M = this.lines(b); return [h('div', 'gains', big && row(big[3], big[0], String(big[1]), String(big[2])), ...L.map(([s, v], k) => row(this.on.sign(s), ITEMS.stat[s], show(s, v), show(s, M[k]![1]))))];
+  }
+  private turn(i: Item): Kid[] {
+    if (!i.stats.length) return [h('p', 'mid soft', T.turn.none), h('div', 'grow')]; const o = i.turn, [s, c] = this.g.turnCost(i), poor = this.poor(s, c), all = statsOf(i); if (this.line < 0) this.line = o?.n ?? 0;
+    if (o?.offer) { const alt = (q: [StatId, number]) => statsOf({ ...i, stats: i.stats.map((x, k) => (k === o.n ? q : x)) })[o.n]!, one = ([st, v]: [StatId, number], k: number, old = false) => { const b = h('button', `offer${old ? ' old' : ''}`, h('b', 'cap', String(k + 1)), glyph(this.on.sign(st)), h('strong', '', show(st, v)), h('span', '', ITEMS.stat[st]), old && h('small', '', T.turn.keep)) as HTMLButtonElement; b.type = 'button'; b.onclick = () => this.choose(old ? -1 : k); return b; }; return [h('p', 'gilt mid', T.turn.choose), h('div', 'offers', ...o.offer.map((q, k) => one(alt(q), k)), one(all[o.n]!, o.offer.length, true)), h('div', 'grow')]; }
+    const row = ([st, v]: [StatId, number], k: number) => { const shut = !!o && o.n !== k, b = h('button', `offer${k === this.line ? ' on' : ''}${shut ? ' shut' : ''}`, glyph(this.on.sign(st)), h('strong', '', show(st, v)), h('span', '', ITEMS.stat[st])) as HTMLButtonElement; b.type = 'button'; b.disabled = shut; b.onclick = () => { this.line = k; this.on.sound('tick', 0.3); this.fill(false); }; return b; };
+    return [h('div', 'offers', ...all.map(row)), o && h('p', 'soft mid', T.turn.only), h('div', 'grow'), this.costs(s, c), button(poor ? T.poor : T.turn.act, () => this.act(), { cls: poor ? '' : 'on', off: poor, key: 'F', quiet: true })];
+  }
+  private apart(i: Item): Kid[] { const n = this.g.scrapOf(i), no = this.worn ? T.apart.worn : i.lock ? T.apart.locked : ''; return [h('div', 'needs', h('div', 'need', larder('scrap'), h('span', '', T.apart.gives(n)))), h('div', 'grow'), no ? h('p', 'warn mid', no) : button(T.apart.act, () => this.act(), { cls: 'x', key: 'F', quiet: true })]; }
+  private choose(k: number) { const i = this.item; if (!i || !this.g.choose(i.id, k)) return; this.on.sound('press', 0.4); if (k >= 0) this.on.sound('forge', 0.6, 1.15); this.done(k >= 0); }
+  private junk() { const [n] = this.g.apartJunk(); if (!n) return; this.on.sound('apart', 0.8); if (!this.item) this.id = 0; this.done(false); }
+  private done(lit: boolean) { this.lit = lit; this.on.changed(this.worn); this.on.again(); }
+  /** F, or the button */
+  act() {
+    const i = this.item, g = this.g, no = () => this.on.sound('denied', 0.4); if (!i) return; if (this.way === 'better') { if (!g.better(i.id)) return no(); this.on.sound('forge', 0.8); this.done(true); } else if (this.way === 'turn') { if (!g.turn(i.id, Math.max(0, this.line), this.on.rng())) return no(); this.on.sound('forge', 0.6, 0.9); this.done(false); } else { if (this.worn || !g.apart(i.id)) return no(); this.on.sound('apart', 0.8); this.id = 0; this.done(false); }
+  }
+  key(c: string): boolean { if (c === 'KeyF') { this.act(); return true; } const n = /^(?:Digit|Numpad)([1-3])$/.exec(c), i = this.item, o = i?.turn?.offer; if (n && this.way === 'turn' && o) { const k = +n[1]! - 1; this.choose(k < o.length ? k : -1); return true; } if (n) { this.toWay(WAYS[+n[1]! - 1]!.id); return true; } return false; }
+}

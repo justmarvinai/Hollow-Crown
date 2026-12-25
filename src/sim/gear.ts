@@ -106,7 +106,7 @@ export class Gear {
   /** a sealed sack: one thing, picked by luck */
   sack(day: number, seed: number, lvl = day * 2 + 1): Item | null { const p = this.sackCost(day); if (this.full || this.coins < p || !this.stall) return null; this.coins -= p; const r = rng(seed * 31 + day * 977 + ++this.stall.sacks * 65537), i = make(r, { lvl, rare: rarity(r, STALL.boost, 0, this.luck), party: [this.cls], own: this.powers }); this.found(i); this.add(i); return this.bag[this.bag.length - 1]!; }
   // ---------- Harm's forge. A thing can be in the bag or on you
-  private any(id: number) { return this.get(id) ?? Object.values(this.worn).find((i) => i?.id === id) ?? null; }
+  any(id: number) { return this.get(id) ?? Object.values(this.worn).find((i) => i?.id === id) ?? null; }
   betterCost(i: Item): [number, number] { const n = i.up ?? 0; return [FORGE.upScrap[n] ?? 0, Math.max(2, Math.round(priceOf(i) * FORGE.upCoins * (1 + 0.35 * n)))]; }
   /** one pass: the whole piece gets a little better */
   better(id: number): boolean { const i = this.any(id); if (!i || (i.up ?? 0) >= FORGE.up) return false; const [s, c] = this.betterCost(i); if (this.scrap < s || this.coins < c) return false; this.scrap -= s; this.coins -= c; i.up = (i.up ?? 0) + 1; return true; }

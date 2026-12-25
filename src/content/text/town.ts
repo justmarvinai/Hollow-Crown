@@ -146,25 +146,24 @@ export const PICK_END: Record<string, string> = { 'marsh.work': 'Alys has the ha
 
 const pence = (n: number) => (n === 1 ? '1 penny' : `${n} pence`);
 export const TOWN_TEXT = {
-  land: { kingsacre: ['Kingsacre', 'The west fields'], cross: ['Harrow Cross', 'Market on Thursdays, if anybody comes.'], horse: ['The Spare Horse', 'Beds and soup.'] } as Record<'kingsacre' | 'cross' | 'horse', [string, string]>,
+  land: { kingsacre: ['Kingsacre', 'The west fields'], cross: ['Harrow Cross', 'It has a wall, on one side.'], horse: ['The Spare Horse', 'Beds and soup.'] } as Record<'kingsacre' | 'cross' | 'horse', [string, string]>,
   talk: (n: string) => `Talk to ${n}`, board: 'Read the board', box: 'Open your box', sleep: 'Go up and rest', bye: 'That is all.', more: 'Go on', skip: 'Skip', asked: 'Asked before', you: 'You',
   poor: 'You do not have the money.',
 
   quest: { fresh: 'New quest', step: 'Next', done: 'Quest done', count: (n: number, m: number) => `${n} of ${m}`, coins: (n: number) => pence(n), xp: (n: number) => `${n} experience`, jobDone: 'Job done. The board pays.' },
-  journal: { tab: 'Journal', open: 'To do', board: 'From the board', closed: 'Done', none: 'Nothing to do. That will not last.', noneBoard: 'You have not read the board on the square today.', follow: 'Follow this', following: 'You are following this', from: (n: string) => `From ${n}`, pay: 'Pays', today: (n: number) => `Day ${n}` },
+  journal: { tab: 'Journal', open: 'To do', board: 'From the board', closed: 'Done', none: 'Nothing to do. That will not last.', noneBoard: 'You have not read the board on the square today.', follow: 'Follow this', following: 'You are following this', from: (n: string) => `From ${n}`, pay: 'Pays', item: 'Something to use', today: (n: number) => `Day ${n}` },
   notices: { title: 'The board', line: 'Three jobs a day. Paid by the notice. T. Crewe', take: 'Take the money', taken: 'Paid', left: (n: number, m: number) => `${n} of ${m}`, tomorrow: 'New notices tomorrow.', close: 'Close',
     kind: { harvester: ['Reapers', 'They are cutting what is already cut. Put some of them down.'], levy: ['Levies', 'Nobody called them up and nobody can send them home.'], birdscarer: ['Birdscarers', 'They throw at anything that moves. This week it was my hat.'], binder: ['Binders', 'They get the others up again.'], thresher: ['Wat', 'He has not stopped since May.'] } as Record<string, [string, string]>,
     chests: ['Lost property', 'Chests are standing about in Kingsacre. Open some before somebody else does.'], elite: ['The noise', 'It is Wat, at the Threshing Floor. People here would like to sleep.'], pack: (p: string) => [p, 'Clear it, please. The cart has to get through.'] as [string, string],
     what: (j: Job, place: (p: string) => string, kind: (k: string) => string) => (j.k === 'kind' ? `Put down ${j.n} ${kind(j.kind).toLowerCase()}` : j.k === 'chests' ? `Open ${j.n} chests` : j.k === 'elite' ? 'Put Wat down' : `Clear ${place(j.place)}`) },
 
-  smith: { tab: "Harm's forge", title: 'The forge', scrap: 'Scrap', ways: { better: 'Work over', turn: 'Change a stat', apart: 'Take apart' }, pick: 'Pick something from your bag, or something you are wearing.',
+  smith: { tab: "Harm's forge", title: 'The forge', scrap: 'Scrap', money: 'Pence', ways: { better: 'Work over', turn: 'Change a stat', apart: 'Take apart' }, pick: 'Pick something from your bag, or something you are wearing.',
     better: { line: 'Every pass makes a piece and its stats a little better. Five passes and it is as good as it gets.', act: 'Work it over', most: 'It will not get any better than this.', step: (n: number, m: number) => `Pass ${n} of ${m}`, done: 'Better' },
     turn: { line: 'Pick one stat. Harm offers you two others for it, and you keep whichever you like. From then on only that one can change.', act: 'See what he can do', keep: 'Keep the old one', none: 'There is nothing on this to change.', only: 'Only this one can still change.', choose: 'Which one?' },
     apart: { line: 'You get scrap for it, and it is gone.', act: 'Take it apart', junk: (n: number, s: number) => (n ? `Take all junk apart (${n}) for ${s} scrap` : 'No junk to take apart'), locked: 'It is locked.', worn: 'Not while you are wearing it.', gives: (n: number) => `${n} scrap` }, cost: 'Costs', poor: 'Not enough', stars: (n: number) => `Worked over ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}` },
   trade: { tab: 'Gerrit Pole', line: 'New things every morning.' },
-  dye: { title: 'What shall it be?', done: (n: number) => `Wear it, ${pence(n)}`, line: 'Hair, beard and cloth. The rest she cannot help with.' },
+  dye: { tab: 'Nell Tabb', title: 'What shall it be?', done: (n: number) => `Wear it, ${pence(n)}`, line: 'Hair, beard and cloth. The rest she cannot help with.' },
   table: { title: 'What there is', line: 'One meal at a time. It lasts until the end of the day.', free: 'On the house', eaten: 'You are full of this already', soup: ['Pea soup', 'You can take more.'], beef: ['Cold beef', 'Your critical hits do more.'], tart: ['Plum tart', 'You find better things.'] } as { title: string; line: string; free: string; eaten: string } & Record<MealId, [string, string]>,
   bed: (n: number) => `A bed until morning, ${pence(n)}.`, slept: 'Up early. The fields are full again.',
   stash: { tab: 'Your box', title: 'Your box', line: 'All your characters share it.', full: 'The box is full', put: 'Put in', take: 'Take out', click: 'Right-click moves a thing across.' },
-  map: { lands: 'Regions', all: 'Estmere', here: 'You are here', shut: 'Nobody goes there yet', way: (n: string) => `To ${n}`, legend: { board: 'The board', smith: 'Smith', trade: 'Trader', tailor: 'Tailor', herbs: 'Herbs', inn: 'The Spare Horse', maps: 'Maps', clerk: 'Clerk', quest: 'Somebody wants you' } },
 };

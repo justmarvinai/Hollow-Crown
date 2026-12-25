@@ -3,7 +3,7 @@ import type { V } from '../anim/v3';
 import { BANNER, DISCORD, GATE, PULL, RUSH, SWING } from '../content/abilities';
 import { ARM_OF, ROLE } from '../content/arms';
 import { BARREL, FOES, MOVES } from '../content/moves';
-import { barley, height } from '../sim/field';
+import { barley, height, land as region, LANDS } from '../sim/field';
 import type { Ev } from '../sim/fight';
 import { clamp } from '../sim/math';
 import type { Col } from '../render/fx';
@@ -117,6 +117,10 @@ export function react(w: Show, e: Ev) {
 
     // ---- the field
     case 'pack': if (e.state === 'done') { w.slow = Math.max(w.slow, 0.26); S.play('done', { v: 0.45, vary: 0, delay: 0.25 }); } else if (e.state === 'fight') S.play('bell', { v: 0.28, vary: 0, r: 0.8 }); break;
+    case 'find': { const p = w.at(e.x, e.z, 0.35); S.play('take', { v: 0.6, r: 1.1 }); for (let i = 0; i < 16; i++) fx.glow([p[0] + (Math.random() - 0.5) * 0.5, p[1], p[2] + (Math.random() - 0.5) * 0.5], 0.1, 1.3, [1.35, 1.2, 0.8], 0.8, 1 + Math.random() * 1.4); fx.star(p, 1.1, 1.1, [1.4, 1.25, 0.8], 0.22, 0); break; }
+    case 'quest': { const d = e.step.what; if (e.step.id === 'board') S.play('onward', { v: d === 'done' ? 0.5 : 0.25, r: 1.1, vary: 0 }); else S.play(d === 'new' ? 'quest' : d === 'done' ? 'finish' : 'onward', { v: d === 'count' ? 0.3 : 0.6, vary: 0 }); break; }
+    case 'paid': if (e.coins && e.quest !== 'board') S.play('coin', { v: 0.5, delay: 0.5 }); break;
+    case 'way': if (LANDS[e.to].inside || region.inside) S.play('door', { v: 0.6 }); break;
     case 'cleared': S.play('done', { v: 0.7, vary: 0, r: 0.84, delay: 0.8 }); break; case 'day': S.play('bell', { v: 0.6, vary: 0 }); break; case 'place': S.play('place', { v: e.first ? 0.55 : 0.25, vary: 0 }); break;
     case 'camp': S.play('rest', { v: 0.6, vary: 0 }); for (let i = 0; i < 24; i++) fx.glow([here[0] + (Math.random() - 0.5) * 1.4, here[1] - 1, here[2] + (Math.random() - 0.5) * 1.4], 0.13, 0.9, [0.8, 1.1, 0.7], 1.6, 0.9); break;
     case 'heal': fx.ring(w.at(h.x, h.z, 1), 1.6, 0.4, [0.7, 1, 0.75], 0.5); if (e.n > 20) { S.play('heal', { v: 0.7, vary: 0 }); w.say({ x: h.x, y: height(h.x, h.z) + 2.1, z: h.z, text: '', big: false, kind: 'heal' }); } break;

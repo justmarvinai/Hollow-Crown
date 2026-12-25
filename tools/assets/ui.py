@@ -284,6 +284,41 @@ def crest(c):
     elif c == 'cantor': put(T, 50, 48, .98, bell)
     else: put(T, 50, 50, .98, axe, a=38); T.lay(shadow=(0, 3, 3, .7)); T.at(60, 63, .60, 0, False, 50, 50, 8); put(T, 50, 50, .98, axe, a=-38, flip=True, up=8)
     T.lay(shadow=(0, 3, 3, .7)); T.save('crest_' + c, 82)
+def larder():
+    """the three meals of The Spare Horse and a heap of scrap iron, 140 each, four across"""
+    W = Image.new('RGBA', (280 * 4, 280))
+    def plate(T, col='pewter', y=88, r=60, ry=.44): T.ring(70, y, 20, [(r, 0), (r * .97, 5), (r * .72, 1.5), (0, 1.5)], col, ry=ry, z=0); T.lay(shadow=(0, 4, 5, .6), line=1.1)
+    for k in range(4):
+        T = Toy(140, 140, 2, 4, seed=k + 21)
+        if k == 0:                                                                                                # a wooden bowl of green soup with an ear of bread and a spoon
+            T.relief([(16, 66), (124, 66), (119, 88), (104, 108), (84, 118), (56, 118), (36, 108), (21, 88)], [(40, 78, 12), (70, 84, 17), (100, 78, 10), (56, 102, 12), (86, 102, 9)], 'wood', jit=.05); T.cast(cutbox(50, 113, 90, 122, 3), [(0, 0), (3, 4)], 'wood', z=2); T.lay(shadow=(0, 4, 5, .6), line=1.1)
+            T.ring(70, 66, 18, [(56, 2), (55, 7), (49, 7), (47, 1)], 'wood', ry=.40, z=8); T.lay(shadow=None); T.ring(70, 67, 16, [(47.5, 0), (32, 1.4), (15, .6), (0, 1.8)], '#7fae3a', ry=.38, z=6, jit=.07, wob=1.4)
+            for x, y, u in ((52, 64, 5), (62, 73, 4.4), (84, 70, 5), (92, 62, 4), (74, 60, 4), (44, 70, 4)): T.ball(x, y, u, '#a9d24a', z=9, flat=.8)
+            T.lay(shadow=None); T.blade([(88, 68), (104, 44), (120, 16)], [2.6, 2.8, 4], 3.4, 'wood', z=16); T.at(33, 56, .92, -26, False, 50, 50); T.relief([(22, 30), (50, 20), (78, 28), (86, 50), (76, 74), (48, 82), (22, 72), (14, 50)], [(36, 40, 11), (62, 38, 12), (48, 60, 14), (68, 60, 9), (30, 58, 9)], '#d08a3c', z=16, jit=.08, paint=lambda x, y: '#f3d69a' if y > 62 else None); T.at(); T.lay(shadow=(0, 2, 3, .5))
+        if k == 1:                                                                                                # cold beef in slices on pewter, a knife across, pickled onions
+            plate(T, y=86, r=64)
+            T.at(48, 68, 1.12, -12, False, 50, 50); T.relief([(12, 44), (30, 22), (62, 16), (86, 30), (92, 56), (76, 78), (44, 84), (18, 70)], [(34, 42, 17), (58, 34, 19), (74, 54, 14), (48, 62, 19), (30, 62, 12)], '#8a4226', z=5, jit=.07); T.at(); T.lay(shadow=(0, 3, 4, .6))
+            for i, (x, y) in enumerate(((74, 72), (86, 76), (98, 81))): e = [(x + 17 * math.cos(a) * (1.02 if a < 3 else .94), y + 23 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 12)[:-1]]; T.cast(e, [(0, 0), (1.6, 3), (3, 3)], '#f3d9b4', z=9 + i * 5); q = [(x + .5 + (u - x) * .80, y + (v - y) * .84) for u, v in e]; T.star(q, '#b8433a', 1.6, z=12 + i * 5, tip=(x - 3, y - 5), jit=.05); T.blade([(x - 6, y - 8), (x + 2, y - 2), (x + 5, y + 9)], [.6, 1.4, .5], 1, '#f3d9b4', z=13.4 + i * 5); T.lay(shadow=(-1, 1, 2, .5))
+            for x, y, u in ((38, 104, 8), (54, 109, 7), (28, 96, 6)): T.ball(x, y, u, '#f2ecd8', z=6); T.blade([(x, y - u * .7), (x + 1, y - u * 1.6)], [1.6, .4], 1, 'straw', z=11)
+            T.at(72, 100, 1, 0); T.lay(shadow=(0, 2, 2, .5)); T.at(); T.mesh([(64, 112, 0), (120, 96, 0), (131, 98, 1), (122, 106, 0), (68, 121, 0), (90, 110, 4)], [(0, 1, 5), (1, 2, 5), (2, 3, 5), (3, 4, 5), (4, 0, 5)], 'steel', z=14); T.blade([(66, 116), (44, 122), (30, 127)], [4, 5, 4], 4.6, 'leather', z=14); T.lay(shadow=(0, 2, 2, .6))
+        if k == 2:                                                                                                # a plum tart with a lattice, one piece gone
+            plate(T, 'bone', y=90, r=62)
+            out = [(56 * math.cos(a), 56 * math.sin(a) * .5) for a in np.linspace(.62, 2 * math.pi + .06, 26)]; top = [(70 + x, 70 + y) for x, y in out] + [(70, 70)]; low = [(x, y + 15) for x, y in top]
+            T.mesh([(x, y, 0) for x, y in low] + [(x, y, 6) for x, y in top], [(i, i + 1, 27 + i + 1, 27 + i) for i in range(26)] + [(26, 0, 27, 53)], ['#d9a04c'] * 25 + ['#7a2a5a'] * 2, .09, z=4); T.lay(shadow=(0, 3, 4, .6)); s = lambda k_: [(70 + (x - 70) * k_, 70 + (y - 70) * k_) for x, y in top]
+            T.cast(top, [(0, 0), (2.5, 4.6), (5.5, 4.6), (7.5, 1.6)], '#e6b45c', z=8, top='gem:#8a2f6c'); T.lay(shadow=None); c = T.mask(s(.86))
+            for x, y in ((38, 66), (52, 58), (70, 52), (90, 56), (54, 76), (70, 64), (86, 70), (68, 84), (50, 88), (102, 66), (34, 76)):
+                if inside(s(.84), x, y): T.at(x, y, 1, 0); T.star([(9 * math.cos(a), 5.4 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 8)[:-1]], 'gem:#a83a7c', 3.4, tip=(-1.5, -1.6)); T.at()
+            T.lay(shadow=(0, .8, .8, .5))
+            for a, b in (((22, 62), (76, 94)), ((42, 48), (92, 78)), ((66, 42), (112, 68)), ((28, 80), (88, 44)), ((50, 92), (112, 56))):
+                n = 9; P = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, n)]; P = [p for p in P if inside(s(.9), *p)]
+                if len(P) > 1: T.blade(P, 2.7, 2.6, '#f0c877'); T.lay(shadow=(0, 1.4, 1, .55))
+        if k == 3:                                                                                                # what is left of a bad helmet: a plate, a ring, a hinge, nails
+            T.at(52, 80, .9, 14, False, 50, 50); T.relief([(8, 40), (38, 14), (84, 20), (98, 52), (72, 88), (30, 84)], [(42, 38, 12), (70, 46, 14), (48, 66, 10)], 'iron', jit=.07); [T.ball(x, y, 4, 'pewter', z=8) for x, y in ((26, 44), (48, 24), (82, 34), (80, 66), (40, 78))]; T.at(); T.lay(shadow=(0, 4, 5, .6), line=1.2, bright=.06)
+            T.ring(92, 76, 12, [(28, 0), (25, 6), (19, 6), (16, 0)], 'steel', a=.2, ry=.86, z=6); T.lay(shadow=(0, 3, 3, .6)); T.at(86, 104, .95, -18, False, 50, 50); T.cast([[(12, 36), (88, 36), (94, 50), (88, 64), (12, 64), (6, 50)], ngon(28, 50, 6, 7), ngon(72, 50, 6, 7)], [(0, 0), (4, 5)], 'brass', z=10); T.at(); T.lay(shadow=(0, 3, 3, .6))
+            for x, y, a in ((30, 98, 58), (58, 34, -72), (112, 46, 38)): T.at(x, y, .56, a, False, 50, 50); T.blade([(50, 14), (50, 96)], [5.4, .8], [6, 1], 'pewter', z=16); T.star(ngon(50, 10, 13, 6), 'steel', 7, z=20)
+            T.at(); T.lay(shadow=(0, 2, 2, .6), bright=.04)
+        W.paste(T.image(), (280 * k, 0))
+    keep(W, 'larder', 84)
 def pins():
     """signs for the map: hero, rest, people, elite, done, mark, chest, somebody with news, somebody waiting for you, way out, board, smith, trader, inn. 44 each"""
     W = Image.new('RGBA', (88 * 14, 88))
@@ -332,7 +367,7 @@ def marks():
 
 
 def job(a): globals()[a[0]](*a[1:])
-JOBS = [('tileset', c) for c in CLS] + [('beast', c) for c in CLS] + [('crest', c) for c in CLS] + [('crownlet',), ('logo',), ('orbs',), ('pins',), ('cursors',), ('marks',)]
+JOBS = [('tileset', c) for c in CLS] + [('beast', c) for c in CLS] + [('crest', c) for c in CLS] + [('crownlet',), ('logo',), ('orbs',), ('larder',), ('pins',), ('cursors',), ('marks',)]
 if __name__ == '__main__':
     from multiprocessing import Pool
     want = sys.argv[1:]; L_ = [j for j in JOBS if not want or j[0] in want or '_'.join(map(str, j)) in want]
