@@ -167,6 +167,8 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - Somebody seen for the first time goes through `prime` in `crowd.ts`, one piece per frame, and their pictures through `pic` in `assets.ts` and the queue in `Wardrobe`. Draw them any other way and the game stops for half a second. `Crowd.flush(n)` makes every piece visible again, so call it after hiding parts, not before.
 - A companion counts blows with `role.soak`, not only with their gear. Whatever shows or compares how tough they are needs both.
 - After any change to enemies or gear, run bots with companions as well and look at how low *they* get. For a while nobody could ever go down and no test said so.
+- Pockets and whatever else is sewn to a skirt or apron: place them with `cloth.spot(angle, height)` and give them `cloth.cling` in place of a bone. Placed on the body (`s.on`) they end up behind the cloth.
+- `stitched(…)` gets places in the world. A small piece with a frame of its own needs `own=True`, or its writing and lines are silently missing.
 - `poor` people carry nothing and teach nothing. Use it for everybody who is added only to make a fight bigger.
 - The light follows `fight.clock` (`src/content/sky.ts`). For pictures at a certain hour set `HC.game.fight.clock` before `HC.play`; `world.mood('noon')` holds the clock's hands off, for example for maps.
 - A glow laid over buttons swallows their clicks even when it looks empty. Decoration gets `pointer-events: none`.

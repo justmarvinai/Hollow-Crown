@@ -99,12 +99,16 @@ class Stand:
         def ay(u, v): y = y0 + (y1 - y0) * v; y = y if hem is None else y + hem(u) * v; th = u * 2 * np.pi if shut else a0 + (a1 - a0) * (.5 + (u - .5) * (1 + taper * (v - 1))); return th, y
         def fn(u, v): th, y = ay(np.asarray(u, float), np.asarray(v, float)); r = R(th, y) + lift; return np.stack([np.sin(th) * r, y, np.cos(th) * r], 1)
         names = [f'skirt{i}_{j}' for i in range(8) for j in range(3)] + ['pelvis']
-        def skin(q):
-            th, y = ay(q[:, 0], q[:, 1]); t = np.mod(th / (2 * np.pi), 1) * 8; i = np.floor(t).astype(int); g = t - i; g = g * g * (3 - 2 * g) * .5 + g * .5; w = np.clip((rows[0] - y) / (rows[0] - rows[1]), 0, 2); W = np.zeros((len(q), 25)); r = np.arange(len(q)); up = ss(rows[0] - .02, rows[0] + .05, y)
+        def hold(th, y):
+            q = th; t = np.mod(th / (2 * np.pi), 1) * 8; i = np.floor(t).astype(int); g = t - i; g = g * g * (3 - 2 * g) * .5 + g * .5; w = np.clip((rows[0] - y) / (rows[0] - rows[1]), 0, 2); W = np.zeros((len(q), 25)); r = np.arange(len(q)); up = ss(rows[0] - .02, rows[0] + .05, y)
             for j in range(3):
                 h = np.clip(1 - np.abs(w - j), 0, 1) * (1 - up); np.add.at(W, (r, (i % 8) * 3 + j), h * (1 - g)); np.add.at(W, (r, ((i + 1) % 8) * 3 + j), h * g)
             W[:, 24] = up; return names, W
-        p = Piece(name, paint, skin, sheet=fn, res=res, closed=shut, thick=thick, relief=relief, density=density, flip=True); p.group = group; return p
+        def spot(th, y, out=0.):
+            """a place on the cloth and the way out, for whatever is sewn on there"""
+            at = lambda a, b: (lambda r: A(np.sin(a) * r, b, np.cos(a) * r))(R(A(a), A(b))[0] + lift); n = norm(np.cross(at(th + .06, y) - at(th - .06, y), at(th, y + .01) - at(th, y - .01))); return at(th, y) + n * out, n
+        # what is sewn on moves with the cloth below it: give it .cling in place of a bone
+        p = Piece(name, paint, lambda q: hold(*ay(q[:, 0], q[:, 1])), sheet=fn, res=res, closed=shut, thick=thick, relief=relief, density=density, flip=True); p.cling = lambda x: hold(np.arctan2(x[:, 0], x[:, 2]), x[:, 1]); p.spot = spot; p.group = group; return p
 
     # ---------- small things ----------
     def belt(s, name, y, w, paint, loose=.016, bone='pelvis', th=.005, k=1, tris=700, tilt=0., base=None):
@@ -161,9 +165,9 @@ def bag(name, o, n, size, paint, bone='pelvis', tris=520, flap=True):
     f = Frame(o, o + A(0, 1, 0), n); w, h, d = size
     def fn(p): b = rbox(p - A(0, -h, d * .7), (w * (1 + .10 * np.sin(p[:, 1] * 60)).mean(), h, d * .8), min(d, w) * .62); return np.minimum(b, smax(rbox(p - A(0, -h * .55, d * .8), (w * 1.05, h * .55, d * .82), d * .5) - .002, -p[:, 1] - h * 1.05 - .5 * w * np.cos(p[:, 0] / w * 1.4), .002)) if flap else smin(ell(p - A(0, -h, d * .7), (w, h, d)), ell(p - A(0, -h * .1, d * .5), (w * .35, h * .25, d * .4)), .02)
     return Piece(name, paint, bone, fn, (-w * 1.5, -h * 2.4, -d), (w * 1.5, h * .5, d * 2.6), .0038, tris, f, density=1.1)
-def stitched(base, at, c2=None, k=.7):
-    """marks along a line: at(p) -> 0..1"""
-    def f(x): r = list(base(x)); r[0] = mixc(np.broadcast_to(r[0], (len(x['p']), 3)), hexc(c2 or '1d1512'), np.clip(at(x['p']), 0, 1) * k); return r
+def stitched(base, at, c2=None, k=.7, own=False):
+    """marks along a line: at(p) -> 0..1. own: p in the frame of the piece, for small things that have one"""
+    def f(x): r = list(base(x)); r[0] = mixc(np.broadcast_to(r[0], (len(x['p']), 3)), hexc(c2 or '1d1512'), np.clip(at(x['l' if own else 'p']), 0, 1) * k); return r
     return f
 def spots(base, c, n, amount=.5, f=16., seed=3, where=None):
     def g(x): r = list(base(x)); p = x['p']; k = ss(.60, .70, noise(p, f, 3, seed)) * amount * (1 if where is None else where(p)); r[0] = mixc(np.broadcast_to(r[0], (len(p), 3)), hexc(c), k); return r
