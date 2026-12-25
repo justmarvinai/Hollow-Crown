@@ -109,7 +109,7 @@ Nine per class. Three are on your keys, one each for Q, E and R, next to the lef
 | | **Three Cuts** (4): three dashes that cut | **Feint** (7): the next blow misses, then everything is critical | **Red Harvest** (10): Momentum stays full, kills extend it |
 | | **Flense** (13): a thrown blade that comes back | **Trophy** (16): mark one; their death readies everything | **The Long Swing** (20): one loaded swing, stronger for everybody it hits |
 
-With companions (M6) banner, notes, Refrain, Sworn, Requiem and Round also work for them.
+The banner, chords, Refrain, Sworn, Requiem and Round also work for companions.
 
 ### The rose window
 
@@ -173,12 +173,42 @@ Reaching an officer cuts to a separate arena built from that zone, at eye level 
 
 ## Companions
 
-Eight can be recruited, three can come along; switch at the tavern in Harrow Cross. In duels you command everyone. Each has two roles you can put them in, their own weapon types, all eight gear slots, a small skill tree of 12 nodes and a personal quest. Details are in [STORY.md](STORY.md).
+Eight can be recruited, three can come along; the others sit in The Spare Horse and you swap them there. In duels you command everyone. Each has two roles you can put them in, three weapon types of their own, all eight gear slots, twelve knacks and personal scenes. Who they are is in [STORY.md](STORY.md). Numbers are in `src/content/mates.ts`, how they think is in `src/sim/mate.ts`.
 
-- In the field they act on their own and follow three stances: *with me*, *hold*, *go wild*. Hold **Tab** to give a target or place.
-- They never steal the show: they deal about a third of what a player build does, and they draw fire, heal, control or break guards.
-- Downed companions can be helped up with **F**. They are never lost for good.
-- They earn full experience on the bench, so swapping is never punished.
+- They never steal the show: a damage companion does about a fifth to a third of the work, a tank or healer a tenth or less. They draw fire, heal, control or open guards. The tests hold them to it: nobody wins the Old Tollgate by standing still.
+- **Company makes more people come.** Every group has one more member for each companion you bring, everybody has a tenth more health, and Wat has a third more and calls one more reaper. A careless player who loses at the tollgate alone wins it with company; a careful one notices the noise more than the numbers.
+- They share your level, so swapping is never punished. There is one bag for all of you, and now and then something in the field suits them.
+- Enemies pick whoever is closest, with a pull towards tanks and away from healers. The limit of four attackers at once counts for each of you separately: four on you, three on a tank, two on anybody else.
+- They walk round walls, get out of the way of blows they notice, don't stand in your boots, leave people alone who are only working, and come running if you left them behind.
+
+**Orders.** A tap on `Tab` while you point at an enemy sends everybody there, and brings out their big move at once if it is ready. A tap at nothing calls them back. Holding `Tab` slows the world down: click an enemy or a place, for all or for one of them, or press `Q`, `E`, `R` for the three stances.
+
+| Stance | What they do |
+|---|---|
+| With me | Fight what fights you, up to about ten metres away |
+| Hold | Keep the place you gave them |
+| Go wild | Go for everything in sight, also people who are only working |
+
+**Going down.** Nobody dies. A companion without health sits on the ground until you help them up (`F`, about a second, a hard knock interrupts you), another companion does, or the fight is over.
+
+**Joining.** Hob stands in Penny Orchard and picks the same apple all day so that the hollowed leave him alone. Clear the orchard and he comes along. Maud stands below Three Candles and shouts at her patients. Bring her three name tags and she comes along. Both quests work for characters from before M6 too.
+
+| | Hob Tanner | Maud Pell |
+|---|---|---|
+| Weapons | Twin Axes, Twin Hammers, Greataxe | Mace and Bell, Staff, Bladed Pole |
+| Main stat | Might | Song |
+| First role | **Fighter**, damage. *Both at Once*: in with both axes; whoever is hit takes a quarter more from everybody for three seconds | **Nurse**, support. *Four Bars*: sings to whoever is worst off, a fifth of their health |
+| Second role | **Loudmouth**, tank. *Oi!*: everybody in earshot goes for him. *Crossed*: catches a blow on both axes | **Matron**, tank. *Behind Me*: whoever stands close behind her takes 30% less. *Clip on the Ear*: they lie down and sleep |
+| Arrives as | Fighter, but Loudmouth for a Reaver | Nurse, but Matron for a Cantor |
+
+**Knacks.** Twelve each: four for either role and four they always have. One when they join, one more every second level of yours. A knack needs the one before it. They can be taken back for nothing outside a fight, and so can the role.
+
+| | Fighter / Nurse | Loudmouth / Matron | Always |
+|---|---|---|---|
+| Hob | the chop hits a wide ring; more against whoever is attacking you; a kill makes the chop ready; the last blow of your chain calls the chop | the shout carries further and makes them weaker; four fifths of a blow go back; a caught blow heals him; he runs to you when you are in trouble | picks up coins, a few more each; gets up by himself once a fight; his first blow on everybody is much harder; takes less when he is nearly down |
+| Maud | a stronger song; a second patient; a song also makes you quicker; keeps you from going down once a fight | every blow she takes heals somebody; the clip reaches further and they sleep longer; standing behind her heals; three around her make the clip ready | your flask helps everybody; helps up faster and with more health; slow healing near her when it is quiet; stronger flasks for you |
+
+**Personal scenes.** After three groups together they have something to talk about at the inn. Hob owes Berta five shillings and a ham; you pay, or he washes up. Maud has to write a cause of death on a form and doesn't want to. Both choices leave something behind: better finds, meals at half price, stronger flasks, or a charm.
 
 ## World
 

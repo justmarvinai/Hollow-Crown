@@ -1,10 +1,13 @@
 /** Who wears what in Harrow Cross. People share the hero's bodies, faces and hair; the clothes are their own (tools/assets/townsfolk.py). */
 import { HUES, SKINS } from './look';
+import type { MateId } from './mates';
 import type { FolkId } from './town';
+/** everybody who only lives here. Whoever comes along with you is dressed like you, from what they really wear (content/mates.ts) */
+export type TownId = Exclude<FolkId, MateId>;
 
 export type Cast = { body: 'm' | 'f'; /** the model of their clothes */ clothes: string; /** parts of it they do without */ leave?: string[]; /** the main cloth in another colour: from, to */ dye?: [string, string]; face: string; hair?: [string, string]; beard?: [string, string]; skin: string; /** metres of padding */ girth?: number; /** a little taller or shorter than the rest */ tall?: number; /** half the width of a thigh in its trousers, so that aprons stay in front of it */ thigh?: number };
 const [PALE, FAIR, TAN, BROWN] = SKINS as [string, string, string, string], [BLACK, DARK, MID, SAND, , RED, GREY, WHITE] = HUES as string[] as [string, string, string, string, string, string, string, string];
-export const CAST: Record<FolkId, Cast> = {
+export const CAST: Record<TownId, Cast> = {
   crewe: { body: 'm', clothes: 'folk_crewe', face: 'm_face4', skin: PALE, girth: -0.003, tall: 1.02 }, harm: { body: 'm', clothes: 'folk_harm', face: 'm_face3', beard: ['beard1', GREY], skin: TAN, girth: 0.008, tall: 1.03, thigh: 0.15 },
   nell: { body: 'f', clothes: 'folk_nell', face: 'f_face2', hair: ['f_hair', DARK], skin: FAIR }, grete: { body: 'f', clothes: 'folk_grete', face: 'f_face3', skin: FAIR, tall: 0.95 },
   jost: { body: 'm', clothes: 'folk_jost', face: 'm_face2', beard: ['beard3', MID], skin: TAN, tall: 0.99 }, gerrit: { body: 'm', clothes: 'folk_gerrit', face: 'm_face5', beard: ['beard1', RED], skin: PALE, girth: 0.004 },

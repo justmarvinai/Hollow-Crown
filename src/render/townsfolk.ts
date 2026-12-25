@@ -1,9 +1,9 @@
 /** The people of the town, put together from the hero's bodies and heads, clothes of their own and whatever they hold. Fetched with the town, not before. */
 import * as THREE from 'three/webgpu';
 import type { RigDef } from '../anim/rig';
-import { CAST, type Cast } from '../content/cast';
+import { CAST, type Cast, type TownId } from '../content/cast';
 import { jobOf, type Job } from '../content/poses/town';
-import type { Doing, FolkId } from '../content/town';
+import type { Doing } from '../content/town';
 import type { Wardrobe } from './heroes';
 import { Crowd, fitOf } from './crowd';
 import { makeTint, type Tint } from './shade';
@@ -19,10 +19,10 @@ export class Townsfolk {
   private all = new Map<string, Promise<Dressed>>();
   constructor(private w: Wardrobe, private scene: THREE.Object3D) {}
   /** everything these people are made of */
-  static files(who: FolkId[]) { return [...new Set(['folk_tools', ...who.flatMap((w) => files(CAST[w]))])]; }
+  static files(who: TownId[]) { return [...new Set(['folk_tools', ...who.flatMap((w) => files(CAST[w]))])]; }
   /** one person at one job, ready to be drawn. Asking twice gives the same one */
-  dress(who: FolkId, doing: Doing): Promise<Dressed> { const id = `${who}.${doing}`; let d = this.all.get(id); if (!d) { d = this.make(who, doing); d.catch(() => this.all.delete(id)); this.all.set(id, d); } return d; }
-  private async make(who: FolkId, doing: Doing): Promise<Dressed> {
+  dress(who: TownId, doing: Doing): Promise<Dressed> { const id = `${who}.${doing}`; let d = this.all.get(id); if (!d) { d = this.make(who, doing); d.catch(() => this.all.delete(id)); this.all.set(id, d); } return d; }
+  private async make(who: TownId, doing: Doing): Promise<Dressed> {
     const c = CAST[who], job = jobOf(doing, c.body), names = files(c), [M, tools] = await Promise.all([Promise.all(names.map((n) => this.w.model(n))), job.held.length ? this.w.model('folk_tools') : null]), base = M[0]!, crowd = new Crowd(this.w.sh, base.rig, 1, [], fitOf(base)), brow = c.hair?.[1] ?? c.beard?.[1] ?? '#3a2620';
     const paint = (t: Tint, dye: string | null) => { if (dye) t.dyeTo.value.set(dye); t.skinTo.value.set(c.skin); return t; };
     M.forEach((m, i) => {

@@ -7,6 +7,8 @@ import type { Fight } from './fight';
 import { KITS } from './kits';
 import { hooked } from './skills';
 import { clamp, wrap } from './math';
+import { harder } from './fight';
+import { heal, wound } from './mate';
 import { V, W } from './panes';
 
 export type Ring = { x: number; z: number; r: number; dmg: number; wait: number; pitch: number; full: boolean; of: number; wide: number; heal?: number };
@@ -28,7 +30,7 @@ export function stepNotes(g: Fight, dt: number) {
   const h = g.hero, life = NOTE.life * (h.has('breath') ? V('breath') : 1); for (const n of g.notes) n.t += dt; while (g.notes.length && g.notes[0]!.t > life) { const o = g.notes.shift()!; g.ev.push({ t: 'fade', x: o.x, z: o.z }); } if (!g.rings.length) return;
   const go = g.rings.filter((r) => (r.wait -= dt) <= 0); g.rings = g.rings.filter((r) => r.wait > 0); for (const r of go) {
     g.ev.push({ t: 'ring', x: r.x, z: r.z, r: r.r, pitch: r.pitch, full: r.full, of: r.of, wide: r.wide }); let n = 0; g.order = 0; for (const f of g.foes) if (f.alive) { const dx = f.x - r.x, dz = f.z - r.z, l = Math.hypot(dx, dz); if (l < r.r + f.r) { const a = l > 0.1 ? Math.atan2(dx, dz) : h.face; g.strike(f, r.dmg, noteHit(r.dmg, r.full ? 40 : 20, r.full ? 'medium' : 'light', 2.4), Math.sin(a), Math.cos(a), 'chord', r.full ? 3.2 : 1.8, 0); if (r.full && f.alive && h.has('nobody')) f.held = Math.max(f.held, f.def.elite ? 0.5 : V('nobody')); n++; } }
-    for (const b of g.things) if (b.state === 'rest' && Math.hypot(b.x - r.x, b.z - r.z) < r.r) g.kick(b, (b.x - r.x) || 0.1, (b.z - r.z) || 0.1, 9, true); if (h.dead) continue; if (r.heal) g.mend(h.max * r.heal); if (n && h.cls === 'cantor') { const k = r.full ? ((h.max * CHORD.heal) / 4) * Math.min(2, n) * (g.power('descant') ? POWERS.descant.v : 1) : h.has('give') && r.of > 1 ? h.max * V('give') : 0; if (k > 0) { const a = g.mend(k); if (a > 0.5 && r.pitch === r.of - 1) g.ev.push({ t: 'heal', n: Math.round(a * 4) }); } }
+    for (const b of g.things) if (b.state === 'rest' && Math.hypot(b.x - r.x, b.z - r.z) < r.r) g.kick(b, (b.x - r.x) || 0.1, (b.z - r.z) || 0.1, 9, true); if (h.dead) continue; if (r.heal) g.mend(h.max * r.heal); if (n && h.cls === 'cantor') { const k = r.full ? ((h.max * CHORD.heal) / 4) * Math.min(2, n) * (g.power('descant') ? POWERS.descant.v : 1) : h.has('give') && r.of > 1 ? h.max * V('give') : 0; if (k > 0) { /* it sounds the same for everybody who stands close */ for (const m of g.mates) if (m.up && Math.hypot(m.x - h.x, m.z - h.z) < 8) heal(g, m, (k / h.max) * m.max); const a = g.mend(k); if (a > 0.5 && r.pitch === r.of - 1) g.ev.push({ t: 'heal', n: Math.round(a * 4) }); } }
   }
 }
 
@@ -55,6 +57,7 @@ export function stepShots(g: Fight, dt: number) {
     if (s.back) { const l = Math.hypot(h.x - s.x, h.z - s.z) || 1, v = FLENSE.speed * 1.15; s.vx = ((h.x - s.x) / l) * v; s.vz = ((h.z - s.z) / l) * v; if (l < 0.9 || h.dead) { g.shots.splice(g.shots.indexOf(s), 1); g.ev.push({ t: 'back', x: h.x, z: h.z }); continue; } }
     s.x += s.vx * dt; s.z += s.vz * dt; const v = Math.hypot(s.vx, s.vz) || 1, dx = s.vx / v, dz = s.vz / v; let over = !s.back && s.t >= s.life; if (s.mine) over = struck(g, s, dx, dz) || over;
     if (!s.mine && !h.dead && Math.hypot(h.x - s.x, h.z - s.z) < h.r + 0.2) { const by = g.foes.find((q) => q.id === s.by) ?? null; if (g.hurt(s.dmg, dx, dz, false, by, s)) { g.ev.push({ t: 'crack', x: s.x, z: s.z, dx, dz }); over = true; } }
+    if (!s.mine && !over) for (const m of g.mates) if (m.up && Math.hypot(m.x - s.x, m.z - s.z) < m.r + 0.2) { const by = g.foes.find((q) => q.id === s.by) ?? null; if (wound(g, m, s.dmg * harder('dmg', by?.lvl ?? 1), dx, dz, false, by)) { g.ev.push({ t: 'crack', x: s.x, z: s.z, dx, dz }); over = true; break; } }
     if (!over && !s.back && s.kind !== 'note' && s.kind !== 'bright') { const c = { x: s.x, z: s.z }; if (s.mine ? g.field(c, 0.08) : g.solid(c, 0.08)) { g.ev.push(s.kind === 'stone' ? { t: 'crack', x: s.x, z: s.z, dx, dz } : { t: 'stuck', kind: s.kind, x: s.x, z: s.z, dx, dz, foe: false }); over = true; } } if (!over || s.kind === 'note') for (const b of g.things) if (b.state === 'rest' && s.kind !== 'note' && s.kind !== 'bright' && !s.hits.has(-b.id) && Math.hypot(b.x - s.x, b.z - s.z) < 0.55) { s.hits.add(-b.id); g.kick(b, dx, dz, b.kind === 'hive' ? 1 : 7, s.mine); if (!s.pierce) over = true; }
     if (!over) continue; if (s.kind === 'blade' && s.left > 1) { s.left = 1; s.back = true; s.hits.clear(); continue; } if (s.burst) blast(g, s.kind === 'page' ? 'page' : 'rune', s.x, s.z, s.burst, s.hit!, undefined, s.move || undefined); g.shots.splice(g.shots.indexOf(s), 1); if (s.kind === 'note' || s.leaves) leave(g, s.x, s.z, s.pitch % 4);
   }

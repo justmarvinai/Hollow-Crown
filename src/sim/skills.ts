@@ -7,6 +7,7 @@ import type { Foe, Hero, Input, Shot } from './bodies';
 import type { Fight } from './fight';
 import { chord } from './kits';
 import { clamp, ss, turn, wrap } from './math';
+import { heal, raise } from './mate';
 import { gather, V, W } from './panes';
 
 type Skill = {
@@ -87,7 +88,7 @@ export const SKILLS: Record<AbilityId, Skill> = {
   } }),
   round: simple('round', { cast(g, h) { h.round = h.has('whole') ? W('whole') : ROUND.time; cast(g, 'round'); } }),
   choir: { go(g, h, i) { g.start('choir', i); h.safe = 0.55; }, cast(g, h) { h.choir = CHOIR.time; g.ev.push({ t: 'choir', on: true }); }, dash: (h) => h.mt > 0.6 },
-  requiem: { go(g, h, i) { g.start('requiem', i); h.safe = 0.6; }, cast(g, h) { const k = h.has('restthem') ? V('restthem') : 1; h.vow = h.has('candle') ? V('candle') : REQUIEM.vow; const n = g.mend(h.max * REQUIEM.heal); g.ev.push({ t: 'heal', n: Math.round(n) }); cast(g, 'requiem', REQUIEM.r); g.order = 0; for (const f of near(g, REQUIEM.r)) { const l = dist(f, h) || 1; g.strike(f, REQUIEM.dmg * k, noteHit(REQUIEM.dmg, 90, 'heavy', 6), (f.x - h.x) / l, (f.z - h.z) / l, 'requiem', 6, 0); } if (g.notes.length) chord(g, h, false); }, dash: (h) => h.mt > 0.62 },
+  requiem: { go(g, h, i) { g.start('requiem', i); h.safe = 0.6; }, cast(g, h) { const k = h.has('restthem') ? V('restthem') : 1; h.vow = h.has('candle') ? V('candle') : REQUIEM.vow; for (const m of g.mates) if (dist(m, h) < 14) { if (m.state === 'down') raise(g, m, REQUIEM.heal, 'hero'); else heal(g, m, m.max * REQUIEM.heal); } const n = g.mend(h.max * REQUIEM.heal); g.ev.push({ t: 'heal', n: Math.round(n) }); cast(g, 'requiem', REQUIEM.r); g.order = 0; for (const f of near(g, REQUIEM.r)) { const l = dist(f, h) || 1; g.strike(f, REQUIEM.dmg * k, noteHit(REQUIEM.dmg, 90, 'heavy', 6), (f.x - h.x) / l, (f.z - h.z) / l, 'requiem', 6, 0); } if (g.notes.length) chord(g, h, false); }, dash: (h) => h.mt > 0.62 },
   discord: { go(g, h, i) { g.start('discord', i); h.safe = 0.4; }, cast(g) { cast(g, 'discord', DISCORD.r); for (const f of near(g, DISCORD.r)) { if (f.straw) continue; g.wake(f, true); if (f.def.elite) { g.daze(f, DISCORD.dizzy, false); continue; } if (f.state === 'down' || f.state === 'rise') f.mad = DISCORD.time; else { g.free_(f); f.state = 'stalk'; f.st = 0; f.begin(null); f.mad = DISCORD.time; f.rest = g.dice() * 0.3; } g.ev.push({ t: 'mad', id: f.id }); } } },
   // ------------------------------------------------------------------ Reaver
   pull: {

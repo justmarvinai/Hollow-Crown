@@ -17,7 +17,7 @@ export class Spoils {
   /** a new day: the chests are locked again and somebody has tidied up */
   dawn() { this.opened.clear(); this.lying = this.lying.filter((d) => d.item && d.item.rare >= 3); }
   /** make one thing for whoever is playing, and count it towards their luck */
-  roll(boost: number, least: Rarity = 0, lvl = 1 + this.g.day * 2): Item { const g = this.g, k = g.gear, rare = Math.max(least, rarity(this.r, boost, g.hero.m.find, k.luck)) as Rarity, i = make(this.r, { lvl, rare, party: [g.hero.cls], own: k.powers }); k.found(i); return i; }
+  roll(boost: number, least: Rarity = 0, lvl = 1 + this.g.day * 2): Item { const g = this.g, k = g.gear, rare = Math.max(least, rarity(this.r, boost, g.hero.m.find, k.luck)) as Rarity, i = make(this.r, { lvl, rare, party: k.all.party, hands: k.all.hands, own: k.powers }); k.found(i); return i; }
   /** throw something out of (x, z) so that it lands next to what is already there */
   toss(x: number, z: number, item: Item | null, coins = 0, aim?: number) {
     let bx = x, bz = z, far = -1; for (let n = 0; n < 9; n++) { const a = aim === undefined ? this.r() * 6.283 : aim + (this.r() - 0.5) * 2.4, d = 0.75 + this.r() * 0.9 + n * 0.07, p = { x: x + Math.sin(a) * d, z: z + Math.cos(a) * d }; resolve(p, 0.35); const h = this.g.hero, q = Math.min(1, Math.hypot(h.x - p.x, h.z - p.z) / 0.95, ...this.lying.map((o) => Math.hypot(o.x - p.x, o.z - p.z) / 0.8)); if (q > far) { far = q; bx = p.x; bz = p.z; } if (q >= 1) break; }
@@ -28,6 +28,8 @@ export class Spoils {
     const D = DROPS[f.kind], r = this.r, k = this.g.gear; if (f.poor) return; if (r() < (f.def.elite ? 1 : 0.55)) this.toss(f.x, f.z, null, Math.round(between(r, D.coins) * (1 + 0.25 * this.g.day)));
     if (f.def.elite) { const first = !k.firsts.includes(f.kind); if (first) k.firsts.push(f.kind); for (let n = 0; n < D.n; n++) this.toss(f.x, f.z, this.roll(ELITE.boost, n ? 0 : first ? 3 : 2, f.lvl)); return; } if (r() < D.p) this.toss(f.x, f.z, this.roll(1, 0, f.lvl));
   }
+  /** somebody with you had it in their pocket before you saw it */
+  pocket(d: Drop, k = 1) { const n = Math.max(1, Math.round(d.coins * k)); this.lying = this.lying.filter((o) => o !== d); this.g.gear.coins += n; this.g.ev.push({ t: 'took', id: d.id, x: d.x, z: d.z, item: null, coins: n }); }
   near(d: Drop) { const h = this.g.hero; return d.t > FLIGHT && Math.hypot(d.x - h.x, d.z - h.z) < (d.item ? HAND : 1.5); }
   /** the closest thing in reach of your hand */
   hand(): Drop | null { const h = this.g.hero; let b: Drop | null = null, bd = 1e9; if (h.dead) return null; for (const d of this.lying) if (d.item && this.near(d)) { const l = Math.hypot(d.x - h.x, d.z - h.z); if (l < bd) { bd = l; b = d; } } return b; }

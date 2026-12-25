@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pack, read, Saves, SLOTS, unpack, VERSION } from '../src/app/save';
 import { DEFAULT } from '../src/content/look';
+import { Company } from '../src/sim/company';
 import { Gear, make, starter } from '../src/sim/gear';
 import { rng } from '../src/sim/math';
 import { FRESH } from '../src/sim/story';
@@ -25,6 +26,12 @@ describe('saves', () => {
     const old = { v: 4, last: 'w', list: [{ id: 'w', look: { ...DEFAULT.reaver, name: 'Wyn' }, day: 2, home: 'candles', seen: ['pond', 'orchard'], walked: 'AAAAAB', mark: [12, -30], gear: { ...gear, stall: { day: 2, sacks: 1, goods } }, grown: { lvl: 9, xp: 40, main: 'str', keys: {}, panes: [] }, opened: ['c1'], secs: 5000, at: 7 }] };
     const f = read(JSON.stringify(old)), c = f.list[0]!; expect(f.v).toBe(VERSION); expect(f.box).toEqual([]); expect(c.walked).toEqual({ kingsacre: 'AAAAAB' }); expect(c.mark).toEqual({ land: 'kingsacre', at: [12, -30] }); expect(c.told).toEqual(FRESH());
     expect(c.gear.coins).toBe(212); expect(c.gear.bag.length).toBe(6); expect(c.gear.scrap).toBe(0); expect(c.gear.stalls.hob?.sacks).toBe(1); expect(c.gear.stalls.hob?.goods.length).toBe(goods.length); expect(c.gear).not.toHaveProperty('stall'); expect(c.day).toBe(2); expect(c.home).toBe('candles'); expect(read(JSON.stringify(f))).toEqual(f);
+  });
+  it('gives characters from before the companions an empty company, and keeps who has joined', () => {
+    const old = { v: 5, last: 'w', box: [], list: [{ id: 'w', look: { ...DEFAULT.warden, name: 'Wyn' }, day: 2, home: 'candles', grown: { lvl: 9, xp: 40, main: 'str', keys: {}, panes: [] }, secs: 5000, at: 7 }] }, f = read(JSON.stringify(old)), c = f.list[0]!; expect(f.v).toBe(VERSION); expect(c.company).toEqual({ own: {}, out: [] }); expect(c.grown.lvl).toBe(9);
+    const home = new Gear('warden', c.gear), C = new Company(home, c.company); C.join('hob', 9); C.join('maud', 9); C.stay('maud'); const H = C.all.hob!; expect(H.take('pockets', 9)).toBe(true); expect(H.take('knees', 9)).toBe(true); H.stance = 'wild'; H.fights = 7; home.add(make(rng(3), { lvl: 9, rare: 3, party: ['warden'], hands: { hammers: 'warden' }, base: 'hammers' })); expect(H.gear.wear(home.bag.at(-1)!.id)).toBe(true); c.company = C.kept; c.gear = home.owned;
+    const d = read(JSON.stringify(f)).list[0]!; expect(d.company.out).toEqual(['hob']); expect(d.company.own.hob).toMatchObject({ role: 0, stance: 'wild', knacks: ['pockets', 'knees'], fights: 7, worn: { weapon: { base: 'hammers' } } }); expect(d.company).toEqual(c.company); expect(d.gear.bag.some((i) => i.base === 'axes')).toBe(true);
+    const odd = read(JSON.stringify({ ...f, list: [{ ...c, company: { own: { hob: { role: 7, stance: 'angry', knacks: ['mule', 'dose', 'wide', 'moon'], fights: -4, worn: { weapon: { ...C.all.maud!.kept.worn.weapon } } }, tib: {} }, out: ['tib', 'hob', 'hob', 'maud'] } }] })).list[0]!.company; expect(Object.keys(odd.own)).toEqual(['hob']); expect(odd.out).toEqual(['hob']); expect(odd.own.hob).toMatchObject({ role: 0, stance: 'with', knacks: ['wide'], fights: 0, worn: { weapon: { base: 'axes' } } });
   });
   it('keeps everything you own', () => {
     const b = box(), s = new Saves(b), c = s.add({ ...DEFAULT.cantor, name: 'Nell' }), g = new Gear('cantor', c.gear), r = rng(4); for (let i = 0; i < 12; i++) g.add(make(r, { lvl: 1 + (i % 3), rare: (i % 5) as 0, party: ['cantor'] })); g.wear(g.bag.find((i) => i.base in { staff: 1, crook: 1, lantern: 1 } || i.base.includes('.'))!.id); g.lock(g.bag[2]!.id); g.junk(g.bag[3]!.id); g.coins = 77; g.open(0, 9); g.firsts.push('thresher'); g.luck = { dry: 4, gold: 11 };
