@@ -107,6 +107,7 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - WebGPU crashes in the container's Chromium, even for one cube. Test with WebGL2.
 - `smoothstep` with reversed edges is undefined on some GPUs. Use the helper in `looks.js`.
 - If surfaces look oddly smooth, check that the noise texture isn't all zeros. It happened once and still looked fine, which is the problem.
+- Never give the picture the world is drawn into a three-channel `format`. Shaders then write no opacity, and water, smoke and dust vanish or turn solid, depending on the card. Set only `internalFormat` (see `post.ts`).
 - Never resize the canvas after drawing. It turns black until the next picture (`Stage.resize` only makes a note).
 - Never mark a buffer `DynamicDrawUsage`. The engine then sends all of it in every pass, changed or not. Use `StreamDrawUsage` with `needsUpdate` and update ranges.
 - Plants read the sun's shadow map in the vertex shader. A material that casts a shadow must not have that in its `colorNode`, or the map reads itself. Use `outputNode`.

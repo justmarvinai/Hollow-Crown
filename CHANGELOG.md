@@ -2,6 +2,11 @@
 
 Newest first. One entry per milestone or notable change, written for the person testing it.
 
+## Fixes after the rebuild
+
+- Goose Pond has its water back. The rebuild for speed used a picture format without room for see-through things, so the pond was missing, and smoke and dust could look wrong, depending on the graphics card.
+- The Reaver's seventh weapon no longer sticks out of the frame at Hob's rack.
+
 ## Unreleased
 
 ### Before M5: a new interface

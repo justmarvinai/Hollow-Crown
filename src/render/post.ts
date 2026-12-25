@@ -11,7 +11,7 @@ export type Post = { /** size = share of the full width the world is drawn at; t
 
 export function makePost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, q: Quality): Post {
   // light without a fourth channel takes half the memory, which is what large screens run out of first
-  const sp = pass(scene, camera, { samples: q.samples }) as any, sheet = sp.renderTarget.texture as THREE.Texture; if ((renderer.backend as any).gl?.getExtension('EXT_color_buffer_float')) { sheet.internalFormat = 'R11F_G11F_B10F' as any; sheet.format = THREE.RGBFormat as any; }
+  const sp = pass(scene, camera, { samples: q.samples }) as any, sheet = sp.renderTarget.texture as THREE.Texture; if ((renderer.backend as any).gl?.getExtension('EXT_color_buffer_float')) { sheet.internalFormat = 'R11F_G11F_B10F' as any; } /* leave `format` at four channels: with three the shaders write no opacity, and water, smoke and dust vanish */
   // one broken pixel would grow into a black square in the glow, so nothing below zero or above five gets through
   const flash = uniform(0), hurt = uniform(0); let lit: Node = min(max(vec3(0), sp.getTextureNode('output').rgb), vec3(5)), g: any = null, b: any = null;
   if (q.ao) { g = ao(sp.getTextureNode('depth'), null as any, camera as any); g.radius.value = 0.5; g.scale.value = 1.2; g.samples.value = 9; g.resolutionScale = 0.5; lit = lit.mul(mix(vec3(0.46, 0.43, 0.52), vec3(1), pow(g.getTextureNode().r, 1.4))); }
