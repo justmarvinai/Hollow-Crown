@@ -30,6 +30,14 @@ const WINDOW: Record<Cls, [Light, Light, Light]> = {
     { id: 'hunter', rings: [
       [['alone', 0.2, 4], ['intro', 1], ['ripe', 0.18, 0.35]], ['blood', ['cheap', 0.07], ['boil', 65, 4], ['eye', 9]], ['trophy', ['next', 9], ['price', 0.25], ['place', 0.03, 8]], ['headsman', ['sun', 12.5, 2.8], ['necks', 0.9, 0.4], ['appetite', 0.05]], [['deepcut', 0.5], ['excuses', 0.3], ['nothing2', 0.45, 0.8]]] },
   ],
+  harrier: [
+    { id: 'feather', rings: [
+      [['spare', 1], ['onfoot', 1.35], ['wind2', 1.3]], ['weather', ['setin', 1.7], ['follows', 2.4], ['boot', 5, 1]], ['ground', ['parting', 1], ['twosteps', 3], ['nobodyhome', 25]], ['quiver', ['borrowed', 1], ['hedgehog', 4], ['thoughts', 1]], [['moving', 0.2], ['eighth', 8], ['pairs', 0.62, 0.5]]] },
+    { id: 'eye2', rings: [
+      [['patience', 0.42], ['breathin', 0.72], ['longsight', 0.04, 0.32]], ['nail', ['tent', 2, 0.25], ['onastring', 1], ['cold', 8]], ['yard', ['barn', 0.2, 1], ['keep2', 0.5], ['sitting', 0.3]], ['hawk', ['twohawks', 2], ['glove', 1.5], ['tidy', 0.25]], [['steadyhand', 1], ['onebreath', 22, 0.7], ['onearrow', 0.8, 0.3]]] },
+    { id: 'thorn', rings: [
+      [['nettles', 0.4, 2], ['headstart', 0.25, 1.6], ['snag', 0.3, 2]], ['wire', ['barbs', 40], ['knots', 3, 2], ['elbowroom', 0.2, 3.5]], ['lime', ['dust', 1.4], ['cantsee', 0.7], ['quilted', 0.35]], ['strawman', ['stuffing', 4], ['pins', 28], ['trip', 6, 1.4]], [['cornered', 0.35], ['wastenot', 0.04], ['keeper', 2, 0.25]]] },
+  ],
 };
 export type Ring = 1 | 2 | 3 | 4 | 5;
 /** up = the ability this pane changes, twin = the other half of the pair */

@@ -58,13 +58,15 @@ You can walk straight to the officer and skip all of it. That is the hard way, a
 
 A class decides your resource, your Q/E/R and your skill tree. Your **weapon** decides your left-click chain and right-click heavy. So finding a new weapon type changes how you play, not just a number.
 
-| | **Warden** (tank) | **Cantor** (support) | **Reaver** (damage) |
-|---|---|---|---|
-| Main stat | Defense: also scales the Warden's damage | Intelligence: scales healing and spells | Strength |
-| Resource | **Guard.** Fills when you block, get hit or stand near allies. | **Verse.** Each chain hit adds a note; heavy attacks play them out. | **Momentum.** Builds with hits, drains when you stop. |
-| How it feels | You step *into* danger. A blocked blow becomes your next hit. | You fight on the beat. Four notes then a heavy makes a chord that heals friends and hurts foes. | You never stop. At full Momentum, dashes cut. |
-| Alone | Slow and very hard to kill | Not helpless: offensive chords hit hard | Quick kills, thin armour |
-| Weapons | Sword & shield, mace, morning star, twin hammers, greatsword | Staff, combat staff, wand & tome, mace, crossbow, shortsword | Shortsword, twin daggers, twin axes, great axe, greatsword, spear, dual crossbows |
+| | **Warden** (tank) | **Cantor** (support) | **Reaver** (damage, up close) | **Harrier** (damage, from afar) |
+|---|---|---|---|---|
+| Main stat | Defense: also scales the Warden's damage | Intelligence: scales healing and spells | Strength | Strength: a war bow takes arms |
+| Resource | **Guard.** Fills when you block, get hit or stand near allies. | **Verse.** Each chain hit adds a note; heavy attacks play them out. | **Momentum.** Builds with hits, drains when you stop. | **Aim.** Hits fill it, twice as much from eight metres as from two. Being hit costs some. |
+| How it feels | You step *into* danger. A blocked blow becomes your next hit. | You fight on the beat. Four notes then a heavy makes a chord that heals friends and hurts foes. | You never stop. At full Momentum, dashes cut. | You keep your distance and pick your moment. A shot let go just as it is ready is a clean one. |
+| Alone | Slow and very hard to kill | Not helpless: offensive chords hit hard | Quick kills, thin armour | Traps, a decoy and good shoes instead of armour |
+| Weapons | Sword & shield, mace, morning star, twin hammers, greatsword | Staff, combat staff, wand & tome, mace, crossbow, shortsword | Shortsword, twin daggers, twin axes, great axe, greatsword, spear | Longbow, hunting bow, javelins, crossbow, twin crossbows |
+
+Reavers only carry things with an edge, Harriers only things that fly. Until M5.1 the Reaver also had the twin crossbows, and the first tester found out why that doesn't work: half their abilities jump into people the weapon keeps away.
 
 ### Weapon types
 
@@ -80,22 +82,26 @@ A weapon type is a layer of its own (`src/content/arms.ts`): chain, heavy, pace,
 | Staff | Cantor | Four sweeps, each sends a note | Chord: rings the notes, wider when held | Notes at a distance |
 | Combat staff | Cantor | Five quick blows | Vault and kick / spin it, stones bounce off | Staying close and moving |
 | Wand and tome | Cantor | Four signs, the fourth bursts, walk while writing | Loose Pages: notes become pages that find people | Many targets |
-| Crossbow | Cantor | Two bolts, then three | Heavy Bolt: goes through everybody | One person, from afar |
+| Crossbow | Cantor, Harrier | Two bolts, then three | Heavy Bolt: goes through everybody | One person, from afar |
 | Shortsword | Cantor, Reaver | Two cuts, thrust, lunge | Riposte: raise it in the last quarter second to turn a blow aside | Reading a duel |
 | Twin daggers | Reaver | Six cuts, more from behind | Slip By / a storm of cuts | Backs |
 | Twin axes | Reaver | Five, ends in a leap | Double Chop / spin through a crowd | Momentum |
 | Great axe | Reaver | Three, each faster to start | Split: opens the ground in a line | Finishing |
 | Spear | Reaver | Two thrusts, sweep, lunge | Lunge / charge behind the point | Reach |
-| Twin crossbows | Reaver | Five shots on the move | Burst that throws you back / spray | Distance |
+| Twin crossbows | Harrier | Five shots on the move | Burst that throws you back / spray while Aim lasts | Shooting on the run |
+| Longbow | Harrier | Two arrows, then a hard one through people; more damage from the fourth metre on, up to half as much again | Full Draw | One arrow, far away |
+| Hunting bow | Harrier | Four quick arrows, then three at once, walking all the while | Handful: up to seven arrows on the string | Crowds |
+| Javelins | Harrier | Two throws and one that knocks a group down | Long Throw: everybody where it lands goes over | Room to breathe |
 
 **What the class adds**
 - **Warden**: every heavy that loads also blocks, better or worse by weapon. Raised within 0.18 s of the blow the block is perfect.
 - **Cantor**: notes *fly* (staff), *stay* where a blow hit (mace, combat staff, shortsword) or *land* with the shot (tome, crossbow). Every heavy also rings all notes. A chord of four throws everyone off balance and heals.
 - **Reaver**: every hit builds Momentum, slow weapons more per hit. It makes you faster and stronger and falls after 1.6 s without a hit.
+- **Harrier**: Aim makes every shot up to 30% stronger and adds up to 20% critical chance. It costs 25 to be hit, and Aim fades after 6 s without a hit of your own. Every weapon that loads can be let go **clean**: within a quarter of a second after it is ready it costs nothing and gives 12 Aim, later it costs 35. A clean shot is always critical, 30% stronger and goes through everybody.
 
 ### Abilities
 
-Nine per class. Three are on your keys, one each for Q, E and R, next to the left-click chain and right-click heavy. The first three are there from the start, the others open at levels 4, 7, 10, 13, 16 and 20. All of them work with every weapon: a Reaver with crossbows leaps and shoots.
+Nine per class. Three are on your keys, one each for Q, E and R, next to the left-click chain and right-click heavy. The first three are there from the start, the others open at levels 4, 7, 10, 13, 16 and 20. All of them work with every weapon of the class.
 
 | | Q | E | R |
 |---|---|---|---|
@@ -108,19 +114,22 @@ Nine per class. Three are on your keys, one each for Q, E and R, next to the lef
 | Reaver | **Reap**: drags everyone in, then cuts | **Blood Up**: health for speed and healing hits | **Headsman**: leap; a kill gives it back |
 | | **Three Cuts** (4): three dashes that cut | **Feint** (7): the next blow misses, then everything is critical | **Red Harvest** (10): Momentum stays full, kills extend it |
 | | **Flense** (13): a thrown blade that comes back | **Trophy** (16): mark one; their death readies everything | **The Long Swing** (20): one loaded swing, stronger for everybody it hits |
+| Harrier | **Bad Weather**: arrows come down where you point and slow people | **Give Ground**: leap back, three arrows on the way, nothing touches you | **Clothyard**: spends all Aim on one arrow through everybody |
+| | **Nailed Down** (4): an arrow through the coat holds somebody for 2.5 s | **Rabbit Wire** (7): the first four people to cross it fall and take 25% more | **The Hawk** (10): comes down on whoever you shoot, ten seconds long |
+| | **Quicklime** (13): a cloud that burns; nobody in it can see to swing | **Straw Man** (16): they go for him instead of you, then he bursts | **Empty the Quiver** (20): six seconds of shooting a third faster |
 
-With companions (M6) banner, notes, Refrain, Sworn, Requiem and Round also work for them.
+The banner, chords, Refrain, Sworn, Requiem and Round also work for companions.
 
 ### The rose window
 
-45 panes per class in three lights of fifteen: Gatehouse, Banner, Hammer; Verse, Hush, Breath; Fox, Harvest, Hunter. Five rings: a ring opens with enough points in its light. A few panes come in pairs of which you choose one. Each light ends in a last pane for three points that changes how you play, and you can have one of the three. No "+2% damage" panes; small stats come from gear. All panes come out again for pence, at Peck Lorimer's table in The Spare Horse. The shape is computed in `src/ui/rose.ts`, the panes are data in `src/content/nodes.ts`.
+45 panes per class in three lights of fifteen: Gatehouse, Banner, Hammer; Verse, Hush, Breath; Fox, Harvest, Hunter; Feather, Eye, Thorn. Five rings: a ring opens with enough points in its light. A few panes come in pairs of which you choose one. Each light ends in a last pane for three points that changes how you play, and you can have one of the three. No "+2% damage" panes; small stats come from gear. All panes come out again for pence, at Peck Lorimer's table in The Spare Horse. The shape is computed in `src/ui/rose.ts`, the panes are data in `src/content/nodes.ts`.
 
 ## Real-time combat
 
 - **Left click**: 3 to 6 hit chain, click or hold. Each weapon has its own timing, reach and finisher.
 - **Right click**: heavy. Tap for the quick version, hold to charge. Breaks guards and staggers.
 - **Warden, right click held**: you block while the blow loads. A shield stops 88% of a hit from the front, other weapons 70 to 75%, nothing from behind. The morning star doesn't block; while it whirls, less gets through from every side. Raise it within 0.18 s of the hit and the block is perfect: no damage, double Guard, and the heavy is loaded at once.
-- **Space**: dash toward movement. Two charges, 1.8 s each; the Reaver has three at 1.6 s. Cancels attack recovery and passes through enemies, with a short window of invulnerability.
+- **Space**: dash toward movement. Two charges, 1.8 s each; the Reaver has three. Cancels attack recovery and passes through enemies, with a short window of invulnerability.
 - **Q / E / R**: abilities on resource and cooldown. **1**: healing flask, 42% of health over a second, three charges, ten kills refill one. **2**: utility item.
 - **Input buffer** of 150 ms, so presses during a swing are never lost. A button that is held down counts as soon as the current move allows it.
 - **Hit feedback, always all of it**: hit-stop (35 to 130 ms by weight, exact values in [FEEL.md](FEEL.md)), flash, directional knockback, spark or splinter effect, camera kick, layered sound. Camera shake has a slider.
@@ -173,12 +182,42 @@ Reaching an officer cuts to a separate arena built from that zone, at eye level 
 
 ## Companions
 
-Eight can be recruited, three can come along; switch at the tavern in Harrow Cross. In duels you command everyone. Each has two roles you can put them in, their own weapon types, all eight gear slots, a small skill tree of 12 nodes and a personal quest. Details are in [STORY.md](STORY.md).
+Eight can be recruited, three can come along; the others sit in The Spare Horse and you swap them there. In duels you command everyone. Each has two roles you can put them in, three weapon types of their own, all eight gear slots, twelve knacks and personal scenes. Who they are is in [STORY.md](STORY.md). Numbers are in `src/content/mates.ts`, how they think is in `src/sim/mate.ts`.
 
-- In the field they act on their own and follow three stances: *with me*, *hold*, *go wild*. Hold **Tab** to give a target or place.
-- They never steal the show: they deal about a third of what a player build does, and they draw fire, heal, control or break guards.
-- Downed companions can be helped up with **F**. They are never lost for good.
-- They earn full experience on the bench, so swapping is never punished.
+- They never steal the show: a damage companion does about a fifth to a third of the work, a tank or healer a tenth or less. They draw fire, heal, control or open guards. The tests hold them to it: nobody wins the Old Tollgate by standing still.
+- **Company makes more people come.** Every group has one more member for each companion you bring, everybody has a tenth more health, and Wat has a third more and calls one more reaper. A careless player who loses at the tollgate alone wins it with company; a careful one notices the noise more than the numbers.
+- They share your level, so swapping is never punished. There is one bag for all of you, and now and then something in the field suits them.
+- Enemies pick whoever is closest, with a pull towards tanks and away from healers. The limit of four attackers at once counts for each of you separately: four on you, three on a tank, two on anybody else.
+- They walk round walls, get out of the way of blows they notice, don't stand in your boots, leave people alone who are only working, and come running if you left them behind.
+
+**Orders.** A tap on `Tab` while you point at an enemy sends everybody there, and brings out their big move at once if it is ready. A tap at nothing calls them back. Holding `Tab` slows the world down: click an enemy or a place, for all or for one of them, or press `Q`, `E`, `R` for the three stances.
+
+| Stance | What they do |
+|---|---|
+| With me | Fight what fights you, up to about ten metres away |
+| Hold | Keep the place you gave them |
+| Go wild | Go for everything in sight, also people who are only working |
+
+**Going down.** Nobody dies. A companion without health sits on the ground until you help them up (`F`, about a second, a hard knock interrupts you), another companion does, or the fight is over.
+
+**Joining.** Hob stands in Penny Orchard and picks the same apple all day so that the hollowed leave him alone. Clear the orchard and he comes along. Maud stands below Three Candles and shouts at her patients. Bring her three name tags and she comes along. Both quests work for characters from before M6 too.
+
+| | Hob Tanner | Maud Pell |
+|---|---|---|
+| Weapons | Twin Axes, Twin Hammers, Greataxe | Mace and Bell, Staff, Bladed Pole |
+| Main stat | Might | Song |
+| First role | **Fighter**, damage. *Both at Once*: in with both axes; whoever is hit takes a quarter more from everybody for three seconds | **Nurse**, support. *Four Bars*: sings to whoever is worst off, a fifth of their health |
+| Second role | **Loudmouth**, tank. *Oi!*: everybody in earshot goes for him. *Crossed*: catches a blow on both axes | **Matron**, tank. *Behind Me*: whoever stands close behind her takes 30% less. *Clip on the Ear*: they lie down and sleep |
+| Arrives as | Fighter, but Loudmouth for a Reaver or a Harrier | Nurse, but Matron for a Cantor |
+
+**Knacks.** Twelve each: four for either role and four they always have. One when they join, one more every second level of yours. A knack needs the one before it. They can be taken back for nothing outside a fight, and so can the role.
+
+| | Fighter / Nurse | Loudmouth / Matron | Always |
+|---|---|---|---|
+| Hob | the chop hits a wide ring; more against whoever is attacking you; a kill makes the chop ready; the last blow of your chain calls the chop | the shout carries further and makes them weaker; four fifths of a blow go back; a caught blow heals him; he runs to you when you are in trouble | picks up coins, a few more each; gets up by himself once a fight; his first blow on everybody is much harder; takes less when he is nearly down |
+| Maud | a stronger song; a second patient; a song also makes you quicker; keeps you from going down once a fight | every blow she takes heals somebody; the clip reaches further and they sleep longer; standing behind her heals; three around her make the clip ready | your flask helps everybody; helps up faster and with more health; slow healing near her when it is quiet; stronger flasks for you |
+
+**Personal scenes.** After three groups together they have something to talk about at the inn. Hob owes Berta five shillings and a ham; you pay, or he washes up. Maud has to write a cause of death on a form and doesn't want to. Both choices leave something behind: better finds, meals at half price, stronger flasks, or a charm.
 
 ## World
 
@@ -268,15 +307,16 @@ All numbers live in `src/content/items.ts`, the arithmetic in `src/sim/gear.ts`,
 | Fox (Reaver's first) | medium | 5% critical chance |
 | Carter | medium | 15% flask healing |
 | Bells (Cantor's first) | light | 6% shorter cooldowns |
+| Peacock (Harrier's first) | light | 15% critical damage |
 | Gleaner | light | 15% better finds |
 
 - **Weight**: a heavy piece has 1.3 times the armour and shortens the dash by 2%, a light one has 0.7 times and lengthens it by 2%. Five pieces make 10%.
 - **Armour**: you take 300 / (300 + armour) of a blow. Starting gear stops about 13%.
 - **Main stat**: a point is half a percent of damage for the class it belongs to and nothing for the others. **Vitality**: a point is two health. Critical hits start at 5% and do half again as much.
-- **Nine weapon looks**, three per class. They differ in pace: even, slow and hard (0.94 speed, 1.09 damage), quick and softer (1.07, 0.94). M4 added one look for each of the twelve new types; every type drops equally often.
+- **Nine weapon looks**, three per class. They differ in pace: even, slow and hard (0.94 speed, 1.09 damage), quick and softer (1.07, 0.94). M4 added one look for each of the twelve new types, the Harrier brought five more; every type drops equally often.
 - **Eight charms** hang on the belt, two at a time, each good for one thing.
 - **Odds** for something on the ground, before luck: common 44, uncommon 30, rare 17.5, epic 6.5, legendary 2. Chests count 1.7 times as lucky, Wat 2.6 times. After 9 things without an epic the odds climb with each one more; for legendaries after 26. Wat always leaves a rare piece or better, and at least an epic one the first time.
-- **Fourteen traits**, one on every epic piece, tied to its slot. **Twenty-eight legendary powers**: at least one on every weapon type, the rest on armour and charms.
+- **Fourteen traits**, one on every epic piece, tied to its slot. **Thirty-four legendary powers**: at least one on every weapon type, the rest on armour and charms.
 - **Six chests**, one per place, full again at dawn. Not while somebody is fighting you.
 - **Level of a find** = the level of whoever dropped it.
 - **One round through Kingsacre** leaves about 13 things: four from people, half of them Wat's, and nine from the six chests. An ordinary enemy leaves gear one time in fifteen. The first testers got three times that and stopped looking at it. The bag holds 42.

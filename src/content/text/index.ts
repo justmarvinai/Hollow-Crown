@@ -14,6 +14,7 @@ export const TEXT = {
     warden: { name: 'Warden', line: 'Stands where nobody else wants to.', gauge: 'Guard', gaugeText: 'Fills when you block and when you are hit.' },
     cantor: { name: 'Cantor', line: 'A good pair of lungs and something to swing. Fights to a tune.', gauge: 'Notes', gaugeText: `Your blows and dashes leave notes in the field, up to ${NOTE.max}. The right button rings them all.` },
     reaver: { name: 'Reaver', line: 'Has never owned a shield.', gauge: 'Momentum', gaugeText: 'Hits fill it, standing about empties it. When it is nearly full your dash cuts.' },
+    harrier: { name: 'Harrier', line: 'Would rather discuss it from over there.', gauge: 'Aim', gaugeText: 'Every hit fills it, more so from far away. The fuller it is, the harder you hit. Being hit costs you some.' },
   } as Record<Cls, ClassText>,
   dash: ['Dash', 'Gets you out of nearly anything. Blows pass through you while you move.'], flask: ['Flask', 'Three drinks. Putting ten people down fills one again.'],
   keys: { q: 'Q', e: 'E', r: 'R', dash: 'Space', flask: '1', use: 'F', skills: 'K' },

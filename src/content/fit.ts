@@ -7,18 +7,18 @@ export type Shown = { key: string; m: string; bone?: string; at?: { ry: number; 
 type Has = Partial<Record<Slot, { base: string; rare: Rarity }>>;
 /** two charms hang on the belt, one in front of each hip, from the chains the skirts hang on */
 const HOOK: Record<'charm1' | 'charm2', { bone: string; at: { ry: number; t: [number, number, number] } }> = { charm1: { bone: 'skirt7_0', at: { ry: -0.75, t: [-0.052, -0.02, 0.058] } }, charm2: { bone: 'skirt1_0', at: { ry: 0.75, t: [0.052, -0.02, 0.058] } } };
-export const FIRST: Record<Look['cls'], string> = { warden: 'sword', cantor: 'staff', reaver: 'axes' };
+export const FIRST: Record<Look['cls'], string> = { warden: 'sword', cantor: 'staff', reaver: 'axes', harrier: 'longbow' };
 
 /** parts of the body, as the files name them */
 export type Region = 'neck' | 'chest' | 'hips' | 'shoulder' | 'upper' | 'fore' | 'wrist' | 'palm' | 'finger' | 'thigh' | 'knee' | 'shin' | 'ankle' | 'foot';
 /** what lies completely under a piece of armour and is therefore not drawn */
 const UNDER: Record<'chest' | 'hands' | 'legs' | 'boots', Region[]> = { chest: ['chest', 'shoulder', 'upper'], hands: ['wrist', 'palm', 'finger'], legs: ['hips', 'thigh', 'knee'], boots: ['shin', 'ankle', 'foot'] };
 /** sleeves that reach the wrist */
-const LONG = ['warden_chest', 'tithe_chest', 'carter_chest', 'gleaner_chest'];
+const LONG = ['warden_chest', 'tithe_chest', 'carter_chest', 'gleaner_chest', 'harrier_chest'];
 /** pieces that show skin somewhere */
-const SHOWS: Record<string, Region[]> = { reaver_chest: ['shoulder', 'upper'], reaver_hands: ['wrist', 'finger', 'palm'], cantor_hands: ['wrist', 'finger', 'palm'], gleaner_hands: ['wrist', 'finger', 'palm'] };
+const SHOWS: Record<string, Region[]> = { reaver_chest: ['shoulder', 'upper'], reaver_hands: ['wrist', 'finger', 'palm'], harrier_hands: ['wrist', 'finger', 'palm'], cantor_hands: ['wrist', 'finger', 'palm'], gleaner_hands: ['wrist', 'finger', 'palm'] };
 /** gloves without fingers are the body's own palms once more, a little thicker and in this colour. Closed gloves only borrow the wrist, so no skin shows when the hand bends */
-const GLOVE: Record<string, string> = { reaver_hands: '#4a2c1e', cantor_hands: '#2b4a4c', gleaner_hands: '#cdbf9c', warden_hands: '#2c201a', tithe_hands: '#1f1a19', carter_hands: '#8f5427' };
+const GLOVE: Record<string, string> = { reaver_hands: '#4a2c1e', harrier_hands: '#5a3a24', cantor_hands: '#2b4a4c', gleaner_hands: '#cdbf9c', warden_hands: '#2c201a', tithe_hands: '#1f1a19', carter_hands: '#8f5427' };
 /** and this one is wound from strips of linen */
 const WOUND = 'gleaner_hands';
 export function fit(k: Look, worn?: Has): { shown: Shown[]; helm: boolean; closed: boolean; under: Set<Region>; glove?: string; wrapped: boolean } {

@@ -1,4 +1,4 @@
-/** What a class makes of whatever weapon it holds: Guard, notes, Momentum. */
+/** What a class makes of whatever weapon it holds: Guard, notes, Momentum. Aim is in harrier.ts */
 import { BLOOD, CHOIR } from '../content/abilities';
 import { ROLE } from '../content/arms';
 import { POWERS } from '../content/items';
@@ -7,6 +7,7 @@ import { BANNER } from '../content/abilities';
 import { CHORD, GUARD, MOMENTUM, MOVES } from '../content/moves';
 import type { Hero } from './bodies';
 import type { Fight } from './fight';
+import { harrier } from './harrier';
 import { mine } from './heavy';
 import { gather, V } from './panes';
 
@@ -32,7 +33,7 @@ const reaver: Kit = {
     if (h.blood > 0) g.mend((dmg * BLOOD.leech) / Math.sqrt(h.m.hit), true); if (h.harvest > 0 && h.has('bread')) g.mend(h.max * V('bread'), true);
   },
 };
-export const KITS: Record<Cls, Kit> = { warden, cantor, reaver };
+export const KITS: Record<Cls, Kit> = { warden, cantor, reaver, get harrier() { return harrier; } };
 /** all the notes in the field at once. bare = something still rings without any */
 export function chord(g: Fight, h: Hero, bare: boolean) {
   const all = g.notes.slice(); if (!all.length) { if (bare) g.rings.push({ x: h.x + Math.sin(h.face) * 0.7, z: h.z + Math.cos(h.face) * 0.7, r: CHORD.r + h.charge * CHORD.more, dmg: CHORD.bare * (1 + h.charge * 0.6), wait: 0, pitch: 0, full: false, of: 1, wide: h.charge }); return; }

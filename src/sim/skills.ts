@@ -1,15 +1,17 @@
-/** Q, E and R: what each of the 27 abilities does. One entry each; the numbers are in content/abilities.ts, what a pane changes about them is right next to what it changes */
+/** Q, E and R: what each of the abilities does. The Harrier's nine are in harrier.ts; the numbers are in content/abilities.ts, what a pane changes about them is right next to what it changes */
 import { ABILITIES, BANNER, BLOOD, CHOIR, CUT, DARE, DISCORD, FEINT, FLENSE, GATE, HARVEST, HEAD, HOOK, KNELL, LAST, LOWWALL, LULLABY, OATH, PULL, REFRAIN, REQUIEM, ROUND, RUSH, SKILL_OF, SWING, TROPHY, UNDER, type AbilityId } from '../content/abilities';
 import { POWERS } from '../content/items';
 import { MOVES } from '../content/moves';
-import { blade, bright, hook, loose, noteHit } from './air';
+import { blade, bright, hook, noteHit } from './air';
 import type { Foe, Hero, Input, Shot } from './bodies';
 import type { Fight } from './fight';
+import * as harrier from './harrier';
 import { chord } from './kits';
 import { clamp, ss, turn, wrap } from './math';
+import { heal, raise } from './mate';
 import { gather, V, W } from './panes';
 
-type Skill = {
+export type Skill = {
   /** anything besides cooldown and Guard that has to be true */ ready?(g: Fight, h: Hero): boolean;
   /** the button went down */ go(g: Fight, h: Hero, i: Input): void;
   /** true = this move runs by itself */ own?(g: Fight, h: Hero, i: Input, dt: number): boolean;
@@ -22,11 +24,10 @@ const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.
 const near = (g: Fight, r: number, p: { x: number; z: number } = g.hero) => g.foes.filter((f) => f.alive && dist(f, p) < r + f.r);
 const cast = (g: Fight, what: AbilityId, r = 0, p: { x: number; z: number } = g.hero) => g.ev.push({ t: 'cast', what, x: p.x, z: p.z, r });
 const held = (h: Hero, i: Input) => !!i.held?.[ABILITIES[SKILL_OF[h.move!]!].key];
-/** people with crossbows shoot where others cut */
-const volley = (g: Fight, h: Hero, n: number, m: string, dmg = 16) => { const s = h.arm.chain[0] === 'shot1' ? MOVES.shot1!.shots![0]! : null; if (!s) return; const a = h.aim; for (let k = 0; k < n; k++) { h.aim = a + (k / n) * 6.283; loose(g, { ...s, dmg, range: 8, poise: 24, force: 'medium', hand: k % 2 ? 'L' : 'R' }, m); } h.aim = a; };
 const simple = (go: string, more: Omit<Skill, 'go'> = {}, extra?: (g: Fight, h: Hero, i: Input) => void): Skill => ({ go(g, h, i) { g.start(go, i); extra?.(g, h, i); }, ...more });
 
 export const SKILLS: Record<AbilityId, Skill> = {
+  get weather() { return harrier.HARRIER.weather; }, get nail() { return harrier.HARRIER.nail; }, get lime() { return harrier.HARRIER.lime; }, get ground() { return harrier.HARRIER.ground; }, get wire() { return harrier.HARRIER.wire; }, get strawman() { return harrier.HARRIER.strawman; }, get yard() { return harrier.HARRIER.yard; }, get hawk() { return harrier.HARRIER.hawk; }, get quiver() { return harrier.HARRIER.quiver; },
   // ------------------------------------------------------------------ Warden
   rush: {
     go(g, h, i) { g.start('rush', i); h.face = h.aim; h.ownT = 0; g.ev.push({ t: 'rush' }); },
@@ -87,13 +88,13 @@ export const SKILLS: Record<AbilityId, Skill> = {
   } }),
   round: simple('round', { cast(g, h) { h.round = h.has('whole') ? W('whole') : ROUND.time; cast(g, 'round'); } }),
   choir: { go(g, h, i) { g.start('choir', i); h.safe = 0.55; }, cast(g, h) { h.choir = CHOIR.time; g.ev.push({ t: 'choir', on: true }); }, dash: (h) => h.mt > 0.6 },
-  requiem: { go(g, h, i) { g.start('requiem', i); h.safe = 0.6; }, cast(g, h) { const k = h.has('restthem') ? V('restthem') : 1; h.vow = h.has('candle') ? V('candle') : REQUIEM.vow; const n = g.mend(h.max * REQUIEM.heal); g.ev.push({ t: 'heal', n: Math.round(n) }); cast(g, 'requiem', REQUIEM.r); g.order = 0; for (const f of near(g, REQUIEM.r)) { const l = dist(f, h) || 1; g.strike(f, REQUIEM.dmg * k, noteHit(REQUIEM.dmg, 90, 'heavy', 6), (f.x - h.x) / l, (f.z - h.z) / l, 'requiem', 6, 0); } if (g.notes.length) chord(g, h, false); }, dash: (h) => h.mt > 0.62 },
+  requiem: { go(g, h, i) { g.start('requiem', i); h.safe = 0.6; }, cast(g, h) { const k = h.has('restthem') ? V('restthem') : 1; h.vow = h.has('candle') ? V('candle') : REQUIEM.vow; for (const m of g.mates) if (dist(m, h) < 14) { if (m.state === 'down') raise(g, m, REQUIEM.heal, 'hero'); else heal(g, m, m.max * REQUIEM.heal); } const n = g.mend(h.max * REQUIEM.heal); g.ev.push({ t: 'heal', n: Math.round(n) }); cast(g, 'requiem', REQUIEM.r); g.order = 0; for (const f of near(g, REQUIEM.r)) { const l = dist(f, h) || 1; g.strike(f, REQUIEM.dmg * k, noteHit(REQUIEM.dmg, 90, 'heavy', 6), (f.x - h.x) / l, (f.z - h.z) / l, 'requiem', 6, 0); } if (g.notes.length) chord(g, h, false); }, dash: (h) => h.mt > 0.62 },
   discord: { go(g, h, i) { g.start('discord', i); h.safe = 0.4; }, cast(g) { cast(g, 'discord', DISCORD.r); for (const f of near(g, DISCORD.r)) { if (f.straw) continue; g.wake(f, true); if (f.def.elite) { g.daze(f, DISCORD.dizzy, false); continue; } if (f.state === 'down' || f.state === 'rise') f.mad = DISCORD.time; else { g.free_(f); f.state = 'stalk'; f.st = 0; f.begin(null); f.mad = DISCORD.time; f.rest = g.dice() * 0.3; } g.ev.push({ t: 'mad', id: f.id }); } } },
   // ------------------------------------------------------------------ Reaver
   pull: {
     go(g, h, i) { const r = h.has('arms2') ? V('arms2') : PULL.radius; g.start('pull', i); for (const f of g.foes) f.pulled = f.alive && dist(f, h) < r && !f.def.elite && !f.straw; g.ev.push({ t: 'pull' }); },
     during(g, h) { if (h.mt > PULL.t0 && h.mt < PULL.t1) for (const f of g.foes) if (f.pulled && f.alive) { const dx = h.x - f.x, dz = h.z - f.z, d = Math.hypot(dx, dz) || 1; if (f.state !== 'stagger' && f.state !== 'down') { g.wake(f, true); g.stagger(f); f.pulled = true; } f.mt = Math.min(f.mt, 0.12); f.st = Math.min(f.st, 0.1); const v = Math.max(0, d - PULL.to - f.r) * Math.min(1, g.dt * 15); f.x += (dx / d) * v; f.z += (dz / d) * v; g.solid(f, f.r); } return false; },
-    land(g, h) { if (h.has('twice2')) g.later(0.16, () => { h.done.clear(); g.order = 0; const x = MOVES.pull!.hits[0]!; g.sweep({ ...x, dmg: x.dmg * V('twice2') }, 'pull'); g.ev.push({ t: 'swing', move: 'pull2', charge: 0 }); }); volley(g, h, 8, 'pull'); },
+    land(g, h) { if (h.has('twice2')) g.later(0.16, () => { h.done.clear(); g.order = 0; const x = MOVES.pull!.hits[0]!; g.sweep({ ...x, dmg: x.dmg * V('twice2') }, 'pull'); g.ev.push({ t: 'swing', move: 'pull2', charge: 0 }); }); },
   },
   cut: {
     go(g, h, i) { const n = CUT.n + (h.has('fourth') ? V('fourth') : 0); if (h.cuts <= 0) h.cuts = n; h.cuts--; h.cutT = CUT.again; const k = n - h.cuts, wish = Math.hypot(i.mx, i.mz) > 0.1 && Math.hypot(i.ax - h.x, i.az - h.z) < 0.6 ? Math.atan2(i.mx, i.mz) : h.aim; g.start(k % 2 ? (h.cuts ? 'cut1' : 'cut3') : h.cuts ? 'cut2' : 'cut3', i); h.face = wish; h.dir = [S(wish), C(wish)]; h.safe = Math.max(h.safe, CUT.time + 0.06); h.sprung = CUT.time + 0.8; g.ev.push({ t: 'cutdash', x: h.x, z: h.z, tx: h.x + h.dir[0] * CUT.dist, tz: h.z + h.dir[1] * CUT.dist, n: k }); },
@@ -107,14 +108,14 @@ export const SKILLS: Record<AbilityId, Skill> = {
   headsman: {
     go(g, h, i) { const R = h.has('sun') ? V('sun') : HEAD.reach, p = g.pick(R, 0.8), d = p ? dist(p, h) : 0; h.aimT = 0; g.start('headsman', i); if (p) { const k = Math.max(0, d - 1.15 - (p.r - 0.4)) / (d || 1); h.goal = [h.x + (p.x - h.x) * k, h.z + (p.z - h.z) * k]; h.aim = h.face = Math.atan2(p.x - h.x, p.z - h.z); } else { const l = Math.min(4.5, Math.hypot(i.ax - h.x, i.az - h.z)); h.goal = [h.x + S(h.aim) * l, h.z + C(h.aim) * l]; h.face = h.aim; } h.from = [h.x, h.z]; h.safe = HEAD.t1 + 0.1; g.ev.push({ t: 'leap', x: h.x, z: h.z, tx: h.goal[0], tz: h.goal[1] }); },
     during(_g, h, _i, dt) { const u = (t: number) => ss(-0.12, 1, clamp((t - HEAD.t0) / (HEAD.t1 - HEAD.t0))), a = u(h.mt), b = u(h.mt + dt); if (h.mt < HEAD.t1 && h.mt + dt > HEAD.t0) { h.x += ((h.goal[0] - h.x) * (b - a)) / Math.max(1e-4, 1 - a); h.z += ((h.goal[1] - h.z) * (b - a)) / Math.max(1e-4, 1 - a); } return false; },
-    land(g, h) { if (h.has('sun')) { g.sweep({ ...MOVES.headsman!.hits[0]!, range: W('sun'), dmg: 40 }, 'headsman'); } if (g.power('twice')) h.second = 0.34; volley(g, h, 10, 'headsman', 22); },
+    land(g, h) { if (h.has('sun')) { g.sweep({ ...MOVES.headsman!.hits[0]!, range: W('sun'), dmg: 40 }, 'headsman'); } if (g.power('twice')) h.second = 0.34; },
     dash: (h) => h.mt > 0.62,
   },
-  harvest: simple('harvest', { cast(g, h) { h.harvest = h.harvestSum = HARVEST.time; h.power = h.limit; cast(g, 'harvest', 3.2); volley(g, h, 10, 'harvest'); } }),
+  harvest: simple('harvest', { cast(g, h) { h.harvest = h.harvestSum = HARVEST.time; h.power = h.limit; cast(g, 'harvest', 3.2); } }),
   swing: {
     go(g, h, i) { h.charge = 0; h.full = false; g.start('swing', i); h.released = false; },
     during(g, h, i, dt, moving) { if (h.landed || h.released) return false; if (!held(h, i) && h.mt > 0.05) h.released = true; if (h.released || h.mt + dt * h.rate < SWING.at) return false; h.mt = SWING.at; h.charge = Math.min(1, h.charge + dt / SWING.full); h.aimT = 0; h.face = turn(h.face, h.aim, 9 * dt); if (moving) g.walk(i, dt, 0.35); else g.settle(dt); if (h.charge >= 1 && !h.full) { h.full = true; g.ev.push({ t: 'charged' }); } return true; },
-    land(g, h) { const q = h.charge; volley(g, h, 14, 'swing', 24); if (h.has('go')) { g.ev.push({ t: 'cast', what: 'swing', x: h.x, z: h.z, r: 0 }); blade(g, h.face, W('go') * (1 + q), V('go'), false, 1.5, 0, 'swing'); } if (h.has('roundagain')) g.later(0.26, () => { h.done.clear(); g.order = 0; const x = MOVES.swing!.hits[0]!; h.charge = q; g.sweep({ ...x, dmg: x.dmg * V('roundagain') }, 'swing'); g.ev.push({ t: 'swing', move: 'swing2', charge: q }); }); },
+    land(g, h) { const q = h.charge; if (h.has('go')) { g.ev.push({ t: 'cast', what: 'swing', x: h.x, z: h.z, r: 0 }); blade(g, h.face, W('go') * (1 + q), V('go'), false, 1.5, 0, 'swing'); } if (h.has('roundagain')) g.later(0.26, () => { h.done.clear(); g.order = 0; const x = MOVES.swing!.hits[0]!; h.charge = q; g.sweep({ ...x, dmg: x.dmg * V('roundagain') }, 'swing'); g.ev.push({ t: 'swing', move: 'swing2', charge: q }); }); },
   },
 };
 /** how far the held note reaches before something solid stops it */
@@ -130,6 +131,7 @@ function refill(g: Fight) { const h = g.hero; for (const k of ['q', 'e', 'r'] as
 
 /** everything that lasts longer than its own move */
 export function tick(g: Fight, h: Hero, dt: number) {
+  if (h.cls === 'harrier') harrier.tick(g, h, dt);
   if (h.cutT > 0 && (h.cutT -= dt) <= 0) h.cuts = 0; if (h.sure > 0) h.sure -= dt; if (h.dare > 0 && (h.dare -= dt) <= 0) g.over('dare'); if (h.feint > 0 && (h.feint -= dt) <= 0) g.over('feint'); if (h.round > 0 && (h.round -= dt) <= 0) g.over('round'); if (h.vow > 0 && (h.vow -= dt) <= 0) g.over('requiem');
   if (h.oath > 0 && (h.oath -= dt) <= 0) { const n = h.owed * (h.has('small') ? 1 - V('small') : 1); h.owed = 0; h.oath = 0; h.hp = Math.max(1, h.hp - n); g.over('oath'); }
   if (h.last > 0 && (h.last -= dt) <= 0) { h.last = 0; const n = g.mend(Math.min(h.max * LAST.most, (h.lastSum / Math.sqrt(h.m.hit)) * LAST.heal)); if (n > 0) g.ev.push({ t: 'heal', n: Math.round(n) }); g.over('last'); }
@@ -138,6 +140,7 @@ export function tick(g: Fight, h: Hero, dt: number) {
 }
 /** patches of sleep, walls on their last second, slow and mad people */
 export function field(g: Fight, dt: number) {
+  if (g.hero.cls === 'harrier') harrier.field(g, dt);
   const h = g.hero; for (const n of g.naps) { n.t -= dt; for (const f of g.foes) if (f.alive && dist(f, n) < n.r && !f.straw && f.state !== 'sleep' && f.state !== 'down' && f.state !== 'rise' && !g.drowsy.has(f.id)) { g.drowsy.add(f.id); if (f.def.elite) g.daze(f, LULLABY.wake, false); else { g.wake(f, true); g.doze(f, LULLABY.secs); } } } if (g.naps.length) { g.naps = g.naps.filter((n) => n.t > 0); if (!g.naps.length) g.drowsy.clear(); }
   for (const w of g.walls.slice()) { w.t += dt; if (w.t >= w.max) { g.walls.splice(g.walls.indexOf(w), 1); g.ev.push({ t: 'gate', on: false, x: w.x, z: w.z, a: w.a }); if (h.has('topple')) { const r = W('topple'), x = w.x + S(w.a) * r * 0.5, z = w.z + C(w.a) * r * 0.5; g.ev.push({ t: 'blast', what: 'topple', x, z, r }); g.order = 0; for (const f of near(g, 5, w)) { const dx = f.x - w.x, dz = f.z - w.z, fw = dx * S(w.a) + dz * C(w.a), sd = dx * C(w.a) - dz * S(w.a); if (fw > -0.6 && fw < r + f.r && Math.abs(sd) < w.w + f.r) g.strike(f, V('topple'), noteHit(V('topple'), 120, 'heavy', 4), S(w.a), C(w.a), 'topple', 4, 0, w); } } } }
   for (const f of g.foes) { if (f.slow > 0) f.slow -= dt; if (f.open > 0) f.open -= dt; if (f.held > 0) f.held -= dt; if (f.dared > 0) f.dared -= dt; if (f.flung > 0) f.flung -= dt; if (f.mad > 0 && f.alive && (f.mad -= dt) <= 0) { f.token = false; if (f.state === 'press' || f.state === 'attack') { g.free_(f); f.state = 'stalk'; f.begin(null); f.rest = 0.6; } if (h.has('lastarg')) { g.order = 0; g.strike(f, V('lastarg'), noteHit(V('lastarg'), 90, 'medium', 1), 0, 1, 'discord', 1, 0); } }

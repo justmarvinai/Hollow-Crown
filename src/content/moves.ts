@@ -1,4 +1,4 @@
-/** The three heroes, what they are made of, and everybody they meet. Weapon moves are in arms.ts, abilities in abilities.ts */
+/** The four heroes, what they are made of, and everybody they meet. Weapon moves are in arms.ts, abilities in abilities.ts */
 import type { Cls } from './look';
 import { ABILITY_MOVES } from './abilities';
 import { ARM_MOVES } from './arms';
@@ -10,11 +10,12 @@ const FLASK = { charges: 3, heal: 0.42, perKill: 0.1 };
 export const HEROES: Record<Cls, HeroStats> = {
   warden: { hp: 310, speed: 5.3, accel: 46, brake: 40, turn: 15, r: 0.42, dash: { dist: 4.78, time: 0.22, safe: 0.2, charges: 2, refill: 1.8 }, flask: FLASK },
   cantor: { hp: 250, speed: 5.2, accel: 44, brake: 38, turn: 14, r: 0.4, dash: { dist: 4.18, time: 0.27, safe: 0.23, charges: 2, refill: 1.85 }, flask: FLASK },
+  harrier: { hp: 225, speed: 5.6, accel: 54, brake: 48, turn: 18, r: 0.4, dash: { dist: 4.9, time: 0.22, safe: 0.2, charges: 2, refill: 1.8 }, flask: FLASK },
   reaver: { hp: 220, speed: 5.7, accel: 56, brake: 50, turn: 18, r: 0.4, dash: { dist: 5.2, time: 0.23, safe: 0.2, charges: 3, refill: 1.6 }, flask: FLASK },
 };
 
 /** everything a hero can be busy with */
-export const MOVES: Record<string, HeroMove> = { ...ARM_MOVES, ...ABILITY_MOVES, drink: mv(0.9, 0.7, 0, 0.9, [0, 0, 0], 0), rest: mv(1.5, 1.3, 1.3, 0, [0, 0, 0], 0), stagger: mv(0.52, 0.4, 0.38, 0, [0, 0, 0], 0) };
+export const MOVES: Record<string, HeroMove> = { ...ARM_MOVES, ...ABILITY_MOVES, drink: mv(0.9, 0.7, 0, 0.9, [0, 0, 0], 0), rest: mv(1.5, 1.3, 1.3, 0, [0, 0, 0], 0), /** getting somebody up */ help: mv(1.35, 1.1, 1.15, 0, [0, 0, 0], 0), stagger: mv(0.52, 0.4, 0.38, 0, [0, 0, 0], 0) };
 
 // ---------------------------------------------------------------- what each class makes of any weapon
 /** Warden */
@@ -28,6 +29,8 @@ export const CHORD = { r: 2.1, more: 1.25, dmg: 25, wide: 1.45, gap: 0.075, heal
 export const PAGE = { dmg: 23, speed: 15, burst: 1.3, more: 3, extra: 12 };
 /** Reaver */
 export const MOMENTUM = { max: 100, hit: 7, heavy: 13, hold: 1.6, fall: 42, dmg: 0.5, speed: 0.24, cut: 88, cutDmg: 30 };
+/** Harrier. hit = what a shot from close by gives, twice that from `far` metres on. A whole load let go within `beat` seconds is a clean shot: through everybody, always critical, `sharp` stronger. Later than that it costs Aim */
+export const AIM = { max: 100, hit: 5, near: 2, far: 8, hurt: 25, hold: 6, fall: 12, dmg: 0.3, crit: 0.2, beat: 0.24, cost: 35, give: 12, sharp: 1.3 };
 /** what follows a held heavy that was wound up completely is worth this much */
 export const WIND = { dmg: 1.9, knock: 1.25, range: 0.4, stop: 0.03 };
 /** the shortsword's riposte and the knives' step behind somebody */

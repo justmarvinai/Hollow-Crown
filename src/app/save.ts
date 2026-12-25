@@ -4,12 +4,13 @@ import { HOMES, type HomeId } from '../content/packs';
 import { BOX } from '../content/items';
 import { LAND_IDS, PLACE_IDS, type LandId, type PlaceId } from '../sim/field';
 import { checkItem, checkOwned, type Item, type Owned } from '../sim/gear';
+import { checkKept, type Kept } from '../sim/company';
 import { checkGrown, type Grown } from '../sim/growth';
 import { checkTold, FRESH, TRACK, type Told } from '../sim/story';
 import { TIME } from '../content/time';
 
-export const VERSION = 6, SLOTS = 6;
-export type Character = { id: string; look: Look; /** mornings since the start, how often the field has started over, and the hour */ day: number; round: number; clock: number; home: HomeId; seen: PlaceId[]; /** squares of the map already walked, one line for each region */ walked: Partial<Record<LandId, string>>; mark: Mark | null; /** what they have been asked to do and what they did */ told: Told; /** what they wear and carry */ gear: Owned; /** level, experience, panes and which ability sits on which key */ grown: Grown; /** chests already opened today */ opened: PlaceId[]; secs: number; at: number };
+export const VERSION = 7, SLOTS = 6;
+export type Character = { id: string; look: Look; /** mornings since the start, how often the field has started over, and the hour */ day: number; round: number; clock: number; home: HomeId; seen: PlaceId[]; /** squares of the map already walked, one line for each region */ walked: Partial<Record<LandId, string>>; mark: Mark | null; /** what they have been asked to do and what they did */ told: Told; /** what they wear and carry */ gear: Owned; /** level, experience, panes and which ability sits on which key */ grown: Grown; /** who has joined, what they wear and know, and who of them comes along */ company: Kept; /** chests already opened today */ opened: PlaceId[]; secs: number; at: number };
 /** a pin on the map */
 export type Mark = { land: LandId; at: [number, number] };
 export type SaveFile = { v: number; last: string | null; list: Character[]; /** the box in the inn. It belongs to everybody */ box: Item[] };
@@ -28,13 +29,15 @@ export const MOVE: Record<number, (s: any) => any> = {
   4: (s) => ({ ...s, v: 5, box: [], list: (Array.isArray(s.list) ? s.list : []).map((c: any) => { if (!c || typeof c !== 'object') return c; const { stall, ...gear } = c.gear && typeof c.gear === 'object' ? c.gear : ({} as any); return { ...c, walked: typeof c.walked === 'string' ? { kingsacre: c.walked } : {}, mark: Array.isArray(c.mark) ? { land: 'kingsacre', at: c.mark } : null, ...(c.gear ? { gear: { ...gear, scrap: 0, stalls: stall ? { hob: stall } : {} } } : {}) }; }) }),
   // before the sun moved: days were only counted when the field started over, and one quest at a time was followed. Now up to five are on the list
   5: (s) => ({ ...s, v: 6, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => { if (!c || typeof c !== 'object') return c; const t = c.told && typeof c.told === 'object' ? c.told : null, open = Object.keys(t?.at ?? {}); return { ...c, round: c.day, clock: TIME.first, ...(t ? { told: { ...t, track: [...new Set([...(t.follow ? [t.follow] : []), ...open])].slice(0, TRACK) } } : {}) }; }) }),
+  // before the companions and the Harrier: nobody had joined yet, and Reavers could shoot. The twin crossbows go into the bag, the axes back into the hands
+  6: (s) => ({ ...s, v: 7, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => { if (!c || typeof c !== 'object') return c; const g = c.gear, w = g?.worn?.weapon, off = c.look?.cls === 'reaver' && w?.base === 'bows'; return { ...c, company: { own: {}, out: [] }, ...(off ? { gear: { ...g, worn: { ...g.worn, weapon: { id: 1, base: 'axes', rare: 0, lvl: 1, q: 50, stats: [] } }, bag: [...(Array.isArray(g.bag) ? g.bag : []), w] } } : {}) }; }) }),
 };
 const places = (x: unknown): PlaceId[] => (Array.isArray(x) ? x : []).filter((p) => PLACE_IDS.includes(p));
 const num = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 export function read(raw: string | null): SaveFile {
   const none: SaveFile = { v: VERSION, last: null, list: [], box: [] }; if (!raw) return none; let s: any; try { s = JSON.parse(raw); } catch { return none; } if (!s || typeof s !== 'object') return none;
   let v = num(s.v, 0); if (v > VERSION) return none; while (v < VERSION) { s = MOVE[v]!(s); v++; }
-  const list: Character[] = []; for (const c of Array.isArray(s.list) ? s.list.slice(0, SLOTS) : []) { const look = checkLook(c?.look); if (!look) continue; const m = c.mark; list.push({ id: String(c.id ?? list.length), look, day: Math.max(0, Math.floor(num(c.day, 0))), round: Math.max(0, Math.floor(num(c.round, 0))), clock: Math.max(0, Math.min(23.99, num(c.clock, TIME.first))), home: HOMES.includes(c.home) ? c.home : 'cart', seen: places(c.seen), walked: Object.fromEntries(LAND_IDS.flatMap((l) => (typeof c.walked?.[l] === 'string' ? [[l, c.walked[l]]] : []))), mark: LAND_IDS.includes(m?.land) && Array.isArray(m.at) && m.at.length === 2 && m.at.every((q: any) => Number.isFinite(q)) ? { land: m.land, at: [m.at[0], m.at[1]] } : null, told: checkTold(c.told), gear: checkOwned(look.cls, c.gear), grown: checkGrown(look.cls, c.grown), opened: places(c.opened), secs: num(c.secs, 0), at: num(c.at, 0) }); }
+  const list: Character[] = []; for (const c of Array.isArray(s.list) ? s.list.slice(0, SLOTS) : []) { const look = checkLook(c?.look); if (!look) continue; const m = c.mark, grown = checkGrown(look.cls, c.grown); list.push({ id: String(c.id ?? list.length), look, day: Math.max(0, Math.floor(num(c.day, 0))), round: Math.max(0, Math.floor(num(c.round, 0))), clock: Math.max(0, Math.min(23.99, num(c.clock, TIME.first))), home: HOMES.includes(c.home) ? c.home : 'cart', seen: places(c.seen), walked: Object.fromEntries(LAND_IDS.flatMap((l) => (typeof c.walked?.[l] === 'string' ? [[l, c.walked[l]]] : []))), mark: LAND_IDS.includes(m?.land) && Array.isArray(m.at) && m.at.length === 2 && m.at.every((q: any) => Number.isFinite(q)) ? { land: m.land, at: [m.at[0], m.at[1]] } : null, told: checkTold(c.told), gear: checkOwned(look.cls, c.gear), grown, company: checkKept(c.company, look.cls, grown.lvl), opened: places(c.opened), secs: num(c.secs, 0), at: num(c.at, 0) }); }
   return { v: VERSION, last: list.some((c) => c.id === s.last) ? s.last : list[0]?.id ?? null, list, box: (Array.isArray(s.box) ? s.box : []).slice(0, BOX).map(checkItem).filter((i: Item | null): i is Item => !!i).map((i: Item, n: number) => ({ ...i, id: n + 1 })) };
 }
 const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
@@ -46,7 +49,7 @@ export class Saves {
   constructor(private box: Pick<Storage, 'getItem' | 'setItem'> | null = typeof localStorage === 'undefined' ? null : localStorage) { let raw: string | null = null; try { raw = this.box?.getItem(KEY) ?? null; } catch { /* storage switched off */ } this.file = read(raw); }
   get last() { return this.file.list.find((c) => c.id === this.file.last) ?? null; }
   get full() { return this.file.list.length >= SLOTS; }
-  add(look: Look): Character { const c: Character = { id: newId(), look, day: 0, round: 0, clock: TIME.first, home: 'cart', seen: [], walked: {}, mark: null, told: FRESH(), gear: checkOwned(look.cls, null), grown: checkGrown(look.cls, null), opened: [], secs: 0, at: Date.now() }; this.file.list.unshift(c); this.file.last = c.id; this.write(); return c; }
+  add(look: Look): Character { const c: Character = { id: newId(), look, day: 0, round: 0, clock: TIME.first, home: 'cart', seen: [], walked: {}, mark: null, told: FRESH(), gear: checkOwned(look.cls, null), grown: checkGrown(look.cls, null), company: { own: {}, out: [] }, opened: [], secs: 0, at: Date.now() }; this.file.list.unshift(c); this.file.last = c.id; this.write(); return c; }
   /** a character from a file. It moves in next to the others, even if it once came from here */
   take(c: Character): Character | null { if (this.full) return null; const n = { ...c, id: newId(), at: Date.now() }; this.file.list.unshift(n); this.file.last = n.id; this.write(); return n; }
   use(id: string) { this.file.last = id; this.write(); }

@@ -1,8 +1,8 @@
-/** The fifteen weapon types: what the left button does with each, and what the right one does. Who may carry them is decided here too. Everything is balanced for a weapon of EDGE 40 */
+/** The eighteen weapon types: what the left button does with each, and what the right one does. Who may carry them is decided here too. Everything is balanced for a weapon of EDGE 40 */
 import type { Cls } from './look';
 import { hit, lane, mv, type Hit, type HeroMove, type ShotDef } from './strike';
 
-export type ArmId = 'shield' | 'mace' | 'star' | 'hammers' | 'great' | 'staff' | 'pole' | 'tome' | 'crossbow' | 'short' | 'knives' | 'axes' | 'greataxe' | 'spear' | 'bows';
+export type ArmId = 'shield' | 'mace' | 'star' | 'hammers' | 'great' | 'staff' | 'pole' | 'tome' | 'crossbow' | 'short' | 'knives' | 'axes' | 'greataxe' | 'spear' | 'bows' | 'longbow' | 'huntbow' | 'javelins';
 /** time stops at `at` while the button is held. full = seconds to a whole load, the rest = what a whole load is worth */
 export type Load = { at: number; full: number; dmg: number; knock: number; range: number; stop: number; /** you may walk meanwhile */ walk?: number };
 /** keeps going for as long as the button is held, `time` seconds at most, then `end` follows */
@@ -15,6 +15,7 @@ export type Arm = {
   /** Guard and Momentum per blow, compared with a sword or two axes */ gain: number;
   /** the same weapon in other hands */ tune?: Partial<Record<Cls, number>>;
   /** extra damage from behind */ back?: number; /** extra damage to people who are nearly done, and what counts as nearly */ finish?: [number, number];
+  /** what it shoots hurts more the further it has flown: from here on, by this much a metre, this much at most */ far?: [number, number, number];
 };
 const S = (t: number, kind: ShotDef['kind'], dmg: number, speed: number, range: number, more: Partial<ShotDef> = {}): ShotDef => ({ t, kind, dmg, poise: 10, force: 'light', knock: 1.5, speed, range, ...more });
 const LOAD: Load = { at: 0.24, full: 0.75, dmg: 2.3, knock: 1.5, range: 0.5, stop: 0.04 };
@@ -28,13 +29,16 @@ export const ARMS: Record<ArmId, Arm> = {
   staff: { cls: ['cantor'], chain: ['sing1', 'sing2', 'sing3', 'sing4'], after: 1, heavy: 'chord', load: { at: 0.22, full: 0.7, dmg: 1, knock: 1, range: 0, stop: 0, walk: 0.55 }, note: 'fly', gain: 1 },
   pole: { cls: ['cantor'], chain: ['pole1', 'pole2', 'pole3', 'pole4', 'pole5'], after: 3, heavy: 'vault', note: 'stay', gain: 1, loop: { move: 'twirl', at: 0.18, time: 3, walk: 0.62, end: 'vaultEnd', every: 0.2, wind: 0.9, guard: 0.6, hit: hit(0, 0, -62, 62, 2.35, 9, 12, 'light', 1.2, 0, 0.012) } },
   tome: { cls: ['cantor'], chain: ['page1', 'page2', 'page3', 'page4'], after: 3, heavy: 'chapter', load: { at: 0.2, full: 0.9, dmg: 1, knock: 1, range: 0, stop: 0, walk: 0.6 }, note: 'carry', gain: 1 },
-  crossbow: { cls: ['cantor'], chain: ['bolt1', 'bolt2', 'bolt3'], after: 2, heavy: 'crank', load: { at: 0.22, full: 0.9, dmg: 2.9, knock: 1.6, range: 0, stop: 0.03, walk: 0.4 }, note: 'carry', gain: 1 },
+  crossbow: { cls: ['cantor', 'harrier'], chain: ['bolt1', 'bolt2', 'bolt3'], after: 2, heavy: 'crank', load: { at: 0.22, full: 0.9, dmg: 2.9, knock: 1.6, range: 0, stop: 0.03, walk: 0.4 }, note: 'carry', gain: 1.4 },
   short: { cls: ['cantor', 'reaver'], chain: ['short1', 'short2', 'short3', 'short4'], after: 3, heavy: 'riposte', load: { at: 0.14, full: 0.55, dmg: 2, knock: 1.3, range: 0.2, stop: 0.04 }, parry: 0.26, note: 'stay', gain: 1.1, tune: { cantor: 1.15, reaver: 1.15 } },
   knives: { cls: ['reaver'], chain: ['knife1', 'knife2', 'knife3', 'knife4', 'knife5', 'knife6'], after: 4, heavy: 'slipby', gain: 0.72, back: 0.25, loop: { move: 'flurry', at: 0.17, time: 1.35, walk: 0.5, end: 'cross', every: 0.08, drain: 20, free: 0.5, hit: hit(0, 0, -44, 44, 2.0, 6.5, 6, 'light', 0.5, 0, 0.008) } },
   axes: { cls: ['reaver'], chain: ['axe1', 'axe2', 'axe3', 'axe4', 'axe5'], after: 2, heavy: 'chop', gain: 1, loop: { move: 'spin', at: 0.2, time: 1.9, walk: 0.88, end: 'spinEnd', every: 0.17, drain: 24, free: 0.55, hit: hit(0, 0, -180, 180, 2.25, 13, 13, 'light', 1.2, 0, 0.012) } },
   greataxe: { cls: ['reaver'], chain: ['fell1', 'fell2', 'fell3'], after: 1, heavy: 'split', load: { at: 0.3, full: 0.9, dmg: 2.5, knock: 1.2, range: 1.4, stop: 0.06 }, gain: 2.1, finish: [0.6, 0.35] },
   spear: { cls: ['reaver'], chain: ['spear1', 'spear2', 'spear3', 'spear4'], after: 3, heavy: 'lunge', gain: 1.35, loop: { move: 'lance', at: 0.2, time: 1.15, walk: 0, end: 'lanceEnd', every: 9, rush: 10.5, drain: 26, free: 0.3, hit: lane(0, 0, 1.5, 2.3, 26, 40, 'medium', 7, 0, 0.03) } },
-  bows: { cls: ['reaver'], chain: ['shot1', 'shot2', 'shot3', 'shot4', 'shot5'], after: 4, heavy: 'barrels', gain: 0.8, loop: { move: 'spray', at: 0.18, time: 2.3, walk: 0.7, end: 'sprayEnd', every: 0.09, drain: 30, free: 0.4, shot: S(0, 'bolt', 9, 27, 9.5, { fan: 13, poise: 6, knock: 0.7 }) } },
+  bows: { cls: ['harrier'], chain: ['shot1', 'shot2', 'shot3', 'shot4', 'shot5'], after: 4, heavy: 'barrels', gain: 0.8, loop: { move: 'spray', at: 0.18, time: 2.3, walk: 0.7, end: 'sprayEnd', every: 0.09, drain: 30, free: 0.4, shot: S(0, 'bolt', 9, 27, 9.5, { fan: 13, poise: 6, knock: 0.7 }) } },
+  longbow: { cls: ['harrier'], chain: ['long1', 'long2', 'long3'], after: 1, heavy: 'fulldraw', load: { at: 0.3, full: 0.85, dmg: 2.6, knock: 1.5, range: 0, stop: 0.03, walk: 0.38 }, gain: 1.7, far: [4, 0.06, 0.5] },
+  huntbow: { cls: ['harrier'], chain: ['hunt1', 'hunt2', 'hunt3', 'hunt4', 'hunt5'], after: 4, heavy: 'sheaf', load: { at: 0.22, full: 0.95, dmg: 1, knock: 1.2, range: 0, stop: 0.02, walk: 0.75 }, gain: 0.8 },
+  javelins: { cls: ['harrier'], chain: ['jav1', 'jav2', 'jav3'], after: 2, heavy: 'hurl', load: { at: 0.26, full: 0.8, dmg: 2.2, knock: 1.4, range: 0, stop: 0.04, walk: 0.45 }, gain: 1.5 },
 };
 export const ARM_IDS = Object.keys(ARMS) as ArmId[];
 
@@ -136,6 +140,23 @@ export const ARM_MOVES: Record<string, HeroMove> = {
   shot5: mv(0.6, 0.36, 0.42, 0.13, [0, 0, 0], 0, [], { stroll: 0.3, shots: [S(0.12, 'bolt', 18, 29, 10, { poise: 40, force: 'medium', knock: 4 }), S(0.12, 'bolt', 18, 29, 10, { poise: 40, force: 'medium', knock: 4, hand: 'L' })] }),
   barrels: mv(0.66, 0.42, 0.5, 0.17, [0.2, 0.36, -2.4], 0, [], { shots: [S(0.19, 'bolt', 13, 30, 5.2, { n: 6, fan: 46, poise: 60, force: 'medium', knock: 6 })] }),
   sprayEnd: mv(0.48, 0.26, 0.34, 0.06, [0.05, 0.2, -1.6], 0, [], { shots: [S(0.07, 'bolt', 15, 30, 10, { n: 2, fan: 6, poise: 40, force: 'medium', knock: 4 })] }),
+  // ---- longbow: a long pull and one arrow. The third goes through whoever is there
+  long1: mv(0.74, 0.5, 0.54, 0.2, [0, 0, 0], 0, [], { stroll: 0.42, shots: [S(0.24, 'arrow', 33, 36, 15, { poise: 20, knock: 2.4 })] }),
+  long2: mv(0.74, 0.5, 0.54, 0.2, [0, 0, 0], 0, [], { stroll: 0.42, shots: [S(0.24, 'arrow', 33, 36, 15, { poise: 20, knock: 2.4 })] }),
+  long3: mv(1.0, 0.68, 0.74, 0.28, [0, 0, 0], 0, [], { stroll: 0.24, shots: [S(0.34, 'arrow', 56, 42, 16, { pierce: true, poise: 60, force: 'medium', knock: 4.5 })] }),
+  fulldraw: mv(0.84, 0.52, 0.6, 0.3, [0, 0, 0], 0, [], { stroll: 0.24, shots: [S(0.325, 'arrow', 44, 46, 18, { poise: 70, force: 'medium', knock: 5 })] }),
+  // ---- hunting bow: quick, on the move, then a handful at once
+  hunt1: mv(0.36, 0.2, 0.23, 0.08, [0, 0, 0], 0, [], { stroll: 0.82, shots: [S(0.1, 'arrow', 14, 32, 11, { poise: 8, knock: 1.2 })] }),
+  hunt2: mv(0.36, 0.2, 0.23, 0.08, [0, 0, 0], 0, [], { stroll: 0.82, shots: [S(0.1, 'arrow', 14, 32, 11, { poise: 8, knock: 1.2 })] }),
+  hunt3: mv(0.36, 0.2, 0.23, 0.08, [0, 0, 0], 0, [], { stroll: 0.82, shots: [S(0.1, 'arrow', 14, 32, 11, { poise: 8, knock: 1.2 })] }),
+  hunt4: mv(0.36, 0.2, 0.23, 0.08, [0, 0, 0], 0, [], { stroll: 0.82, shots: [S(0.1, 'arrow', 14, 32, 11, { poise: 8, knock: 1.2 })] }),
+  hunt5: mv(0.64, 0.38, 0.44, 0.12, [0, 0, 0], 0, [], { stroll: 0.5, shots: [S(0.17, 'arrow', 14, 32, 10, { n: 3, fan: 18, poise: 24, force: 'medium', knock: 3 })] }),
+  sheaf: mv(0.7, 0.42, 0.5, 0.24, [0, 0, 0], 0, [], { stroll: 0.4, shots: [S(0.245, 'arrow', 22, 34, 12, { n: 2, more: 5, fan: 9, poise: 30, force: 'medium', knock: 3 })] }),
+  // ---- javelins: a step, a throw, and somebody sits down
+  jav1: mv(0.72, 0.44, 0.5, 0.18, [0.05, 0.2, 0.5], 0, [], { shots: [S(0.2, 'javelin', 31, 25, 9.5, { poise: 36, knock: 3.6 })] }),
+  jav2: mv(0.72, 0.44, 0.5, 0.18, [0.05, 0.2, 0.5], 0, [], { shots: [S(0.2, 'javelin', 31, 25, 9.5, { poise: 36, knock: 3.6 })] }),
+  jav3: mv(1.0, 0.62, 0.72, 0.3, [0.06, 0.32, 1.5], 0, [], { shots: [S(0.34, 'javelin', 56, 28, 10, { poise: 90, force: 'heavy', knock: 5.5, burst: 1.5 })] }),
+  hurl: mv(0.94, 0.58, 0.68, 0.28, [0.27, 0.42, 1.3], 0, [], { shots: [S(0.36, 'javelin', 46, 30, 13, { poise: 110, force: 'heavy', knock: 5, burst: 1.9 })] }),
 };
 /** every weapon move, and whose it is */
 export const ARM_OF: Record<string, ArmId> = Object.fromEntries(ARM_IDS.flatMap((id) => { const a = ARMS[id]; return [...a.chain, a.heavy, ...(a.loop ? [a.loop.move, a.loop.end] : [])].map((m) => [m, id]); })) as Record<string, ArmId>;

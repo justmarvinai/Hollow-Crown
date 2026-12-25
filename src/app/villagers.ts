@@ -3,6 +3,8 @@ import * as THREE from 'three/webgpu';
 import { makeFolk } from '../anim/people';
 import type { Actor } from '../anim/actor';
 import type { V } from '../anim/v3';
+import type { TownId } from '../content/cast';
+import { MATES } from '../content/mates';
 import { SAYS } from '../content/poses/town';
 import { FOLK, type Doing, type FolkId } from '../content/town';
 import { ahead } from '../render/assets';
@@ -17,10 +19,10 @@ export class Villagers {
   readonly wear: Townsfolk; private people = new Map<string, Person>(); private ball = new THREE.Sphere(); private view = new THREE.Frustum(); private m = new THREE.Matrix4();
   constructor(private w: Show) { this.wear = new Townsfolk(w.st.wardrobe, w.st.world.scene); }
   /** everybody who can stand in this region, dressed for whatever they may be doing there */
-  async fetch(at: LandId) { await Promise.all((Object.entries(FOLK) as [FolkId, (typeof FOLK)[FolkId]][]).flatMap(([who, f]) => [...new Set(f.spots.filter((s) => s.land === at).map((s) => s.doing))].map((d) => this.get(who, d)))); }
+  async fetch(at: LandId) { await Promise.all((Object.entries(FOLK) as [TownId, (typeof FOLK)[FolkId]][]).filter(([who]) => !(who in MATES)).flatMap(([who, f]) => [...new Set(f.spots.filter((s) => s.land === at).map((s) => s.doing))].map((d) => this.get(who, d)))); }
   /** the same files, fetched while you are still in the fields */
-  ahead(at: LandId) { const who = (Object.keys(FOLK) as FolkId[]).filter((w) => FOLK[w].spots.some((s) => s.land === at)); return ahead(['world/town.bin', ...Townsfolk.files(who).flatMap((n) => [`people/${n}.bin`, ...'cnm'].map((c, i) => (i ? `people/${n}_${c}.avif` : c)))]); }
-  private async get(who: FolkId, doing: Doing) { const id = `${who}.${doing}`; if (this.people.has(id)) return; const d = await this.wear.dress(who, doing); if (!this.people.has(id)) this.people.set(id, { d, a: this.actor(d, id), t: (id.length * 1.7) % 5, say: null, seq: 1, last: '', resting: false, next: id.length, drawn: false, body: null }); }
+  ahead(at: LandId) { const who = (Object.keys(FOLK) as TownId[]).filter((w) => !(w in MATES) && FOLK[w].spots.some((s) => s.land === at)); return ahead(['world/town.bin', ...Townsfolk.files(who).flatMap((n) => [`people/${n}.bin`, ...'cnm'].map((c, i) => (i ? `people/${n}_${c}.avif` : c)))]); }
+  private async get(who: TownId, doing: Doing) { const id = `${who}.${doing}`; if (this.people.has(id)) return; const d = await this.wear.dress(who, doing); if (!this.people.has(id)) this.people.set(id, { d, a: this.actor(d, id), t: (id.length * 1.7) % 5, say: null, seq: 1, last: '', resting: false, next: id.length, drawn: false, body: null }); }
   private actor(d: Dressed, id: string) { return makeFolk(d.rig, d.job.set, d.job.hold, id.length, d.cast.tall ?? 1, d.cast.hair?.[0] === 'hair4', d.cast.thigh); }
   /** a new line is on the page: the hands have something to say as well. nod = the last one */
   speak(who: FolkId, nod = false) { for (const p of this.people.values()) if (p.body?.who === who) { p.say = { n: nod ? 'nod' : SAYS[(p.next = (p.next * 5 + 2) % 7) % SAYS.length]!, t: 0 }; p.seq++; } }

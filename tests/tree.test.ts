@@ -9,7 +9,7 @@ import { sheetOf, tileAt } from '../src/ui/art';
 import { BAND, HUB, windowOf } from '../src/ui/rose';
 import { SIGNED } from '../src/ui/signs';
 import { Growth } from '../src/sim/growth';
-const CLS: Cls[] = ['warden', 'cantor', 'reaver'];
+const CLS: Cls[] = ['warden', 'cantor', 'reaver', 'harrier'];
 
 describe('the rose window', () => {
   it('has a pane for each of the 45 and a boss for each ability', () => { for (const c of CLS) { const w = windowOf(c); expect(new Set(w.panes.map((p) => p.id))).toEqual(new Set(nodesOf(c).map((n) => n.id))); expect(w.panes.length).toBe(45); expect(new Set(w.bosses.map((b) => b.id)).size).toBe(9); expect(w.panes.filter((p) => p.key).length).toBe(3); } });

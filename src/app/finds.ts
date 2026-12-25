@@ -14,7 +14,7 @@ const SHAPE = (k: Kind): LooseKind => (k === 'weapon' ? 'parcel' : k === 'charm'
 /** how high the light stands over a find: nothing below epic, and only a legendary piece has the tall amber column */
 const BEAM: Record<Rarity, [number, number, number]> = { 0: [0, 0, 0], 1: [0, 0, 0], 2: [0, 0, 0], 3: [2.6, 0.42, 0.55], 4: [8.5, 0.6, 1.05] };
 
-const WANTED: Col = [1.35, 1.22, 0.86], LARGE = { waybill: 1.5, hammer: 1.35, comb: 1.5, bogbean: 1.3, bale: 1.1, lute: 1.25, hat: 1.3 };
+const WANTED: Col = [1.35, 1.22, 0.86], LARGE = { waybill: 1.5, hammer: 1.35, comb: 1.5, bogbean: 1.3, bale: 1.1, lute: 1.25, hat: 1.3, tag: 1.5 };
 export class Finds {
   /** how far each chest's lid is open */ private lid = new Map<string, number>(); private down = new Set<number>();
   constructor(private w: Show) {}

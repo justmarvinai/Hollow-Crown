@@ -29,7 +29,7 @@ weightNote: { heavy: 'Heavy. Shortens your dash a little', medium: 'Medium', lig
 
   // ---------- all of it together
   sum: 'All of it together', about: { harm: 'What a plain blow does, critical hits and speed counted in.', grit: 'How much it takes to put you down.' }, health: 'Health', soak: (x: number) => `You take ${pc(1 - x)} less from every blow.`, moveSpeed: 'Walking speed', rows: {
-    main: (c: Cls, n: number) => [{ warden: 'Defense', cantor: 'Intelligence', reaver: 'Strength' }[c], `${n}`, n ? `${(n * POINT.main * 100).toFixed(n * POINT.main * 100 < 10 ? 1 : 0)}% more damage. Every class has its own.` : 'Makes you hit harder. Every class has its own.'],
+    main: (c: Cls, n: number) => [{ warden: 'Defense', cantor: 'Intelligence', reaver: 'Strength', harrier: 'Strength' }[c], `${n}`, n ? `${(n * POINT.main * 100).toFixed(n * POINT.main * 100 < 10 ? 1 : 0)}% more damage. Every class has its own.` : 'Makes you hit harder. Every class has its own.'],
     vit: (n: number) => ['Vitality', `${n}`, n ? `${n * POINT.vit} more health.` : 'Gives you more health.'],
     crit: (a: number, b: number) => ['Critical hits', pc(a), `One blow in ${Math.max(1, Math.round(1 / a))} does ${pc(b)} more damage.`],
     back: (x: number) => ['From behind', `+${pc(x)}`, 'More damage to anyone facing away from you.'],

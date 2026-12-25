@@ -15,13 +15,13 @@ export const RARITIES: Rarity[] = [0, 1, 2, 3, 4];
 export const TONE: Record<Rarity, string> = { 0: '#e6e0d2', 1: '#86d66e', 2: '#5cabff', 3: '#c58bff', 4: '#ffb43c' };
 
 // ------------------------------------------------------------------ armour
-export type SetId = 'warden' | 'cantor' | 'reaver' | 'tithe' | 'carter' | 'gleaner';
+export type SetId = 'warden' | 'cantor' | 'reaver' | 'harrier' | 'tithe' | 'carter' | 'gleaner';
 export type Weight = 'heavy' | 'medium' | 'light';
 /** cloth = the colour the cloth has before a player picks their own */
 export const SETS: Record<SetId, { weight: Weight; cloth: string; two: [StatId, number]; /** a closed helmet hides a beard too */ closed?: boolean }> = {
   warden: { weight: 'heavy', cloth: '#2b56a3', two: ['dash', 12] }, tithe: { weight: 'heavy', cloth: '#2f6242', two: ['ward', 10], closed: true },
   reaver: { weight: 'medium', cloth: '#a82f24', two: ['crit', 5] }, carter: { weight: 'medium', cloth: '#3f6a94', two: ['flask', 15] },
-  cantor: { weight: 'light', cloth: '#1f7d7a', two: ['cool', 6] }, gleaner: { weight: 'light', cloth: '#cf3f26', two: ['find', 15] },
+  harrier: { weight: 'light', cloth: '#6b3f86', two: ['critd', 15] }, cantor: { weight: 'light', cloth: '#1f7d7a', two: ['cool', 6] }, gleaner: { weight: 'light', cloth: '#cf3f26', two: ['find', 15] },
 };
 export const SET_IDS = Object.keys(SETS) as SetId[];
 /** armour at level 1 for a medium piece, and what weight does to it. Every heavy piece shortens the dash, every light one lengthens it */
@@ -56,6 +56,11 @@ export const WEAPONS: Record<string, WeaponBase> = {
   greataxe: { arm: 'greataxe', held: [['greataxe', R]], swing: 1, hit: 1 },
   spear: { arm: 'spear', held: [['spear', R]], swing: 1, hit: 1 },
   bows: { arm: 'bows', held: [['bowR', R], ['bowL', L]], swing: 1, hit: 1 },
+  longbow: { arm: 'longbow', held: [['longbow', L]], swing: 1, hit: 1, cloth: '#6b3f86' },
+  poacher: { arm: 'longbow', held: [['poacher', L]], swing: 1.07, hit: 0.94 },
+  muster: { arm: 'longbow', held: [['muster', L]], swing: 0.94, hit: 1.09 },
+  huntbow: { arm: 'huntbow', held: [['huntbow', L]], swing: 1, hit: 1 },
+  javelins: { arm: 'javelins', held: [['javelin', R], ['javelins', L]], swing: 1, hit: 1 },
 };
 /** who can use it */
 export const usersOf = (base: string): Cls[] => ARMS[WEAPONS[base]!.arm].cls;
@@ -67,7 +72,7 @@ export const CHARMS: Record<string, [StatId, number]> = { feather: ['move', 2], 
 
 // ------------------------------------------------------------------ stats
 export type StatId = 'def' | 'int' | 'str' | 'vit' | 'ward' | 'crit' | 'critd' | 'back' | 'cool' | 'move' | 'rate' | 'flask' | 'kill' | 'find' | 'dash';
-export const MAIN: Record<Cls, StatId> = { warden: 'def', cantor: 'int', reaver: 'str' };
+export const MAIN: Record<Cls, StatId> = { warden: 'def', cantor: 'int', reaver: 'str', harrier: 'str' };
 /** what a good roll is worth at level 1, what each level adds, and where it can appear */
 export const STATS: Record<StatId, { base: number; per: number; on: Kind[] }> = {
   def: { base: 9, per: 1.5, on: KINDS }, int: { base: 9, per: 1.5, on: KINDS }, str: { base: 9, per: 1.5, on: KINDS }, vit: { base: 8, per: 1.5, on: KINDS },
@@ -100,14 +105,16 @@ export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
 
 // ------------------------------------------------------------------ legendary pieces: each has its own name and changes a rule
 export type PowerId = 'ringing' | 'ram' | 'standard' | 'verdict' | 'sixth' | 'encore' | 'skipping' | 'descant' | 'banked' | 'undertow' | 'twice' | 'redder' | 'bees' | 'cooper' | 'third' | 'notyet'
-  | 'tenor' | 'longer' | 'boy' | 'closing' | 'manners' | 'forty' | 'rabbits' | 'after' | 'nobody' | 'timber' | 'straight' | 'birds';
+  | 'tenor' | 'longer' | 'boy' | 'closing' | 'manners' | 'forty' | 'rabbits' | 'after' | 'nobody' | 'timber' | 'straight' | 'birds'
+  | 'mile' | 'pocketful' | 'posts' | 'thumb' | 'april' | 'dog';
 /** base = what it is made from: set.kind, a weapon or a charm. cls = only drops for this class. v = the number in its sentence */
 export const POWERS: Record<PowerId, { base: string; cls?: Cls; v: number }> = {
   ringing: { base: 'share', cls: 'warden', v: 4 }, ram: { base: 'tithe.chest', cls: 'warden', v: 1 }, standard: { base: 'warden.helm', cls: 'warden', v: 0.2 }, verdict: { base: 'tithe.hands', cls: 'warden', v: 0.5 },
   sixth: { base: 'lantern', cls: 'cantor', v: 6 }, encore: { base: 'cantor.helm', cls: 'cantor', v: 0.55 }, skipping: { base: 'holed', cls: 'cantor', v: 4 }, descant: { base: 'gleaner.chest', cls: 'cantor', v: 2 },
   banked: { base: 'reaver.chest', cls: 'reaver', v: 8 }, undertow: { base: 'reaver.legs', cls: 'reaver', v: 4.2 }, twice: { base: 'mauls', cls: 'reaver', v: 0.6 }, redder: { base: 'reaver.hands', cls: 'reaver', v: 1.5 },
-  /* one for each of the other weapon types */ tenor: { base: 'mace', v: 0.5 }, longer: { base: 'star', cls: 'warden', v: 1 }, boy: { base: 'hammers', cls: 'warden', v: 3 }, closing: { base: 'great', v: 1 }, manners: { base: 'pole', cls: 'cantor', v: 60 }, forty: { base: 'tome', cls: 'cantor', v: 3 }, rabbits: { base: 'crossbow', cls: 'cantor', v: 1 },
-  after: { base: 'short', v: 1 }, nobody: { base: 'knives', cls: 'reaver', v: 1 }, timber: { base: 'greataxe', cls: 'reaver', v: 0.2 }, straight: { base: 'spear', cls: 'reaver', v: 0 }, birds: { base: 'bows', cls: 'reaver', v: 6 },
+  /* one for each of the other weapon types */ tenor: { base: 'mace', v: 0.5 }, longer: { base: 'star', cls: 'warden', v: 1 }, boy: { base: 'hammers', cls: 'warden', v: 3 }, closing: { base: 'great', v: 1 }, manners: { base: 'pole', cls: 'cantor', v: 60 }, forty: { base: 'tome', cls: 'cantor', v: 3 }, rabbits: { base: 'crossbow', v: 1 },
+  after: { base: 'short', v: 1 }, nobody: { base: 'knives', cls: 'reaver', v: 1 }, timber: { base: 'greataxe', cls: 'reaver', v: 0.2 }, straight: { base: 'spear', cls: 'reaver', v: 0 }, birds: { base: 'bows', cls: 'harrier', v: 6 },
+  mile: { base: 'muster', cls: 'harrier', v: 2 }, pocketful: { base: 'huntbow', cls: 'harrier', v: 3 }, posts: { base: 'javelins', cls: 'harrier', v: 2.4 }, thumb: { base: 'harrier.hands', cls: 'harrier', v: 0 }, april: { base: 'harrier.chest', cls: 'harrier', v: 1 }, dog: { base: 'harrier.boots', cls: 'harrier', v: 1 },
   bees: { base: 'gleaner.helm', v: 2 }, cooper: { base: 'carter.hands', v: 2 }, third: { base: 'carter.boots', v: 3 }, notyet: { base: 'token', v: 1 },
 };
 export const POWER_IDS = Object.keys(POWERS) as PowerId[];

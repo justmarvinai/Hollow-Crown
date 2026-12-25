@@ -24,7 +24,7 @@ export class Talking {
   /** what a service does, for its sign */
   act(r: Reply): Act | null { return r.k === 'service' ? this.services[r.n]?.act ?? null : null; }
   /** what you can say now. An open question has to be answered first */
-  get replies(): Reply[] { if (this.more) return []; if (this.answering) return this.talk.ask!.map((a, n) => ({ t: a.t, k: 'answer', n })); return [...this.services.map((a, n): Reply => ({ t: a.t, k: 'service', n })), ...this.asks.map((a, n): Reply => ({ t: a.t, k: 'ask', n, ...(this.story.heard.has(this.key(a)) ? { old: true } : {}) })), { t: '', k: 'bye', n: 0 }]; }
+  get replies(): Reply[] { if (this.more) return []; if (this.answering) return this.talk.ask!.flatMap((a, n): Reply[] => (!a.when || a.when(this.story) ? [{ t: a.t, k: 'answer', n }] : [])); return [...this.services.map((a, n): Reply => ({ t: a.t, k: 'service', n })), ...this.asks.map((a, n): Reply => ({ t: a.t, k: 'ask', n, ...(this.story.heard.has(this.key(a)) ? { old: true } : {}) })), { t: '', k: 'bye', n: 0 }]; }
   choose(r: Reply) {
     if (r.k === 'bye') { this.over = true; return; } if (r.k === 'service') { this.over = true; this.deed(this.services[r.n]!.act); return; } if (r.k === 'ask') { const a = this.asks[r.n]!; this.story.heard.add(this.key(a)); this.say(a.say); return; }
     const a = this.talk.ask![r.n]!; this.answering = false; if (a.say?.length) this.say(a.say, a.acts); else { for (const x of a.acts ?? []) this.deed(x); if (!this.asks.length && !this.services.length) this.over = true; }

@@ -1,14 +1,17 @@
 /** Harrow Cross in numbers: who stands where, who asks you for what, what it costs. The words are in text/town.ts, the engine is sim/story.ts. */
 import type { FoeKind } from './moves';
 import type { StatId } from './items';
+import type { MateId } from './mates';
 import type { LandId, PlaceId } from '../sim/land';
 
-export type FolkId = 'crewe' | 'harm' | 'nell' | 'grete' | 'jost' | 'gerrit' | 'alys' | 'ansel' | 'berta' | 'rolf' | 'peck' | 'clem' | 'sib' | 'edda' | 'tam';
-export type QuestId = 'wages' | 'count' | 'hammer' | 'wax' | 'cloth' | 'map' | 'lute' | 'marsh';
-export const QUEST_IDS: QuestId[] = ['wages', 'count', 'hammer', 'cloth', 'wax', 'marsh', 'map', 'lute'];
+export type FolkId = 'crewe' | 'harm' | 'nell' | 'grete' | 'jost' | 'gerrit' | 'alys' | 'ansel' | 'berta' | 'rolf' | 'peck' | 'clem' | 'sib' | 'edda' | 'tam' | MateId;
+export type QuestId = 'wages' | 'count' | 'hammer' | 'wax' | 'cloth' | 'map' | 'lute' | 'marsh' | 'apples' | 'tags' | 'slate' | 'ledger';
+/** the first two companions: written and tested, and out of the game until M6 is finished */
+export const COMING = { on: false };
+export const QUEST_IDS: QuestId[] = ['wages', 'count', 'apples', 'tags', 'slate', 'ledger', 'hammer', 'cloth', 'wax', 'marsh', 'map', 'lute'];
 
 /** what somebody does with their hands. The clips are in poses/town.ts */
-export type Doing = 'stand' | 'write' | 'cross' | 'hammer' | 'trunk' | 'fold' | 'grind' | 'point' | 'wait' | 'guard' | 'wipe' | 'sit' | 'lute' | 'drink' | 'sweep' | 'wash' | 'bucket' | 'peg';
+export type Doing = 'stand' | 'write' | 'cross' | 'hammer' | 'trunk' | 'fold' | 'grind' | 'point' | 'wait' | 'guard' | 'wipe' | 'sit' | 'lute' | 'drink' | 'sweep' | 'wash' | 'bucket' | 'peg' | 'pick' | 'lean' | 'rest' | 'sew';
 export type Spot = { land: LandId; x: number; z: number; face: number; doing: Doing; /** which way they look when you come, instead of turning round */ still?: boolean };
 /** where they are. The first spot whose condition holds counts; none = not in town. `after` = a quest that is done, `from` = one that has at least been taken */
 export const FOLK: Record<FolkId, { spots: (Spot & { after?: QuestId; pick?: [QuestId, string] })[]; /** only says a line in passing */ passing?: boolean }> = {
@@ -27,6 +30,9 @@ export const FOLK: Record<FolkId, { spots: (Spot & { after?: QuestId; pick?: [Qu
   sib: { spots: [{ land: 'cross', x: -7.75, z: 20.55, face: 0.1, doing: 'wash' }], passing: true },
   edda: { spots: [{ land: 'cross', x: 12.3, z: 6.6, face: 1.0, doing: 'bucket' }], passing: true },
   tam: { spots: [{ land: 'horse', x: -0.7, z: 0.42, face: 1.77, doing: 'drink' }], passing: true },
+  // until they come along they have something to do in the field. From then on this is their table in the inn, whenever they are not walking next to you
+  hob: { spots: [{ land: 'horse', x: -5.62, z: 0.34, face: 0.7, doing: 'rest', after: 'apples' }, { land: 'kingsacre', x: -29.5, z: -4.4, face: -1.97, doing: 'pick' }] },
+  maud: { spots: [{ land: 'horse', x: -4.04, z: 0.48, face: -0.87, doing: 'sew', after: 'tags' }, { land: 'kingsacre', x: -25.9, z: -24.9, face: -1.9, doing: 'lean' }] },
 };
 /** how the camera looks at somebody, where the usual way doesn't work. turn = round from the line between you, from = that line itself, far = metres, up = above their eyes */
 export const CLOSE: Partial<Record<FolkId, { turn?: number; from?: number; far?: number; up?: number }>> = { gerrit: { far: 2.05, up: -0.36, turn: -0.5 }, nell: { turn: -0.95 }, rolf: { turn: -0.85 } };
@@ -34,22 +40,27 @@ export const FOLK_IDS = Object.keys(FOLK) as FolkId[];
 /** how close you have to be to talk, and how wide somebody is */
 export const TALK = { reach: 2.3, r: 0.36, bark: 6.5, /** you step back a little when a conversation begins */ room: 1.85 };
 /** whoever sits stays sitting and only turns their head */
-export const SEATED: ReadonlySet<Doing> = new Set(['trunk', 'sit', 'lute', 'drink']);
+export const SEATED: ReadonlySet<Doing> = new Set(['trunk', 'sit', 'lute', 'drink', 'rest', 'sew']);
 
 /** things that are used on the spot: the board on the square, your box in the inn */
 export const SPOTS: { id: 'board' | 'stash'; land: LandId; x: number; z: number; r: number }[] = [{ id: 'board', land: 'cross', x: 5.4, z: -8, r: 1.9 }, { id: 'stash', land: 'horse', x: -6.5, z: 3.4, r: 1.5 }];
 
 // ------------------------------------------------------------------ what people ask of you
-export type FindId = 'waybill' | 'hammer' | 'comb' | 'bogbean' | 'bale' | 'lute' | 'hat';
+export type FindId = 'waybill' | 'hammer' | 'comb' | 'bogbean' | 'bale' | 'lute' | 'hat' | 'tag';
 export type Goal =
   | { k: 'talk'; who: FolkId; /** or somebody else who would take it */ or?: FolkId }
   | { k: 'find'; what: FindId; at: [number, number, number][]; /** only there once this group is down */ from?: string; place: PlaceId }
   | { k: 'packs'; n: number }
+  | { k: 'pack'; id: string; place: PlaceId }
   | { k: 'places'; of: PlaceId[] };
 export type Pay = { coins?: number; xp: number; /** one thing for your class */ item?: { rare: 2 | 3; kind?: 'weapon' | 'charm' } };
-export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through the story */ main?: boolean; after?: QuestId; /** needs this level */ lvl?: number; goals: Goal[]; pay: Pay }> = {
+export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through the story */ main?: boolean; after?: QuestId; /** only once you have put down this many groups together */ along?: [MateId, number]; goals: Goal[]; pay: Pay }> = {
   wages: { who: 'crewe', main: true, goals: [{ k: 'talk', who: 'crewe' }, { k: 'find', what: 'waybill', at: [[-43.6, 4.6, 0.6]], place: 'orchard' }, { k: 'talk', who: 'crewe' }], pay: { coins: 66, xp: 90 } },
   count: { who: 'crewe', main: true, after: 'wages', goals: [{ k: 'packs', n: 5 }, { k: 'talk', who: 'crewe' }], pay: { coins: 60, xp: 160, item: { rare: 3 } } },
+  apples: { who: 'hob', goals: [{ k: 'pack', id: 'orchard', place: 'orchard' }, { k: 'talk', who: 'hob' }], pay: { xp: 40 } },
+  tags: { who: 'maud', after: 'apples', goals: [{ k: 'find', what: 'tag', at: [[-33.4, -25.2, 0.4], [-39.8, -26.6, 1.5], [-36.2, -24.4, 2.6]], from: 'candles', place: 'candles' }, { k: 'talk', who: 'maud' }], pay: { xp: 90 } },
+  slate: { who: 'hob', after: 'apples', along: ['hob', 3], goals: [{ k: 'talk', who: 'berta' }, { k: 'talk', who: 'hob' }], pay: { xp: 80 } },
+  ledger: { who: 'maud', after: 'tags', along: ['maud', 3], goals: [{ k: 'talk', who: 'crewe' }, { k: 'talk', who: 'maud' }], pay: { xp: 80 } },
   hammer: { who: 'harm', goals: [{ k: 'find', what: 'hammer', at: [[36.4, -23.2, 0.8]], from: 'floor', place: 'floor' }, { k: 'talk', who: 'harm' }], pay: { xp: 120 } },
   cloth: { who: 'nell', goals: [{ k: 'find', what: 'bale', at: [[5.2, -39.6, 0.5]], from: 'gate', place: 'gate' }, { k: 'talk', who: 'nell' }], pay: { coins: 24, xp: 110 } },
   wax: { who: 'grete', goals: [{ k: 'find', what: 'comb', at: [[-34.7, 2.5, 0.3], [-45.7, 2.4, 1.2], [-41.6, 11.6, 2.2]], place: 'orchard' }, { k: 'find', what: 'bogbean', at: [[-14.0, 28.0, 0], [-20.4, 24.6, 1], [-18.4, 38.6, 2]], place: 'pond' }, { k: 'talk', who: 'grete' }], pay: { xp: 110 } },
@@ -59,6 +70,8 @@ export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through th
 };
 /** what a finished quest does for good. Grete's draught heals more, Jost marks the chests, Rolf's whistle is a charm of its own */
 export const DRAUGHT = 15;
+/** what the first evening with each of them leaves behind: what you find gets better, your flasks do */
+export const THANKS = { paid: 8, ill: 6, slate: 60 };
 
 // ------------------------------------------------------------------ the board: three small jobs, new every day
 export type Job = { k: 'kind'; kind: FoeKind; n: number } | { k: 'chests'; n: number } | { k: 'pack'; id: string; place: PlaceId } | { k: 'elite' };

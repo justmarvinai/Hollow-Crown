@@ -1,6 +1,7 @@
 /** Words for weapons, abilities and the rose windows. Rules in docs/WRITING.md. Numbers come from where the rules read them, so they can't disagree */
 import type { AbilityId } from '../abilities';
-import { ABILITIES, BANNER, BLOOD, CHOIR, CUT, DARE, GATE, HEAD, LAST, LOWWALL, OATH, REQUIEM, ROUND, TROPHY, FEINT, HARVEST, SWING, DISCORD, LULLABY } from '../abilities';
+import { ABILITIES, BANNER, BLOOD, CHOIR, CUT, DARE, GATE, HEAD, LAST, LOWWALL, OATH, REQUIEM, ROUND, TROPHY, FEINT, HARVEST, SWING, DISCORD, LULLABY, HAWK, LIME, NAIL, QUIVER, RAIN, STRAW, WIRE } from '../abilities';
+import { AIM } from '../moves';
 import type { ArmId } from '../arms';
 import type { Cls } from '../look';
 import { NODES } from '../nodes';
@@ -23,15 +24,19 @@ export const ARM_TEXT: Record<ArmId, { name: string; light: string; heavy: [stri
   axes: { name: 'Twin Axes', light: 'Five quick blows. The last one is a leap.', heavy: ['Double Chop', 'Tap for two big blows. Hold to spin and walk straight through a crowd.'] },
   greataxe: { name: 'Great Axe', light: 'Slow to start. Each swing brings the next one along, and people who are nearly done get the worst of it.', heavy: ['Split', 'Hold to load. The ground opens in a line in front of you.'] },
   spear: { name: 'Spear', light: 'Two thrusts, a sweep and a lunge. Nobody else reaches this far.', heavy: ['Lance', 'Tap to lunge. Hold to run at them with the point first.'] },
-  bows: { name: 'Twin Crossbows', light: 'Left, right, left, right, both. You can walk while you shoot.', heavy: ['Both Barrels', 'Tap for a burst up close that throws you back. Hold to spray bolts while your Momentum lasts.'] },
+  bows: { name: 'Twin Crossbows', light: 'Left, right, left, right, both. You can walk while you shoot.', heavy: ['Both Barrels', 'Tap for a burst up close that throws you back. Hold to spray bolts while your Aim lasts.'] },
+  longbow: { name: 'Longbow', light: 'Two arrows and then a hard one that goes through people. The further they fly, the more they do.', heavy: ['Full Draw', 'Hold to draw, let go to shoot.'] },
+  huntbow: { name: 'Hunting Bow', light: 'Four quick arrows, then three at once. You can walk while you shoot.', heavy: ['Handful', 'Hold to put more arrows on the string, up to seven, and let them all go together.'] },
+  javelins: { name: 'Javelins', light: 'Two throws and a hard one that knocks a whole group down.', heavy: ['Long Throw', 'Hold to take aim, let go to throw. Everybody where it lands goes over.'] },
 };
 /** what each class adds to the weapon in its hands */
 export const HEAVY_TOO: Record<Cls, (arm: ArmId) => string> = {
   warden: (a) => (a === 'star' ? 'While it whirls, less of what comes at you gets through.' : 'While it loads you block. Raise it just before a blow lands and it loads at once.'),
   cantor: (a) => (a === 'tome' ? '' : a === 'staff' ? 'Four notes together knock everyone off balance and heal you.' : 'It rings all your notes as well.'), reaver: () => '',
+  harrier: (a) => (a === 'bows' ? '' : `Let go just as it is ready and the shot is clean: it is critical${a === 'javelins' ? '' : ' and goes through people'}. Any later and that costs ${AIM.cost} Aim.`),
 };
 export const LIGHT_TOO: Record<Cls, (arm: ArmId) => string> = {
-  warden: () => '', cantor: (a) => ({ fly: 'Each sends a note flying, and it hangs where it stops.', stay: 'Each one that hits leaves a note there.', carry: 'A note stays where each one lands.' })[a === 'staff' ? 'fly' : a === 'tome' || a === 'crossbow' ? 'carry' : 'stay'], reaver: () => '',
+  warden: () => '', cantor: (a) => ({ fly: 'Each sends a note flying, and it hangs where it stops.', stay: 'Each one that hits leaves a note there.', carry: 'A note stays where each one lands.' })[a === 'staff' ? 'fly' : a === 'tome' || a === 'crossbow' ? 'carry' : 'stay'], reaver: () => '', harrier: () => '',
 };
 
 export const ABILITY_TEXT: Record<AbilityId, [string, string]> = {
@@ -62,12 +67,22 @@ export const ABILITY_TEXT: Record<AbilityId, [string, string]> = {
   headsman: ['Headsman', `Leap up to ${Math.floor(HEAD.reach)} metres and come down on someone. If it kills them you can go again.`],
   harvest: ['Red Harvest', `Fills your Momentum and keeps it full for ${HARVEST.time} seconds. Every kill adds one more.`],
   swing: ['The Long Swing', `Hold to load. One swing all the way round, ${pc(SWING.per)} stronger for everybody it hits.`],
+  weather: ['Bad Weather', `For ${s(RAIN.time)} seconds arrows come down where you point. They slow whoever they hit.`],
+  nail: ['Nailed Down', `An arrow through the coat and into the ground. Whoever it hits can't walk for ${s(NAIL.secs)} seconds.`],
+  lime: ['Quicklime', `Throw a pot of lime. The cloud burns for ${LIME.time} seconds, and people in it can't see to swing at you.`],
+  ground: ['Give Ground', 'Leap back and shoot three arrows on the way. Nothing hurts you while you are in the air.'],
+  wire: ['Rabbit Wire', `Stretch a wire across the path. The first ${WIRE.trips} people to walk into it fall over and take ${pc(WIRE.open)} more for ${WIRE.secs} seconds.`],
+  strawman: ['Straw Man', `He stands in for you. Everybody close goes for him for ${STRAW.time} seconds, then he bursts.`],
+  yard: ['Clothyard', `Spends all your Aim, ${ABILITIES.yard.need} at least. One long arrow goes through everybody, and does more the further it flies.`],
+  hawk: ['The Hawk', `For ${HAWK.time} seconds she comes down on whoever you shoot.`],
+  quiver: ['Empty the Quiver', `For ${QUIVER.time} seconds you shoot ${pc(QUIVER.haste)} faster and Aim doesn't fade.`],
 };
 
 export const LIGHT_TEXT: Record<string, [string, string]> = {
   gatehouse: ['Gatehouse', 'Blocking, and what comes after.'], banner: ['Banner', 'Lasting longer than they do.'], hammer: ['Hammer', 'Hitting them so they stay hit.'],
   verse: ['Verse', 'More notes, louder chords.'], hush: ['Hush', 'Slowing people down.'], breath: ['Breath', 'Staying on your feet, and healing that hurts.'],
   fox: ['Fox', 'Being somewhere else.'], harvest: ['Harvest', 'Momentum, and plenty of people.'], hunter: ['Hunter', 'One at a time.'],
+  feather: ['Feather', 'More arrows, less standing about.'], eye2: ['Eye', 'One arrow, and the right one.'], thorn: ['Thorn', 'Letting them walk into things.'],
 };
 
 export const PANE_TEXT: Record<string, [string, string]> = {
@@ -209,6 +224,52 @@ export const PANE_TEXT: Record<string, [string, string]> = {
   deepcut: ['Deep Cuts', `Critical hits do ${pc(v('deepcut'))} more.`],
   excuses: ['Too Slow', `${pc(v('excuses'))} more damage to people who are about to swing.`],
   nothing2: ['Nothing to Lose', `Below ${pc(v('nothing2'))} health every hit is critical. You have a fifth less health.`],
+  // Harrier
+  spare: ['One Spare', 'The last shot of your chain sends another one at somebody else.'],
+  onfoot: ['On Foot', `You walk ${pc(v('onfoot') - 1)} faster while you draw.`],
+  wind2: ['Light Shoes', `Your dashes come back ${pc(v('wind2') - 1)} faster.`],
+  setin: ['Set In for the Day', `Bad Weather lasts ${pc(v('setin') - 1)} longer.`],
+  follows: ['It Follows You', 'Bad Weather drifts towards the nearest person.'],
+  boot: ['In the Boot', `Every ${v('boot')}th arrow goes through a boot. Its owner stays put for a second.`],
+  parting: ['Parting Gift', 'Give Ground leaves a wire where you stood.'],
+  twosteps: ['Two Steps Back', `You can leap a second time within ${v('twosteps')} seconds.`],
+  nobodyhome: ['Nobody Home', `Get out of the way of a blow and you gain ${v('nobodyhome')} Aim.`],
+  borrowed: ['Borrowed Arrows', 'While you empty the quiver every shot has one more arrow. Each does a little less.'],
+  hedgehog: ['Hedgehog', `While you empty the quiver, every ${v('hedgehog')}th arrow in the same person knocks them off balance.`],
+  thoughts: ['Second Thoughts', `A kill takes ${v('thoughts')} second off your abilities.`],
+  moving: ['Moving House', `You do ${pc(v('moving'))} more damage while you are walking.`],
+  eighth: ['Every Eighth', `Every ${v('eighth')}th arrow is critical and goes through people.`],
+  pairs: ['In Pairs', `You always shoot two arrows. Each does ${pc(v('pairs'))} of the damage, and you gain half the Aim.`],
+  patience: ['Patience', 'You have nearly twice as long to let go at the right moment.'],
+  breathin: ['Breathe In', `You draw ${pc(1 - v('breathin'))} faster.`],
+  longsight: ['Long Sight', `Everything you shoot does ${pc(v('longsight'))} more for every metre it flies, up to ${pc(w('longsight'))}.`],
+  tent: ['Tent Pegs', `Nailed Down holds twice as long, and whoever it holds takes ${pc(w('tent'))} more damage.`],
+  onastring: ['On a String', 'Nailed Down goes on through and nails everybody behind as well.'],
+  cold: ['Easy Target', `Hitting somebody who is slowed or stuck gives ${v('cold')} more Aim.`],
+  barn: ['Barn Door', `Clothyard is a good deal wider and does ${pc(v('barn'))} more.`],
+  keep2: ['Something Kept Back', 'Clothyard leaves you half your Aim.'],
+  sitting: ['Sitting Ducks', `${pc(v('sitting'))} more damage to anyone who can't move just now.`],
+  twohawks: ['Her Sister', 'There are two hawks, and they go for two people.'],
+  glove: ['Back on the Glove', `Every kill keeps the hawk up ${s(v('glove'))} seconds longer.`],
+  tidy: ['Tidy Work', 'Every critical hit takes a quarter of a second off your abilities.'],
+  steadyhand: ['Steady Hand', "Being hit doesn't cost you any Aim."],
+  onebreath: ['One Breath', `A shot let go at the right moment gives ${v('onebreath')} more Aim and takes ${s(w('onebreath'))} seconds off your abilities.`],
+  onearrow: ['One Arrow', `Your loaded shots do ${pc(v('onearrow'))} more. The left button does ${pc(w('onearrow'))} less.`],
+  nettles: ['Nettles', `Critical hits slow people for ${w('nettles')} seconds.`],
+  headstart: ['Head Start', 'For a moment after a dash everything you do is faster.'],
+  snag: ['Snagged', `Whoever hits you is slowed for ${w('snag')} seconds.`],
+  barbs: ['Barbed Wire', 'Rabbit Wire hurts a lot more.'],
+  knots: ['Good Knots', `You can have ${v('knots')} wires out, and they last twice as long.`],
+  elbowroom: ['Elbow Room', `${pc(v('elbowroom'))} more damage while nobody is within ${s(w('elbowroom'))} metres of you.`],
+  dust: ['Fine Dust', 'The cloud of Quicklime is much bigger.'],
+  cantsee: ["Can't See a Thing", 'People in the lime swing at each other.'],
+  quilted: ['Quilted Jack', `While you draw you take ${pc(v('quilted'))} less and nothing knocks you off balance.`],
+  stuffing: ['More Stuffing', `Straw Man stands ${v('stuffing')} seconds longer.`],
+  pins: ['Pins Left In', 'Whoever hits Straw Man gets hurt.'],
+  trip: ['Foot Out', `Whoever gets within arm's length of you falls over. Every ${v('trip')} seconds.`],
+  cornered: ['Cornered', `${pc(v('cornered'))} more damage while two or more people are right next to you.`],
+  wastenot: ['Waste Not', `You take the arrows back. A kill heals ${pc(v('wastenot'))} of your health.`],
+  keeper: ['Gamekeeper', `Wires, lime and Straw Man hurt twice as much, and your E is ready ${pc(w('keeper'))} sooner.`],
 };
 
 export const TREE_TEXT = {

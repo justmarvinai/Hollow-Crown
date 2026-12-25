@@ -1,7 +1,7 @@
 /** Harrow Cross: walking between regions, talking, quests, the board, the smith, the inn. */
 import { afterEach, describe, expect, it } from 'vitest';
 import { FOLK_TEXT, QUEST_TEXT, type Line } from '../src/content/text/town';
-import { FOLK, FOLK_IDS, FORGE, JOBS, QUEST_IDS, QUESTS, SPOTS, type FolkId, type QuestId } from '../src/content/town';
+import { COMING, FOLK, FOLK_IDS, FORGE, JOBS, QUEST_IDS, QUESTS, SPOTS, type FolkId, type QuestId } from '../src/content/town';
 import { LAND_IDS, LANDS, land, resolve, visit, type LandId } from '../src/sim/field';
 import { Fight, STEP, type Ev, type Input } from '../src/sim/fight';
 import { armourOf, checkItem, Gear, make, statsOf } from '../src/sim/gear';
@@ -10,6 +10,7 @@ import { checkTold, Story, TRACK } from '../src/sim/story';
 import { dark, TIME } from '../src/content/time';
 import { Talking } from '../src/sim/talk';
 
+COMING.on = true;
 const REST: Input = { mx: 0, mz: 0, ax: 0, az: 0, light: false, heavy: false, press: {} };
 const run = (g: Fight, secs: number, i: Partial<Input> = {}) => { const out: Ev[] = []; for (let n = 0; n < secs / STEP; n++) { g.step({ ...REST, ...i }); out.push(...g.ev.splice(0)); } return out; };
 const to = (g: Fight, x: number, z: number) => { g.hero.x = x; g.hero.z = z; g.hero.vx = g.hero.vz = 0; g.hero.keep(); };
@@ -51,12 +52,17 @@ describe('people', () => {
 
 describe('quests', () => {
   it('can all be done, one after another', () => {
-    for (const cls of ['warden', 'cantor', 'reaver'] as const) {
+    for (const cls of ['warden', 'cantor', 'reaver', 'harrier'] as const) {
       const g = new Fight(9, cls), S = g.story, coins = () => g.gear.coins; expect(S.follow).toBe('wages'); let c = coins();
       talk(g, 'crewe'); expect(S.at.wages!.g).toBe(1); gather(g, 'wages'); talk(g, 'crewe'); expect(S.done.has('wages')).toBe(true); expect(coins()).toBe(c + 66);
       talk(g, 'crewe'); expect(S.at.count).toBeTruthy(); g.travel('kingsacre'); for (const p of ['road', 'orchard', 'candles', 'pond', 'scarecrow']) clear(g, p); expect(S.at.count!.g).toBe(1); const bag = g.gear.bag.length; talk(g, 'crewe'); expect(g.gear.bag.length).toBe(bag + 1); expect(g.gear.bag.at(-1)!.rare).toBe(3);
       for (const [q, w] of [['hammer', 'harm'], ['cloth', 'nell'], ['wax', 'grete'], ['marsh', 'alys'], ['lute', 'rolf']] as [QuestId, FolkId][]) { talk(g, w); expect(S.at[q], q).toBeTruthy(); gather(g, q); if (q === 'wax') gather(g, q); talk(g, w); expect(S.done.has(q), q).toBe(true); }
-      talk(g, 'jost'); g.travel('kingsacre'); for (const p of QUESTS.map.goals[0]!.k === 'places' ? QUESTS.map.goals[0]!.of : []) { const q = LANDS.kingsacre.places[p]!; to(g, q.x, q.z); run(g, STEP * 2); } expect(S.at.map!.g).toBe(1); talk(g, 'jost'); expect(S.done.size).toBe(QUEST_IDS.length); expect(S.open).toEqual([]); expect(S.follow).toBeNull(); for (const w of FOLK_IDS) if (!FOLK[w].passing) talk(g, w);
+      talk(g, 'jost'); g.travel('kingsacre'); for (const p of QUESTS.map.goals[0]!.k === 'places' ? QUESTS.map.goals[0]!.of : []) { const q = LANDS.kingsacre.places[p]!; to(g, q.x, q.z); run(g, STEP * 2); } expect(S.at.map!.g).toBe(1); talk(g, 'jost');
+      // the two who come along: in the field first, then an evening each at the inn
+      g.travel('kingsacre'); clear(g, 'orchard'); talk(g, 'hob'); expect(S.done.has('apples')).toBe(true); expect(g.company.is('hob')).toBe(true); expect(g.mates.length).toBe(1); expect(g.folk.some((f) => f.who === 'hob')).toBe(false);
+      clear(g, 'candles'); talk(g, 'maud'); expect(S.at.tags).toBeTruthy(); gather(g, 'tags'); talk(g, 'maud'); expect(g.company.out).toEqual(['hob', 'maud']); expect(g.mates.map((m) => m.role.id)).toEqual({ warden: ['fighter', 'nurse'], cantor: ['fighter', 'matron'], reaver: ['loud', 'nurse'], harrier: ['loud', 'nurse'] }[cls]);
+      talk(g, 'hob'); expect(g.mates.length).toBe(0); expect(S.at.slate).toBeUndefined(); g.newDay(); g.travel('kingsacre'); expect(g.mates.length).toBe(2); for (const p of ['road', 'pond', 'scarecrow']) clear(g, p); expect(g.company.fights('maud')).toBeGreaterThanOrEqual(3);
+      const purse = (g.gear.coins = 100); talk(g, 'hob'); expect(S.at.slate).toBeTruthy(); talk(g, 'berta', 0); expect(S.picks.slate).toBe('paid'); expect(g.gear.coins).toBe(purse - 60); talk(g, 'hob'); talk(g, 'maud', cls === 'reaver' ? 0 : 1); expect(S.picks.ledger).toBe(cls === 'reaver' ? 'died' : 'ill'); talk(g, 'crewe'); talk(g, 'maud'); expect(S.done.has('ledger')).toBe(true); expect(S.done.size).toBe(QUEST_IDS.length); expect(S.open).toEqual([]); expect(S.follow).toBeNull(); for (const w of FOLK_IDS) if (!FOLK[w].passing) talk(g, w);
     }
   });
   it('offers can be refused and are still there later', () => { const g = new Fight(9, 'warden', true, 0, undefined, undefined, { at: 'cross' }); talk(g, 'grete', 1); expect(g.story.at.wax).toBeUndefined(); talk(g, 'grete', 0); expect(g.story.at.wax).toBeTruthy(); });
@@ -64,8 +70,10 @@ describe('quests', () => {
     const a = new Fight(9, 'warden', true, 0, undefined, undefined, { at: 'cross' }); talk(a, 'alys'); gather(a, 'marsh'); talk(a, 'alys', 2); expect(a.story.picks.marsh).toBe('lied'); expect(a.story.spot('alys')).toMatchObject({ x: 1.7 }); const b = new Fight(9, 'warden', true, 0, undefined, undefined, { at: 'cross' }); talk(b, 'alys'); gather(b, 'marsh'); talk(b, 'alys', 1); expect(b.story.spot('alys')).toMatchObject({ x: 25.2 });
     talk(b, 'rolf'); gather(b, 'lute'); talk(b, 'berta', 0); expect(b.story.picks.lute).toBe('berta'); expect(b.story.mealCost('beef')).toBe(0); const before = b.hero.m.critd; b.deed(['eat', 'beef']); expect(b.hero.m.critd).toBeCloseTo(before + 0.22); b.newDay(); expect(b.hero.m.critd).toBeCloseTo(before);
   });
+  it('somebody without five shillings lets Hob wash up, and eats for half', () => { const g = new Fight(9, 'warden'), S = g.story; g.company.join('hob', 1); S.done.add('wages').add('apples'); g.company.all.hob!.fights = 5; talk(g, 'hob'); g.gear.coins = 3; const cost = S.mealCost('beef'); talk(g, 'berta', 0); expect(S.picks.slate).toBe('dishes'); expect(g.gear.coins).toBe(3); talk(g, 'hob'); expect(S.mealCost('beef')).toBe(Math.ceil(cost / 2)); });
+  it('Hob is where he said he would be, and at his table afterwards', () => { const g = new Fight(9, 'warden'); talk(g, 'hob', 1); expect(g.story.at.apples).toBeUndefined(); talk(g, 'hob', 0); expect(g.story.at.apples!.g).toBe(0); clear(g, 'orchard'); expect(g.story.at.apples!.g).toBe(1); talk(g, 'hob'); expect(g.company.is('hob')).toBe(true); const T = (w: 'come' | 'stay') => g.deed([w, 'hob']); g.travel('horse'); expect(g.mates.length).toBe(0); expect(g.folk.some((f) => f.who === 'hob')).toBe(true); T('stay'); g.travel('cross'); expect(g.mates.length).toBe(0); g.travel('horse'); T('come'); g.travel('cross'); expect(g.mates.length).toBe(1); });
   it('things only lie there once whoever kept them is down, and then stay', () => { const g = new Fight(9, 'warden'); g.story.start('hammer'); expect(g.finds.some((f) => f.what === 'hammer')).toBe(false); clear(g, 'floor'); expect(g.finds.some((f) => f.what === 'hammer')).toBe(true); g.newDay(); expect(g.finds.some((f) => f.what === 'hammer')).toBe(true); });
-  it('the arrow always points somewhere, in every region', () => { for (const q of QUEST_IDS) { const g = new Fight(9, 'warden'); g.story.done.add('wages'); g.story.start(q); g.story.follow = q; for (let n = 0; n < QUESTS[q].goals.length; n++) { for (const l of LAND_IDS) { g.travel(l as LandId); expect(g.goal, `${q} ${n} ${l}`).toBeTruthy(); } g.story.next(q); } } });
+  it('the arrow always points somewhere, in every region', () => { for (const q of QUEST_IDS) { const g = new Fight(9, 'warden'); g.story.done.add('wages'); if (QUESTS[q].after) g.story.done.add(QUESTS[q].after!); if (QUESTS[q].along) { const w = QUESTS[q].along![0]; g.company.join(w, 1); g.company.all[w]!.fights = 9; } g.story.start(q); g.story.follow = q; for (let n = 0; n < QUESTS[q].goals.length; n++) { for (const l of LAND_IDS) { g.travel(l as LandId); expect(g.goal, `${q} ${n} ${l}`).toBeTruthy(); } g.story.next(q); } } });
   it("Grete's draught and a meal make a difference", () => { const g = new Fight(9, 'warden'), f = g.hero.st.flask.heal; g.story.start('wax'); g.story.at.wax!.g = 2; g.deed(['next', 'wax']); expect(g.hero.st.flask.heal).toBeCloseTo(f * 1.15); });
   it('survive being written down, and rubbish is thrown out', () => {
     const g = new Fight(9, 'warden'); g.story.start('wax'); gather(g, 'wax'); g.story.post(0); const s = checkTold(JSON.parse(JSON.stringify(g.story.told))); expect(s).toEqual(JSON.parse(JSON.stringify(g.story.told))); expect(checkTold(null).track).toEqual(['wages']);

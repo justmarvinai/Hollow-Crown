@@ -2,8 +2,10 @@
 import { FOLK, FOLK_IDS, JOB_GROW, JOBS, MEALS, QUEST_IDS, QUESTS, type FindId, type FolkId, type Goal, type Job, type MealId, type QuestId, type Spot } from '../content/town';
 import type { FoeKind } from '../content/moves';
 import type { StatId } from '../content/items';
-import { DRAUGHT } from '../content/town';
+import { COMING, DRAUGHT, THANKS } from '../content/town';
 import type { LandId, PlaceId } from './land';
+import { MATES, type MateId } from '../content/mates';
+import type { Company } from './company';
 import { rng } from './math';
 
 export type Standing = { /** which goal */ g: number; /** how far with it */ n: number; /** which of several things you already have */ got: number[]; /** whoever kept it has been put down, so it lies there for the taking */ loose?: boolean };
@@ -19,7 +21,7 @@ export type Find = { quest: QuestId; what: FindId; n: number; x: number; z: numb
 export const FRESH = (): Told => ({ at: { wages: { g: 0, n: 0, got: [] } }, done: [], picks: {}, heard: [], board: null, meal: null, track: ['wages'] });
 
 export class Story {
-  at: Told['at']; done: Set<QuestId>; picks: Record<string, string>; heard: Set<string>; board: Told['board']; meal: MealId | null; track: QuestId[]; /** what just changed, for whoever shows it */ out: Step[] = [];
+  at: Told['at']; done: Set<QuestId>; picks: Record<string, string>; heard: Set<string>; board: Told['board']; meal: MealId | null; track: QuestId[]; /** what just changed, for whoever shows it */ out: Step[] = []; /** who has joined you. People ask about them */ company: Company | null = null; /** is a group down today, how much is in your purse */ down: (pack: string) => boolean = () => false; purse: () => number = () => 0;
   constructor(from?: Told, private seed = 7) { const t = from ?? FRESH(); this.at = structuredClone(t.at); this.done = new Set(t.done); this.picks = { ...t.picks }; this.heard = new Set(t.heard); this.board = t.board ? structuredClone(t.board) : null; this.meal = t.meal; this.track = [...t.track]; }
   /** the first on the list. Setting it puts one there */
   get follow(): QuestId | null { return this.track[0] ?? null; }
@@ -30,14 +32,14 @@ export class Story {
   /** the goal you are at, or null */
   goal(q: QuestId): Goal | null { const s = this.at[q]; return s ? QUESTS[q].goals[s.g] ?? null : null; }
   /** how much of the current goal there is to do */
-  most(q: QuestId): number { const g = this.goal(q); return !g || g.k === 'talk' ? 1 : g.k === 'find' ? g.at.length : g.k === 'packs' ? g.n : g.of.length; }
+  most(q: QuestId): number { const g = this.goal(q); return !g || g.k === 'talk' || g.k === 'pack' ? 1 : g.k === 'find' ? g.at.length : g.k === 'packs' ? g.n : g.of.length; }
   get open(): QuestId[] { return QUEST_IDS.filter((q) => this.at[q]); }
   /** could somebody ask you for this now? */
-  free(q: QuestId) { const Q = QUESTS[q]; return !this.at[q] && !this.done.has(q) && (!Q.after || this.done.has(Q.after)); }
+  free(q: QuestId) { const Q = QUESTS[q]; return !this.at[q] && !this.done.has(q) && (!Q.after || this.done.has(Q.after)) && (!Q.along || (this.company?.fights(Q.along[0]) ?? 0) >= Q.along[1]); }
   /** waiting for a word with this person */
   back(who: FolkId): QuestId | null { return this.open.find((q) => { const g = this.goal(q); return g?.k === 'talk' && (g.who === who || g.or === who); }) ?? null; }
 
-  start(q: QuestId, seen?: ReadonlySet<PlaceId>) { if (!this.free(q)) return false; this.at[q] = { g: 0, n: 0, got: [] }; if (this.track.length < TRACK) this.track.unshift(q); this.out.push({ id: q, what: 'new' }); const g = this.goal(q); if (g?.k === 'places' && seen) for (const p of g.of) if (seen.has(p)) this.count(q, g.of.indexOf(p)); return true; }
+  start(q: QuestId, seen?: ReadonlySet<PlaceId>) { if (!this.free(q)) return false; this.at[q] = { g: 0, n: 0, got: [] }; if (this.track.length < TRACK) this.track.unshift(q); this.out.push({ id: q, what: 'new' }); const g = this.goal(q); if (g?.k === 'places' && seen) for (const p of g.of) if (seen.has(p)) this.count(q, g.of.indexOf(p)); /* already seen to before anybody asked */ if (g?.k === 'pack' && this.down(g.id)) this.next(q); return true; }
   /** one more towards the current goal. which = the number of the thing, so that nothing counts twice */
   private count(q: QuestId, which?: number) { const s = this.at[q]!; if (which !== undefined) { if (s.got.includes(which)) return; s.got.push(which); } s.n++; if (s.n >= this.most(q)) this.next(q); else this.out.push({ id: q, what: 'count' }); }
   /** on to the next goal. After the last one the quest waits to be finished by `finish` */
@@ -46,7 +48,7 @@ export class Story {
 
   /** something happened */
   note(e: News) {
-    for (const q of this.open) { const g = this.goal(q)!; if (g.k === 'find' && e.k === 'pack' && g.from === e.id) this.at[q]!.loose = true; if (g.k === 'packs' && e.k === 'pack') this.count(q); if (g.k === 'places' && e.k === 'place' && g.of.includes(e.id)) this.count(q, g.of.indexOf(e.id)); }
+    for (const q of this.open) { const g = this.goal(q)!; if (g.k === 'find' && e.k === 'pack' && g.from === e.id) this.at[q]!.loose = true; if (g.k === 'pack' && e.k === 'pack' && e.id === g.id) this.next(q); if (g.k === 'packs' && e.k === 'pack') this.count(q); if (g.k === 'places' && e.k === 'place' && g.of.includes(e.id)) this.count(q, g.of.indexOf(e.id)); }
     this.board?.list.forEach((b, n) => { const J = JOBS[b.i]!.job, most = Story.most(J); if (b.paid || b.n >= most) return; if ((J.k === 'kind' && e.k === 'kill' && e.kind === J.kind) || (J.k === 'chests' && e.k === 'chest') || (J.k === 'pack' && e.k === 'pack' && e.id === J.id) || (J.k === 'elite' && e.k === 'kill' && e.elite)) { b.n++; this.out.push({ id: 'board', what: b.n >= most ? 'done' : 'count', n }); } });
   }
   static most(j: Job) { return j.k === 'kind' || j.k === 'chests' ? j.n : 1; }
@@ -63,16 +65,16 @@ export class Story {
   get due() { return this.board?.list.filter((b) => !b.paid && b.n >= Story.most(JOBS[b.i]!.job)).length ?? 0; }
 
   // ------------------------------------------------------------------ people
-  /** where somebody is today, or null */
-  spot(who: FolkId): Spot | null { return FOLK[who].spots.find((s) => (!s.after || this.done.has(s.after)) && (!s.pick || this.picks[s.pick[0]] === s.pick[1])) ?? null; }
+  /** where somebody is today, or null. Whoever has joined you has a table in the inn */
+  spot(who: FolkId): Spot | null { if (who in MATES && !COMING.on) return null; return FOLK[who].spots.find((s) => (!s.after || this.done.has(s.after) || (who in MATES && !!this.company?.all[who as MateId])) && (!s.pick || this.picks[s.pick[0]] === s.pick[1])) ?? null; }
   here(land: LandId): [FolkId, Spot][] { return FOLK_IDS.flatMap((w) => { const s = this.spot(w); return s?.land === land ? [[w, s] as [FolkId, Spot]] : []; }); }
   /** a sign over somebody's head: they have something for you, or wait for you */
   sign(who: FolkId): 'new' | 'back' | null { return this.back(who) ? 'back' : QUEST_IDS.some((q) => QUESTS[q].who === who && this.free(q)) ? 'new' : null; }
 
   // ------------------------------------------------------------------ what it does for you
   /** what a meal and Grete's draught add to your stats */
-  extra(lvl: number): [StatId, number][] { const L: [StatId, number][] = []; if (this.meal) { const [s, a, b] = MEALS[this.meal].gives; L.push([s, Math.round(a + b * (lvl - 1))]); } if (this.done.has('wax')) L.push(['flask', DRAUGHT]); return L; }
-  mealCost(m: MealId) { return this.picks.lute === 'berta' ? 0 : MEALS[m].cost; }
+  extra(lvl: number): [StatId, number][] { const L: [StatId, number][] = []; if (this.meal) { const [s, a, b] = MEALS[this.meal].gives; L.push([s, Math.round(a + b * (lvl - 1))]); } if (this.done.has('wax')) L.push(['flask', DRAUGHT]); if (this.done.has('slate') && this.picks.slate === 'paid') L.push(['find', THANKS.paid]); if (this.done.has('ledger') && this.picks.ledger === 'ill') L.push(['flask', THANKS.ill]); return L; }
+  mealCost(m: MealId) { return this.picks.lute === 'berta' ? 0 : this.done.has('slate') && this.picks.slate === 'dishes' ? Math.ceil(MEALS[m].cost / 2) : MEALS[m].cost; }
   dawn() { this.meal = null; }
 }
 
@@ -80,7 +82,7 @@ const list = <T extends string>(x: unknown, ok: readonly T[]): T[] => [...new Se
 /** makes sense of what a file says. Anything unknown is left out, and the first quest is always there or done */
 export function checkTold(x: any): Told {
   const f = FRESH(); if (!x || typeof x !== 'object') return f; const done = list(x.done, QUEST_IDS), at: Told['at'] = {};
-  for (const q of QUEST_IDS) { const s = x.at?.[q], G = QUESTS[q].goals; if (done.includes(q) || !s || !Number.isInteger(s.g) || s.g < 0 || s.g >= G.length) continue; const g = G[s.g]!, most = g.k === 'talk' ? 1 : g.k === 'find' ? g.at.length : g.k === 'packs' ? g.n : g.of.length, got = (Array.isArray(s.got) ? s.got : []).filter((n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < most) as number[]; at[q] = { g: s.g, n: g.k === 'find' || g.k === 'places' ? new Set(got).size : Math.max(0, Math.min(most - 1, Math.round(Number(s.n) || 0))), got: [...new Set(got)], ...(s.loose === true && g.k === 'find' ? { loose: true } : {}) }; }
+  for (const q of QUEST_IDS) { const s = x.at?.[q], G = QUESTS[q].goals; if (done.includes(q) || !s || !Number.isInteger(s.g) || s.g < 0 || s.g >= G.length) continue; const g = G[s.g]!, most = g.k === 'talk' || g.k === 'pack' ? 1 : g.k === 'find' ? g.at.length : g.k === 'packs' ? g.n : g.of.length, got = (Array.isArray(s.got) ? s.got : []).filter((n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < most) as number[]; at[q] = { g: s.g, n: g.k === 'find' || g.k === 'places' ? new Set(got).size : Math.max(0, Math.min(most - 1, Math.round(Number(s.n) || 0))), got: [...new Set(got)], ...(s.loose === true && g.k === 'find' ? { loose: true } : {}) }; }
   if (!done.includes('wages') && !at.wages) at.wages = f.at.wages; const picks: Record<string, string> = {}; for (const [k, v] of Object.entries(x.picks ?? {})) if ((QUEST_IDS as string[]).includes(k) && typeof v === 'string') picks[k] = v; const b = x.board;
   return { at, done, picks, heard: (Array.isArray(x.heard) ? x.heard : []).filter((h: unknown): h is string => typeof h === 'string').slice(0, 200), board: b && Number.isInteger(b.day) && Array.isArray(b.list) ? { day: b.day, list: b.list.filter((n: any) => Number.isInteger(n?.i) && JOBS[n.i]).slice(0, 3).map((n: any) => ({ i: n.i, n: Math.max(0, Math.min(Story.most(JOBS[n.i]!.job), Math.round(Number(n.n) || 0))), ...(n.paid === true ? { paid: true } : {}) })) } : null, meal: x.meal in MEALS ? x.meal : null, track: list(x.track, QUEST_IDS).filter((q) => at[q]).slice(0, TRACK) };
 }

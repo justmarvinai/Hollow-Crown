@@ -1,7 +1,8 @@
-/** The right button. Three shapes for all fifteen weapon types: load and let go, keep going while it is held, or one blow with a trick in it */
+/** The right button. Three shapes for all eighteen weapon types: load and let go, keep going while it is held, or one blow with a trick in it */
 import { ARM_OF, ROLE, type Arm } from '../content/arms';
-import { PAGE, SLIP, WIND } from '../content/moves';
+import { MOVES, PAGE, SLIP, WIND } from '../content/moves';
 import { POWERS } from '../content/items';
+import { aimed } from './harrier';
 import { chord } from './kits';
 import type { Hero, Input } from './bodies';
 import type { Fight } from './fight';
@@ -10,16 +11,16 @@ import { ss, turn } from './math';
 import { V } from './panes';
 
 const holdAt = (a: Arm) => a.load?.at ?? a.loop?.at ?? 0;
-export function press(g: Fight, h: Hero, i: Input) { h.charge = 0; h.full = false; h.braceT = 0; h.released = false; h.loopT = 0; if (h.arm.heavy === 'slipby') round(g, h, i); else g.start(h.arm.heavy, i); if (h.primed && h.arm.load) { h.charge = 1; h.full = true; h.primed = false; g.ev.push({ t: 'charged' }); } }
+export function press(g: Fight, h: Hero, i: Input) { h.charge = 0; h.full = false; h.braceT = 0; h.fullT = 0; h.clean = false; h.nocked = 0; h.released = false; h.loopT = 0; if (h.arm.heavy === 'slipby') round(g, h, i); else g.start(h.arm.heavy, i); if (h.primed && h.arm.load) { h.charge = 1; h.full = true; h.primed = false; g.ev.push({ t: 'charged' }); } }
 /** the weapon is up and nothing has left it yet */
 export const raised = (h: Hero) => h.move === h.arm.heavy && !h.landed && !h.fired && !h.cast && h.mt <= holdAt(h.arm) + 1e-6;
 export const looping = (h: Hero) => !!h.arm.loop && h.move === h.arm.loop.move;
 /** runs while the heavy itself plays; true holds time still */
 export function during(g: Fight, h: Hero, i: Input, dt: number, moving: boolean): boolean {
-  const a = h.arm; if (h.move !== a.heavy || h.landed || h.cast || h.fired) return false; const at = holdAt(a); if (h.mt < at) h.braceT += dt; if (!i.heavy) h.released = true;
+  const a = h.arm; if (h.move !== a.heavy || h.landed || h.cast || h.fired) return false; const at = holdAt(a); if (h.mt < at) h.braceT += dt; if (!i.heavy && !h.released) { h.released = true; if (h.cls === 'harrier' && a.load) aimed(g, h); }
   if (a.loop) { if (!h.released && h.mt < at && h.mt + dt * h.rate >= at) { h.begin(a.loop.move); h.loopT = 0; h.loopHit = 0.04; h.done.clear(); h.fired = 0; g.order = 0; g.ev.push({ t: 'loop', move: a.loop.move, on: true }); return true; } return false; }
   const L = a.load; if (!L || h.released || h.mt > at + 1e-6 || h.mt + dt * h.rate < at) return false;
-  h.mt = at; h.braceT += dt; h.charge = Math.min(1, h.charge + (dt * h.rate) / (L.full * (h.has('back') ? V('back') : 1))); h.aimT = 0; h.face = turn(h.face, h.aim, 9 * dt); if (h.charge >= 1 && !h.full) { h.full = true; g.ev.push({ t: 'charged' }); } if (moving && L.walk) g.walk(i, dt, L.walk); else g.settle(dt); return true;
+  h.mt = at; h.braceT += dt; h.charge = Math.min(1, h.charge + (dt * h.rate) / (L.full * (h.has('back') ? V('back') : h.has('breathin') ? V('breathin') : 1))); h.aimT = 0; h.face = turn(h.face, h.aim, 9 * dt); if (h.full) h.fullT += dt; if (h.charge >= 1 && !h.full) { h.full = true; g.ev.push({ t: 'charged' }); } const more = MOVES[a.heavy]!.shots?.[0]?.more ?? 0; if (more && Math.floor(h.charge * more + 1e-6) > h.nocked) g.ev.push({ t: 'nock', n: ++h.nocked }); if (moving && L.walk) g.walk(i, dt, L.walk * (h.has('onfoot') ? V('onfoot') : 1)); else g.settle(dt); return true;
 }
 /** true = the held heavy runs this step by itself */
 export function loop(g: Fight, h: Hero, i: Input, dt: number): boolean {
@@ -29,8 +30,8 @@ export function loop(g: Fight, h: Hero, i: Input, dt: number): boolean {
   const k = Math.min(1, (L.rush ? 14 : 9) * dt); h.vx += (tx - h.vx) * k; h.vz += (tz - h.vz) * k; h.x += h.vx * dt; h.z += h.vz * dt; const wall = g.solid(h, h.r);
   if ((h.loopHit -= dt * h.rate) <= 0) { h.loopHit += L.every; if (h.loopHit < 0) h.loopHit = L.every; g.order = 0; if (L.hit && !L.rush) { h.done.clear(); g.sweep(L.move === 'spin' && g.power('undertow') ? { ...L.hit, knock: 0 } : L.hit, L.move); } if (L.shot) { loose(g, { ...L.shot, hand: h.fired++ % 2 ? 'L' : 'R' }, L.move); } } if (L.rush && L.hit) { g.order = 0; g.sweep(L.hit, L.move); }
   if (L.move === 'spin' && g.power('undertow')) for (const f of g.foes) if (f.alive && !f.def.elite && f.state !== 'down' && f.state !== 'work') { const dx = h.x - f.x, dz = h.z - f.z, d = Math.hypot(dx, dz) || 1; if (d < POWERS.undertow.v && d > 1.3) { const v = (3.4 * dt) / d; f.x += dx * v; f.z += dz * v; g.solid(f, f.r); } }
-  const spent = h.loopT > (L.free ?? 0), drain = h.cls === 'reaver' && !(L.rush && g.power('straight')) ? (L.drain ?? 0) * (h.has('lungs') ? V('lungs') : 1) : 0; if (L.rush) h.streak = 0; if (spent && drain && h.blood <= 0 && h.harvest <= 0) { h.power = Math.max(0, h.power - drain * dt); h.streak = 0; }
-  const least = L.rush ? 0.2 : 0.28, dry = spent && drain > 0 && h.power <= 0 && h.blood <= 0; if (h.loopT > L.time || (h.loopT > least && (!i.heavy || dry || (!!L.rush && wall)))) { const q = h.charge; h.vx *= L.rush ? 0.5 : 0.3; h.vz *= L.rush ? 0.5 : 0.3; if (round) h.face = h.aim; g.ev.push({ t: 'loop', move: L.move, on: false }); g.start(L.end, i); h.charge = q; } return true;
+  const spent = h.loopT > (L.free ?? 0), drain = (h.cls === 'reaver' || h.cls === 'harrier') && !(L.rush && g.power('straight')) ? (L.drain ?? 0) * (h.has('lungs') ? V('lungs') : 1) : 0; if (L.rush) h.streak = 0; if (spent && drain && h.blood <= 0 && h.harvest <= 0 && h.quiver <= 0) { h.power = Math.max(0, h.power - drain * dt); h.streak = 0; }
+  const least = L.rush ? 0.2 : 0.28, dry = spent && drain > 0 && h.power <= 0 && h.blood <= 0 && h.quiver <= 0; if (h.loopT > L.time || (h.loopT > least && (!i.heavy || dry || (!!L.rush && wall)))) { const q = h.charge; h.vx *= L.rush ? 0.5 : 0.3; h.vz *= L.rush ? 0.5 : 0.3; if (round) h.face = h.aim; g.ev.push({ t: 'loop', move: L.move, on: false }); g.start(L.end, i); h.charge = q; } return true;
 }
 /** how a load, or the wind-up of a held heavy, changes the blow that follows */
 export function loaded(h: Hero, m: string): { q: number; dmg: number; knock: number; range: number; stop: number } { const a = h.arm, L = m === a.heavy ? a.load : m === a.loop?.end && a.loop.wind ? WIND : undefined; return L ? { q: h.charge, dmg: L.dmg, knock: L.knock, range: L.range, stop: L.stop } : { q: 0, dmg: 1, knock: 1, range: 0, stop: 0 }; }
