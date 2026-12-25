@@ -20,10 +20,10 @@ export const BAG_TEXT = {
 
   // ---------- one thing
   level: (n: number) => `Level ${n}`, clicks: ['Left', 'Right'], damage: 'Damage', armour: 'Armour', worn: 'You are wearing this', instead: (n: string) => `Instead of ${n}`, extra: 'If you put it on', other: (c: string[]) => `Only a ${c.join(' or a ')} can use this`,
-  more: { harm: ['Damage', 'You hit harder', 'You hit less hard'], grit: ['Toughness', 'You last longer', 'You last less long'] } as Record<'harm' | 'grit', [string, string, string]>, same: 'Makes no difference to you',
-  setOf: (name: string, have: number) => `${name}, ${have === 1 ? '1 piece' : `${have} pieces`} on you`, two: (what: string) => `Two pieces: ${what}`, price: (n: number) => `Sells for ${pence(n)}`, price2: (n: number) => `Costs ${pence(n)}`,
+  more: { harm: ['Damage', 'You hit harder', 'You hit less hard'], grit: ['Toughness', 'You last longer', 'You last less long'] } as Record<'harm' | 'grit', [string, string, string]>, same: 'Makes no difference',
+  setOf: (name: string, have: number) => `${name}, ${have === 1 ? '1 piece' : `${have} pieces`} worn`, two: (what: string) => `Two pieces: ${what}`, price: (n: number) => `Sells for ${pence(n)}`, price2: (n: number) => `Costs ${pence(n)}`,
   lose: 'You give up', pace: ['Slow, hits hard', 'Quick, hits softer'], cm: 'cm of dash', hp: 'health',
-weightNote: { heavy: 'Heavy. Shortens your dash a little', medium: 'Medium', light: 'Light. Lengthens your dash a little' }, use: 'Point at a thing to see what it does. It is tried on for you.',
+weightNote: { heavy: 'Heavy. Shortens your dash a little', medium: 'Medium', light: 'Light. Lengthens your dash a little' }, use: 'Point at a thing to see what it does and what it looks like.',
   act: { wear: 'Put on', off: 'Take off', lock: 'Lock', unlock: 'Unlock', junk: 'Junk', keep: 'Not junk', sell: 'Sell', buy: 'Buy' }, locked: 'Locked. It can neither be sold nor marked as junk.',
   click: 'Right-click puts a thing on.', clickStall: 'Right-click buys or sells.', wearing: 'Worn', stays: 'You can swap this for something else, not take it off.',
 
@@ -33,7 +33,7 @@ weightNote: { heavy: 'Heavy. Shortens your dash a little', medium: 'Medium', lig
     vit: (n: number) => ['Vitality', `${n}`, n ? `${n * POINT.vit} more health.` : 'Gives you more health.'],
     crit: (a: number, b: number) => ['Critical hits', pc(a), `One blow in ${Math.max(1, Math.round(1 / a))} does ${pc(b)} more damage.`],
     back: (x: number) => ['From behind', `+${pc(x)}`, 'More damage to anyone facing away from you.'],
-    rate: (x: number) => ['Attack speed', pc(x), 'Your weapon and your gear together.'],
+    rate: (x: number) => ['Attack speed', pc(x), 'Weapon and gear together.'],
     cool: (x: number) => ['Cooldowns', `-${pc(x)}`, 'Abilities are ready again sooner.'],
     dash: (m: number, s: number) => ['Dash', `${m.toFixed(1)} m`, `One comes back every ${s.toFixed(2)} seconds. Heavy armour shortens it, light armour lengthens it.`],
     move: (x: number) => ['Walking speed', `+${pc(x)}`, 'Faster everywhere, also in a fight.'],

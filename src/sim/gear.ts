@@ -2,6 +2,7 @@
 import { FIRST } from '../content/fit';
 import { ARMOUR, BAG, CAP, CHARMS, CRIT, DRY, EDGE, GROW, kindOf, KINDS, LEAN, MAIN, PERCENT, POINT, POWER_IDS, POWERS, RARE, SETS, SET_IDS, SLOTS, SOAK, STALL, STATS, STAT_IDS, TRAITS, TRAIT_IDS, usersOf, WEAPONS, WEIGHT, type Kind, type PowerId, type Rarity, type SetId, type Slot, type StatId, type TraitId } from '../content/items';
 import type { ArmId } from '../content/arms';
+import { THEIRS } from '../content/mates';
 import type { Cls } from '../content/look';
 import { HEROES } from '../content/moves';
 import { LEVELS, NODES } from '../content/nodes';
@@ -33,9 +34,10 @@ export type Might = {
 /** what levels and panes add to what you wear */
 export type Grew = { lvl: number; panes: ReadonlySet<string>; /** a meal, somebody's draught */ extra?: readonly [StatId, number][] };
 const NONE: Grew = { lvl: 1, panes: new Set() };
-export function might(cls: Cls, worn: Worn, grew: Grew = NONE): Might {
+/** theirs = for somebody who came along: only the traits and powers that do something for them count */
+export function might(cls: Cls, worn: Worn, grew: Grew = NONE, theirs = false): Might {
   const st = HEROES[cls], sum = Object.fromEntries(STAT_IDS.map((s) => [s, 0])) as Record<StatId, number>, traits = new Set<TraitId>(), powers = new Set<PowerId>(), sets = new Map<SetId, number>(); let armour = 0, far = 1;
-  for (const s of SLOTS) { const i = worn[s]; if (!i) continue; for (const [k, v] of statsOf(i)) sum[k] += v; if (i.trait) traits.add(i.trait); if (i.power) powers.add(i.power); if (i.base in CHARMS) { const [k, v] = CHARMS[i.base]!; sum[k] += v; } const q = setOf(i.base); if (q) { armour += armourOf(i); far += WEIGHT[SETS[q].weight].dash; sets.set(q, (sets.get(q) ?? 0) + 1); } }
+  for (const s of SLOTS) { const i = worn[s]; if (!i) continue; for (const [k, v] of statsOf(i)) sum[k] += v; if (i.trait && (!theirs || THEIRS.traits.includes(i.trait))) traits.add(i.trait); if (i.power && (!theirs || THEIRS.powers.includes(i.power))) powers.add(i.power); if (i.base in CHARMS) { const [k, v] = CHARMS[i.base]!; sum[k] += v; } const q = setOf(i.base); if (q) { armour += armourOf(i); far += WEIGHT[SETS[q].weight].dash; sets.set(q, (sets.get(q) ?? 0) + 1); } }
   if (grew.extra) for (const [k, v] of grew.extra) sum[k] += v; for (const [q, n] of sets) if (n >= 2) { const [k, v] = SETS[q].two; sum[k] += v; } sum[MAIN[cls]] += LEVELS.main * (grew.lvl - 1); sum.vit += LEVELS.vit * (grew.lvl - 1); for (const k of STAT_IDS) sum[k] = Math.min(sum[k], CAP[k] ?? 1e9);
   const w = worn.weapon, edge = w ? edgeOf(w) : 20, main = sum[MAIN[cls]], a = Math.round(armour * (1 + sum.ward / 100));
   return { health: Math.round((st.hp + sum.vit * POINT.vit) * (grew.panes.has('nothing2') ? NODES.nothing2!.w : 1)), armour: a, soak: SOAK / (SOAK + a), edge, swing: w ? WEAPONS[w.base]!.swing : 1, hit: (edge / EDGE) * (1 + main * POINT.main), main, vit: sum.vit, crit: (CRIT.base + sum.crit) / 100, critd: (CRIT.dmg + sum.critd) / 100, back: sum.back / 100, cool: sum.cool / 100, move: sum.move / 100, rate: sum.rate / 100, flask: sum.flask / 100, kill: sum.kill, find: sum.find / 100, dash: st.dash.dist * far, refill: st.dash.refill / (1 + sum.dash / 100), traits, powers, sets: [...sets].sort((x, y) => y[1] - x[1]), panes: grew.panes };
@@ -45,9 +47,9 @@ export const harm = (m: Might) => m.hit * m.swing * (1 + m.rate) * (1 + m.crit *
 export const grit = (m: Might) => (m.health / m.soak) * (1 + 0.25 * m.flask) + m.kill * 9;
 const worth = (m: Might) => Math.sqrt(harm(m) * grit(m)) * (1 + 0.25 * m.move + 0.06 * (HEROES.warden.dash.refill / m.refill - 1) + 0.12 * m.find) * (1 + 0.05 * m.traits.size + 0.09 * m.powers.size);
 /** the slot a thing would go into: an empty one first, otherwise the weaker of the two */
-export function slotFor(cls: Cls, worn: Worn, i: Item, grew: Grew = NONE): Slot { const k = itemKind(i.base); if (k !== 'charm') return k; if (!worn.charm1) return 'charm1'; if (!worn.charm2) return 'charm2'; return worth(might(cls, { ...worn, charm1: i }, grew)) >= worth(might(cls, { ...worn, charm2: i }, grew)) ? 'charm1' : 'charm2'; }
+export function slotFor(cls: Cls, worn: Worn, i: Item, grew: Grew = NONE, theirs = false): Slot { const k = itemKind(i.base); if (k !== 'charm') return k; if (!worn.charm1) return 'charm1'; if (!worn.charm2) return 'charm2'; return worth(might(cls, { ...worn, charm1: i }, grew, theirs)) >= worth(might(cls, { ...worn, charm2: i }, grew, theirs)) ? 'charm1' : 'charm2'; }
 /** how much better (above 0) or worse this would make you, as a share */
-export function gain(cls: Cls, worn: Worn, i: Item, grew: Grew = NONE, can = fits(i, cls)): number { if (!can) return -1; const now = worth(might(cls, worn, grew)); return worth(might(cls, { ...worn, [slotFor(cls, worn, i, grew)]: i }, grew)) / now - 1; }
+export function gain(cls: Cls, worn: Worn, i: Item, grew: Grew = NONE, can = fits(i, cls), theirs = false): number { if (!can) return -1; const now = worth(might(cls, worn, grew, theirs)); return worth(might(cls, { ...worn, [slotFor(cls, worn, i, grew, theirs)]: i }, grew, theirs)) / now - 1; }
 
 // ------------------------------------------------------------------ making things
 const pick = <T>(r: Rng, L: readonly T[], w: (x: T) => number): T => { let s = 0; for (const x of L) s += w(x); let t = r() * s; for (const x of L) if ((t -= w(x)) <= 0) return x; return L[L.length - 1]!; };
@@ -99,8 +101,8 @@ export class Gear {
   can(i: Item) { return this.arms ? !(i.base in WEAPONS) || this.arms.includes(WEAPONS[i.base]!.arm) : fits(i, this.cls); }
   private get want() { return { party: this.all.party, hands: this.all.hands }; }
   get stall(): Stall | null { return this.stalls[this.at] ?? null; }
-  might(worn = this.worn) { return might(this.cls, worn, this.grew); }
-  gain(i: Item) { return gain(this.cls, this.worn, i, this.grew, this.can(i)); }
+  might(worn = this.worn) { return might(this.cls, worn, this.grew, !!this.arms); }
+  gain(i: Item) { return gain(this.cls, this.worn, i, this.grew, this.can(i), !!this.arms); }
   /** everything there is to write down */
   get owned(): Owned { return { worn: this.worn, bag: this.bag, coins: this.coins, luck: this.luck, next: this.next, scrap: this.scrap, stalls: this.stalls, firsts: this.firsts }; }
   get full() { return this.bag.length >= BAG; }

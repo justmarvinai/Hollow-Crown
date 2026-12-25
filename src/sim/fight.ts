@@ -69,7 +69,7 @@ export class Fight {
     const h = this.hero, was = this.mates; this.mates = land.inside ? [] : this.company.with.map((f, n) => { const old = was.find((m) => m.own === f); if (old) { old.n = n; return old; } const m = new Mate(this.id(), f, n); m.dress(this.grow.lvl, true); const a = h.face + Math.PI + [0.7, -0.7, 0][n]!, p = { x: h.x + Math.sin(a) * 1.7, z: h.z + Math.cos(a) * 1.7 }; this.solid(p, m.r); m.x = p.x; m.z = p.z; m.face = h.face; m.keep(); return m; });
   }
   /** everybody next to you, on their feet and with nothing on their mind */
-  private regroup(whole = false) { this.muster(); const h = this.hero; for (const m of this.mates) { const a = h.face + Math.PI + [0.7, -0.7, 0][m.n]!, p = { x: h.x + Math.sin(a) * 1.7, z: h.z + Math.cos(a) * 1.7 }; this.solid(p, m.r); m.x = p.x; m.z = p.z; m.face = h.face; m.still(); m.post = null; if (m.own.stance === 'hold') m.own.stance = 'with'; m.hp = whole ? m.max : Math.max(m.hp, m.max * DOWN.self); m.state = 'up'; m.st = 0; m.cd = {}; m.keep(); } }
+  private regroup(whole = false) { this.muster(); const h = this.hero; for (const m of this.mates) { const a = h.face + Math.PI + [0.7, -0.7, 0][m.n]!, p = { x: h.x + Math.sin(a) * 1.7, z: h.z + Math.cos(a) * 1.7 }; this.solid(p, m.r); m.x = p.x; m.z = p.z; m.face = h.face; m.still(); m.post = null; if (m.own.stance === 'hold') m.own.stance = 'with'; m.hp = whole ? m.max : Math.max(m.hp, m.max * DOWN.self); if (whole) m.spared = false; m.state = 'up'; m.st = 0; m.cd = {}; m.keep(); } }
   mate(w: MateId) { return this.mates.find((m) => m.who === w) ?? null; }
   /** you point, they go. Returns who heard it */
   command(o: Order): MateId[] {

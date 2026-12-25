@@ -1,6 +1,6 @@
 /** Who comes along, in numbers: roles, weapons, their own moves and their twelve knacks each. The words are in text/mates.ts, how they think is in sim/mate.ts */
 import type { ArmId } from './arms';
-import type { Slot } from './items';
+import type { PowerId, Slot, TraitId } from './items';
 import type { Cls, Look } from './look';
 import { hit, mv, type HeroMove } from './strike';
 
@@ -37,6 +37,8 @@ export const TRICKS = {
   /** one across the ear. They lie down and stay there */ slap: { cool: 9, sleep: 3.2 },
   /** whoever stands behind her is hurt less */ apron: { cool: 17, r: 2.7, soft: 0.3, secs: 6 },
 } as const;
+/** what an epic or legendary piece also does on somebody who came along. The rest needs a dash, a flask or an ability of yours, and the card says so */
+export const THEIRS: { traits: readonly TraitId[]; powers: readonly PowerId[] } = { traits: ['opener', 'finisher', 'steady', 'clear', 'padded', 'mending', 'busy', 'grip', 'rooted', 'stride', 'spring'], powers: ['notyet'] };
 /** help = how long it takes to get somebody up, up = the health they have then, reach = how close you have to be */
 export const DOWN = { help: 0.72, up: 0.4, self: 0.3, reach: 1.9, /** seconds of quiet before they get up alone */ calm: 2.2, /** safe after getting up */ safe: 1.4 };
 export const MATE = { r: 0.4, speed: 5.15, /** metres you can be apart before they stop what they are doing */ leash: 13, far: 34, /** health back per second when nobody is fighting */ mend: 0.07, see: { with: 9.5, hold: 5.5, wild: 17 }, wake: 8 };

@@ -18,7 +18,7 @@ const N = T.notices, place = (p: string) => TEXT.place[p as PlaceId][0], kind = 
 export const jobText = (j: Job): [string, string, string] => [...(j.k === 'kind' ? N.kind[j.kind]! : j.k === 'chests' ? N.chests : j.k === 'elite' ? N.elite : N.pack(place(j.place))), N.what(j, place, kind)] as [string, string, string];
 export const jobSign = (j: Job): Sign => (j.k === 'chests' ? 'chain' : j.k === 'elite' ? 'skull' : j.k === 'pack' ? 'gate' : j.kind === 'harvester' ? 'ear' : j.kind === 'birdscarer' ? 'target' : 'shield');
 /** a filled bar with a number under it */
-export const gauge = (n: number, most: number, line = N.left(n, most)) => { const e = h('div', 'far', h('div', 'xpb', h('i')), h('span', '', line)); (e.querySelector('i') as HTMLElement).style.width = `${(n / most) * 100}%`; return e; };
+export const gauge = (n: number, most: number, line = N.left(n, most)) => { const e = h('div', 'tally', h('div', 'xpb', h('i')), h('span', '', line)); (e.querySelector('i') as HTMLElement).style.width = `${(n / most) * 100}%`; return e; };
 /** money and experience as two small plates */
 export const pays = (coins: number, xp: number) => h('div', 'pays', coins > 0 && h('span', 'chip', icon('coins'), h('b', '', String(coins))), xp > 0 && h('span', 'chip', glyph('star'), h('b', '', T.quest.xp(xp))));
 /** one of the pictures made for the town: three meals and a heap of scrap */

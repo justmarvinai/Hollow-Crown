@@ -8,6 +8,7 @@ import type { Mark } from '../app/save';
 import { TEXT } from '../content/text';
 import { noise, ss } from '../sim/math';
 import { picture } from './art';
+import { badge } from './party';
 
 const CELL = 4, SEE = 22, VK = 4;
 const read = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!;
@@ -82,14 +83,14 @@ export class Chart {
     if (G.banner) { const [a, b] = at(G.banner.x, G.banner.z); c.beginPath(); c.arc(a, b, 4.8 * k, 0, 6.3); c.strokeStyle = '#2f6be0'; c.lineWidth = 1.8 * u; c.stroke(); }
     // what you follow and your own mark stay on the rim when they are further away
     const edge = (p: Pin, x1: number, z1: number, s: number, m = 11) => { let [a, b] = at(x1, z1); const d = Math.hypot(a - size / 2, b - size / 2), r = size / 2 - m * u; if (d > r) { a = size / 2 + ((a - size / 2) / d) * r; b = size / 2 + ((b - size / 2) / d) * r; } pin(c, p, a, b, s * u); }, beat = Math.sin(time * 4) * 1.5; if (this.mark?.land === this.at) edge('mark', ...this.mark.at, 21 + beat); this.goals(G.goalsIn(this.at), (x1, z1) => { let [a, b] = at(x1, z1); const d = Math.hypot(a - size / 2, b - size / 2), r = size / 2 - 12 * u; if (d > r) { a = size / 2 + ((a - size / 2) / d) * r; b = size / 2 + ((b - size / 2) / d) * r; } return [a, b]; }, c, (21 + beat * 0.6) * u, size);
-    pin(c, 'you', size / 2, size / 2, 25 * u, Math.PI - face); c.restore();
+    for (const m of G.mates) { const [a, b] = at(m.x, m.z); if (Math.hypot(a - size / 2, b - size / 2) < size / 2 - 6 * u) badge(c, m.who, a, b, 12.5 * u, m.state === 'down'); } pin(c, 'you', size / 2, size / 2, 25 * u, Math.PI - face); c.restore();
   }
   /** the large map, filling the canvas */
   large(cv: HTMLCanvasElement, G: Fight, seen: Set<PlaceId>, time: number) {
     const S = this.sheet(this.view), M = S.land.map, c = cv.getContext('2d')!, k = cv.width / S.w, at = (x: number, z: number): [number, number] => [(x - M.x0) * k, (z - M.z0) * k], u = cv.height / 900, h = G.hero; c.imageSmoothingQuality = 'high'; this.under(c, S, 0, 0, S.w, S.h);
     const o = this.big ??= canvas(cv.width, cv.height), key = `${this.view}${S.version}`; if (o.width !== cv.width || o.height !== cv.height || this.bigV !== key) { o.width = cv.width; o.height = cv.height; const q = o.getContext('2d')!; q.imageSmoothingQuality = 'high'; q.drawImage(S.art, 0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(S.veil, 0, 0, o.width, o.height); this.bigV = key; } c.drawImage(o, 0, 0); this.pins(c, G, S, at, 40 * u, true);
     c.textAlign = 'center'; c.lineJoin = 'round'; for (const [id, p] of Object.entries(S.land.places) as [PlaceId, { x: number; z: number; r: number }][]) { if (!seen.has(id)) continue; const [x, y] = at(p.x, p.z + Math.min(8.4, p.r)), s = 34 * u; c.font = `700 ${s}px 'Grenze'`; c.strokeStyle = '#0a1c33'; c.lineWidth = s * 0.26; c.strokeText(TEXT.place[id][0], x, y); c.fillStyle = '#ffffff'; c.fillText(TEXT.place[id][0], x, y); }
-    if (this.mark?.land === this.view) pin(c, 'mark', ...at(...this.mark.at), (42 + Math.sin(time * 4) * 3) * u); this.goals(G.goalsIn(this.view), at, c, (40 + Math.sin(time * 4) * 2) * u); if (this.view === this.at) pin(c, 'you', ...at(h.x, h.z), 46 * u, Math.PI - h.face); else { /* under a roof you are at its door */ const d = LANDS[this.at].inside && S.land.gates.find((g) => g.to === this.at); if (d) pin(c, 'you', ...at(d.x, d.z + 3), 46 * u); }
+    if (this.mark?.land === this.view) pin(c, 'mark', ...at(...this.mark.at), (42 + Math.sin(time * 4) * 3) * u); this.goals(G.goalsIn(this.view), at, c, (40 + Math.sin(time * 4) * 2) * u); if (this.view === this.at) for (const m of G.mates) badge(c, m.who, ...at(m.x, m.z), 27 * u, m.state === 'down'); if (this.view === this.at) pin(c, 'you', ...at(h.x, h.z), 46 * u, Math.PI - h.face); else { /* under a roof you are at its door */ const d = LANDS[this.at].inside && S.land.gates.find((g) => g.to === this.at); if (d) pin(c, 'you', ...at(d.x, d.z + 3), 46 * u); }
   }
   private big: HTMLCanvasElement | null = null; private bigV = '';
   /** a click on the large map, 0 to 1 in both directions */

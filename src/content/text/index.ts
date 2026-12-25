@@ -37,7 +37,7 @@ export const TEXT = {
   /** which of them are a woman's. Clem, Peck and Sib go either way */
   hers: ['Agnes', 'Berta', 'Edda', 'Hanne', 'Ilse', 'Joan', 'Maud', 'Nell', 'Tilda'], anyones: ['Clem', 'Peck', 'Sib'],
 
-  controls: [['W A S D', 'Walk'], ['Mouse', 'Aim'], ['Left click', 'Strike. Hold to keep going'], ['Right click', 'Heavy. Tap or hold'], ['Space', 'Dash'], ['Q  E  R', 'Abilities'], ['1', 'Drink'], ['F', 'Pick up, open, talk, rest, put on'], ['Alt', 'Hold to see the name of everything on the ground'], ['B', 'Bag'], ['C', 'Character'], ['K', 'Skills'], ['J', 'Journal'], ['M', 'Map'], ['Z', 'Small map, near or wide'], ['Wheel', 'Camera distance'], ['Q  E', 'Turn pages in menus'], ['Esc', 'Menu'], ['F3', 'Speed report']] as [string, string][],
+  controls: [['W A S D', 'Walk'], ['Mouse', 'Aim'], ['Left click', 'Strike. Hold to keep going'], ['Right click', 'Heavy. Tap or hold'], ['Space', 'Dash'], ['Q  E  R', 'Abilities'], ['1', 'Drink'], ['F', 'Pick up, open, talk, rest, put on, help up'], ['Tab', 'Send your company at whoever you point at. Hold it for orders. In menus: the next person'], ['Alt', 'Hold to see the name of everything on the ground'], ['B', 'Bag'], ['C', 'Character'], ['K', 'Skills'], ['J', 'Journal'], ['M', 'Map'], ['Z', 'Small map, near or wide'], ['Wheel', 'Camera distance'], ['Q  E', 'Turn pages in menus'], ['Esc', 'Menu'], ['F3', 'Speed report']] as [string, string][],
   set: {
     on: ['On', 'Off'] as const, presets: { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' }, percent: (x: number) => `${Math.round(x * 100)}`, degrees: (x: number) => `${Math.round(x)}°`,
     /** pages, and on them [setting, name, what it does] */

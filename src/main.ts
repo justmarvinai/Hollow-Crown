@@ -2,6 +2,7 @@ import './ui/style.css';
 import './ui/hud.css';
 import './ui/own.css';
 import './ui/town.css';
+import './ui/party.css';
 import { Game } from './app/game';
 import { TEXT } from './content/text';
 import { picture, sky } from './ui/art';
