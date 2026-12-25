@@ -48,34 +48,6 @@ def crown(T, x, y, z=1.):
     T.lay(shadow=(0, 1.5, 2, .6), inside=True); f = [T._t([p])[0] for p in ((11, 9), (15, 17), (11.5, 23), (17, 34))]; T.lines([f], 1.5 * z, '#2a0d08', .9); T.lines([[(a + 1.3, b + .4) for a, b in f]], .8 * z, '#ffe9a0', .6); T.at(); return T
 
 
-def fox(T):
-    """sitting, looking left. drawn in 100 by 100"""
-    T.blade([(66, 92), (84, 86), (97, 68), (99, 48), (90, 28)], [7, 11, 13, 10, 1], [5, 8, 9, 7, 1], 'pewter', z=0); T.blade([(98.4, 54), (98, 44), (90, 26)], [11.5, 9, .6], [9, 7, 1], 'bone', z=.6)
-    T.relief([(33, 44), (46, 30), (60, 44), (72, 60), (80, 78), (76, 97), (26, 97), (22, 92), (31, 84), (29, 62)], [(48, 48, 11), (60, 68, 13), (44, 70, 10), (38, 58, 7), (62, 86, 13), (40, 88, 7)], 'pewter', z=3); T.star([(54, 72), (68, 66), (79, 78), (76, 97), (50, 97), (48, 86)], 'pewter', 7, z=11, tip=(64, 82)); T.blade([(35, 62), (33, 80), (31, 94)], [6, 5, 5], 5, 'pewter', z=8); T.star([(24, 90), (36, 88), (38, 97), (18, 97)], 'pewter', 5, z=9)
-    T.relief([(29, 48), (42, 46), (45, 60), (37, 74), (30, 64)], [(37, 57, 5)], 'bone', z=9)
-    T.star([(40, 16), (50, -4), (56, 20)], 'pewter', 5, z=8); T.relief([(2, 34), (14, 24), (24, 14), (31, 12), (44, 12), (54, 22), (56, 36), (46, 48), (30, 48), (14, 42)], [(26, 24, 11), (40, 26, 14), (38, 38, 12), (16, 33, 8)], 'pewter', z=10, paint=lambda x, y: 'bone' if y > 36 + (x - 20) * .10 and x < 46 else None); T.star([(26, 15), (30, -10), (44, 12)], 'pewter', 5, z=19); T.star([(30, 10), (32, -2), (39, 10)], 'iron', 1, z=24); T.star(ngon(4, 34, 3.4, 6), 'iron', 2, z=16)
-    T.star([(24, 27), (33, 23), (33, 28)], 'iron', .6, z=25)
-def falcon(T):
-    """one long pointed wing raised behind, looking left: flat dark cap, dark cheek stripe, hooked beak, spotted chest"""
-    arm = [(52, 50), (56, 33), (60, 17), (66, 2)]                                    # shoulder to wrist: every feather starts on it and lies over the next
-    F_ = [(94, 60, 7.8), (100, 48, 8.2), (104, 36, 8.4), (106, 23, 8.4), (107, 10, 8.4), (105, -3, 8), (100, -15, 7.4), (92, -25, 6.4)]
-    for i, (x, y, w) in enumerate(F_): t = i / 7 * 2.99; k = int(t); u = t - k; r = (arm[k][0] * (1 - u) + arm[k + 1][0] * u, arm[k][1] * (1 - u) + arm[k + 1][1] * u); T.blade([r, (r[0] * .45 + x * .55 - 1, r[1] * .45 + y * .55 - 2), (r[0] * .14 + x * .86, r[1] * .14 + y * .86), (x, y)], [w * .8, w, w * .8, .8], [3, 4.4, 3.4, .4], 'iron' if i > 4 else 'pewter', z=3 + i * .5, side=-.3)
-    for i in range(5): t = i / 4 * 2.6; k = int(t); u = t - k; r = (arm[k][0] * (1 - u) + arm[k + 1][0] * u, arm[k][1] * (1 - u) + arm[k + 1][1] * u); T.blade([(r[0] - 1, r[1]), (r[0] + 13, r[1] + 1 - i), (r[0] + 25, r[1] + 5 - i * 3)], [7.4, 8.6, 1], [3, 4, .5], 'pewter', z=8.4 + i * .3, side=-.25)
-    T.relief([(43, 52), (47, 31), (54, 13), (62, -3), (68, -3), (69, 6), (66, 22), (63, 39), (64, 56), (54, 62)], [(54, 46, 6), (57, 29, 6), (62, 11, 5)], 'pewter', z=9)
-    for dx, l in ((11, -2), (0, 3), (-8, 1)): T.blade([(60, 72), (72 + dx, 94), (78 + dx * 1.4, 108 + l)], [6, 6.4, 4], [2, 3, 1], 'iron', z=3)
-    T.relief([(28, 34), (42, 30), (56, 40), (66, 54), (68, 72), (60, 88), (46, 92), (33, 82), (25, 64), (23, 46)], [(40, 46, 10), (52, 58, 13), (36, 64, 12), (46, 78, 11), (57, 74, 9)], 'pewter', z=11, paint=lambda x, y: 'bone' if x < 46 - (y - 60) * .05 and y > 36 else None)
-    for u, v in ((32, 54), (39, 62), (31, 68), (39, 76), (46, 84)): T.star([(u - 3, v), (u, v - 2), (u + 3, v), (u, v + 5)], 'iron', 1, z=23)
-    T.relief([(17, 20), (24, 11), (36, 8), (47, 13), (53, 26), (50, 42), (36, 45), (24, 38), (18, 29)], [(30, 15, 8), (41, 22, 10), (27, 27, 9), (38, 34, 8)], 'iron', z=17, paint=lambda x, y: 'bone' if y > 30 and x < 29 or y > 33 and x > 36 else None)
-    T.star([(18, 21), (23, 24), (21, 31), (14, 32), (11, 40), (8, 31), (11, 24)], 'gold', 4, z=20, tip=(15, 26)); T.blade([(20, 15), (31, 17.5)], [1.4, 2.2], 1.6, 'pewter', z=25); T.star(ngon(27, 21.4, 3.1, 7), 'gold', 1, z=25); T.star(ngon(26.6, 21.4, 1.7, 6), 'iron', 1, z=26.4)
-    for u in (42, 54): T.blade([(u, 88), (u - 1, 97)], 3.6, 3, 'gold', z=14); T.star([(u - 9, 99), (u - 2, 93), (u + 7, 99)], 'gold', 3, z=16)
-def hare(T):
-    """sitting up with a handbell"""
-    T.blade([(48, 16), (56, -8), (60, -30)], [4, 7.4, 1], [3, 5, 1], 'pewter', z=4, side=.3); T.relief([(38, 38), (52, 32), (64, 48), (74, 66), (80, 84), (76, 97), (30, 97), (34, 84), (32, 64)], [(50, 50, 11), (60, 70, 14), (46, 70, 11), (62, 88, 12), (44, 88, 8)], 'pewter', z=3, paint=lambda x, y: 'bone' if x < 42 and y > 46 else None); T.star(ngon(83, 90, 8.5, 7), 'bone', 6, z=4); T.star([(48, 76), (62, 66), (76, 76), (78, 97), (46, 97), (42, 88)], 'pewter', 7, z=12, tip=(62, 82)); T.star([(24, 92), (44, 88), (52, 97), (20, 97)], 'pewter', 5, z=13)
-    T.relief([(18, 30), (24, 18), (36, 10), (50, 14), (56, 28), (48, 40), (30, 42), (20, 38)], [(34, 20, 11), (44, 26, 13), (30, 32, 10)], 'pewter', z=10, paint=lambda x, y: 'bone' if y > 32 and x < 38 else None); T.blade([(38, 14), (36, -10), (44, -34)], [5, 8, 1], [4, 5.5, 1], 'pewter', z=12, side=.2); T.blade([(38.5, 8), (38, -10), (43, -27)], [1.6, 4, .4], [1, 1.5, .4], 'iron', z=18.4, side=.2); T.star(ngon(31, 23, 3.4, 6), 'iron', 1.5, z=24); T.star([(17, 29), (22, 28), (20, 33)], 'iron', 1.5, z=20)
-    T.blade([(46, 52), (32, 60), (20, 54)], [6, 5, 4], 5, 'pewter', z=17); T.blade([(19, 50), (18, 58)], 2.6, 3, 'wood', z=22); T.mesh([(12, 58, 0), (18, 56, 7), (24, 58, 0), (27, 74, 0), (18, 74, 10), (6, 74, 0), (4, 80, 0), (17, 80, 11), (31, 80, 0)], [(0, 1, 4, 5), (1, 2, 3, 4), (5, 4, 7, 6), (4, 3, 8, 7)], 'gold', z=18); T.star(ngon(17, 83, 4, 6), 'brass', 3, z=18)
-BEAST = dict(warden=falcon, cantor=hare, reaver=fox)
-
-
 # ---------------------------------------------------------------- pictures on the tiles, drawn in 100 by 100
 def blade_(T, x=50, y0=0, y1=62, w=7.4, z=0): T.mesh([(x, y0, 0), (x - w, y0 + 11, 0), (x, y0 + 13, 5), (x + w, y0 + 11, 0), (x - w * .92, y1, 0), (x, y1, 5), (x + w * .92, y1, 0)], [(0, 1, 2), (0, 2, 3), (1, 4, 5, 2), (2, 5, 6, 3)], 'steel', z=z)
 def sword(T, z=0): blade_(T, z=z); T.blade([(50, 66), (50, 86)], 3.8, 4, 'leather', z=z); T.cast(poly('M28 59 L40 62 L60 62 L72 59 L75 66 L60 71 L40 71 L25 66 Z'), [(0, 0), (3, 4)], z=z + 2); T.gem(ngon(50, 91, 7, 6), 'gold', 4, .4, z=z + 1)
@@ -223,9 +195,6 @@ def tile(c, n):
 def tileset(c):
     """eight in a row, 144 each"""
     L_ = SHEET[c]; R = -(-len(L_) // 8); W = Image.new('RGBA', (144 * 8, 144 * R)); [W.paste(tile(c, n).resize((144, 144), Image.LANCZOS), (144 * (n % 8), 144 * (n // 8))) for n in range(len(L_))]; keep(W, 'tiles_' + c, 76)
-def beast(c):
-    """the animal that sits beside the bar"""
-    T = Toy(136, 150, 2, 3, seed=4); T.at(64, 86, 1.02, 0, False, 50, 50); BEAST[c](T); T.lay(shadow=(0, 3, 4, .6), line=1.1); T.save('beast_' + c, 82)
 def crownlet():
     """the broken crown on the bar"""
     T = Toy(170, 120, 2, 3, seed=8); crown(T, 85, 82, 1.02); T.save('crown', 84)
@@ -367,7 +336,7 @@ def marks():
 
 
 def job(a): globals()[a[0]](*a[1:])
-JOBS = [('tileset', c) for c in CLS] + [('beast', c) for c in CLS] + [('crest', c) for c in CLS] + [('crownlet',), ('logo',), ('orbs',), ('larder',), ('pins',), ('cursors',), ('marks',)]
+JOBS = [('tileset', c) for c in CLS] + [('crest', c) for c in CLS] + [('crownlet',), ('logo',), ('orbs',), ('larder',), ('pins',), ('cursors',), ('marks',)]
 if __name__ == '__main__':
     from multiprocessing import Pool
     want = sys.argv[1:]; L_ = [j for j in JOBS if not want or j[0] in want or '_'.join(map(str, j)) in want]

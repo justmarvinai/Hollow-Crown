@@ -1,6 +1,6 @@
 /** Kingsacre: The Field. Its shape, paths, walls and planting, shared by rules, rendering and the map. */
 import { fbm, noise, rng, ss } from '../math';
-import { builder, trackMap, type Land, type Thing } from '../land';
+import { builder, lampsOf, trackMap, type Land, type Thing } from '../land';
 
 const CASTLE: [number, number] = [60, -260];
 export const roadX = (z: number) => 4.2 * Math.sin(z * 0.075 + 0.5) - 1.5 + 30 * ss(-60, -230, z);
@@ -72,6 +72,7 @@ const W = ['wallA', 'wallB'], F = ['fenceA', 'fenceB', 'fenceA', 'fenceC'];
   // ---- Three Candles
   put('shrine', -37, -32.4, 0, 1.3, 0.75); put('oakA', -42.4, -35.4, 0.4, 1.35, 0.8); for (let i = 0; i < 6; i++) { const a = -2.2 + i * 0.86 + (i > 2 ? 0.5 : 0); put('menhir' + (i % 2), -37 + Math.sin(a) * 7, -29 + Math.cos(a) * 6.4, a + 0.4, 0.9 + 0.2 * Math.sin(i * 4), 0.42); } put('rock1', -48.5, -24, 0.2, 1.4, 0.7); put('bushB', -50, -38, 2, 1.2, 0.9); put('bushA', -29, -38, 1, 1.1, 0.7);
   // ---- along the road and in the open
+  for (const [x, z, a] of [[2.6, 41.6, 2.2], [roadX(-31) + 3.4, -31, 2.9], [29.6, -33.4, 0.6], [roadX(8) + 3.1, 8, 3]] as const) put('lamp', x, z, a, 1, 0.14); put('brazier', -7.4, -38.6, 0, 1, 0.36);
   put('cart', -4.8, 39.4, 0.9, 1.15); SOLIDS.push({ x: -5.4, z: 38.9, x2: -4.2, z2: 40, r: 0.85 }); put('sign', roadX(11.6) - 2.6, 11.4, -0.3, 1, 0.18);
   for (const [k, x, z, ry, s, r] of [['oakA', -15.5, -9.5, 0.4, 1.25, 0.75], ['oakB', 13.5, 31.5, 2, 1.15, 0.6], ['oakB', 12, -31.5, 1, 1.05, 0.6], ['oakA', 17, -5.6, 2.6, 1.05, 0.65], ['oakB', -50, 40, 3, 1.2, 0.62], ['rock1', -11.4, 2.6, 1, 1.5, 0.75], ['rock0', -10, 3.9, 0.3, 0.9, 0.4], ['rock2', -21, -13.6, 2, 1.7, 0.85], ['rock0', 8.9, -9.2, 2, 1.1, 0.5], ['rock2', 11.6, 16.6, 0.7, 1.2, 0.6], ['rock1', 15.8, 38, 0.2, 1.2, 0.58], ['rock0', -16.6, 20.2, 1, 1, 0.45], ['bushA', -8.6, 21, 1, 1, 0.7], ['bushB', 10.2, 23.6, 2, 0.95, 0.75], ['bushA', 21, -12, 0, 1, 0.7], ['bushB', -22.6, -36.6, 2, 1.2, 0.9], ['bushA', 18.6, 15.6, 0, 0.8, 0.55], ['bushA', -12.6, -29, 0.6, 0.9, 0.6]] as const) put(k, x, z, ry, s, r);
   put('wallC', -9.6, -4.4, 0.5, 0.8); SOLIDS.push({ x: -10.6, z: -3.85, x2: -8.6, z2: -4.95, r: 0.34 }); run(['wallA', 'wallC'], [[7.4, 1.6], [12.8, 0.2]], 3, 0.34); run(['wallC', 'wallB'], [[-12.4, 26.4], [-7.6, 24.8]], 3, 0.34); run(['wallB'], [[8, -24.6], [10.8, -26]], 3, 0.34);
@@ -93,7 +94,7 @@ const DRIFTS: Land['drifts'] = [
   ['parsley', 1.6, 0.14, 420, 0.4, 0.6, 2.3, 1.05, orch], ['clary', 2.6, 0.12, 140, 0.53, 0.66, 2.0, 1.4], ['clary', 5, 0.15, 340, 0.42, 0.58, 2.0, 1.4, (x, z) => ss(16, 8, Math.hypot(x + 37, z + 29))], ['poppy', 6.5, 0.15, 160, 0.42, 0.6, 1.5, 1.5, (x) => east(x) * 0.95 + 0.05],
 ];
 export const KINGSACRE: Land = {
-  id: 'kingsacre', peace: false, inside: false, bounds: { x0: -56, x1: 60, z0: -44, z1: 44.6 }, map: { x0: -66, x1: 70, z0: -56, z1: 54 }, start: [-1.2, 36.5, Math.PI], fine: [-80, 84, -68, 64], far: { at: [2, 0], r: [66, 100] }, castle: CASTLE,
+  id: 'kingsacre', peace: false, inside: false, bounds: { x0: -56, x1: 60, z0: -44, z1: 44.6 }, map: { x0: -66, x1: 70, z0: -56, z1: 54 }, start: [-1.2, 36.5, Math.PI], lamps: lampsOf(PROPS, height), fine: [-80, 84, -68, 64], far: { at: [2, 0], r: [66, 100] }, castle: CASTLE,
   places: PLACES, chests: CHESTS, things: THINGS, props: PROPS, solids: SOLIDS, height, wornD, stoneD: floorD, barley, wort, pondD, water: WATER, pond: [-38, -12, 23, 42], drifts: DRIFTS,
   gates: [{ id: 'south', to: 'cross', at: 'north', x: roadX(44), z: 44.6, r: 2.1, out: [0, 1], spawn: [roadX(41.6), 41.6, Math.PI] }],
 };

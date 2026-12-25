@@ -6,6 +6,7 @@ Parts ending in _tie are drawn in the colour of the item's rarity.
 import sys
 from world import *
 from yard import yard
+from town import lamp, brazier      # what gives light out in the country is the same as in town
 
 OAK, IRON, BRASS, LINEN, CREAM, STRAW = (hexc(h) for h in ('86592f', '62666e', 'e8b448', 'e0d3b4', 'ecdfc0', 'e2bd62')); PLUM = hexc('7c1f3e')
 M_IRON, M_BRASS = (.85, .42, 0), (.95, .30, 0); W, D, H = .98, .62, .46              # the coffer's outer size
@@ -207,6 +208,6 @@ LOST = dict(waybill=waybill, hammer=smithhammer, comb=comb, bogbean=bogbean, bal
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else '../../assets/world'; from concurrent.futures import ProcessPoolExecutor
-    only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; G = dict(chest=coffer(), chest_lid=coffer_lid(), bundle=bundle(), bundle_tie=bundle_tie(), parcel=parcel(), parcel_tie=parcel_tie(), pouch=pouch(), pouch_tie=pouch_tie(), coins=coins(), stand=stand(), **{k: orient_(f()) for k, f in LOST.items()}, **yard())
+    only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; G = dict(chest=coffer(), chest_lid=coffer_lid(), bundle=bundle(), bundle_tie=bundle_tie(), parcel=parcel(), parcel_tie=parcel_tie(), pouch=pouch(), pouch_tie=pouch_tie(), coins=coins(), stand=stand(), **{k: orient_(f()) for k, f in LOST.items()}, lamp=orient_(lamp()), brazier=orient_(brazier()), **yard())
     with ProcessPoolExecutor(2) as ex: res = dict(ex.map(job, [(k, lighten(g, dict(bundle=.6, bundle_tie=.8, parcel=.7).get(k, 1)) if k in ('bundle', 'parcel') else g) for k, g in G.items()]))
     write(f'{out}/loot.bin', res); print(os.path.getsize(f'{out}/loot.bin') // 1024, 'KB', {k: len(g['f']) for k, g in res.items()})

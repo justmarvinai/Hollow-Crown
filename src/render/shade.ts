@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { fbm } from '../sim/math';
 import { T, sst, lin, type Node } from './tsl';
 
-const { Fn, attribute, cameraPosition, cameraViewMatrix, dot, float, floor, fract, int, instanceIndex, ivec2, length, max, min, mix, normalize, normalView, normalWorld, positionLocal, positionWorld, pow, saturate, sin, cos, atan, exp, step, texture, textureLoad, time, transformNormalToView, transformDirection, uniform, uv, varying, vec2, vec3, vec4, clamp, normalLocal, frontFacing, diffuseColor, positionViewDirection } = T;
+const { Fn, If, attribute, cameraPosition, cameraViewMatrix, dot, float, floor, fract, int, instanceIndex, ivec2, length, max, min, mix, normalize, normalView, normalWorld, positionLocal, positionWorld, pow, saturate, sin, cos, atan, exp, step, texture, textureLoad, time, transformNormalToView, transformDirection, uniform, uv, varying, vec2, vec3, vec4, clamp, normalLocal, frontFacing, diffuseColor, positionViewDirection } = T;
 
 export const SUN_DIR = new THREE.Vector3(-0.74, 0.6, -0.32).normalize();
 const C = (h: string) => new THREE.Color(h);
@@ -23,10 +23,10 @@ export const makeTint = (dyed: boolean, dyeFrom: string, skinFrom: string): Tint
 export type Uni = ReturnType<typeof makeUniforms>;
 export function makeUniforms() {
   return {
-    sunDir: uniform(SUN_DIR.clone()), sun: uniform(C('#ffd8a2')), wind: uniform(1), cloud: uniform(0.36), fogC: uniform(C('#b4cdea')), fogS: uniform(C('#ffe2b4')), fogD: uniform(0.0027), /** 0 = high summer noon, 1 = evening, for the title */ eve: uniform(0),
+    sunDir: uniform(SUN_DIR.clone()), sun: uniform(C('#ffd8a2')), wind: uniform(1), cloud: uniform(0.36), fogC: uniform(C('#b4cdea')), fogS: uniform(C('#ffe2b4')), fogD: uniform(0.0027), /** the painted sky: horizon, above it, overhead */ hor: uniform(new THREE.Vector3(0.98, 0.86, 0.68)), mid: uniform(new THREE.Vector3(0.36, 0.58, 0.88)), top: uniform(new THREE.Vector3(0.09, 0.26, 0.66)), /** how dark it is, 0 to 1: lamps and stars come out */ night: uniform(0), /** how strong lamps are: in a room always, outside after dark */ burn: uniform(0), /** what mirrored sky, clouds and water keep of their colour */ dim: uniform(new THREE.Vector3(1, 1, 1)),
     /** marks on the ground: rg bend direction, b pressed, a cut. rect = x0, z0, 1/w, 1/h */
     markRect: uniform(new THREE.Vector4(0, 0, 1, 1)), hero: uniform(new THREE.Vector3()), /** the hero's chest: crowns of trees open in front of it */ body: uniform(new THREE.Vector3(0, -99, 0)), /** how far houses and crowns have opened, 0 to 1 */ open: uniform(new THREE.Vector2(0, 0)), dt: uniform(0.016),
-    /** the lamps of a room, first the fire. Outside they are out */ glow: Array.from({ length: ROOM_LAMPS }, () => ({ at: uniform(new THREE.Vector4(0, -50, 0, 1)), c: uniform(new THREE.Vector3()) })), /** the fire flickers */ flame: uniform(1),
+    /** the lamps of a room, first the fire. Outside they are out */ glow: Array.from({ length: LAMPS }, () => ({ at: uniform(new THREE.Vector4(0, -50, 0, 1)), c: uniform(new THREE.Vector3()) })), /** the fire flickers */ flame: uniform(1),
     /** light from the painted sky on dull ground */ up: uniform(new THREE.Vector3(0.1, 0.11, 0.13)),
     /** the lamps of the scene once more, for plants: they work out their light per corner, not per pixel */
     lamp: { sun: uniform(new THREE.Vector3()), fill: uniform(new THREE.Vector3()), fillDir: uniform(new THREE.Vector3(0, 1, 0)), sky: uniform(new THREE.Vector3()), earth: uniform(new THREE.Vector3()) },
@@ -35,7 +35,8 @@ export function makeUniforms() {
 
 /** lamps and fires in a room: x, y, z, how far they reach, colour, strength. The first one is the big fire; people see it too */
 export type Glow = [x: number, y: number, z: number, r: number, c: string, k: number];
-const ROOM_LAMPS = 5;
+export const LAMPS = 7;
+const LAMP = new THREE.Color();
 
 export class Shade {
   constructor(public U: Uni, public tx: Tex, public marks: THREE.Texture) {}
@@ -53,10 +54,11 @@ export class Shade {
 
   // ---------- sky ----------
   sky() {
-    const U = this.U, d = normalize(positionLocal), h = saturate(d.y), s = saturate(dot(d, U.sunDir)); const mid = mix(vec3(0.36, 0.58, 0.88), vec3(0.62, 0.5, 0.66), U.eve), hor = mix(vec3(0.98, 0.86, 0.68), vec3(1.35, 0.74, 0.36), U.eve);
-    const base = mix(mix(hor, mid, sst(0, 0.16, h)), mix(vec3(0.09, 0.26, 0.66), vec3(0.16, 0.24, 0.5), U.eve), sst(0.1, 0.62, h)).add(U.sun.mul(pow(s, 9).mul(0.45).add(pow(s, 900).mul(20))));
-    const az = atan(d.x, d.z.negate()).div(2.0944), y = d.y.mul(1.55).add(0.03), t = texture(this.tx.clouds, vec2(az.add(0.12).add(time.mul(0.0006)), y)).level(0), al = t.a.mul(sst(0, 0.03, y)).mul(sst(1, 0.9, y)), hi = vec3(1.75, 1.6, 1.38), l = pow(t.r, 1.25);
-    const c = mix(base, mix(vec3(0.42, 0.55, 0.8), mix(mid, hi, 0.25), t.g.mul(0.6)).mul(l.oneMinus()).add(hi.mul(l)).add(U.sun.mul(pow(s, 5)).mul(0.5)), al.mul(0.98));
+    const U = this.U, d = normalize(positionLocal), h = saturate(d.y), s = saturate(dot(d, U.sunDir)); const mid: Node = U.mid, hor: Node = U.hor;
+    const base = mix(mix(hor, mid, sst(0, 0.16, h)), U.top, sst(0.1, 0.62, h)).add(U.sun.mul(pow(s, 9).mul(0.45).add(pow(s, 900).mul(20))));
+    const az = atan(d.x, d.z.negate()).div(2.0944), y = d.y.mul(1.55).add(0.03), t = texture(this.tx.clouds, vec2(az.add(0.12).add(time.mul(0.0006)), y)).level(0), al = t.a.mul(sst(0, 0.03, y)).mul(sst(1, 0.9, y)), hi = vec3(1.75, 1.6, 1.38).mul(U.dim), l = pow(t.r, 1.25);
+    const cell = d.mul(150), id = floor(cell), rnd = fract(sin(dot(id, vec3(12.9898, 78.233, 37.719))).mul(43758.5453)), stars = step(0.985, rnd).mul(sst(0.34, 0.08, length(cell.sub(id).sub(0.5)))).mul(fract(rnd.mul(733)).mul(1.4).add(0.35)).mul(sst(0.02, 0.3, h)).mul(U.night);
+    const c = mix(base.add(stars), mix(vec3(0.42, 0.55, 0.8).mul(U.dim), mix(mid, hi, 0.25), t.g.mul(0.6)).mul(l.oneMinus()).add(hi.mul(l)).add(U.sun.mul(pow(s, 5)).mul(0.5)), al.mul(0.98));
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false }); m.colorNode = mix(c, mix(hor, c, 0.35), sst(0.11, 0, d.y)); return m;
   }
 
@@ -73,21 +75,26 @@ export class Shade {
       const r = rot.div(vec2(44, 31)).add(a.r.mul(0.2)), cell = floor(r), hh = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453)), f = fract(r), ed = min(min(f.x, f.x.oneMinus()).mul(44), min(f.y, f.y.oneMinus()).mul(31)), row = sin(x.x.mul(hh.mul(1.6).add(0.6)).add(x.y.mul(1.1))).mul(0.07).add(0.93);
       const crop = mix(mix(vec3(0.3, 0.42, 0.09), vec3(0.78, 0.55, 0.16), step(0.5, hh)), mix(vec3(0.6, 0.5, 0.18), vec3(0.32, 0.17, 0.42), step(0.88, hh)), step(0.72, hh)).mul(row).mul(b.g.mul(0.5).add(0.75)), quilt = mix(vec3(0.07, 0.11, 0.03), crop, sst(0.7, 2, ed.add(b.g))); col = mix(col, quilt, g.w); k = mix(k, 0.35, g.w); occ = mix(occ, 1, g.w); }
     // earth and grass are dull, so the simple kind of light is enough. `up` is what the sky dome used to add
-    const press = mk.b.mul(eg), bump = vec3(n.x.sub(0.5), 0, n.y.sub(0.5)).mul(2).mul(k), full = col.mul(this.cloudLight()).mul(press.mul(0.28).oneMinus()).mul(occ.mul(0.55).add(0.45)), ao = occ.mul(0.8).add(0.2), m = new THREE.MeshLambertNodeMaterial(); m.colorNode = full; m.normalNode = transformNormalToView(normalize(normalLocal.add(bump))); m.aoNode = ao; m.emissiveNode = full.mul(ao).mul(this.U.up); return m;
+    const press = mk.b.mul(eg), bump = vec3(n.x.sub(0.5), 0, n.y.sub(0.5)).mul(2).mul(k), full = col.mul(this.cloudLight()).mul(press.mul(0.28).oneMinus()).mul(occ.mul(0.55).add(0.45)), ao = occ.mul(0.8).add(0.2), m = new THREE.MeshLambertNodeMaterial(); m.colorNode = full; m.normalNode = transformNormalToView(normalize(normalLocal.add(bump))); m.aoNode = ao; m.emissiveNode = full.mul(ao).mul(this.U.up.add(this.lampsOn(positionWorld, vec3(0, 1, 0)))); return m;
   }
 
   // ---------- water ----------
   /** a quiet pond: sky on top, green underneath, rings where the breeze touches it. aDepth = metres of water */
   water() {
     const d = attribute('aDepth', 'float'), p = positionWorld, x = p.xz, n = (s: number, a: number, b: number): Node => texture(this.tx.noise, x.mul(s).add(vec2(time.mul(a), time.mul(b)))).rg.sub(0.5); const r = n(0.16, 0.012, 0.007).mul(0.55).add(n(0.47, -0.02, 0.016).mul(0.5)).add(n(1.3, 0.03, 0.041).mul(0.24)), nw = normalize(vec3(r.x.mul(0.5), 1, r.y.mul(0.5))), V = normalize(cameraPosition.sub(p)), f = pow(saturate(dot(nw, V)).oneMinus(), 3).mul(0.72).add(0.16);
-    const R = V.negate().add(nw.mul(dot(nw, V).mul(2))), sky = mix(vec3(0.95, 0.84, 0.66), vec3(0.2, 0.42, 0.8), sst(0.05, 0.75, R.y)), cl = sst(0.44, 0.6, texture(this.tx.noise, x.mul(0.021).add(R.xz.mul(0.5)).add(vec2(time.mul(0.004), 0))).a), deep = mix(vec3(0.15, 0.25, 0.13), vec3(0.012, 0.1, 0.125), sst(0.03, 0.6, d)), half = normalize(V.add(this.U.sunDir)), fine = n(4.3, -0.05, 0.07).add(n(7.1, 0.08, 0.03)), spark = pow(saturate(dot(normalize(nw.add(vec3(fine.x, 0, fine.y).mul(0.35))), half)), 900).mul(4);
-    const mk = this.mark(x), edge = sst(0.05, 0.012, d.add(r.x.mul(0.05)).add(sin(time.mul(0.8).add(p.x.mul(1.7)).add(p.z)).mul(0.008))).mul(0.2); const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.colorNode = mix(deep.mul(1.25), mix(sky, vec3(1.15, 1.08, 0.98), cl.mul(0.75)), f).add(this.U.sun.mul(spark)).add(edge).add(mk.b.mul(0.1)).mul(this.cloudLight().mul(0.4).add(0.6)); m.opacityNode = sst(-0.05, 0.12, d).mul(sst(0, 0.4, d).mul(0.36).add(0.6)); return m;
+    const R = V.negate().add(nw.mul(dot(nw, V).mul(2))), sky = mix(vec3(0.95, 0.84, 0.66), vec3(0.2, 0.42, 0.8), sst(0.05, 0.75, R.y)).mul(this.U.dim), cl = sst(0.44, 0.6, texture(this.tx.noise, x.mul(0.021).add(R.xz.mul(0.5)).add(vec2(time.mul(0.004), 0))).a), deep = mix(vec3(0.15, 0.25, 0.13), vec3(0.012, 0.1, 0.125), sst(0.03, 0.6, d)), half = normalize(V.add(this.U.sunDir)), fine = n(4.3, -0.05, 0.07).add(n(7.1, 0.08, 0.03)), spark = pow(saturate(dot(normalize(nw.add(vec3(fine.x, 0, fine.y).mul(0.35))), half)), 900).mul(4);
+    const mk = this.mark(x), edge = sst(0.05, 0.012, d.add(r.x.mul(0.05)).add(sin(time.mul(0.8).add(p.x.mul(1.7)).add(p.z)).mul(0.008))).mul(0.2); const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.colorNode = mix(deep.mul(1.25).mul(this.U.dim), mix(sky, vec3(1.15, 1.08, 0.98).mul(this.U.dim), cl.mul(0.75)), f).add(this.U.sun.mul(spark)).add(this.U.dim.mul(edge.add(mk.b.mul(0.1)))).mul(this.cloudLight().mul(0.4).add(0.6)); m.opacityNode = sst(-0.05, 0.12, d).mul(sst(0, 0.4, d).mul(0.36).add(0.6)); return m;
   }
 
   // ---------- lamps ----------
   /** soft light from a lamp, without a shadow. n = the direction a spot faces, in the world */
   private lampOn(i: number, p: Node, n: Node): Node { const { at, c } = this.U.glow[i]!, d = at.xyz.sub(p), q = dot(d, d), f = saturate(q.div(at.w.mul(at.w)).oneMinus()), nl = saturate(dot(n, d).div(max(q.sqrt(), 0.05)).mul(0.66).add(0.34)); return c.mul(f.mul(f)).mul(nl).div(q.mul(0.22).add(1)).mul(i === 0 ? this.U.flame : 1); }
-  setLamps(list: Glow[]) { this.U.glow.forEach((g, i) => { const l = list[i]; if (!l) { g.at.value.set(0, -50, 0, 1); g.c.value.set(0, 0, 0); return; } g.at.value.set(l[0], l[1], l[2], l[3]); const c = C(l[4]); g.c.value.set(c.r, c.g, c.b).multiplyScalar(l[5] / Math.PI); }); }
+  /** all lamps together. By day, outside, nothing of this is worked out */
+  private lampsOn(p: Node, n: Node): Node { return Fn(() => { const sum = vec3(0).toVar(); If(this.U.burn.greaterThan(0.004), () => { for (let i = 0; i < LAMPS; i++) sum.addAssign(this.lampOn(i, p, n)); }); return sum.mul(this.U.burn); })(); }
+  /** what shines by itself: coals and lanterns always, windows after dark, and in some houses nobody is up. m = the four numbers of a surface */
+  private lit0(c: Node, m: Node): Node { const p = positionWorld, home = sst(0.4, 0.5, texture(this.tx.noise, vec2(p.x.add(p.z.mul(0.6)).mul(0.043), p.y.mul(0.05))).r).mul(0.9).add(0.1), pane = step(0.165, m.y).mul(step(m.y, 0.195)).mul(step(m.x, 0.01)).mul(home), k = m.z; return c.mul(k).mul(2.2).mul(this.U.night.mul(sst(0.3, 0.7, k).mul(1.1).sub(0.35)).add(1)).add(vec3(1.0, 0.4, 0.08).mul(max(pane, sst(0.05, 0.16, k).mul(sst(0.6, 0.3, k)))).mul(c.r.add(c.b).mul(0.9).add(0.45)).mul(this.U.night)); }
+/** which lamps burn, and how much of each: the more often this is asked, the smoother they come and go */
+  setLamps(list: readonly Glow[], much?: readonly number[]) { this.U.glow.forEach((g, i) => { const l = list[i]; if (!l) { g.at.value.set(0, -50, 0, 1); g.c.value.set(0, 0, 0); return; } g.at.value.set(l[0], l[1], l[2], l[3]); LAMP.set(l[4]); const k = (l[5] * (much?.[i] ?? 1)) / Math.PI; g.c.value.set(LAMP.r * k, LAMP.g * k, LAMP.b * k); }); }
 
   // ---------- masonry, timber, cloth ----------
   /** a hole between the camera and the hero, so that nobody ever stands behind something unseen */
@@ -97,12 +104,12 @@ export class Shade {
   kit(cloth = false, open = false, room = false) {
     const aC = attribute('aCol', 'vec4'), aM = attribute('aMat', 'vec4'), p = positionWorld, tri = texture(this.tx.noise, p.xy.mul(0.9).add(p.zz.mul(0.7))).rgb, fine = texture(this.tx.noise, p.xy.mul(3.1).add(p.zz.mul(2.3))).rgb, k = tri.g.mul(0.5).add(fine.g.mul(0.35)).add(0.6);
     const base = lin(aC.rgb).mul(mix(1, k, aM.x.mul(-0.5).add(1))).mul(mix(0.6, 1, aC.a)).mul(1.06); const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }); const V = normalize(cameraPosition.sub(p)), rim = pow(saturate(dot(normalWorld, V)).oneMinus(), 3).mul(saturate(normalWorld.y.mul(0.6).add(0.5)));
-    if (cloth) { const l = positionLocal, k = sst(4.25, 2.5, l.y).mul(sst(0.07, 0.12, l.z)); m.positionNode = l.add(vec3(sin(time.mul(1.7).add(l.y.mul(1.3))).mul(0.05), 0, sin(time.mul(2.7).add(l.y.mul(2.3)).add(l.x.mul(2.4))).mul(0.12)).mul(k)); } m.colorNode = base.mul(this.cloudLight()); m.metalnessNode = aM.x; m.roughnessNode = clamp(aM.y.add(tri.r.sub(0.5).mul(0.3)), 0.3, 1); m.aoNode = aC.a; m.normalNode = normalize(normalView.add(tri.sub(0.46).mul(mix(0.3, 0.1, aM.x))).add(fine.sub(0.48).mul(0.3))); m.emissiveNode = lin(aC.rgb).mul(aM.z).mul(2.2).add(base.mul(this.U.sun).mul(rim).mul(0.7).mul(aC.a)); if (open) { m.side = THREE.FrontSide; m.maskNode = this.window(float(0), this.U.open.x, 0.78).lessThan(grain()); (m as any).maskShadowNode = T.bool(true); } if (room) { let l: Node = vec3(0); for (let i = 0; i < ROOM_LAMPS; i++) l = l.add(this.lampOn(i, p, normalWorld)); m.emissiveNode = (m.emissiveNode as Node).add(base.mul(l).mul(aC.a)); } return m;
+    if (cloth) { const l = positionLocal, k = sst(4.25, 2.5, l.y).mul(sst(0.07, 0.12, l.z)); m.positionNode = l.add(vec3(sin(time.mul(1.7).add(l.y.mul(1.3))).mul(0.05), 0, sin(time.mul(2.7).add(l.y.mul(2.3)).add(l.x.mul(2.4))).mul(0.12)).mul(k)); } m.colorNode = base.mul(this.cloudLight()); m.metalnessNode = aM.x; m.roughnessNode = clamp(aM.y.add(tri.r.sub(0.5).mul(0.3)), 0.3, 1); m.aoNode = aC.a; m.normalNode = normalize(normalView.add(tri.sub(0.46).mul(mix(0.3, 0.1, aM.x))).add(fine.sub(0.48).mul(0.3))); m.emissiveNode = (room ? lin(aC.rgb).mul(aM.z).mul(2.2).mul(mix(vec3(1), vec3(0.05, 0.09, 0.3), this.U.night.mul(sst(0.55, 0.45, aM.z)))) : this.lit0(lin(aC.rgb), aM)).add(base.mul(this.U.sun).mul(rim).mul(0.7).mul(aC.a)); if (open) { m.side = THREE.FrontSide; m.maskNode = this.window(float(0), this.U.open.x, 0.78).lessThan(grain()); (m as any).maskShadowNode = T.bool(true); } m.emissiveNode = (m.emissiveNode as Node).add(base.mul(this.lampsOn(p, normalWorld)).mul(aC.a)); return m;
   }
 
   // ---------- anything that grows ----------
-  private plantMaterial(o: { color: Node; pos: Node; normal: Node; ao: Node; trans: number; mask?: Node; glow?: Node }) {
-    const m = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide }), U = this.U; m.colorNode = o.color.mul(this.cloudLight()); m.positionNode = o.pos; m.normalNode = o.normal; m.aoNode = o.ao; if (o.mask) m.maskNode = o.mask; if (o.glow) m.emissiveNode = o.glow;
+  private plantMaterial(o: { color: Node; pos: Node; normal: Node; ao: Node; trans: number; mask?: Node }) {
+    const m = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide }), U = this.U; m.colorNode = o.color.mul(this.cloudLight()); m.positionNode = o.pos; m.normalNode = o.normal; m.aoNode = o.ao; m.emissiveNode = o.color.mul(this.lampsOn(positionWorld, normalWorld)).mul(o.ao); if (o.mask) m.maskNode = o.mask;
     (m as any).setupLightingModel = () => new PlantLight(o.trans, U.sunDir); return m;
   }
   leaf() {
@@ -115,7 +122,7 @@ export class Shade {
    * Soft wrapped sunlight, light shining through from behind, sky, shadow and haze. */
   private lit(p: Node, n: Node, albedo: Node, ao: Node, trans: number, glow?: Node): Node {
     const L = this.U.lamp, V = normalize(cameraPosition.sub(p)), one = (dir: Node, c: Node): Node => { const nl = dot(n, dir), wrap = saturate(nl.mul(0.62).add(0.38)), back = saturate(nl.negate().mul(0.5).add(0.5)).mul(trans), glare = pow(saturate(dot(V, dir).negate()), 3).mul(trans * 1.6); return c.mul(wrap.add(back.mul(0.55)).add(glare)); };
-    const sun = one(this.U.sunDir, L.sun).mul(this.shadowAt(p)).add(one(L.fillDir, L.fill)), sky = mix(L.earth, L.sky, n.y.mul(0.5).add(0.5)).mul(ao); let c: Node = albedo.mul(this.cloudLight(p, true)).mul(sun.add(sky)).mul(1 / Math.PI); if (glow) c = c.add(glow); const [fc, fd] = this.fog(p); return mix(c, fc, fd);
+    const sun = one(this.U.sunDir, L.sun).mul(this.shadowAt(p)).add(one(L.fillDir, L.fill)), sky = mix(L.earth, L.sky, n.y.mul(0.5).add(0.5)).mul(ao); let c: Node = albedo.mul(this.cloudLight(p, true)).mul(sun.add(sky)).mul(1 / Math.PI).add(albedo.mul(ao).mul(this.lampsOn(p, vec3(0, 1, 0)))); if (glow) c = c.add(glow); const [fc, fd] = this.fog(p); return mix(c, fc, fd);
   }
   /** instanced plants. iPos = xyz + turn, iVar = width, height, dryness, shade */
   flora(kind: 'grass' | 'flower' | 'barley' | 'wort') {
@@ -128,7 +135,7 @@ export class Shade {
       const turf = texture(this.tx.turfC, ip.xz.mul(0.25)).level(6).rgb.mul(this.turfTint(ip.xz)).mul(1.5).toVar(); const t = vC.x, dry = saturate(vC.z.add(vv.z)); const tip = mix(turf.mul(vec3(1.5, 1.42, 0.95)), vec3(0.72, 0.56, 0.24), dry.mul(0.75)); color = mix(turf.mul(0.62), tip, pow(t, 0.9)).mul(vC.y.mul(0.5).add(0.76)).mul(vv.w); ao = t.mul(0.7).add(0.3); nrm = mix(n0, vec3(0, 1, 0), 0.62);
     } else if (kind === 'barley') { const mac = this.macro(ip.xz); color = lin(vC.rgb).mul(mix(vec3(0.96, 0.94, 0.9), vec3(1.22, 1.08, 0.86), mac.x)).mul(vv.w).mul(1.09); ao = sst(0, 0.75, vC.w).mul(0.72).add(0.28); nrm = mix(n0, vec3(0, 1, 0), 0.4); }
     else { color = lin(vC.rgb).mul(vv.w); ao = vC.w.mul(0.5).add(0.5); nrm = mix(n0, vec3(0, 1, 0), 0.3); }
-    const glow = kind === 'wort' ? lin(vC.rgb).mul(sst(0.6, 1, vC.w)).mul(sin(time.mul(1.3).add(ip.x)).mul(0.12).add(0.3)) : undefined; const at = pos.toVar(), m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); void U; m.positionNode = pos; m.outputNode = vec4(varying(this.lit(at, normalize(nrm), color, ao, kind === 'flower' ? 0.55 : 0.6, glow)), 1); /* not the colour: the shadow map would work that out too, and it can't read itself */ return m;
+    const glow = kind === 'wort' ? lin(vC.rgb).mul(sst(0.6, 1, vC.w)).mul(sin(time.mul(1.3).add(ip.x)).mul(0.12).add(0.3)).mul(U.night.mul(1.8).add(1)) : undefined; const at = pos.toVar(), m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); void U; m.positionNode = pos; m.outputNode = vec4(varying(this.lit(at, normalize(nrm), color, ao, kind === 'flower' ? 0.55 : 0.6, glow)), 1); /* not the colour: the shadow map would work that out too, and it can't read itself */ return m;
   }
 
   // ---------- people ----------
@@ -147,7 +154,7 @@ export class Shade {
     const sweep = tint ? pow(saturate(fract(positionWorld.y.mul(0.55).add(positionWorld.x.add(positionWorld.z).mul(0.22)).sub(time.mul(0.23))).sub(0.5).abs().mul(-22).add(1)), 2) : float(0), shine = tint ? tint.trim.mul(gilt).mul(tint.trimV.z).mul(sweep.mul(2.6).add(sin(time.mul(1.7)).mul(0.08)).add(0.2)) : vec3(0);
     const V = normalize(cameraPosition.sub(positionWorld)), fres = pow(saturate(dot(nw, V)).oneMinus(), 3); const n1 = texture(this.tx.noise, uv().mul(5)).g, un = fx.y, edge = sst(un.sub(0.02), un.add(0.07), n1.mul(0.9).add(0.05));
     m.normalNode = transformDirection(nw, cameraViewMatrix); const lift = mix(1.22, 1.06, o.b); m.colorNode = mix(alb.mul(lift), vec3(0.95, 0.7, 0.25), step(0.001, un).mul(edge.oneMinus()).mul(0.8)).mul(this.cloudLight()).mul(fx.w); m.aoNode = o.r.mul(0.6).add(0.4); m.roughnessNode = clamp(o.g, 0.27, 1); m.metalnessNode = o.b.mul(0.92);
-    const rim = alb.add(0.04).mul(this.U.sun).mul(fres).mul(saturate(nw.y.mul(0.55).add(0.55))).mul(fx.w.mul(2.2).sub(1.05)).mul(o.r); const sd = this.U.sunDir, thin = saturate(dot(nw, sd).negate().add(0.25)).mul(sst(0.6, 0.82, o.g)).mul(o.b.oneMinus()).mul(o.r.mul(0.5).add(0.5)); /* polished metal mirrors a painted sky and field, so steel stays bright when it faces away from the sun */ const mr = V.negate().add(nw.mul(dot(nw, V).mul(2))), mir = mix(vec3(0.46, 0.48, 0.4), mix(vec3(1.0, 0.93, 0.82), vec3(0.5, 0.68, 1.0), sst(0.08, 0.75, mr.y)), sst(-0.35, 0.12, mr.y)).mul(alb.add(0.05)).mul(o.b).mul(mix(0.52, 0.66, o.r)).mul(sst(0.75, 0.25, o.g).mul(0.66).add(0.2)).mul(this.cloudLight()).mul(fx.w); m.emissiveNode = rim.add(mir).add(shine).add(alb.mul(this.lampOn(0, positionWorld, nw)).mul(o.r)).add(alb.mul(this.U.sun).mul(thin).mul(0.42)).add(alb.mul(o.a).mul(fx.z.mul(2.4).add(1.1))).add(vec3(1, 0.9, 0.72).mul(fx.x).mul(fres.mul(1.5).add(0.16).add(alb.mul(1.3)))).add(vec3(1.0, 0.62, 0.12).mul(step(0.001, un)).mul(sst(0.12, 0, edge.sub(0.5).abs())).mul(1.6));
+    const rim = alb.add(0.04).mul(this.U.sun).mul(fres).mul(saturate(nw.y.mul(0.55).add(0.55))).mul(fx.w.mul(2.2).sub(1.05)).mul(o.r); const sd = this.U.sunDir, thin = saturate(dot(nw, sd).negate().add(0.25)).mul(sst(0.6, 0.82, o.g)).mul(o.b.oneMinus()).mul(o.r.mul(0.5).add(0.5)); /* polished metal mirrors a painted sky and field, so steel stays bright when it faces away from the sun */ const mr = V.negate().add(nw.mul(dot(nw, V).mul(2))), mir = mix(vec3(0.46, 0.48, 0.4), mix(vec3(1.0, 0.93, 0.82), vec3(0.5, 0.68, 1.0), sst(0.08, 0.75, mr.y)), sst(-0.35, 0.12, mr.y)).mul(alb.add(0.05)).mul(o.b).mul(mix(0.52, 0.66, o.r)).mul(sst(0.75, 0.25, o.g).mul(0.66).add(0.2)).mul(this.cloudLight()).mul(fx.w); m.emissiveNode = rim.add(mir.mul(this.U.dim)).add(shine).add(alb.mul(this.lampsOn(positionWorld, nw)).mul(o.r)).add(alb.mul(this.U.sun).mul(thin).mul(0.42)).add(alb.mul(o.a).mul(fx.z.mul(2.4).add(1.1))).add(vec3(1, 0.9, 0.72).mul(fx.x).mul(fres.mul(1.5).add(0.16).add(alb.mul(1.3)))).add(vec3(1.0, 0.62, 0.12).mul(step(0.001, un)).mul(sst(0.12, 0, edge.sub(0.5).abs())).mul(1.6));
     // smooth round limbs catch their own shadow in a dotted pattern unless the test starts a little off the skin, further where the light only grazes it
     const graze = saturate(dot(nw, this.U.sunDir)).oneMinus(); m.receivedShadowPositionNode = positionWorld.add(nw.mul(graze.mul(0.034).add(0.004))).add(this.U.sunDir.mul(0.012));
     m.maskNode = n1.greaterThan(un.mul(1.02).sub(0.01));

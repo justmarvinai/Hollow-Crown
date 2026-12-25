@@ -4,6 +4,20 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### M5.1: What the first tester said
+- **Day and night.** A day takes twenty minutes, a night six. The sun travels from right to left, shadows with it. After dark there is a moon, lanterns and windows light up, a warm light goes with you, and there are fireflies, crickets and an owl. Night is only for the eye: nothing gets harder. When you have cleared the field, the sky hurries on to the next morning.
+- **Up to five quests** at the left, each with a number that you find again on both maps. `F` in the journal puts one on the list or takes it off.
+- **New maps.** World map and small map are painted anew, over pictures of the real place from above, so every tree is where you see it. Places you haven't been to are a blue sheet with height lines, and the paint ends in a torn edge.
+- **The buttons at the top of the menus always work.** An invisible glow lay over them and swallowed some clicks.
+- **Camera angle** in the settings under Picture, from steep to low.
+- **Legs stop at walls.** Straight into a wall you stand still, at a slant you walk along it.
+- **Nell's house** has its front again. Houses now open only when they really hide you.
+- **Big swords and axes** rest on the shoulder instead of inside it, and the left hand holds the second crossbow from outside.
+- **The dash** refills more slowly: 1.8 seconds instead of 1.2, the Reaver 1.6.
+- **Far fewer finds.** An ordinary enemy drops gear about one time in fifteen. What you do find is better on average.
+- The animals beside the bar and the day counter are gone. Traders, chests and the board renew at dawn.
+- A tiny hitch in town is gone.
+
 ### M5: Harrow Cross
 Take the road south from where you start, past Hob's cart and through the gate.
 - **A town to walk through**: a square with a well and a board, a counting house, forge, tailor, herb garden, stalls, homes, two gates. The camera leans lower there so you see faces. Nobody fights, you can still dash.

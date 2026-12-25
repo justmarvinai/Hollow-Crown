@@ -15,10 +15,10 @@ Close to the interfaces in `visual_art_examples/ui/`, as you asked, in everythin
 | Tabs in the middle at the top between two small key caps | `Q` and `E` turn the pages in every menu that has tabs |
 | An item card with a plate on top, a big picture, one big number, an inset with the rest | The same. It opens over the panel on the far side, never over the hero or the thing you point at |
 | Big "continue" card and a row of signs with ribbons on the title screen | The same, with a picture of your own hero on the card |
-| Faceted orbs, stone animals, octagon skills, key letters on cloth tags | The same with a falcon, a hare with a handbell and a fox, one pair for each class |
+| Faceted orbs, stone animals, octagon skills, key letters on cloth tags | The same without the animals. Falcon, hare and fox sat beside the stones until M5; a tester found them in the way |
 | A name, a number and one thin line for the big enemy | The same, with steel hooks and a red stone |
 
-One blue for all classes. Your class shows in the animals, in the right-hand stone and in the pennon.
+One blue for all classes. Your class shows in the right-hand stone and in the pennon.
 
 ## Ours alone
 
@@ -55,7 +55,7 @@ The **broken crown** sits on the bar above your level, and on the title. Barley 
 
 | Screen | Key | Notes |
 |---|---|---|
-| HUD | | Bar with two stones, level and experience above it, party top left, round map with the place and the day top right, elite bar top centre, names of places in gold below it. `Z` switches the small map between near and wide |
+| HUD | | Bar with two stones, level and experience above it, party top left, round map with the place top right and the sun or the moon on its rim, elite bar top centre, names of places in gold below it. `Z` switches the small map between near and wide |
 | Bag | B | The bag on the left, the live hero with eight slots, who you are on the right. **Point at a thing and the hero wears it**, the card says what you gain and give up. Right-click or `F` puts it on, `L` locks, `X` marks junk, arrows move |
 | Character | C | Every number explained in a sentence, the sets, what your gear can do, helmet and cloth switches. Same layout for companions later |
 | Hob's cart | F at the cart | Your bag, the hero, and on the right his note, four things and sealed sacks with prices. Right-click buys or sells, one button sells all junk, the last sold things can be had back |
@@ -64,17 +64,17 @@ The **broken crown** sits on the bar above your level, and on the title. Barley 
 | Hob's rack | F at the rack | Every weapon type your class can use, all nine abilities, and your hero on the stand holding what you picked. All of it is lent |
 | Conversation | F at a person | The camera goes in beside you, the person stands left of the middle and everything behind them is out of focus. Name on a plate, one line at a time in large letters, answers below it with a sign for what each opens. `F`, Space or a click goes on, number keys pick, `Esc` leaves at any time |
 | Signs over heads | | A gold gem with `!`: has something for you. With `?`: waiting for what you went to get. Name and trade only when you're near. Muttering comes and goes by itself, one person at a time |
-| Quest tracker | | Top left, one quest: name, what to do, how many. Never more than three lines |
-| Journal | J | Quests and today's notices on the left, what to do and what it pays on the right. `F` follows one. Done ones stay, dimmed, with how they ended. People and enemies met follow in M8 |
+| Quest tracker | | Top left, up to five quests: a gold stone with a number, the name, one line that says what to do. The same number stands on both maps. A soft dark fade behind each so that you can read it over daisies |
+| Journal | J | Quests and today's notices on the left, what to do and what it pays on the right. `F` puts one on the list or takes it off, five at most. Done ones stay, dimmed, with how they ended. People and enemies met follow in M8 |
 | The board | F at the board | Three notices next to each other, how far you are, a button that pays |
 | Meals | through Berta | Three plates with pictures, what each does, what it costs |
 | Harm's forge | through Harm | Same layout as the bag. Tabs for the three jobs, before and after next to each other, scrap and pence on the button. Two offered stats stay until you choose |
 | Nell's shop | through Nell | The creation page's parts, on the live hero, with the price on the button. Only what you changed is paid |
 | Gerrit's stall | through Gerrit | Like Hob's cart, without sacks |
 | Your box | F at the box | Bag on the left, box on the right, right-click moves a thing across |
-| Map | M | A toy board of the region, drawn from the same data the game uses, one tab for each region. Unseen ground is night blue and clears as you walk; a town is open from the start. Quests, gates, traders and one mark of your own |
+| Map | M | The region as a painter would do it: made over photographs of the real place from above, so what you see is where it is. One tab for each region. Where nobody has been there is only a blue sheet with height lines, and the paint ends in a torn edge that moves as you walk; a town is open from the start. Quests, gates, traders and one mark of your own |
 | Menu | Esc | A column at the left, the field stays visible |
-| Settings | | Four pages: picture, fighting, sound, controls. A sentence at the right explains the row you are on |
+| Settings | | Four pages: picture, fighting, sound, controls. The camera can lean from 60° down to 38°, 52° is where it starts. A sentence at the right explains the row you are on |
 | Characters | | Everyone you play with a picture, taken when you close the bag. Save to a file, load, delete |
 | Duel | | Procession, party cards, commands beside the acting character, boss intent |
 | Results | | After a duel: what dropped, who levelled, best moment |
@@ -103,5 +103,5 @@ Duels and story scenes are composed for 21:9 *and* 16:9: important things stay i
 
 - **Frames, buttons, pointers, lines** are vectors in `src/ui/cut.ts`: short functions that return a drawing, laid under names like `--c-panel` when the game starts. `kit.ts` has the parts pages are put together from (buttons, tabs, sliders, switches, lists), `style.css` says how they look, `hud.css` and `own.css` do the same for play and for the bag. 1 rem is ten pixels at 1080p.
 - **Pages of the town** live in `src/ui/`: `speak.ts`, `journal.ts`, `forge.ts`, `dye.ts`, `town.ts` (board, meals), `people.ts` (everything over heads), all dressed by `town.css`.
-- **Pictures that have to look carved** come from `tools/assets/ui.py`: ability signs, animals, crown, pennons, logo, orbs, map pins, cursors. `python ui.py` makes everything in half a minute, `python ui.py beast crownlet` only those. Ability signs sit in one sheet per class, eight in a row; the order in `src/ui/art.ts` and in `ui.py` must match.
+- **Pictures that have to look carved** come from `tools/assets/ui.py`: ability signs, crown, pennons, logo, orbs, map pins, cursors. `python ui.py` makes everything in half a minute, `python ui.py logo crownlet` only those. Ability signs sit in one sheet per class, eight in a row; the order in `src/ui/art.ts` and in `ui.py` must match.
 - The rose window for skills is drawn by `skills.ts` from the numbers in `rose.ts`.

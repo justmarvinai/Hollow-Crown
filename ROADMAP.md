@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M5, ready for your test.** M6 starts when you say GO.
+**Now: M5.1**, the answer to the first tester's feedback. Then the fourth class, then the rest of M6, which already has its GO.
 
 ## Part one: make it feel right
 
@@ -62,6 +62,19 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 - [x] The Spare Horse: meals, a bed, a box shared by all your characters
 
 **Done when** you go back to town because you want to see somebody, and not only to sell.
+
+### M5.1: What the first tester said
+- [x] Up to five quests on screen, with the same numbers on both maps
+- [x] World map and small map painted anew, over pictures of the real place
+- [x] The buttons at the top of the menus always take the mouse
+- [x] Camera angle in the settings
+- [x] No more walking on the spot at a wall; no weapon inside a body; the hand on a crossbow holds it properly
+- [x] Nell's house whole again
+- [x] Slower dash, a third of the drops, no animals on the bar, no day counter
+- [x] Day and night
+
+### M5.2: The fourth class
+- [ ] A second damage class that fights with ranged weapons only; the Reaver keeps to blades and axes
 
 ### M6: Company
 - Companions: Hob and Maud, orders, gear, skills, swapping, first personal scenes

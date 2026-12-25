@@ -283,6 +283,20 @@ def loops():
         for nm, l in zip(w[::2], w[1::2]): lay(B, pluck(H[nm], min(2.4, float(l) * beat + .9)), at + o * beat + rng.normal(0, .008) + .02, .55, .5 * rng.uniform(.85, 1)); o += float(l)
         for k, nm in enumerate(under[b].split()): lay(B, pluck(H[nm], 1.7), at + k * beat + rng.normal(0, .008) + .02, .42, (.42, .2, .22)[k])
     O['lute'] = wet(B, .3, .8), L3
+    # night in the meadow: crickets near and far, never quite together, and an owl who asks twice in twenty seconds
+    rg = np.random.default_rng(77); B = np.zeros((n, 2))
+    for f, per, k, pan, g, off in ((4350, .74, 3, .22, .050, .0), (4620, .83, 3, .78, .042, .31), (3980, 1.02, 4, .58, .030, .52), (4820, .61, 2, .06, .018, .2), (4130, .92, 3, .94, .018, .7)):
+        at = off; rest = 0
+        while at < L + tail - .5:
+            if rg.random() < .07: at += rg.uniform(1.2, 2.6)
+            for q in range(k):
+                d = .034; u = T(d); lay(B, np.sin(2 * np.pi * (f - 210 * u / d) * u + 1.2 * np.sin(2 * np.pi * 62 * u)) * np.sin(np.pi * u / d) ** 1.3, min(at + q * .047, L + tail - .2), pan, g * rg.uniform(.8, 1.1))
+            at += per * rg.uniform(.94, 1.07)
+    for c in (0, 1): B[:, c] += bp(rg.normal(size=n), 3700, 5200) * .010 * (.6 + .4 * np.sin(2 * np.pi * t / 7.3 + c)) + bp(rg.normal(size=n), 200, 700) * .035 * (.5 + .5 * np.sin(2 * np.pi * t / 11 + c * .6))
+    def owl(at, notes, pan, g):
+        for o, d, f in notes: u = T(d); w = f * (1 + .05 * np.sin(np.pi * u / d) - .05 * u / d); lay(B, lp(np.sin(2 * np.pi * np.cumsum(w) / SR) * np.sin(np.pi * np.clip(u / d, 0, 1)) ** .8 * (1 + .16 * np.sin(2 * np.pi * 13 * u) * (d > .6)), 1400), at + o, pan, g)
+    owl(6.2, ((0, .42, 392), (1.0, .16, 370), (1.24, .95, 388)), .82, .075); owl(17.4, ((0, .45, 398), (1.05, .15, 372), (1.28, 1.0, 392)), .84, .05)
+    O['night'] = wet(B, .24, .9) * np.sqrt(fade)[:, None], L
     return O
 
 
@@ -291,7 +305,7 @@ if __name__ == '__main__':
     for k, s in sounds().items():
         if only and k not in only: continue
         s = np.tanh(s / max(1e-9, np.abs(s).max()) * 1.15) * .86; e = np.where(np.abs(s) > .0015)[0]; s = s[:e[-1] + 200]; s[-200:] *= np.linspace(1, 0, 200); sf.write(f'{out}/{k}.mp3', s, SR, format='MP3', subtype='MPEG_LAYER_III', bitrate_mode='VARIABLE', compression_level=.45); tot += os.path.getsize(f'{out}/{k}.mp3')
-    LOOP = {'wind', 'meadow', 'drums', 'water', 'town', 'inn', 'lute'}
+    LOOP = {'wind', 'meadow', 'drums', 'water', 'town', 'inn', 'lute', 'night'}
     if not only or LOOP & set(only):
         if only: info = json.load(open(f'{out}/loops.json'))
         for k, (s, L) in loops().items():

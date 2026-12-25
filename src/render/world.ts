@@ -6,10 +6,12 @@ import { ss } from '../sim/math';
 import { attr, type Pack } from './assets';
 import { Cover } from './cover';
 import { Flora, SHADE } from './flora';
-import { softEdge, SUN_DIR, type Shade } from './shade';
+import { PAGE, ROOM, SKIES, sunAt, TITLE, type Sky } from '../content/sky';
+import { LAMPS, softEdge, SUN_DIR, type Glow, type Shade } from './shade';
 import { T } from './tsl';
 
-const DUSK = new THREE.Color('#150e0a'), NOON: [number, number, number] = [-0.74, 0.6, -0.32], EVE: [number, number, number] = [-0.86, 0.3, 0.42];
+type V3 = [number, number, number];
+const DUSK = new THREE.Color('#150e0a'), NOON: V3 = [-0.74, 0.6, -0.32], EVE: V3 = [-0.86, 0.3, 0.42];
 export type Quality = { density: number; /** how far away plants keep their finer shapes */ fine: number; shadow: number; samples: number; ao: boolean; bloom: boolean; dpr: number };
 
 /** surfaces are made once and used by every region */
@@ -77,29 +79,47 @@ function shadowFor(sh: Shade, sun: THREE.DirectionalLight, size: number) {
 }
 
 type Built = { id: LandId; group: THREE.Group; flora: Flora | null; still: THREE.Group; /** how high the houses are, and the trees */ roofs: Cover; crowns: Cover; land: THREE.Group | null; pond: THREE.Mesh | null; fresh: boolean };
-export type Mood = 'noon' | 'evening' | 'inside';
+/** out and inside follow the clock, the other two never change */
+export type Mood = 'out' | 'inside' | 'noon' | 'evening';
 export function buildWorld(sh: Shade, P: { flora: Pack; props: Pack; loot: Pack }, q: Quality) {
   /** every prop there is, whichever file it came in */
   const all: Pack = { meta: { props: { ...P.props.meta.props } }, get: (k) => (from[k.slice(0, k.lastIndexOf('.'))] ?? P.props).get(k) }, from: Record<string, Pack> = {}, more = (p: Pack) => { for (const k of Object.keys(p.meta.props)) { all.meta.props[k] = p.meta.props[k]; from[k] = p; } };
   const scene = new THREE.Scene(); const sun = new THREE.DirectionalLight('#ffd49a', 5.2), hemi = new THREE.HemisphereLight('#a9cbff', '#8f8c4e', 1.15), fill = new THREE.DirectionalLight('#dfe8ff', 0.95); fill.position.set(3, 14, 12);
+  /* lamps by the road are the same as in town, but the town's file comes later */ for (const k of ['lamp', 'brazier']) { all.meta.props[k] = P.loot.meta.props[k]; from[k] = P.loot; }
   sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); const c = sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 110; c.layers.enable(SHADE); /* what only throws a shadow and is never seen itself */ sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.2; (sun.shadow as any).filterNode = softEdge(q.shadow); shadowFor(sh, sun, q.shadow); scene.add(sun, sun.target, hemi, fill);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), sh.sky()); sky.frustumCulled = false; sky.renderOrder = 3; /* last: from above you hardly ever see it */ const loose = new Loose(sh, P.props, P.loot), mats: Mats = { kit: sh.kit(), house: sh.kit(false, true), room: sh.kit(false, false, true), flag: sh.kit(true), leaf: sh.leaf(), water: sh.water(), ground: new Map() }, lands = new Map<LandId, Built>(); let now!: Built; scene.add(sky, loose.group);
   /** show the region the rules are in. The first time it is built, which takes a moment: do it behind a dark screen */
   const visit = (x: number, z: number) => {
     let b = lands.get(land.id); if (!b) { const group = new THREE.Group(), out = land.inside, flora = out ? null : new Flora(sh, P.flora, land.id, q.density, x, z, q.fine), { still, roofs, crowns } = props(mats, all), ground = out ? null : terrain(sh, mats.ground), pond = land.pond ? water(mats.water, land.pond) : null; for (const o of [ground, pond, flora?.group, still]) if (o) group.add(o); for (const o of [...pave(mats.kit).children]) still.add(o); scene.add(group); lands.set(land.id, (b = { id: land.id, group, flora, still, roofs, crowns, land: ground, pond, fresh: true })); }
-    for (const o of lands.values()) o.group.visible = o === b; now = b; sky.visible = !land.inside; scene.background = land.inside ? DUSK : null; sh.setLamps(land.lamps ?? []); return b;
+    for (const o of lands.values()) o.group.visible = o === b; now = b; sky.visible = !land.inside; scene.background = land.inside ? DUSK : null; sh.setLamps(land.inside ? land.lamps ?? [] : []); return b;
   };
   const R = new THREE.Vector3(), Up = new THREE.Vector3(), t = new THREE.Vector3(); const axes = () => { R.crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIR).normalize(); Up.crossVectors(SUN_DIR, R).normalize(); }; axes(); const tex = 52 / q.shadow;
   /** tell the plants about the lamps. `up` stands in for the painted sky on open ground */
   const lamps = () => { const L = sh.U.lamp, put = (u: { value: THREE.Vector3 }, c: THREE.Color, k: number) => u.value.set(c.r, c.g, c.b).multiplyScalar(k); put(L.sun as any, sun.color, sun.intensity); put(L.fill as any, fill.color, fill.intensity); (L.fillDir.value as THREE.Vector3).copy(fill.position).normalize(); put(L.sky as any, hemi.color, hemi.intensity); put(L.earth as any, hemi.groundColor, hemi.intensity); }; lamps();
-  /** noon for playing, a low warm sun for the title and for making a character, daylight through the open side of a room */
-  let feel: Mood = 'noon'; const mood = (m: Mood) => { feel = m; const U = sh.U, on = m === 'evening'; if (m === 'inside') { SUN_DIR.set(0.34, 0.86, 0.52).normalize(); U.sunDir.value.copy(SUN_DIR); axes(); U.eve.value = 0; U.cloud.value = 0; (U.sun.value as THREE.Color).set('#ffd9a8'); (U.fogC.value as THREE.Color).set('#2a1c12'); (U.fogS.value as THREE.Color).set('#2a1c12'); sun.color.set('#ffe2ba'); sun.intensity = 1.5; hemi.color.set('#e6d8c0'); hemi.groundColor.set('#8a6a4c'); hemi.intensity = 1.9; fill.color.set('#ffdcb4'); fill.intensity = 0.7; scene.environmentIntensity = 0.2; lamps(); return; }
-    U.cloud.value = 0.36; hemi.groundColor.set('#8f8c4e'); scene.environmentIntensity = 0.32; SUN_DIR.set(...(on ? EVE : land.sun ?? NOON)).normalize(); U.sunDir.value.copy(SUN_DIR); axes(); U.eve.value = on ? 1 : 0; (U.sun.value as THREE.Color).set(on ? '#ffb469' : '#ffd8a2'); (U.fogC.value as THREE.Color).set(on ? '#d9b3a4' : '#b4cdea'); (U.fogS.value as THREE.Color).set(on ? '#ffbe7a' : '#ffe2b4'); sun.color.set(on ? '#ffae62' : '#ffd49a'); sun.intensity = on ? 5.6 : 5.2; hemi.color.set(on ? '#c3b2d8' : '#a9cbff'); hemi.intensity = on ? 1.05 : 1.15; fill.color.set(on ? '#ffd9b8' : '#dfe8ff'); fill.intensity = on ? 1.1 : 0.95; lamps(); };
+  /** the light between two rows of the sky's table, or all of one */
+  const ca = new THREE.Color(), cb = new THREE.Color(), blend = (out: THREE.Color, a: string, b: string, t: number) => out.copy(ca.set(a)).lerp(cb.set(b), t);
+  const light = (a: Sky, b: Sky, t: number, dir: V3) => {
+    const U = sh.U, n = (k: 'sunK' | 'skyK' | 'fillK' | 'discK' | 'env' | 'cloud' | 'night') => a[k] + (b[k] - a[k]) * t, v = (u: { value: unknown }, k: 'hor' | 'mid' | 'top' | 'dim') => (u.value as THREE.Vector3).set(a[k][0] + (b[k][0] - a[k][0]) * t, a[k][1] + (b[k][1] - a[k][1]) * t, a[k][2] + (b[k][2] - a[k][2]) * t);
+    SUN_DIR.set(...dir).normalize(); U.sunDir.value.copy(SUN_DIR); axes(); blend(sun.color, a.sun, b.sun, t); sun.intensity = n('sunK'); blend(hemi.color, a.sky, b.sky, t); hemi.intensity = n('skyK'); blend(hemi.groundColor, a.earth, b.earth, t); blend(fill.color, a.fill, b.fill, t); fill.intensity = n('fillK');
+    blend(U.fogC.value as THREE.Color, a.fog, b.fog, t); blend(U.fogS.value as THREE.Color, a.glow, b.glow, t); blend(U.sun.value as THREE.Color, a.disc, b.disc, t).multiplyScalar(n('discK')); v(U.hor, 'hor'); v(U.mid, 'mid'); v(U.top, 'top'); v(U.dim, 'dim'); U.cloud.value = n('cloud'); U.night.value = n('night'); scene.environmentIntensity = n('env'); (U.up.value as THREE.Vector3).set(0.1, 0.11, 0.13).multiply(U.dim.value as THREE.Vector3); lamps();
+  };
+  let feel: Mood = 'noon', hour = 13; const NIGHTS: Glow[] = [], much: number[] = [];
+  /** what the clock says. Outside the sun moves, in a room the windows go dark and the lamps take over */
+  const clock = (h: number) => {
+    hour = h; const i = Math.max(1, SKIES.findIndex(([q]) => q >= h)), [h0, a] = SKIES[i - 1]!, [h1, b] = SKIES[i]!, t = Math.min(1, Math.max(0, (h - h0) / (h1 - h0))), s = t * t * (3 - 2 * t);
+    if (feel === 'inside') { light(ROOM[0], ROOM[1], a.night + (b.night - a.night) * s, [0.34, 0.86, 0.52]); sh.U.burn.value = 1 + 0.25 * sh.U.night.value; } else if (feel === 'out') { light(a, b, s, sunAt(h, land.sun?.[2] ?? NOON[2])); sh.U.burn.value = sh.U.night.value; }
+  };
+  /** how the light is meant. The title and making a character live in the evening, pages at noon */
+  const mood = (m: Mood) => { feel = m; if (m === 'noon') light(PAGE, PAGE, 0, land.sun ?? NOON); else if (m === 'evening') light(TITLE, TITLE, 0, EVE); else { clock(hour); return; } sh.U.burn.value = 0; };
+  /** After dark: a small warm light goes with the hero, and the nearest lamps shine on what is around them. Each fades before another takes its place */
+  const glows = (x: number, y: number, z: number) => {
+    if (feel !== 'out' || sh.U.burn.value < 0.004) return; const all = (land.lamps ?? []).map((l) => [l, Math.hypot(l[0] - x, l[2] - z)] as const).sort((p, q) => p[1] - q[1]), n = LAMPS - 1, last = all[n]?.[1] ?? 1e9; NIGHTS.length = much.length = 0; NIGHTS.push([x, y + 2.2, z, 10, '#ffc384', 7]); much.push(1); for (const [l, d] of all.slice(0, n)) { NIGHTS.push(l); much.push(Math.min(1, Math.max(0, (last - d) / 3))); } sh.setLamps(NIGHTS, much);
+  };
   /** keep the shadow window on the action, snapped to whole texels so edges never crawl */
   const follow = (p: THREE.Vector3) => { t.copy(p); const a = Math.round(t.dot(R) / tex) * tex, b = Math.round(t.dot(Up) / tex) * tex, d = t.dot(SUN_DIR); t.set(0, 0, 0).addScaledVector(R, a).addScaledVector(Up, b).addScaledVector(SUN_DIR, d); sun.target.position.copy(t); sun.position.copy(t).addScaledVector(SUN_DIR, 55); };
   const evening = (on: boolean) => mood(on ? 'evening' : 'noon');
   const makeProp = (k: string) => { const m = new THREE.Mesh(propGeo(P.props, k), sh.kit(k === 'banner')); m.castShadow = m.receiveShadow = true; return m; };
   /** draw one of every surface, wherever it is, so that nothing has to be set up later in the middle of a fight */
-  const warm = (on: boolean) => { const seen = new Set<unknown>(); for (const g of [now.land, now.still]) for (const m of (g?.children ?? []) as THREE.Mesh[]) if (!on) m.frustumCulled = true; else if (!seen.has(m.material)) { seen.add(m.material); m.frustumCulled = false; } now.flora?.warm(on); now.fresh = false; };
-  return { scene, sun, sky, loose, follow, makeProp, evening, mood, get feel() { return feel; }, warm, visit, more, get now() { return now; }, get flora() { return now.flora; } };
+  const warm = (on: boolean) => { const seen = new Set<string>(); for (const g of [now.land, now.still]) for (const m of (g?.children ?? []) as THREE.Mesh[]) { /* the same surface makes another program when it stands alone, or takes no shadows */ const k = `${(m.material as THREE.Material).id} ${m.receiveShadow} ${(m as any).isInstancedMesh ?? false} ${Object.keys(m.geometry.attributes)}`; if (!on) m.frustumCulled = true; else if (!seen.has(k)) { seen.add(k); m.frustumCulled = false; } } now.flora?.warm(on); now.fresh = false; };
+  return { scene, sun, sky, loose, follow, makeProp, evening, mood, clock, glows, /** 0 by day, 1 at night */ get dark() { return sh.U.night.value; }, get feel() { return feel; }, warm, visit, more, get now() { return now; }, get flora() { return now.flora; } };
 }

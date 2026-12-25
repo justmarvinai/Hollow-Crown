@@ -120,7 +120,7 @@ With companions (M6) banner, notes, Refrain, Sworn, Requiem and Round also work 
 - **Left click**: 3 to 6 hit chain, click or hold. Each weapon has its own timing, reach and finisher.
 - **Right click**: heavy. Tap for the quick version, hold to charge. Breaks guards and staggers.
 - **Warden, right click held**: you block while the blow loads. A shield stops 88% of a hit from the front, other weapons 70 to 75%, nothing from behind. The morning star doesn't block; while it whirls, less gets through from every side. Raise it within 0.18 s of the hit and the block is perfect: no damage, double Guard, and the heavy is loaded at once.
-- **Space**: dash toward movement. Two charges, about 1.2 s each. Cancels attack recovery and passes through enemies, with a short window of invulnerability.
+- **Space**: dash toward movement. Two charges, 1.8 s each; the Reaver has three at 1.6 s. Cancels attack recovery and passes through enemies, with a short window of invulnerability.
 - **Q / E / R**: abilities on resource and cooldown. **1**: healing flask, 42% of health over a second, three charges, ten kills refill one. **2**: utility item.
 - **Input buffer** of 150 ms, so presses during a swing are never lost. A button that is held down counts as soon as the current move allows it.
 - **Hit feedback, always all of it**: hit-stop (35 to 130 ms by weight, exact values in [FEEL.md](FEEL.md)), flash, directional knockback, spark or splinter effect, camera kick, layered sound. Camera shake has a slider.
@@ -201,7 +201,7 @@ Six regions around one town, joined by roads and gates. Each is wide enough to w
 
 ### Harrow Cross, as built in M5
 
-South of Kingsacre, through a gate at the end of the road. Nobody fights there: weapons stay down, dashing works. Whoever was chasing you in Kingsacre goes back to work when you leave, and what is dead stays dead until morning. People and quests are data in `src/content/town.ts`, every word in `src/content/text/town.ts`, the rules in `src/sim/story.ts` and `src/sim/talk.ts`.
+South of Kingsacre, through a gate at the end of the road. Nobody fights there: weapons stay down, dashing works. Whoever was chasing you in Kingsacre goes back to work when you leave, and what is dead stays dead until the field starts over. People and quests are data in `src/content/town.ts`, every word in `src/content/text/town.ts`, the rules in `src/sim/story.ts` and `src/sim/talk.ts`.
 
 | Who | What they do for you | What they ask first |
 |---|---|---|
@@ -220,14 +220,22 @@ South of Kingsacre, through a gate at the end of the road. Nobody fights there: 
 Clem, Sib, Edda and Tam only mutter as you pass.
 
 - **Talking**: two or three lines, then you play. Services come first in the list, questions after them. A gold `!` over somebody's head means there is something to do, a `?` that they are waiting for you.
-- **Quests** say where to go. The play screen shows the one you follow, the maps point at it, the journal has all of them. What you are sent for stands in pale gold light and is picked up with `F`.
-- **The board** has three small jobs every day: eight harvesters, three chests, a certain group, an elite. 15 to 34 pence, a fifth more each day.
+- **Quests** say where to go. The play screen lists up to five at once, numbered, and the same numbers stand on both maps. The journal has all of them. What you are sent for stands in pale gold light and is picked up with `F`.
+- **The board** has three small jobs every day: eight harvesters, three chests, a certain group, an elite. 15 to 34 pence, a fifth more each time the field has started over.
 - **The forge** has three jobs. *Work over*: 5% better armour or damage and stats, up to five times. *Change a stat*: pick one, choose between two new ones or keep the old; after that only this one can be changed again, dearer each time. *Take apart*: 1, 2, 4, 9 or 22 scrap by rarity, plus half of what went into it. Moving legendary powers comes in M14.
-- **Meals** last until the day is over, one at a time: soup for Vitality, beef for critical damage, tart for better finds. 8 to 12 pence.
-- **A bed** costs 4 pence and brings the next morning. Before M5 only clearing all of Kingsacre did.
+- **Meals** last until dawn, one at a time: soup for Vitality, beef for critical damage, tart for better finds. 8 to 12 pence.
+- **A bed** costs 4 pence. You wake at seven and the field starts over.
 - **Your box** in the inn holds 48 things and belongs to all your characters.
 
-**What a day is worth**, measured with bots on days one to five: 150 to 400 pence on the ground, about as much again if you sell what you don't need, or 30 to 130 scrap if you take it apart. One pass at the forge costs 5 to 200 pence, a new stat about twice that. You can't have everything on one day, and that's the point. Two passes on everything plus a meal win a careless player about one fight in ten more.
+**What one round through Kingsacre is worth**, rounds one to five, everybody down and every chest open: 200 to 470 pence on the ground, plus 220 to 410 if you sell all you found, or about 60 scrap if you take it apart. One pass at the forge costs 5 to 200 pence, a new stat about twice that. You can't have everything at once, and that's the point. Two passes on everything plus a meal win a careless player about one fight in ten more.
+
+### Day and night
+
+A day takes 26 real minutes: twenty light ones from six to half past eight, six dark ones. The clock is `src/content/time.ts`, the colours of the sky `src/content/sky.ts`. Nobody counts the days, neither on screen nor in a menu; a small sun or moon runs round the rim of the small map instead.
+
+- **Night changes the picture and nothing else.** You see as far, enemies hit as hard, everybody in town stays up for you. A warm light goes with you, lanterns, fires and windows come on, fireflies and crickets are out.
+- **Dawn** brings new goods to the traders, new jobs to the board, full chests, and ends your meal. It brings nobody back.
+- **The field starts over** when everybody in it is down, or when you sleep at the inn. Then they are all back and two levels stronger. After the last one falls the sky hurries through to seven in the morning in six seconds, so you see why.
 
 ## Items
 
@@ -269,9 +277,9 @@ All numbers live in `src/content/items.ts`, the arithmetic in `src/sim/gear.ts`,
 - **Eight charms** hang on the belt, two at a time, each good for one thing.
 - **Odds** for something on the ground, before luck: common 44, uncommon 30, rare 17.5, epic 6.5, legendary 2. Chests count 1.7 times as lucky, Wat 2.6 times. After 9 things without an epic the odds climb with each one more; for legendaries after 26. Wat always leaves a rare piece or better, and at least an epic one the first time.
 - **Fourteen traits**, one on every epic piece, tied to its slot. **Twenty-eight legendary powers**: at least one on every weapon type, the rest on armour and charms.
-- **Six chests**, one per place, full again each day. Not while somebody is fighting you.
+- **Six chests**, one per place, full again at dawn. Not while somebody is fighting you.
 - **Level of a find** = the level of whoever dropped it.
-- **A day in the field** leaves 7 to 15 things. The bag holds 42.
+- **One round through Kingsacre** leaves about 13 things: four from people, half of them Wat's, and nine from the six chests. An ordinary enemy leaves gear one time in fifteen. The first testers got three times that and stopped looking at it. The bag holds 42.
 - **Pence** come from people, chests and selling. One coin, no change to count.
 - **Hob's cart** buys everything and sells four things a day at five times what he pays, plus sealed sacks. Gerrit in Harrow Cross has six others. What you sold can be had back for the same money until you leave the game. He is away and has left a note; you meet him in M6.
 - **Damage and toughness** on every item card are the real thing: average damage of a plain blow with speed and critical hits counted in, and how much it takes to put you down. The green arrow means that the two together go up.

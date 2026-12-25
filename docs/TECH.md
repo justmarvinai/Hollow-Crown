@@ -123,6 +123,7 @@ Ambient occlusion works out surface directions from depth alone. Nothing has to 
 ## Regions
 
 - `src/sim/field.ts` holds one description per region (`LANDS`): ground, walls, gates, places, light. `visit(id)` makes one of them current, and everything that asks for the height or a wall gets that region's answer.
+- **The maps** come from the game: `tools/survey.mjs` photographs a region from straight above without people, `tools/assets/map.py` paints over the photographs and adds paths, walls and water from the same data the rules use. A change to a region needs both again.
 - `Fight.travel` moves the hero, `Stage.visit` changes the scene, `Game.pass` darkens the picture in between and fetches what is missing.
 - **Fetching ahead** (`Villagers.ahead`): twelve seconds after you start playing, the town's files go into the browser's store one by one, behind everything else. The inn follows when you enter the town. So a gate opens at once, even though none of it counts towards the first download.
 - Every model in town sits in one packed file (`town.bin`). Townspeople are a hero's body, face and hair with clothes of their own (`src/content/cast.ts`), so a new person costs one garment.
@@ -148,9 +149,10 @@ Rebuilt before M5, after your note about black flashes and an uneven picture.
 |---|---|---|
 | Logic | Damage, loot odds, skills, duel rules, save migration | Every commit |
 | Simulated fights | Bots play each class against each pack; results must stay inside set ranges | Every balance change |
-| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, cart, save files, every menu, a reload and back into the field. Four parts, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack) and `PART=town` (gate, quests, board, forge, inn, box), one to two minutes each | Every push |
+| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, every button of the bar at the top on its middle and its edges, cart, save files, every menu, a reload and back into the field. Four parts, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack) and `PART=town` (gate, quests, board, forge, inn, box), one to two minutes each | Every push |
 | Screenshots | Fixed views per region, compared by eye | Every visual change |
 | Jumps | `tools/jumps.mjs` plays a wild half minute per class with every weapon type and ability, and lists every hand, foot or blade that moves too far in one frame. `WATCH=footR@riposte@.3` prints the frames of one suspect | Every new move |
+| Weapons inside bodies | `tools/clear.mjs` measures for every class, weapon and set of armour how deep a held weapon goes into its owner, standing, walking and ready. Above 5 cm is a fault | Every new weapon, pose or armour |
 | Animation | Fights rendered frame by frame, reviewed as filmstrips and true-speed clips ([FEEL.md](FEEL.md)) | Every new move |
 | Screen shapes | 1920 × 1080, 3440 × 1440 and 2560 × 1600 | Every interface change |
 | Feel and speed | You, on real hardware | Every milestone |

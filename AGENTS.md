@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M5 (Harrow Cross) is finished and waits for the user's test. M6 starts with their GO.**
+**Current state: M5 is finished, with a round of fixes after the first tester's feedback (M5.1). Next comes a fourth class for ranged weapons, then the rest of M6 (Company).**
 
 ## Read first
 
@@ -49,10 +49,16 @@ npm run build && npm test
 npm run lab && C=reaver node tools/shoot.mjs tools/jumps.mjs 320 180 q=low
 ```
 
-`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. What a picture costs, played by a bot in the lab build (seconds, width, height; `AT=cross` or `AT=horse` for the town or the inn):
+`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. What a picture costs, played by a bot in the lab build (seconds, width, height; `AT=cross` or `AT=horse` for the town or the inn, `H=23` for the night):
 
 ```bash
 npm run lab && node tools/perf.mjs 4 3440 1440
+```
+
+Does a held weapon run through its owner, for every class, weapon and armour set:
+
+```bash
+npm run lab && node tools/shoot.mjs tools/clear.mjs 320 180 q=low
 ```
 
 A film strip of a move without a browser, in about a second:
@@ -72,8 +78,8 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 
 | To change | Run in `tools/assets/` |
 |---|---|
-| Signs on the bar, animals, crown, logo, orbs, pins | `python ui.py [piece …]` (all of it takes half a minute; `facet.py` is the carving). Frames, buttons and lines are vectors in `src/ui/cut.ts` and need no script |
-| The maps | `node ../mapdata.mjs map.json && python map.py map.json` after any change to the field; `node ../mapdata.mjs cross.json cross && python map.py cross.json` after any change to the town |
+| Signs on the bar, crown, logo, orbs, pins | `python ui.py [piece …]` (all of it takes half a minute; `facet.py` is the carving). Frames, buttons and lines are vectors in `src/ui/cut.ts` and need no script |
+| The maps | After any change to a region, two steps: photograph it with `npm run lab && IN=kingsacre OUT=<folder> node tools/shoot.mjs tools/survey.mjs 512 512 q=high` (`cross`, `horse`; `PART=0/2` and `PART=1/2` share the work), then `node ../mapdata.mjs map.json && python map.py map.json <folder>`. For the town `node ../mapdata.mjs cross.json cross && python map.py cross.json <folder>`, for the inn `python map.py horse <folder>` |
 | Houses, stalls, the inn's room | `TOWN_CACHE=<folder> python town.py [name …]` (parts in `build.py`), then `python pack.py ../../assets/world/town.bin`. The folder keeps finished models, so one change takes seconds |
 | Townspeople | `python townsfolk.py <folder> [name …\|tools\|faces]`, then `pack.py`, then `slim.py` once. Who wears what is in `src/content/cast.ts` |
 | Pictures of food | `python ui.py larder` |
@@ -83,7 +89,7 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | People, armour, props | their own script, then `pack.py` on the folder, then `slim.py` **once** on the new textures |
 | Pictures of items | `python icons.py [name …]`, after any change to armour, weapons or charms |
 | The twelve weapons of M4 | `python arsenal.py <name> <folder>`, then `pack.py`, then `slim.py` once |
-| Chest, bundles, the stand, Hob's yard (`yard.py`) | `python loot.py <folder>`, copy `loot.bin` to `assets/world/`, then `pack.py` it |
+| Chest, bundles, the stand, lanterns in the country, Hob's yard (`yard.py`) | `python loot.py <folder>`, copy `loot.bin` to `assets/world/`, then `pack.py` it |
 | Sound | `python sound.py [folder] [names]` |
 
 Style lab (throwaway, not game code):
@@ -149,6 +155,11 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - Short CSS names such as `step`, `board`, `row` are taken. Search before you invent one.
 - A new person in town is data: `FOLK` in `content/town.ts`, clothes in `content/cast.ts`, words in `content/text/town.ts`. If the camera in a conversation looks into a wall, give them a line in `CLOSE`.
 - `reach()` in the rules says `spot` for the board and the box, `find` for things you fetch, `talk` for people.
+
+- The light follows `fight.clock` (`src/content/sky.ts`). For pictures at a certain hour set `HC.game.fight.clock` before `HC.play`; `world.mood('noon')` holds the clock's hands off, for example for maps.
+- A glow laid over buttons swallows their clicks even when it looks empty. Decoration gets `pointer-events: none`.
+- A surface makes a new program when it stands alone instead of in a row, or takes no shadows. `warm` in `world.ts` knows both; anything else that differs has to be added there.
+- `fold`, `calm`, `day` and other short names in long statements: read to the comma before you add one, a missing `const` only shows when the page runs. Type-check before a browser run.
 
 ## Finishing work
 

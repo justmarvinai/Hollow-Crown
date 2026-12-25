@@ -9,15 +9,25 @@ export type Thing = { kind: 'barrel' | 'hive'; x: number; z: number };
 export type Way = { id: string; to: LandId; at: string; x: number; z: number; r: number; out: [number, number]; spawn: [number, number, number] };
 /** flowers in drifts: which, how many per square metre, how large the drifts are, where in the noise they start, how sharp their edge is, how far from worn ground they keep, their size, and where they like it */
 export type Drift = [k: string, n: number, f: number, o: number, lo: number, hi: number, min: number, s?: number, ok?: (x: number, z: number) => number];
+export type Lamp = [x: number, y: number, z: number, reach: number, colour: string, strength: number];
 export type Land = {
   id: LandId; /** nobody fights here */ peace: boolean; /** under a roof: no sky, no plants, its own light */ inside: boolean;
   /** how far you can walk */ bounds: { x0: number; x1: number; z0: number; z1: number }; /** what the drawn map covers */ map: { x0: number; x1: number; z0: number; z1: number }; /** x, z and where you look */ start: [number, number, number];
   /** the part of the ground that is modelled finely, and where it fades into open country */ fine: [number, number, number, number]; far: { at: [number, number]; r: [number, number] }; castle: [number, number] | null;
   places: Partial<Record<PlaceId, { x: number; z: number; r: number }>>; chests: { id: PlaceId; x: number; z: number; ry: number }[]; things: Thing[]; props: Prop[]; solids: Solid[]; gates: Way[];
   /** where feet stand */ height: (x: number, z: number) => number; /** the ground itself, where something is built over it */ terrain?: (x: number, z: number) => number;
-  /** distance to the nearest worn ground */ wornD: (x: number, z: number) => number; /** the same for laid stone */ stoneD: (x: number, z: number) => number; /** lamps of a room: x, y, z, reach, colour, strength. The fire comes first */ lamps?: [number, number, number, number, string, number][]; /** how steeply the camera looks down, in degrees, if not as steeply as in a fight */ view?: number; /** where the noon sun stands, if not where it usually does */ sun?: [number, number, number]; /** how likely a cobble lies here, 0 to 1 */ paved?: (x: number, z: number) => number; barley: (x: number, z: number) => number; /** crownwort, 0 to 1 */ wort: (x: number, z: number) => number;
+  /** distance to the nearest worn ground */ wornD: (x: number, z: number) => number; /** the same for laid stone */ stoneD: (x: number, z: number) => number; /** what gives light: x, y, z, reach, colour, strength. In a room always, and the fire comes first; outside after dark */ lamps?: Lamp[]; /** how steeply the camera looks down, in degrees, if not as steeply as in a fight */ view?: number; /** where the noon sun stands, if not where it usually does */ sun?: [number, number, number]; /** how likely a cobble lies here, 0 to 1 */ paved?: (x: number, z: number) => number; barley: (x: number, z: number) => number; /** crownwort, 0 to 1 */ wort: (x: number, z: number) => number;
   /** below zero = water */ pondD: (x: number, z: number) => number; water: number; /** the box all water lies in */ pond: [number, number, number, number] | null; drifts: Drift[];
 };
+
+const LANTERN = '#ffbe72', EMBER = '#ff9648';
+/** where things give light, seen from their own foot: lanterns, coals, and the light that falls out of a window */
+const LIT: Record<string, Lamp[]> = {
+  lamp: [[0.48, 2.05, 0, 9.5, LANTERN, 9]], brazier: [[0, 1.25, 0, 9, EMBER, 10]], smithy: [[0, 1.7, -1.6, 11, EMBER, 15]], hall: [[-1.35, 2.2, 3.7, 7.5, LANTERN, 6], [1.35, 2.2, 3.7, 7.5, LANTERN, 6]],
+  inn: [[3.65, 1.95, 3.85, 8, LANTERN, 8], [-3.9, 1.5, 4.9, 8, LANTERN, 8]], houseA: [[0.9, 1.4, 4.1, 6, LANTERN, 5]], houseB: [[-2.7, 1.3, 3.5, 6, LANTERN, 5]], houseC: [[-1.4, 1.3, 3.4, 6, LANTERN, 4]], hut: [[1, 1.2, 2.5, 5, LANTERN, 4.5]], cottage: [[0, 1.5, 4, 8, LANTERN, 6]], shrine: [[0, 1.5, 0.95, 9, LANTERN, 8]],
+};
+/** every light of a region, taken from what stands in it */
+export const lampsOf = (props: Prop[], height: (x: number, z: number) => number): Lamp[] => props.flatMap((p) => (LIT[p.k] ?? []).map(([x, y, z, r, c, k]): Lamp => { const s = p.s ?? 1, C = Math.cos(p.ry), Q = Math.sin(p.ry), X = p.x + (x * C + z * Q) * s, Z = p.z + (z * C - x * Q) * s; return [X, height(p.x, p.z) + (p.y ?? 0) + y * s, Z, r, c, k]; }));
 
 /** collects what stands in a region */
 export function builder() {

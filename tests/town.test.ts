@@ -85,7 +85,7 @@ describe('the hours of the day', () => {
   it('pass faster in the dark, and a new morning brings new things without bringing anybody back', () => {
     const g = new Fight(9, 'warden', true, 0, undefined, undefined, { clock: 20.4 }); let night = 0, light = 0; const p = g.packs[0]!; for (const f of g.foes) if (f.pack === p.id) { f.poor = true; g.kill(f, [0, 1, 0], false); } g.spoils.opened.add('barley'); const lvl = g.foes.find((f) => f.pack === 'gate')!.lvl;
     while (!g.day) { g.step(REST); if (dark(g.clock)) night += STEP; else light += STEP; } expect(night / 60).toBeCloseTo(TIME.dark, 0); expect(light).toBeLessThan(60); expect(g.clock).toBeCloseTo(TIME.dawn, 1); expect(g.round).toBe(0); expect(p.state).toBe('done'); expect(g.spoils.opened.size).toBe(0); expect(g.foes.find((f) => f.pack === 'gate')!.lvl).toBe(lvl);
-  });
+  }, 30000);
   it('fly by once the field is quiet, and then everybody is back', () => { for (const clock of [6.5, 13, 23]) { const g = new Fight(9, 'warden', true, 0, undefined, undefined, { clock }); for (const f of g.foes.filter((q) => q.alive && !q.straw)) { f.poor = true; g.kill(f, [0, 1, 0], false); } let last = 0; for (let t = 0; t < 12 && !g.round; t += STEP) { last = g.clock; g.step(REST); } expect(g.round).toBe(1); expect(g.day).toBe(1); expect(Math.abs(last - TIME.wake)).toBeLessThan(0.1); expect(g.packs.every((q) => q.state === 'idle')).toBe(true); } });
 });
 

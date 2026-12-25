@@ -37,7 +37,7 @@ export class Stage {
     const [fc, fd] = sh.fog(); (S as any).fogNode = (fog as any)(fc, fd);
     this.wardrobe = new Wardrobe(sh, L); this.hero = new HeroBody(this.wardrobe, S, import.meta.env.MODE === 'lab' ? 24 : 1); await this.hero.wear(look, worn);
     const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), sh.sky())); const pm = new THREE.PMREMGenerator(r); this.env = pm.fromScene(s, 0.02, 1, 100).texture; S.environment = this.env; S.environmentIntensity = 0.32;
-    this.post = makePost(r, S, this.cam, this.q); this.resize(); await this.world.flora!.ready(START[0], START[1]);
+    this.post = makePost(r, S, this.cam, this.q, this.U.night as any); this.resize(); await this.world.flora!.ready(START[0], START[1]);
   }
   /** everything a region needs before you can go there */
   async fetch(id: LandId) { if (id === 'kingsacre') return; await (this.town ??= new Loader(() => {}).pack('world/town.bin').then((p) => this.world.more(p), (e) => { this.town = null; throw e; })); }

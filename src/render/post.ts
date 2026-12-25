@@ -9,7 +9,7 @@ import type { Quality } from './world';
 const { Fn, cos, dot, float, If, length, Loop, max, min, mix, pass, perspectiveDepthToViewZ, pow, renderOutput, saturate, screenSize, screenUV, sin, sqrt, texture, uniform, vec2, vec3, vec4 } = T;
 export type Post = { /** size = share of the full width the world is drawn at; the rest is made up by sharp upscaling */ render: (size: number) => void; flash: { value: number }; hurt: { value: number }; /** 0 to 1: how far everything well behind or before `focus` metres is out of focus, for a close look at somebody */ soft: { value: number }; focus: { value: number }; dispose: () => void };
 
-export function makePost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, q: Quality): Post {
+export function makePost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, q: Quality, /** 0 by day, 1 at night */ night: Node = float(0)): Post {
   // light without a fourth channel takes half the memory, which is what large screens run out of first
   const sp = pass(scene, camera, { samples: q.samples }) as any, sheet = sp.renderTarget.texture as THREE.Texture; if ((renderer.backend as any).gl?.getExtension('EXT_color_buffer_float')) { sheet.internalFormat = 'R11F_G11F_B10F' as any; } /* leave `format` at four channels: with three the shaders write no opacity, and water, smoke and dust vanish */
   // one broken pixel would grow into a black square in the glow, so nothing below zero or above five gets through
@@ -21,7 +21,7 @@ export function makePost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, cam
   if (q.bloom) { b = bloom(vec4(glow, 1) as any, 0.3, 0.68, 1.05); lit = lit.add(b.rgb); } const ldr = renderOutput(vec4(lit, 1), THREE.ACESFilmicToneMapping, THREE.SRGBColorSpace);
   const pipe = new THREE.RenderPipeline(renderer); pipe.outputColorTransform = false;
   pipe.outputNode = Fn(() => {
-    const c = ldr.rgb.toVar(), l = dot(c, vec3(0.299, 0.587, 0.114)); c.assign(mix(vec3(l), c, 1.16)); c.assign(c.sub(0.5).mul(1.1).add(0.5)); c.addAssign(vec3(-0.012, 0.004, 0.028).mul(sst(0.45, 0, l))); c.addAssign(vec3(0.03, 0.013, -0.025).mul(sst(0.45, 1, l)));
+    const c = ldr.rgb.toVar(), l = dot(c, vec3(0.299, 0.587, 0.114)); c.assign(mix(mix(vec3(l), vec3(0.88, 0.98, 1.2).mul(l), night), c, mix(float(1.16), sst(0.02, 0.62, max(c.r, c.b.mul(0.8))).mul(0.6).add(0.54), night))); /* by moonlight eyes hardly see colours, only near a lamp */ c.assign(c.sub(0.5).mul(1.1).add(0.5)); c.addAssign(vec3(-0.012, 0.004, 0.028).mul(sst(0.45, 0, l))); c.addAssign(vec3(0.03, 0.013, -0.025).mul(sst(0.45, 1, l)));
     const p = screenUV.sub(0.5).mul(vec2(1, 0.86)), v = length(p); c.mulAssign(sst(0.95, 0.28, v).mul(0.36).add(0.64)); c.assign(mix(c, vec3(0.62, 0.05, 0.03), sst(0.3, 0.72, v).mul(hurt))); c.addAssign(vec3(1, 0.94, 0.8).mul(flash)); return vec4(saturate(c), float(1));
   })();
   const small = new THREE.RenderTarget(8, 8, { depthBuffer: false }), up = new THREE.RenderPipeline(renderer); small.texture.minFilter = small.texture.magFilter = THREE.LinearFilter; up.outputColorTransform = false; up.outputNode = fsr1(texture(small.texture) as any, 0.45) as any;

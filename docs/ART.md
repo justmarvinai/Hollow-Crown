@@ -107,9 +107,19 @@ One man and one woman, modelled as closely as possible after the two sheets in `
 - Slow cloud shadows drift over open ground. Pollen, seeds and insects in the light.
 - Dark regions keep a visible light source within one screen. Dark never means "can't see".
 
+### A day
+
+- The hours are a table in `src/content/sky.ts`: sun, sky, haze, painted sky, how lit lamps are. Everything glides between two rows, nothing switches.
+- **Sun and moon** use one light and one shadow map. They change places at five and at twenty to nine, when that light is at zero. Nobody sees shadows jump.
+- The sun comes from the right in the morning, from behind the scene at noon and from the left in the evening, never lower than about 13°, or shadows run off the edge of the shadow map.
+- **Night is blue, not black.** Eyes lose colour in the dark, so the grading takes colour out of everything dim and leaves it near a lamp. That did more for the night than any darker value.
+- **Lamps**: seven at once, the first goes with the hero, the others are the nearest of the region. They fade before another takes their place. `LIT` in `src/sim/land.ts` says what gives light; put a lantern or a house into a region and it does by itself. By day none of it is worked out.
+- **Windows** light up after dark, in some houses only a little. Glass is recognised by its roughness (0.18), so keep that number free for it.
+- Fireflies over the grass, moths at the lanterns, butterflies by day. Crickets and an owl for the ear.
+
 ## Camera
 
-- Field: pitch about 52°, 34° lens, slight zoom range, no rotation. In town it leans down to 42°, in the inn to 47°, so you see faces and shop fronts. Leads a little toward the cursor. Framed by height, so wide monitors see more to the sides.
+- Field: pitch about 52° (38° to 60° in the settings), 34° lens, slight zoom range, no rotation. In town it leans down to 42°, in the inn to 47°, so you see faces and shop fronts. Leads a little toward the cursor. Framed by height, so wide monitors see more to the sides.
 - Zooming fully in lowers the angle, for looking at your character and the view.
 - Duel: low and wide, around 2 m off the ground, party at the front left, boss right of centre, landmark behind.
 - Trees between camera and player fade out.
@@ -130,6 +140,7 @@ One man and one woman, modelled as closely as possible after the two sheets in `
 - **Colour per roof, timber on everything.** From above a town is roofs, so each trade has its own: clay tiles for homes, blue slate for the crown's counting house, thatch at the edge. Dark timber and pale plaster hold it together.
 - **Houses are built like houses** (`build.py`): stone below, a floor that juts out on joists above, every tile, stone and lattice pane its own piece with its own shade. No house has a texture; the colour sits in the corners of the model, which stays sharp at any distance.
 - **Trades are told by things**: anvil and glow, vats of blue and cloth on lines, drying herbs, a rack of maps, a table with a ledger.
+- **A roof opens only when it hides you.** Houses and crowns are checked along the line from the camera to the hero (`cover.ts`). Standing in front of a wall opens nothing.
 - Royal blue cloth hangs only on the counting house and the gates, and on the clerk. They serve the crown.
 - **People** wear one strong colour each and one thing that names them: apron, ruffle, straw hat, two-coloured doublet. They look up when you come near and keep working until then.
 - **The inn** has no ceiling and no front wall. Light comes from the fire at the back and the windows on the left; warm wood, a red and yellow rug as the one bright spot.
