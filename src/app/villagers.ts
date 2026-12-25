@@ -4,9 +4,9 @@ import { makeFolk } from '../anim/people';
 import type { Actor } from '../anim/actor';
 import type { V } from '../anim/v3';
 import type { TownId } from '../content/cast';
-import { MATES } from '../content/mates';
+import { MATES, type MateId } from '../content/mates';
 import { SAYS } from '../content/poses/town';
-import { FOLK, type Doing, type FolkId } from '../content/town';
+import { COMING, FOLK, type Doing, type FolkId } from '../content/town';
 import { ahead } from '../render/assets';
 import { Townsfolk, type Dressed } from '../render/townsfolk';
 import { height, land, type LandId } from '../sim/field';
@@ -19,17 +19,17 @@ export class Villagers {
   readonly wear: Townsfolk; private people = new Map<string, Person>(); private ball = new THREE.Sphere(); private view = new THREE.Frustum(); private m = new THREE.Matrix4();
   constructor(private w: Show) { this.wear = new Townsfolk(w.st.wardrobe, w.st.world.scene); }
   /** everybody who can stand in this region, dressed for whatever they may be doing there */
-  async fetch(at: LandId) { await Promise.all((Object.entries(FOLK) as [TownId, (typeof FOLK)[FolkId]][]).filter(([who]) => !(who in MATES)).flatMap(([who, f]) => [...new Set(f.spots.filter((s) => s.land === at).map((s) => s.doing))].map((d) => this.get(who, d)))); }
+  async fetch(at: LandId) { const all = (Object.entries(FOLK) as [FolkId, (typeof FOLK)[FolkId]][]).filter(([who]) => COMING.on || !(who in MATES)).flatMap(([who, f]) => [...new Set(f.spots.filter((s) => s.land === at).map((s) => s.doing))].map((d) => [who, this.get(who, d)] as const)); for (const [, p] of all) p.catch(() => {}); /* in the open they stand a long way from the gate, so nobody has to wait for them */ await Promise.all(all.filter(([who]) => at !== 'kingsacre' || !(who in MATES)).map(([, p]) => p)); }
   /** the same files, fetched while you are still in the fields */
   ahead(at: LandId) { const who = (Object.keys(FOLK) as TownId[]).filter((w) => !(w in MATES) && FOLK[w].spots.some((s) => s.land === at)); return ahead(['world/town.bin', ...Townsfolk.files(who).flatMap((n) => [`people/${n}.bin`, ...'cnm'].map((c, i) => (i ? `people/${n}_${c}.avif` : c)))]); }
-  private async get(who: TownId, doing: Doing) { const id = `${who}.${doing}`; if (this.people.has(id)) return; const d = await this.wear.dress(who, doing); if (!this.people.has(id)) this.people.set(id, { d, a: this.actor(d, id), t: (id.length * 1.7) % 5, say: null, seq: 1, last: '', resting: false, next: id.length, drawn: false, body: null }); }
+  private async get(who: FolkId, doing: Doing) { const id = `${who}.${doing}`; if (this.people.has(id)) return; const d = await (who in MATES ? this.w.band.folk(who as MateId, doing) : this.wear.dress(who as TownId, doing)); if (!this.people.has(id)) this.people.set(id, { d, a: this.actor(d, id), t: (id.length * 1.7) % 5, say: null, seq: 1, last: '', resting: false, next: id.length, drawn: false, body: null }); }
   private actor(d: Dressed, id: string) { return makeFolk(d.rig, d.job.set, d.job.hold, id.length, d.cast.tall ?? 1, d.cast.hair?.[0] === 'hair4', d.cast.thigh); }
   /** a new line is on the page: the hands have something to say as well. nod = the last one */
   speak(who: FolkId, nod = false) { for (const p of this.people.values()) if (p.body?.who === who) { p.say = { n: nod ? 'nod' : SAYS[(p.next = (p.next * 5 + 2) % 7) % SAYS.length]!, t: 0 }; p.seq++; } }
   /** where somebody's head is, for the sign over it and the camera */
   head(v: Villager): V { const p = this.people.get(`${v.who}.${v.doing}`); return p?.drawn ? p.a.sk.at('head') : [v.x, height(v.x, v.z) + 1.6, v.z]; }
   /** another region, or another game: nobody is in the picture until they are asked for again */
-  clear() { for (const p of this.people.values()) { p.d.crowd.flush(0); p.drawn = false; p.body = null; } }
+  clear() { for (const p of this.people.values()) { if (p.drawn) p.d.crowd.flush(0); p.drawn = false; p.body = null; } }
 
   frame(dt: number, k: number, hero: V, all = false) {
     const g = this.w.g, cam = this.w.st.cam; cam.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const seen = new Set<string>();
@@ -41,7 +41,7 @@ export class Villagers {
       const move = p.say ? p.say.n : rest ? null : 'work'; if ((move ?? '') !== p.last) { p.last = move ?? ''; if (!p.say) p.seq++; }
       if (!rest && J.beats && !all) for (const b of J.beats) if (was < b && p.t >= b) this.beat(v, p); if (!near) { if (p.drawn) { p.d.crowd.flush(0); p.drawn = false; } continue; }
       p.a.update(dt, { x: v.x, y, z: v.z, vx: 0, vz: 0, face, look: heed > 0.35 ? [hero[0], hero[1] + 1.5, hero[2]] : null, move, t: p.say ? p.say.t : p.t, seq: p.seq, frozen: false, fall: null, calm: 0 }, this.w.ground, land.inside ? [0.05, 0, 0.05] : this.w.wind);
-      const C = p.d.crowd; C.put(p.a.sk); C.fx.set([0, 0, 0, 1], 0); C.flush(1); p.drawn = true; if (!land.inside) this.w.st.marks.press(v.x, v.z, 0.34, 0.8, 0, 0);
+      const C = p.d.crowd; C.put(p.a.sk); C.fx.set([0, 0, 0, 1], 0); C.flush(1); p.d.home?.(true); p.drawn = true; if (!land.inside) this.w.st.marks.press(v.x, v.z, 0.34, 0.8, 0, 0);
     }
     for (const [id, p] of this.people) if (!seen.has(id) && (p.drawn || p.body)) { p.d.crowd.flush(0); p.drawn = false; p.body = null; }
   }

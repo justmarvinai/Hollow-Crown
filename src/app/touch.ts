@@ -36,13 +36,13 @@ export const BEGIN: Record<string, [...Snd, number?]> = {
   rushEnd: ['shove', 0.6, 1], hook: ['shove', 0.35, 1.15], reel: ['dash', 0.6, 1.1], lowwall: ['shove', 0.5, 0.78], shove: ['heavy', 0.5, 1.2], banner: ['shove', 0.5, 0.8], dare: ['dare', 0.85, 1], oath: ['cloth', 0.5, 0.9], judgement: ['leap', 0.8, 1, 0.12], gate: ['chain', 0.5, 1.15], last: ['leap', 0.4, 0.8],
   bright: ['staff', 0.4, 1.3, 0.08], knell: ['staff', 0.5, 0.72, 0.08], under: ['staff', 0.3, 0.85], refrain: ['staff', 0.5, 1.2], lullaby: ['cloth', 0.4, 0.9], round: ['staff', 0.45, 1.1, 0.06], choir: ['leap', 0.5, 1.25, 0.1], requiem: ['leap', 0.4, 0.9, 0.05], discord: ['leap', 0.35, 1.4],
   pull: ['pull', 0.8, 1], flense: ['axe', 0.5, 0.85, 0.05], blood: ['shove', 0.4, 0.9], feint: ['cloth', 0.35, 1.2], headsman: ['leap', 0.9, 0.95, 0.08], harvest: ['shove', 0.4, 0.8], swing: ['shove', 0.4, 0.72],
-  weather: ['creak', 0.4, 1.9], nail: ['creak', 0.36, 2.2], lime: ['cloth', 0.4, 1], ground: ['dash', 0.5, 1.1], wire: ['cloth', 0.4, 1.2], strawman: ['cloth', 0.5, 0.85], yard: ['creak', 0.7, 1.5], hawk: ['cloth', 0.3, 1.1], quiver: ['cloth', 0.5, 1.1], rest: ['cloth', 0.4, 1],
+  weather: ['creak', 0.4, 1.9], nail: ['creak', 0.36, 2.2], lime: ['cloth', 0.4, 1], ground: ['dash', 0.5, 1.1], wire: ['cloth', 0.4, 1.2], strawman: ['cloth', 0.5, 0.85], yard: ['creak', 0.7, 1.5], hawk: ['cloth', 0.3, 1.1], quiver: ['cloth', 0.5, 1.1], rest: ['cloth', 0.4, 1], help: ['cloth', 0.45, 0.85],
 };
 export const touchOf = (m: string, arm: ArmId) => TOUCH[ARM_OF[m] ?? arm];
 /** abilities that strike with whatever is in your hands */
 export const ARMED = /^(judgement|headsman|twice|swing|pull|harvest|cut|dashcut|banner|nail|ground|yard|weather)$/;
 /** blows with a shoulder, a boot, a voice or a flagpole: no blade passes through the air */
-export const BARE = /^(chain3|rushEnd|banner|shove|dare|oath|gate|last|choir|requiem|discord|harvest|lullaby|round|hook|reel|knell|blood|feint|trophy|weather|nail|lime|ground|wire|strawman|yard|hawk|quiver|drink|rest)$/;
+export const BARE = /^(chain3|rushEnd|banner|shove|dare|oath|gate|last|choir|requiem|discord|harvest|lullaby|round|hook|reel|knell|blood|feint|trophy|weather|nail|lime|ground|wire|strawman|yard|hawk|quiver|drink|rest|help)$/;
 /** how each swing goes: a wide arc through the plants, straight down into the ground, or a thrust */
 export type Way = 'arc' | 'down' | 'lane';
 export function wayOf(x: Hit): Way { if (x.ring || x.shock) return 'down'; if (x.width) return 'lane'; return x.t1 - x.t0 < 0.02 && Math.abs(x.to - x.from) <= 100 ? 'down' : 'arc'; }

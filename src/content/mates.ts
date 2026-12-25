@@ -38,7 +38,7 @@ export const TRICKS = {
   /** whoever stands behind her is hurt less */ apron: { cool: 17, r: 2.7, soft: 0.3, secs: 6 },
 } as const;
 /** help = how long it takes to get somebody up, up = the health they have then, reach = how close you have to be */
-export const DOWN = { help: 1.05, up: 0.4, self: 0.3, reach: 1.9, /** seconds of quiet before they get up alone */ calm: 2.2, /** safe after getting up */ safe: 1.4 };
+export const DOWN = { help: 0.72, up: 0.4, self: 0.3, reach: 1.9, /** seconds of quiet before they get up alone */ calm: 2.2, /** safe after getting up */ safe: 1.4 };
 export const MATE = { r: 0.4, speed: 5.15, /** metres you can be apart before they stop what they are doing */ leash: 13, far: 34, /** health back per second when nobody is fighting */ mend: 0.07, see: { with: 9.5, hold: 5.5, wild: 17 }, wake: 8 };
 
 const M = mv;
@@ -47,7 +47,7 @@ export const MATE_MOVES: Record<string, HeroMove> = {
   chop: M(0.92, 0.56, 0.6, 0.24, [0.1, 0.33, 2.6], 2.6, [hit(0.325, 0.335, -55, 55, 2.45, 58, 100, 'heavy', 3.4, 2.2, 0.07, 1.4)]),
   holler: M(1.0, 0.8, 0.8, 0.2, [0, 0, 0], 0, [], { cast: 0.32 }), crossed: M(0.75, 0.6, 0.75, 0.75, [0, 0, 0], 0),
   tend: M(1.35, 1.1, 1.1, 0.3, [0, 0, 0], 0, [], { cast: 0.62 }), slap: M(0.86, 0.54, 0.6, 0.22, [0.1, 0.3, 0.9], 1.4, [hit(0.27, 0.36, 105, -100, 2.6, 26, 60, 'medium', 2.4, 0, 0.06)]), apron: M(1.0, 0.7, 0.8, 0.3, [0, 0, 0], 0, [], { cast: 0.34 }),
-  /** getting somebody up, being down, getting up */ lift: M(1.1, 1.05, 1.1, 0.1, [0, 0, 0], 0, [], { cast: 0.86 }), downed: M(60, 60, 60, 0, [0, 0, 0], 0), getup: M(0.8, 0.7, 0.8, 0, [0, 0, 0], 0),
+  /** getting somebody up, being down, getting up */ lift: M(1.1, 1.05, 1.1, 0.1, [0, 0, 0], 0, [], { cast: 0.62 }), downed: M(60, 60, 60, 0, [0, 0, 0], 0), getup: M(0.8, 0.7, 0.8, 0, [0, 0, 0], 0),
 };
 
 // ------------------------------------------------------------------ knacks: four they always have, four for each role

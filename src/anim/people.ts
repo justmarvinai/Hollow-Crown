@@ -1,6 +1,7 @@
 /** Assembles a body: skeleton, cloth and moves for each kind of person. */
 import { ARM_OF, type ArmId } from '../content/arms';
 import type { Cls } from '../content/look';
+import { MATES, type MateId } from '../content/mates';
 import type { FoeKind } from '../content/moves';
 import { HAMMERS, MACE, STAR } from '../content/poses/arms/blunt';
 import { bowHold, HUNTBOW, JAVELINS, LONG } from '../content/poses/arms/bow';
@@ -10,6 +11,7 @@ import { KNIVES, SHORT } from '../content/poses/arms/quick';
 import { CANTOR } from '../content/poses/cantor';
 import { BINDER, BIRDSCARER, HARVESTER, LEVY, THRESHER } from '../content/poses/foes';
 import { HARRIER } from '../content/poses/harrier';
+import { help, mateSet } from '../content/poses/mates';
 import { REAVER } from '../content/poses/reaver';
 import { SLEEP } from '../content/poses/skills';
 import { adapt, sway, type Left, type Style } from '../content/poses/style';
@@ -27,6 +29,7 @@ const KIND: Record<FoeKind, { set: MoveSet; hold: Hold }> = {
 };
 /** the weapon every class was drawn with, and what the left hand does in those drawings */
 const OWN: Record<Cls, { arm: ArmId; left: Left; set: MoveSet }> = { warden: { arm: 'shield', left: 'shield', set: WARDEN }, cantor: { arm: 'staff', left: 'shaft', set: CANTOR }, reaver: { arm: 'axes', left: 'blade', set: REAVER }, harrier: { arm: 'longbow', left: 'bow', set: HARRIER } };
+for (const o of Object.values(OWN)) o.set.clips.help ??= help(o.left, 0.4);
 const STYLE: Partial<Record<ArmId, Style>> = { mace: MACE, star: STAR, hammers: HAMMERS, great: GREAT, pole: POLE, tome: TOME, crossbow: CROSSBOW, short: SHORT, knives: KNIVES, greataxe: GREATAXE, spear: SPEAR, bows: BOWS, huntbow: HUNTBOW, javelins: JAVELINS };
 /** how each weapon is held, and which part of it glows in a swing. ends = the far end as well */
 export type Grip = { hold: Hold; glow: [number, number]; ends?: [number, number]; two: boolean };
@@ -36,9 +39,11 @@ export const gripOf = (a: ArmId): Grip => GRIP[a]!;
 const sets = new Map<string, MoveSet>();
 /** everything one class can do with one weapon: the weapon's own moves, and the class's moves as that weapon allows them */
 export function setOf(cls: Cls, arm: ArmId): MoveSet {
-  const own = OWN[cls]; if (own.arm === arm) return own.set; const id = `${cls}.${arm}`, old = sets.get(id); if (old) return old; const st = STYLE[arm]!, clips: MoveSet['clips'] = {}; for (const [k, d] of Object.entries(own.set.clips)) if (!(k in ARM_OF)) clips[k] = adapt(d, own.left, st);
+  const own = OWN[cls]; if (own.arm === arm) return own.set; const id = `${cls}.${arm}`, old = sets.get(id); if (old) return old; const st = STYLE[arm]!, clips: MoveSet['clips'] = {}; for (const [k, d] of Object.entries(own.set.clips)) if (!(k in ARM_OF)) clips[k] = adapt(d, own.left, st); clips.help = help(st.left, st.gd);
   const base = { ...st.base, ...st.tone?.[cls] }, quick = cls === 'reaver' ? 1.5 : cls === 'harrier' ? 1.2 : 1, set: MoveSet = { base, run: st.run, idle: sway(base, 6.4 / quick, quick * 0.8), stance: st.stance, gait: own.set.gait, clips: { ...clips, ...st.clips }, calm: { base: st.calm.base, run: st.calm.run, idle: sway(st.calm.base, 7.4, 0.9), stance: st.calm.stance } }; sets.set(id, set); return set;
 }
+/** the same for somebody who comes along, with what only they do on top */
+export function setOfMate(who: MateId, arm: ArmId): MoveSet { const id = `${who}.${arm}`, old = sets.get(id); if (old) return old; const b = MATES[who].body, st = STYLE[arm], set = mateSet(who, setOf(b, arm), st?.left ?? OWN[b].left, st?.gd ?? 0.4); sets.set(id, set); return set; }
 /** a hero's skeleton also carries the three joints of a chain, for whoever swings a ball on one, and the joints of a bow */
 export function withTools<T extends RigDef>(r: T): T { if (r.index.flail0 !== undefined) return r; const l = r.index.gripL!, b = [0, 1, 2].map((i) => r.bind[l * 3 + i]!), m = r.names.length + 3; const g = r.index.gripR!, at = [0, 1, 2].map((i) => r.bind[g * 3 + i]!), Z = [0.5, 0.66, 0.82], n = r.names.length; return { ...r, names: [...r.names, 'flail0', 'flail1', 'flail2', ...BOW_BONES], parent: Int16Array.from([...Array.from(r.parent), g, n, n + 1, ...BOW_BONES.map(() => l)]), bind: Float32Array.from([...Array.from(r.bind), ...Z.flatMap((z) => [at[0]!, at[1]!, at[2]! + z]), ...BOW_BONES.flatMap(() => b)]), index: { ...r.index, flail0: n, flail1: n + 1, flail2: n + 2, ...Object.fromEntries(BOW_BONES.map((x, i) => [x, m + i])) } }; }
 export const isHero = (k: Kind): k is Cls => k === 'warden' || k === 'cantor' || k === 'reaver' || k === 'harrier';
@@ -46,8 +51,8 @@ export const isHero = (k: Kind): k is Cls => k === 'warden' || k === 'cantor' ||
 export function makeFolk(rig: RigDef, set: MoveSet, hold: Hold, seed = 0, size = 1, plait = false, /** half the width of a thigh in its trousers */ thigh = 0.125) {
   const sk = new Skeleton(rig, hold, size), cloth: Cloth[] = []; if (rig.index.skirt0_0 !== undefined) cloth.push(new Cloth(sk, 'skirt', 8, 3, 'pelvis', { stiff: 0.09, drag: 1.6, gravity: 11, closed: true }, [['thighL', 'shinL', thigh], ['thighR', 'shinR', thigh], ['shinL', 'footL', thigh * 0.93], ['shinR', 'footR', thigh * 0.93]])); if (plait && rig.index.tail0 !== undefined) cloth.push(new Cloth(sk, 'tail', 1, 3, 'head', { stiff: 0.05, drag: 1.6, gravity: 10, closed: false }, [['head', 'head', 0.13], ['neck', 'chest', 0.13]])); return new Actor(sk, set, cloth, seed);
 }
-export function makeActor(kind: Kind, rig: RigDef, seed = 0, size = 1, arm?: ArmId, /** in their own clothes, which are cut closer than armour */ slim = false) {
-  const hero = isHero(kind), a = hero ? arm ?? OWN[kind].arm : null, k = hero ? { set: setOf(kind, a!), hold: gripOf(a!).hold } : KIND[kind], big = kind === 'thresher' ? 1.3 : 1, sk = new Skeleton(rig, k.hold, size), long = kind === 'cantor' || kind === 'binder' ? 1.28 : 1, thigh = (hero ? (slim ? 0.1 : 0.122) : 0.115) * big * (slim ? 1 : kind === 'cantor' ? 1.06 : long), legs: [string, string, number][] = [['thighL', 'shinL', thigh], ['thighR', 'shinR', thigh], ['shinL', 'footL', 0.09 * big * (slim ? 1.1 : long)], ['shinR', 'footR', 0.09 * big * (slim ? 1.1 : long)]], cloth: Cloth[] = [];
+export function makeActor(kind: Kind, rig: RigDef, seed = 0, size = 1, arm?: ArmId, /** in their own clothes, which are cut closer than armour */ slim = false, who?: MateId) {
+  const hero = isHero(kind), a = hero ? arm ?? OWN[kind].arm : null, k = hero ? { set: who ? setOfMate(who, a!) : setOf(kind, a!), hold: gripOf(a!).hold } : KIND[kind], big = kind === 'thresher' ? 1.3 : 1, sk = new Skeleton(rig, k.hold, size), long = kind === 'cantor' || kind === 'binder' ? 1.28 : 1, thigh = (hero ? (slim ? 0.1 : 0.122) : 0.115) * big * (slim ? 1 : kind === 'cantor' ? 1.06 : long), legs: [string, string, number][] = [['thighL', 'shinL', thigh], ['thighR', 'shinR', thigh], ['shinL', 'footL', 0.09 * big * (slim ? 1.1 : long)], ['shinR', 'footR', 0.09 * big * (slim ? 1.1 : long)]], cloth: Cloth[] = [];
   if (rig.index.skirt0_0 !== undefined) cloth.push(new Cloth(sk, 'skirt', 8, 3, 'pelvis', { stiff: hero ? 0.09 : 0.06, drag: 1.6, gravity: 11, closed: true }, hero ? [['thighL', 'thighR', slim ? 0.095 : 0.142], ...legs] : legs));
   if (rig.index.cloak0_0 !== undefined) cloth.push(new Cloth(sk, 'cloak', 5, 5, 'chest', { stiff: 0.012, drag: 1.8, gravity: 9.5, closed: false }, [['head', 'head', 0.17], ['chest', 'spine2', 0.2], ['spine2', 'pelvis', 0.205], ['armL', 'foreL', 0.1], ['armR', 'foreR', 0.1], ...legs]));
   if (rig.index.tail0 !== undefined) cloth.push(new Cloth(sk, 'tail', 1, 3, 'head', { stiff: 0.05, drag: 1.6, gravity: 10, closed: false }, [['head', 'head', 0.13], ['neck', 'chest', 0.13]]));

@@ -12,7 +12,7 @@ import { makeTint, type Tint } from './shade';
 const BARE = new Set(['neck', 'chest', 'fore', 'wrist', 'palm', 'finger']);
 /** how a model hangs on somebody: hair in one piece sits on the head, longer hair brings its own joints */
 const seated = (n: string) => (/^(hair4|[mf]_hair)$/.test(n) ? undefined : 'head');
-export type Dressed = { crowd: Crowd; job: Job; cast: Cast; rig: RigDef };
+export type Dressed = { crowd: Crowd; job: Job; cast: Cast; rig: RigDef; /** somebody who also comes along: weapons away and work in hand, or the other way round */ home?: (on: boolean) => void };
 const files = (c: Cast) => [`${c.body}_body`, c.clothes, c.face, ...(c.hair ? [c.hair[0]] : []), ...(c.beard ? [c.beard[0]] : [])];
 
 export class Townsfolk {

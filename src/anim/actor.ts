@@ -6,9 +6,9 @@ import { Ragdoll } from './ragdoll';
 import { CH, NCH, type Foot, type Pose, type Skeleton } from './rig';
 import { add, len, mix, mul, nlerp, sub, type Q, type V } from './v3';
 
-export type Gait = { cadence: [number, number]; stance: [number, number]; lift: number; heel: number; bob: number; sway: number; twist: number; lean: number; width: number; arm: number; drag?: number; crouch: number };
+export type Gait = { cadence: [number, number]; stance: [number, number]; lift: number; heel: number; bob: number; sway: number; twist: number; lean: number; width: number; arm: number; drag?: number; crouch: number; /** favours the left knee, as long as nobody is chasing them */ limp?: number };
 /** how somebody carries themselves when nobody is fighting */
-export type Calm = { base: Key; run: Key; idle: ClipDef; stance: MoveSet['stance']; /** small things people do when they stand about */ fidgets?: Record<string, ClipDef>; gait?: Partial<Gait> };
+export type Calm = { base: Key; run: Key; idle: ClipDef; stance: MoveSet['stance']; /** small things people do when they stand about */ fidgets?: Record<string, ClipDef> };
 export type MoveSet = { calm?: Calm; base: Key; run: Key; idle: ClipDef; gait: Gait; stance: { L: [number, number, number]; R: [number, number, number] }; clips: Record<string, ClipDef> };
 /** what the rules tell the body each frame */
 export type View = { x: number; y: number; z: number; vx: number; vz: number; face: number; look: V | null; move: string | null; t: number; seq: number; frozen: boolean; fall: { push: V; height: number; spin: number; id: number } | null; phase?: number; /** 0 = ready to fight, 1 = at ease */ calm?: number; /** how fast the move's own clock runs */ rate?: number };
@@ -69,7 +69,7 @@ export class Actor {
   private breathe(T: Pose) { const t = this.time, b = Math.sin(t * 1.9); T[CH.sb]! += b * 0.018; T[CH.re]! += b * 0.012; T[CH.le]! += b * 0.014; T[CH.py]! += b * 0.0035; T[CH.hw]! += Math.sin(t * 0.61) * 0.07 * Math.max(0, Math.sin(t * 0.23)); }
   private runPose(T: Pose, v: View, speed: number) {
     const G = this.set.gait, w = this.walk, P = this.tmp, r = ss(1.2, 4.8, speed), s = lerp(G.stance[0], G.stance[1], r), ph = this.phase * TAU, m = ss(0, 3.5, speed); this.run.sample(0, P); if (this.runC && this.calm > 0.001) { this.runC.sample(0, this.off2); for (let i = 0; i < NCH; i++) P[i] = lerp(P[i]!, this.off2[i]!, this.calm); } const cs = Math.cos(ph), mid = Math.cos(2 * (ph - s * Math.PI));
-    const f = this.dir(v, speed); P[CH.py] = P[CH.py]! - G.crouch * m - G.bob * mid * (0.5 + 0.5 * r); P[CH.pz]! += 0.03 * m * f[1]; P[CH.pw]! += -G.twist * cs * (0.6 + 0.4 * m) * f[1]; P[CH.pr]! += G.sway * Math.cos(ph - s * Math.PI); P[CH.st]! += G.twist * 1.75 * cs * f[1]; P[CH.ss]! -= G.sway * 0.8 * Math.cos(ph - s * Math.PI); P[CH.sb]! += 0.03 * mid;
+    const f = this.dir(v, speed); P[CH.py] = P[CH.py]! - G.crouch * m - G.bob * mid * (0.5 + 0.5 * r); P[CH.pz]! += 0.03 * m * f[1]; P[CH.pw]! += -G.twist * cs * (0.6 + 0.4 * m) * f[1]; P[CH.pr]! += G.sway * Math.cos(ph - s * Math.PI); P[CH.st]! += G.twist * 1.75 * cs * f[1]; P[CH.ss]! -= G.sway * 0.8 * Math.cos(ph - s * Math.PI); P[CH.sb]! += 0.03 * mid; if (G.limp) { const k = G.limp * this.calm * Math.max(0, Math.cos(ph + Math.PI - s * Math.PI)); P[CH.py]! -= k * 0.05; P[CH.pr]! += k * 0.1; P[CH.ss]! += k * 0.07; P[CH.sb]! += k * 0.05; }
     const a = Math.cos(ph - 0.35), a2 = Math.cos(ph - 0.7); /* what lies on the shoulder stays there: the arm that holds it hardly swings */ const R = G.arm * (1 - 0.9 * ss(0.45, 0.65, P[CH.be]!) * ss(2.3, 2.6, Math.abs(P[CH.ba]!))); P[CH.ra]! += R * 0.5 * a; P[CH.re]! += R * 0.32 * a + R * 0.16 * mid; P[CH.rr]! += R * 0.05 * a; P[CH.be]! += R * 0.34 * a2; P[CH.ba]! += R * 0.25 * a2; P[CH.la]! += G.arm * 0.22 * a; P[CH.le]! -= G.arm * 0.2 * a + G.arm * 0.1 * mid; P[CH.ne]! += G.arm * 0.12 * a2; for (let i = 0; i < NCH; i++) T[i] = lerp(T[i]!, P[i]!, w);
   }
   /** movement direction in body space: [left, forward], unit length */
