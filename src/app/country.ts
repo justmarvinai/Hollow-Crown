@@ -100,6 +100,7 @@ export class Country {
       case 'dig': this.snd('lid', e.x, e.z, 0.8); w.snd.play('secret', { v: 0.8, vary: 0, delay: 0.2 }); fx.star(p, 1.8, 1.4, [1.4, 1.1, 0.55], 0.35); this.soil(e.x, e.z, 24); break;
       case 'bramble': case 'log': case 'boulder': { this.after(0.25, () => w.snd.play('secret', { v: 0.8, vary: 0 })); if (e.k === 'bramble') for (let i = -3; i <= 3; i++) { fx.scraps(w.at(e.x + i * 1.1, e.z, 0.5), UP, 12, 'grass', 2.4, 1, 2.4); this.leaves(e.x + i * 1.1, e.z, 7, 0.8); } break; }
       case 'sunk': w.snd.play('secret', { v: 0.8, vary: 0, delay: 0.3 }); break;
+      case 'torch': this.snd('candle', e.x, e.z, 0.8); fx.star(p, 1, 1.4, FLAME, 0.3); break; case 'bar': case 'lift': this.snd('stick', e.x, e.z, 0.6, 0.8); break;
     }
   }
   private soil(x: number, z: number, n: number) { const p = this.w.at(x, z, 0.12), [dx, dz] = this.from(x, z); for (let i = 0; i < n; i++) this.w.fx.bits.add({ x: p[0] + rnd(-0.2, 0.2), y: p[1], z: p[2] + rnd(-0.2, 0.2), vx: -dx * rnd(0.4, 2.2) + rnd(-0.9, 0.9), vy: rnd(1.6, 3.4), vz: -dz * rnd(0.4, 2.2) + rnd(-0.9, 0.9), size: rnd(0.03, 0.07), len: 1.1, c: EARTH, life: rnd(2, 4), drag: 0.9, shape: 1 }); }
@@ -168,6 +169,8 @@ export class Country {
         case 'dig': if (done) { P.press(n.x, n.z, 0.8, 0.95); L.put('hole', n.x, y, n.z, ry); } else if (W.open(n)) { P.press(n.x, n.z, 0.8, 0.95); L.put('mound', n.x, y, n.z, ry); this.wink(n, y + 0.4, dt); } break;
         case 'bramble': case 'log': { const [ax, az, bx, bz] = n.wall!, a = Math.atan2(az - bz, bx - ax), x = (ax + bx) / 2, z = (az + bz) / 2, Y = height(x, z), left = job?.what === n ? job.left / job.of : 1; if (n.k === 'log') { P.press(x, z, 1, 0.9); L.hold(done ? 'log_rest' : 'log', [x, Y, z], lean(a, j.a * 0.1, j.b * 0.1), s); } else if (!done) { const q = lean(a, j.a * 0.2 + Math.sin(t * 1.3) * 0.01, j.b * 0.2), z3: V = [s, s * (0.62 + 0.38 * left), s]; L.hold('bramble', [x, Y, z], q, z3); L.hold('bramble_leaf', [x, Y, z], q, z3); } break; }
         case 'boulder': P.press(n.x, n.z, 1.2, 0.95); L.hold(done ? 'rubble' : 'boulder', [n.x, y, n.z], lean(ry, j.a * 0.2, j.b * 0.2), s); break;
+        case 'torch': if (done) break; P.press(n.x, n.z, 1, 0.95); L.put('cock_rest', n.x + 0.2, y, n.z - 0.5, ry + 0.6, 0, 0, 0.92); if (W.open(n)) this.wink(n, y + 0.5, dt * 2); break;
+        case 'bar': case 'lift': case 'wheel': if (W.open(n)) this.wink(n, y + 1.3, dt * 2); break;
         case 'sunk': if (done) break; { const [x, z] = n.to!; if (Math.random() < dt * 1.1) { this.ripple(x, z, 0.5, 0.45, 1); for (let i = 0; i < 4; i++) fx.puffs.add({ x: x + rnd(-0.15, 0.15), y: WATER + 0.03, z: z + rnd(-0.15, 0.15), vx: 0, vy: 0.06, vz: 0, size: 0.07, grow: 0.5, a: 0.9, c: WET, g: 0, life: 0.6 }); } if (Math.random() < dt * 1.6) fx.star([x + rnd(-0.3, 0.3), WATER + 0.06, z + rnd(-0.3, 0.3)], 0.45, 1.1, [1.4, 1.1, 0.55], 0.35); } break;
       }
     }

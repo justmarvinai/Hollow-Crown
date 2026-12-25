@@ -52,7 +52,7 @@ export const OFFICER: Record<OfficerId, { name: string; land: string; intro: str
     } satisfies Record<ReeveMove, [string, string]>,
     /** he goes through his list while he works */ fields: ['Goose Field. Done.', 'Mill Field. Done.', "Parson's Piece. Done.", 'Six Acre. Done.', 'Nether Croft. Done.', 'Akers Corner. Done.', 'Far Ham. Done.'],
     lines: {
-      enter1: ['him', 'Goose Field, done. Mill Field, done.'], enter2: ['him', "You're late. The others started at five."], bare: ['him', "Who's had my sheaves?"], mow: ['him', "Give it here. I'll do it myself."], shard: ['him', 'It has to be in by dark.'], rise: ['him', 'Where was I?'],
+      enter1: ['him', 'Goose Field, done. Mill Field, done.'], enter2: ['him', "You're late. The others started at five."], bare: ['him', "Who's had my sheaves?"], mow: ['him', "Give it here. I'll do it myself."], shard: ['him', 'It has to be in by dark.'], rise: ['him', 'Where was I?'], alone: ['him', "They're late. All of them."],
       fall1: ['him', 'Is it all in?'], fall2: ['you', "It's all in."], fall3: ['him', 'Good. Then send them home.'],
     },
     again: { enter2: ['him', "You're late again."] },
@@ -68,7 +68,7 @@ export const FATAL: Record<ReeveMove, string> = {
 // ------------------------------------------------------------------ the pages around it
 export const DUEL_TEXT = {
   // ---------- on the screen
-  turn: (n: string) => `${n}'s turn`, yourTurn: 'Your turn', resolve: 'Resolve', next: 'Next', weak: 'Weak', to: 'To', at: { row: 'Front row', all: 'Everybody', none: '' }, you: 'You', about: (n: number) => `about ${n}`, deadly: 'deadly', sheaves: (n: number) => (n === 1 ? '1 sheaf on the maul' : `${n} sheaves on the maul`), broken: 'Broken', phase: (n: number) => `${n} of 3`,
+  turn: (n: string) => `${n}'s turn`, yourTurn: 'Your turn', resolve: 'Resolve', next: 'Next', then: 'Then, from his book', weak: 'Weak', to: 'To', at: { row: 'Front row', all: 'Everybody', none: '' }, you: 'You', about: (n: number) => `about ${n}`, deadly: 'deadly', sheaves: (n: number) => (n === 1 ? '1 sheaf on the maul' : `${n} sheaves on the maul`), broken: 'Broken', phase: (n: number) => `${n} of 3`,
   reaper: 'Harvester', helpAll: 'Help Up', getsUp: 'Gets back up', weakNow: 'He is weak to it', space: 'Space',
   cost: (n: number) => `${n} Resolve`, all: 'All your Resolve', allShort: 'All', free: 'Costs nothing', who: 'Whom?', back: 'Back', flasks: (n: number) => (n === 1 ? '1 left' : `${n} left`), kindWeak: (k: string) => `${k}. He is weak to it.`, straw: 'The straw soaks it up.',
   perfect: 'Perfect', good: 'Good', parry: 'Parried', held: 'Held', early: 'Early', yes: 'Break', skip: 'Hold Space to skip', flower: (n: number) => `${n} of 3 flowers`,

@@ -1,7 +1,8 @@
 /** Every word the player reads. Rules in docs/WRITING.md. */
 import type { Cls } from '../look';
 import { NOTE } from '../moves';
-import type { PlaceId } from '../../sim/field';
+import type { HomeId } from '../packs';
+import type { LandId, PlaceId } from '../../sim/field';
 
 export type Skill = 'light' | 'heavy' | 'q' | 'e' | 'r';
 type ClassText = { name: string; line: string; gauge: string; gaugeText: string };
@@ -23,13 +24,17 @@ export const TEXT = {
     gate: ['Old Tollgate', 'Twopence a cart. Nobody has paid since spring.'], floor: ['Threshing Floor', 'Wat works here. You can hear him from the road.'], barley: ["Marsh's Barley", 'Cut on Monday. Cut again on Tuesday.'],
     orchard: ['Penny Orchard', 'Mind the hives.'], pond: ['Goose Pond', 'The geese were here first.'], candles: ['Three Candles', 'A dry place to sit.'],
     square: ['The Market', 'On Thursdays, if anybody comes.'], northgate: ['The North Gate', 'Shut at sundown, when Ansel remembers.'], garden: ["Grete's Garden", 'Do not touch the tall one.'], leat: ['The Leat', 'It used to turn a mill.'],
+    sixpenny: ['Sixpenny', 'Everything is on its way out.'], tithe: ['The Tithe Barn', 'One sheaf in ten. It is full.'], poppies: ['The Red Piece', 'Left alone for a year.'], marl: ['The Marl Pit', 'White mud and good ore.'], mill: ["Pask's Mill", 'It runs all night. Nobody has ordered anything.'], chapel: ['The Chapel of Ease', 'For everybody who finds the church too far.'], acregate: ['Acre Gate', 'The road stops here.'],
+    cellar: ['The Cellar', 'Mind the third step.'], bones: ['The Bone Room', 'Most of them have labels.'], store: ['The Store', 'The tithe from before there was a barn.'], nave: ['The Low Nave', 'Something has been digging.'], desk: ["The Reeve's Desk", 'He liked it quiet.'],
   } as Record<PlaceId, [string, string]>,
   elite: 'Wat the Thresher', dizzy: 'Dizzy', eliteDown: 'Wat is down', rest: 'Rest', rested: 'Rested. Your flasks are full.', cart: "Hob's cart",
   left: (n: number) => (n === 0 ? 'Nobody left' : n === 1 ? '1 group left' : `${n} groups left`), down: 'Group down', lost: 'They went back to work',
   cleared: ['The field is quiet', 'Catch your breath.'], again: (n: number) => ['They are back', n === 1 ? 'And they brought friends.' : 'Back to work, all of them.'],
-  dead: 'You went down', deadNote: { cart: 'You wake up by the cart.', candles: 'You wake up by the candles.', horse: 'You wake up by the fire in The Spare Horse. Somebody carried you.' }, up: 'Get up',
+  dead: 'You went down', deadNote: { cart: 'You wake up by the cart.', candles: 'You wake up by the candles.', horse: 'You wake up by the fire in The Spare Horse. Somebody carried you.', wayside: 'You wake up by the road.', ada: "You wake up on Ada's bench. The beans are done.", hill: 'You wake up on the bench on Mill Hill.', stairs: 'You wake up at the bottom of the stairs.' } as Record<HomeId, string>,
+  /** where you can go back to, once you have rested there */
+  home: { cart: "Hob's cart", candles: 'Three Candles', horse: 'The Spare Horse', wayside: 'The wayside', ada: "Ada's bench", hill: 'Mill Hill', stairs: 'The chapel stairs' } as Record<HomeId, string>, sit: 'Sit down', goTo: (n: string) => `Go to ${n}`, goHint: 'Click a place where you have rested and you are there.', goBusy: 'Not while they are after you', goHeld: 'They stand there again. Clear it first.', up: 'Get up',
 
-  chart: { you: 'You', rest: 'Rest and fill up', folk: 'People at work', elite: 'Wat', quiet: 'Quiet now', mark: 'Your mark', chest: 'Chest', new: 'Has work for you', back: 'Where to go next', way: 'Way out', board: 'The board', smith: 'Smith', trade: 'Trader', inn: 'The Spare Horse', hint: 'Click to set a mark, click it again to take it off.', close: 'Close' },
+  chart: { you: 'You', rest: 'Rest and fill up', folk: 'People at work', bugs: 'Beetles', elites: { kingsacre: 'Wat', upper: 'The Beadle, the Miller', vault: 'The Old Queen' } as Partial<Record<LandId, string>>, elite: 'Somebody with a name', quiet: 'Quiet now', mark: 'Your mark', chest: 'Chest', new: 'Has work for you', back: 'Where to go next', way: 'Way out', board: 'The board', smith: 'Smith', trade: 'Trader', inn: 'The Spare Horse', hint: 'Click to set a mark, click it again to take it off.', close: 'Close' },
   how: { title: (c: string) => `How a ${c} fights`, go: 'Into the field' },
   roster: { title: 'Characters', nobody: 'Nobody here yet.', room: 'Room for one more', level: (n: number) => `Level ${n}`, time: (s: number) => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} min played` : `${(s / 3600).toFixed(1)} h played`), worn: 'Weapon in hand', drop: 'Delete', sure: (n: string) => `Delete ${n}?`, yes: 'Delete', no: 'Keep', full: 'There is room for six. Delete one to make another.' },
   create: { title: 'Who are you?', cls: 'Class', name: 'Name', look: 'Looks', body: 'Body', bodies: ['Man', 'Woman'], build: 'Build', builds: ['Lean', 'Even', 'Broad'], tall: 'Height', talls: ['Short', 'Middling', 'Tall'], face: 'Face', hair: 'Hair', beard: 'Beard', none: 'None', skin: 'Skin', hue: 'Hair colour', cloth: 'Cloth colour', helm: 'Helmet', armour: 'Armour', colours: 'Colours', show: ['Show', 'Hide'] as const, surprise: 'Surprise me', done: 'That is me', turn: 'Drag to turn, scroll to come closer' },

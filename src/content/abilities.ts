@@ -12,18 +12,18 @@ export type AbilityId =
 /** need = Guard or Aim you must have, cost = what it takes. moves = every move that belongs to it, the first one starts it */
 export type AbilityDef = { cls: Cls; key: SkillKey; lvl: number; cool: number; need?: number; cost?: number; moves: string[] };
 export const ABILITIES: Record<AbilityId, AbilityDef> = {
-  rush: { cls: 'warden', key: 'q', lvl: 1, cool: 7, moves: ['rush', 'rushEnd'] }, hook: { cls: 'warden', key: 'q', lvl: 4, cool: 8, moves: ['hook', 'reel'] }, lowwall: { cls: 'warden', key: 'q', lvl: 13, cool: 9, moves: ['lowwall', 'shove'] },
-  banner: { cls: 'warden', key: 'e', lvl: 1, cool: 16, need: 35, cost: 35, moves: ['banner'] }, dare: { cls: 'warden', key: 'e', lvl: 7, cool: 14, moves: ['dare'] }, oath: { cls: 'warden', key: 'e', lvl: 16, cool: 22, need: 25, cost: 25, moves: ['oath'] },
-  judgement: { cls: 'warden', key: 'r', lvl: 1, cool: 3, need: 40, moves: ['judgement'] }, gate: { cls: 'warden', key: 'r', lvl: 10, cool: 18, need: 30, cost: 30, moves: ['gate'] }, last: { cls: 'warden', key: 'r', lvl: 20, cool: 45, moves: ['last'] },
-  bright: { cls: 'cantor', key: 'q', lvl: 1, cool: 8, moves: ['bright'] }, knell: { cls: 'cantor', key: 'q', lvl: 4, cool: 9, moves: ['knell'] }, under: { cls: 'cantor', key: 'q', lvl: 13, cool: 10, moves: ['under'] },
-  refrain: { cls: 'cantor', key: 'e', lvl: 1, cool: 11, moves: ['refrain'] }, lullaby: { cls: 'cantor', key: 'e', lvl: 7, cool: 15, moves: ['lullaby'] }, round: { cls: 'cantor', key: 'e', lvl: 16, cool: 24, moves: ['round'] },
-  choir: { cls: 'cantor', key: 'r', lvl: 1, cool: 34, moves: ['choir'] }, requiem: { cls: 'cantor', key: 'r', lvl: 10, cool: 40, moves: ['requiem'] }, discord: { cls: 'cantor', key: 'r', lvl: 20, cool: 38, moves: ['discord'] },
-  pull: { cls: 'reaver', key: 'q', lvl: 1, cool: 8, moves: ['pull'] }, cut: { cls: 'reaver', key: 'q', lvl: 4, cool: 9, moves: ['cut1', 'cut2', 'cut3'] }, flense: { cls: 'reaver', key: 'q', lvl: 13, cool: 9, moves: ['flense'] },
-  blood: { cls: 'reaver', key: 'e', lvl: 1, cool: 15, moves: ['blood'] }, feint: { cls: 'reaver', key: 'e', lvl: 7, cool: 12, moves: ['feint'] }, trophy: { cls: 'reaver', key: 'e', lvl: 16, cool: 18, moves: ['trophy'] },
-  headsman: { cls: 'reaver', key: 'r', lvl: 1, cool: 12, moves: ['headsman'] }, harvest: { cls: 'reaver', key: 'r', lvl: 10, cool: 32, moves: ['harvest'] }, swing: { cls: 'reaver', key: 'r', lvl: 20, cool: 24, moves: ['swing'] },
-  weather: { cls: 'harrier', key: 'q', lvl: 1, cool: 8, moves: ['weather'] }, nail: { cls: 'harrier', key: 'q', lvl: 4, cool: 7, moves: ['nail'] }, lime: { cls: 'harrier', key: 'q', lvl: 13, cool: 12, moves: ['lime'] },
-  ground: { cls: 'harrier', key: 'e', lvl: 1, cool: 7, moves: ['ground'] }, wire: { cls: 'harrier', key: 'e', lvl: 7, cool: 11, moves: ['wire'] }, strawman: { cls: 'harrier', key: 'e', lvl: 16, cool: 19, moves: ['strawman'] },
-  yard: { cls: 'harrier', key: 'r', lvl: 1, cool: 9, need: 30, moves: ['yard'] }, hawk: { cls: 'harrier', key: 'r', lvl: 10, cool: 30, moves: ['hawk'] }, quiver: { cls: 'harrier', key: 'r', lvl: 20, cool: 36, moves: ['quiver'] },
+  rush: { cls: 'warden', key: 'q', lvl: 1, cool: 7, moves: ['rush', 'rushEnd'] }, hook: { cls: 'warden', key: 'q', lvl: 3, cool: 8, moves: ['hook', 'reel'] }, lowwall: { cls: 'warden', key: 'q', lvl: 12, cool: 9, moves: ['lowwall', 'shove'] },
+  banner: { cls: 'warden', key: 'e', lvl: 1, cool: 16, need: 35, cost: 35, moves: ['banner'] }, dare: { cls: 'warden', key: 'e', lvl: 5, cool: 14, moves: ['dare'] }, oath: { cls: 'warden', key: 'e', lvl: 15, cool: 22, need: 25, cost: 25, moves: ['oath'] },
+  judgement: { cls: 'warden', key: 'r', lvl: 1, cool: 3, need: 40, moves: ['judgement'] }, gate: { cls: 'warden', key: 'r', lvl: 8, cool: 18, need: 30, cost: 30, moves: ['gate'] }, last: { cls: 'warden', key: 'r', lvl: 19, cool: 45, moves: ['last'] },
+  bright: { cls: 'cantor', key: 'q', lvl: 1, cool: 8, moves: ['bright'] }, knell: { cls: 'cantor', key: 'q', lvl: 3, cool: 9, moves: ['knell'] }, under: { cls: 'cantor', key: 'q', lvl: 12, cool: 10, moves: ['under'] },
+  refrain: { cls: 'cantor', key: 'e', lvl: 1, cool: 11, moves: ['refrain'] }, lullaby: { cls: 'cantor', key: 'e', lvl: 5, cool: 15, moves: ['lullaby'] }, round: { cls: 'cantor', key: 'e', lvl: 15, cool: 24, moves: ['round'] },
+  choir: { cls: 'cantor', key: 'r', lvl: 1, cool: 34, moves: ['choir'] }, requiem: { cls: 'cantor', key: 'r', lvl: 8, cool: 40, moves: ['requiem'] }, discord: { cls: 'cantor', key: 'r', lvl: 19, cool: 38, moves: ['discord'] },
+  pull: { cls: 'reaver', key: 'q', lvl: 1, cool: 8, moves: ['pull'] }, cut: { cls: 'reaver', key: 'q', lvl: 3, cool: 9, moves: ['cut1', 'cut2', 'cut3'] }, flense: { cls: 'reaver', key: 'q', lvl: 12, cool: 9, moves: ['flense'] },
+  blood: { cls: 'reaver', key: 'e', lvl: 1, cool: 15, moves: ['blood'] }, feint: { cls: 'reaver', key: 'e', lvl: 5, cool: 12, moves: ['feint'] }, trophy: { cls: 'reaver', key: 'e', lvl: 15, cool: 18, moves: ['trophy'] },
+  headsman: { cls: 'reaver', key: 'r', lvl: 1, cool: 12, moves: ['headsman'] }, harvest: { cls: 'reaver', key: 'r', lvl: 8, cool: 32, moves: ['harvest'] }, swing: { cls: 'reaver', key: 'r', lvl: 19, cool: 24, moves: ['swing'] },
+  weather: { cls: 'harrier', key: 'q', lvl: 1, cool: 8, moves: ['weather'] }, nail: { cls: 'harrier', key: 'q', lvl: 3, cool: 7, moves: ['nail'] }, lime: { cls: 'harrier', key: 'q', lvl: 12, cool: 12, moves: ['lime'] },
+  ground: { cls: 'harrier', key: 'e', lvl: 1, cool: 7, moves: ['ground'] }, wire: { cls: 'harrier', key: 'e', lvl: 5, cool: 11, moves: ['wire'] }, strawman: { cls: 'harrier', key: 'e', lvl: 15, cool: 19, moves: ['strawman'] },
+  yard: { cls: 'harrier', key: 'r', lvl: 1, cool: 9, need: 30, moves: ['yard'] }, hawk: { cls: 'harrier', key: 'r', lvl: 8, cool: 30, moves: ['hawk'] }, quiver: { cls: 'harrier', key: 'r', lvl: 19, cool: 36, moves: ['quiver'] },
 };
 export const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 /** the three for one key, in the order they open */

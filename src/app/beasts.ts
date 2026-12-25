@@ -1,6 +1,6 @@
 /** The small animals of a place: hares in the grass, crows on the stubble, sheep on the hill, hens in the yard, the dog and the cat. Only to be looked at (and scratched behind the ears); the rules know nothing of them. */
 import { height, land, pondD, resolve } from '../sim/field';
-import { clamp, damp, hyp, TAU, turn, wrap } from '../sim/math';
+import { clamp, damp, hyp, lerp, ss, TAU, turn, wrap } from '../sim/math';
 import { add, qmul, qx, qy, qz, rot, type Q, type V } from '../anim/v3';
 import type { Show } from './show';
 
@@ -24,7 +24,24 @@ export class Beasts {
   /** walk ahead without going through anything */
   private go(b: Beast, dt: number, wet = 0.6) { if (b.v < 0.02) return; const p = { x: b.x + Math.sin(b.a) * b.v * dt, z: b.z + Math.cos(b.a) * b.v * dt }, x = p.x, z = p.z, B = land.bounds; resolve(p, 0.3); if (hyp(p.x - x, p.z - z) > b.v * dt * 0.5 || pondD(p.x, p.z) < wet || p.x < B.x0 + 1 || p.x > B.x1 - 1 || p.z < B.z0 + 1 || p.z > B.z1 - 1) { b.a += rnd(1.2, 2.4) * (Math.random() < 0.5 ? 1 : -1); return; } b.x = p.x; b.z = p.z; b.gait += b.v * dt; }
   frame(dt: number) {
-    const w = this.w, L = w.st.world.loose, dark = w.st.world.dark; if (!L.full || !w.st.there || land.inside && !land.nooks?.length) return; this.joy = Math.max(0, this.joy - dt); this.cry -= dt; if (!land.inside) { for (const b of this.hares) this.hare(b, dt); if (dark < 0.75) for (const b of this.crows) this.crow(b, dt); for (const b of this.sheep) this.ewe(b, dt, dark); for (const b of this.hens) this.hen(b, dt, dark); } this.friends(dt);
+    const w = this.w, L = w.st.world.loose, dark = w.st.world.dark; if (!L.full || !w.st.there || (land.inside && !land.nooks?.length)) return; this.joy = Math.max(0, this.joy - dt); this.cry -= dt; if (!land.inside) { for (const b of this.hares) this.hare(b, dt); if (dark < 0.75) for (const b of this.crows) this.crow(b, dt); for (const b of this.sheep) this.ewe(b, dt, dark); for (const b of this.hens) this.hen(b, dt, dark); } this.friends(dt);
+  }
+
+  // ------------------------------------------------------------------ Dora, wherever she stands: at the cart, in the poppies, in front of a cart on a road
+  private chew = 0;
+  /** Four legs, one after the other at a walk, two and two when she runs. The hoof stays where it stands while the rest of her goes past it */
+  private legs(at: (o: V) => V, q: Q, step: number, walk: number, run: number, drop: number) {
+    const L = L_(this.w), long = lerp(1.35, 3.1, run), stay = lerp(0.62, 0.36, run), up = lerp(0.13, 0.34, run), reach = (long * stay) / 2, U = 0.38, D = 0.445;
+    for (let i = 0; i < 4; i++) {
+      const s = i % 2 ? 1 : -1, fore = i > 1, z = fore ? 0.41 : -0.45, beat = lerp([0, 0.5, 0.25, 0.75][i]!, [0, 0.12, 0.42, 0.56][i]!, run), p = (step / long + beat) % 1, on = p < stay, u = on ? p / stay : (p - stay) / (1 - stay), hz = walk * (on ? reach * (1 - 2 * u) : reach * (2 * ss(0, 1, u) - 1)), hy = walk * (on ? 0 : up * Math.sin(Math.PI * u)) - 0.84 - drop + 0.002, l = Math.min(hyp(hz, hy), U + D - 0.004), f = Math.atan2(hz, -hy), k = Math.acos(clamp((U * U + l * l - D * D) / (2 * U * l), -1, 1)), a = f + (fore ? k : -k), tz = Math.sin(f) * l, ty = -Math.cos(f) * l, kz = Math.sin(a) * U, ky = -Math.cos(a) * U, b = Math.atan2(tz - kz, ky - ty);
+      L.hold(fore ? 'mule_fore' : 'mule_hind', at([s * 0.13, 0.84, z]), qmul(q, qx(-a)), 1); L.hold('mule_shin', at([s * 0.13, 0.84 + ky, z + kz]), qmul(q, qx(-b)), 1);
+    }
+  }
+  /** step = metres she has walked so far. pack = she has her things on her back. run = 0 at a walk, 1 when nobody will catch her */
+  dora(x: number, z: number, a: number, step = 0, pack = true, run = 0) {
+    const L = L_(this.w), t = this.w.time, y = height(x, z), walk = step > 0 ? 1 : 0, beat = (step / lerp(1.35, 3.1, run)) * TAU, bob = walk * lerp(Math.abs(Math.sin(beat)) * 0.024 - 0.02, 0.05 + Math.sin(beat - 1) * 0.09, run), q = qmul(qy(a), qmul(qx(walk * run * Math.sin(beat + 0.4) * 0.13), qz(Math.sin(beat) * 0.02 * walk * (1 - run)))), at = (o: V): V => { const p = rot(q, o); return [x + p[0], y + bob + p[1], z + p[2]]; }, d = hyp(x - this.w.heroP[0], z - this.w.heroP[2]);
+    /* she eats what she can reach, and looks up when you come */ const eats = !walk && Math.sin(t * 0.23) > -0.1 && d > 4.5; this.chew = damp(this.chew, eats ? 1 : 0, 2.6, 1 / 60); const side = !walk && d < 9 ? clamp(wrap(Math.atan2(this.w.heroP[0] - x, this.w.heroP[2] - z) - a), -0.8, 0.8) * (1 - this.chew) : Math.sin(t * 0.7) * 0.05, down = 1.15 * this.chew + (walk ? lerp(0.12 + Math.sin(beat * 2 + 0.6) * 0.07, -0.25 + Math.sin(beat) * 0.16, run) : 0.05) + (this.chew > 0.6 ? Math.sin(t * 8) * 0.03 : 0);
+    this.legs(at, q, step, walk, run, bob); L.hold('mule', [x, y + bob, z], q, 1); L.hold('mule_head', at([0, 1.36 - 0.16 * this.chew, 0.8 + 0.12 * this.chew]), qmul(q, qmul(qy(side), qx(down))), 1); L.hold('mule_tail', at([0, 1.03, -0.62]), qmul(q, qmul(qx(run * (0.9 + 0.2 * Math.sin(beat))), qz(Math.sin(t * 2.3) * 0.16 + (Math.sin(t * 0.9) > 0.8 ? Math.sin(t * 13) * 0.3 : 0)))), 1); if (pack) L.hold('mule_pack', [x, y + bob, z], q, 1); this.w.st.marks.press(x, z, 0.7, 0.92);
   }
 
   // ------------------------------------------------------------------ hares sit still until you are close, then they are gone

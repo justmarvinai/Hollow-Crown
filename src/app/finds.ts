@@ -14,7 +14,7 @@ const SHAPE = (k: Kind): LooseKind => (k === 'weapon' ? 'parcel' : k === 'charm'
 /** how high the light stands over a find: nothing below epic, and only a legendary piece has the tall amber column */
 const BEAM: Record<Rarity, [number, number, number]> = { 0: [0, 0, 0], 1: [0, 0, 0], 2: [0, 0, 0], 3: [2.6, 0.42, 0.55], 4: [8.5, 0.6, 1.05] };
 
-const WANTED: Col = [1.35, 1.22, 0.86], LARGE = { waybill: 1.5, hammer: 1.35, comb: 1.5, bogbean: 1.3, bale: 1.1, lute: 1.25, hat: 1.3, tag: 1.5, pick: 1.15, sickle: 1.35, rod: 1 }, LOOKS: Partial<Record<keyof typeof LARGE, LooseKind>> = { pick: 'find_pick', sickle: 'find_sickle', rod: 'find_rod' };
+const WANTED: Col = [1.35, 1.22, 0.86], LARGE = { waybill: 1.5, hammer: 1.35, comb: 1.5, bogbean: 1.3, bale: 1.1, lute: 1.25, hat: 1.3, tag: 1.5, pick: 1.15, sickle: 1.35, rod: 1, clock: 1.3, mule: 1 }, LOOKS: Partial<Record<keyof typeof LARGE, LooseKind>> = { pick: 'find_pick', sickle: 'find_sickle', rod: 'find_rod' };
 export class Finds {
   /** how far each chest's lid is open */ private lid = new Map<string, number>(); private down = new Set<number>();
   constructor(private w: Show) {}
@@ -30,7 +30,7 @@ export class Finds {
     }
     // what somebody has asked for: a pale gold light over it that nothing else has, so that it can be found in tall barley
     for (const f of g.finds) {
-      if (!near(f.x, f.z, 38)) continue; const y = height(f.x, f.z) + 0.03, hang = f.what === 'comb' ? 0.02 : 0, pulse = 0.8 + 0.2 * Math.sin(t * 2.1 + f.n * 2); w.st.marks.press(f.x, f.z, f.what === 'bogbean' ? 0.2 : 0.75, 0.95); L.put(LOOKS[f.what] ?? (f.what as LooseKind), f.x, y + hang, f.z, f.ry, 0, 0, LARGE[f.what]);
+      if (!near(f.x, f.z, 38)) continue; const y = height(f.x, f.z) + 0.03, hang = f.what === 'comb' ? 0.02 : 0, pulse = 0.8 + 0.2 * Math.sin(t * 2.1 + f.n * 2); w.st.marks.press(f.x, f.z, f.what === 'bogbean' ? 0.2 : 0.75, 0.95); if (f.what === 'mule') { w.live.beasts.dora(f.x, f.z, f.ry); if (Math.random() < dt * 2) fx.star([f.x + (Math.random() - 0.5) * 1.2, y + 0.4 + Math.random() * 1.1, f.z + (Math.random() - 0.5) * 0.8], 0.4, 1, WANTED, 0.35); continue; } L.put(LOOKS[f.what] ?? (f.what as LooseKind), f.x, y + hang, f.z, f.ry, 0, 0, LARGE[f.what]);
       fx.glows.show({ x: f.x, y: y + 0.25, z: f.z, size: 1.5, a: 0.3 * pulse, c: WANTED }); for (const [q, lit] of [[0.5, 0.46], [0.16, 0.9]] as const) fx.glows.show({ x: f.x, y: y + 1.5, z: f.z, vx: 0, vy: 0.01, vz: 0, size: q, len: 3.2 / q, a: lit * pulse, c: WANTED, shape: 11 }); if (Math.random() < dt * 5) { const a = Math.random() * 6.28, o = Math.random() * 0.4; fx.star([f.x + Math.sin(a) * o, y + 0.15 + Math.random() * 0.5, f.z + Math.cos(a) * o], 0.3, 1, WANTED, 0.3); }
     }
     for (const d of g.spoils.lying) {

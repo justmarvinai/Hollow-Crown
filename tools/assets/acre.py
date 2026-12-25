@@ -25,8 +25,8 @@ def sheaves(rg, at, way, L=1.15, k=14):
     return g
 
 
-def wain():
-    """the wagon that carries a whole field home. Six metres of it, x is along, the shafts point to -x"""
+def wain(drawn=False, load=True):
+    """the wagon that carries a whole field home. Six metres of it, x is along, the shafts point to -x. drawn = somebody is holding them up, load = there is something on it"""
     rg = np.random.default_rng(12); g = []; W, L0, L1, F = .92, -2.75, 2.85, 1.25
     for x, R, z in ((-1.85, .72, 1.14), (1.75, .96, 1.18)):
         for s in (-1, 1): g += wheel((x, R + .06, s * z), R, s * .1 + x)
@@ -46,7 +46,8 @@ def wain():
                 for q in (-1, 1): g.append(sculpt(lambda p: ell(p, (.017, .034, .013)), (-.03, -.05, -.02), (.03, .05, .02), .020, BRASS * 1.1, M_BRASS, .6, Frame(A(x + .0 + k * .040, y + .01 * k + q * .026, z + s * .008), A(x + .08 + k * .040, y + .01 * k + q * .075, z + s * .008), (0, 0, s))))
     # ladders at both ends, the shafts, a chain
     for x, d in ((L0, -1), (L1, 1)): g += [timber((x, F + .05, z), (x + d * .55, F + 1.95, z), .075, .06, 100 + z * 3 + d, OAK) for z in (-.72, 0, .72)] + [timber((x + d * .55 * t, F + .05 + 1.9 * t, -.86), (x + d * .55 * t, F + .05 + 1.9 * t, .86), .055, .055, 110 + t * 7 + d, OAK * 1.05) for t in (.25, .5, .75, .98)]
-    g += [timber((L0 + .3, .98, s * .42), (-5.6, .16, s * .50), .10, .09, 120 + s, OAK * .95) for s in (-1, 1)] + [timber((-4.1, .52, -.50), (-4.1, .52, .50), .08, .07, 123, OAK)]
+    g += [timber((L0 + .3, .98, s * .42), (-5.6, 1.22 if drawn else .16, s * .50), .10, .09, 120 + s, OAK * .95) for s in (-1, 1)] + [timber((-4.1, 1.1 if drawn else .52, -.50), (-4.1, 1.1 if drawn else .52, .50), .08, .07, 123, OAK)]
+    if not load: return join(g)
     # the load: rows crosswise, more in the middle
     y = F + .16
     for lay in range(7):

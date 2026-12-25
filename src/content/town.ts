@@ -5,17 +5,18 @@ import type { MateId } from './mates';
 import type { OfficerId } from './duel';
 import type { DishId, FishId, MatId, ToolId } from './trades';
 import type { LandId, PlaceId } from '../sim/land';
-import { roadX } from '../sim/lands/kingsacre';
+import { ADA, roadX, BARN, MILL } from '../sim/lands/upper';
+import type { RunnerId } from './happen';
 
-export type FolkId = 'crewe' | 'harm' | 'nell' | 'grete' | 'jost' | 'gerrit' | 'alys' | 'ansel' | 'berta' | 'rolf' | 'peck' | 'clem' | 'sib' | 'edda' | 'tam' | MateId;
-export type QuestId = 'wages' | 'count' | 'hammer' | 'wax' | 'cloth' | 'map' | 'lute' | 'marsh' | 'apples' | 'tags' | 'slate' | 'ledger' | 'reeve' | 'ore' | 'stone' | 'sickle' | 'rod' | 'pan' | 'axle';
-export const QUEST_IDS: QuestId[] = ['wages', 'count', 'reeve', 'apples', 'tags', 'slate', 'ledger', 'hammer', 'cloth', 'wax', 'marsh', 'map', 'lute', 'ore', 'stone', 'axle', 'sickle', 'rod', 'pan'];
+export type FolkId = 'crewe' | 'harm' | 'nell' | 'grete' | 'jost' | 'gerrit' | 'alys' | 'ansel' | 'berta' | 'rolf' | 'peck' | 'clem' | 'sib' | 'edda' | 'tam' | 'ada' | 'lene' | RunnerId | MateId;
+export type QuestId = 'wages' | 'count' | 'hammer' | 'wax' | 'cloth' | 'map' | 'lute' | 'marsh' | 'apples' | 'tags' | 'slate' | 'ledger' | 'reeve' | 'ore' | 'stone' | 'sickle' | 'rod' | 'pan' | 'axle' | 'barn' | 'mill' | 'book' | 'clock' | 'mule';
+export const QUEST_IDS: QuestId[] = ['wages', 'count', 'reeve', 'apples', 'tags', 'slate', 'ledger', 'hammer', 'cloth', 'wax', 'barn', 'mill', 'book', 'clock', 'mule', 'marsh', 'map', 'lute', 'ore', 'stone', 'axle', 'sickle', 'rod', 'pan'];
 
 /** what somebody does with their hands. The clips are in poses/town.ts */
-export type Doing = 'stand' | 'write' | 'cross' | 'hammer' | 'trunk' | 'fold' | 'grind' | 'point' | 'wait' | 'guard' | 'wipe' | 'sit' | 'lute' | 'drink' | 'sweep' | 'wash' | 'bucket' | 'peg' | 'pick' | 'lean' | 'rest' | 'sew';
+export type Doing = 'stand' | 'write' | 'cross' | 'hammer' | 'trunk' | 'fold' | 'grind' | 'point' | 'wait' | 'guard' | 'wipe' | 'sit' | 'lute' | 'drink' | 'sweep' | 'wash' | 'bucket' | 'peg' | 'pick' | 'lean' | 'rest' | 'sew' | 'beans' | 'crouch' | 'knead' | /* only on the way here, see app/road.ts */ 'lead' | 'drive' | 'rouse';
 export type Spot = { land: LandId; x: number; z: number; face: number; doing: Doing; /** which way they look when you come, instead of turning round */ still?: boolean };
 /** where they are. The first spot whose condition holds counts; none = not in town. `after` = a quest that is done, `from` = one that has at least been taken */
-export const FOLK: Record<FolkId, { spots: (Spot & { after?: QuestId; pick?: [QuestId, string] })[]; /** only says a line in passing */ passing?: boolean }> = {
+export const FOLK: Record<FolkId, { spots: (Spot & { after?: QuestId; pick?: [QuestId, string]; /** only once this has been done */ deed?: string })[]; /** only says a line in passing */ passing?: boolean }> = {
   crewe: { spots: [{ land: 'cross', x: 24.5, z: -8.98, face: -0.12, doing: 'write' }] },
   harm: { spots: [{ land: 'cross', x: 13.3, z: -13.15, face: 0.38, doing: 'hammer', after: 'hammer' }, { land: 'cross', x: 14.9, z: -11.3, face: 0.1, doing: 'cross' }] },
   nell: { spots: [{ land: 'cross', x: -21.7, z: 2.2, face: 0.5, doing: 'fold', after: 'cloth' }, { land: 'cross', x: -4.7, z: -29.9, face: 0.7, doing: 'trunk' }] },
@@ -31,6 +32,13 @@ export const FOLK: Record<FolkId, { spots: (Spot & { after?: QuestId; pick?: [Qu
   sib: { spots: [{ land: 'cross', x: -7.75, z: 20.55, face: 0.1, doing: 'wash' }], passing: true },
   edda: { spots: [{ land: 'cross', x: 12.3, z: 6.6, face: 1.0, doing: 'bucket' }], passing: true },
   tam: { spots: [{ land: 'horse', x: -0.7, z: 0.42, face: 1.77, doing: 'drink' }], passing: true },
+  // further up, and those who came down from there
+  ada: { spots: [{ land: 'upper', x: ADA[0] + 0.05, z: ADA[1] + 0.06, face: 0.03, doing: 'beans' }] },
+  lene: { spots: [{ land: 'cross', x: -15.4, z: 3.6, face: 0.35, doing: 'knead', deed: 'lene' }, { land: 'upper', x: MILL[0] + 1.7, z: MILL[1] + 5.3, face: 0.2, doing: 'wait', deed: 'mill' }] },
+  bette: { spots: [{ land: 'cross', x: 18.4, z: -4.6, face: -0.9, doing: 'sweep', deed: 'r:bette' }], passing: true },
+  joss: { spots: [{ land: 'cross', x: 19.1, z: -11.2, face: -0.5, doing: 'lean', deed: 'r:joss' }], passing: true },
+  hanne: { spots: [{ land: 'cross', x: -18.6, z: 11.2, face: 0.5, doing: 'fold', deed: 'r:hanne' }], passing: true },
+  orrin: { spots: [{ land: 'cross', x: 2.6, z: 30.2, face: -0.4, doing: 'guard', deed: 'r:orrin' }], passing: true },
   // until they come along they have something to do in the field. From then on this is their table in the inn, whenever they are not walking next to you
   hob: { spots: [{ land: 'horse', x: -5.62, z: 0.34, face: 0.7, doing: 'rest', after: 'apples' }, { land: 'kingsacre', x: -29.5, z: -4.4, face: -1.97, doing: 'pick' }] },
   maud: { spots: [{ land: 'horse', x: -4.04, z: 0.48, face: -0.87, doing: 'sew', after: 'tags' }, { land: 'kingsacre', x: -25.9, z: -24.9, face: -1.9, doing: 'lean' }] },
@@ -47,17 +55,18 @@ export const SEATED: ReadonlySet<Doing> = new Set(['trunk', 'sit', 'lute', 'drin
 export const SPOTS: { id: 'board' | 'stash'; land: LandId; x: number; z: number; r: number }[] = [{ id: 'board', land: 'cross', x: 5.4, z: -8, r: 1.9 }, { id: 'stash', land: 'horse', x: -6.5, z: 3.4, r: 1.5 }];
 
 // ------------------------------------------------------------------ what people ask of you
-export type FindId = 'waybill' | 'hammer' | 'comb' | 'bogbean' | 'bale' | 'lute' | 'hat' | 'tag' | 'pick' | 'sickle' | 'rod';
+export type FindId = 'waybill' | 'hammer' | 'comb' | 'bogbean' | 'bale' | 'lute' | 'hat' | 'tag' | 'pick' | 'sickle' | 'rod' | 'clock' | 'mule';
 export type Goal =
   | { k: 'talk'; who: FolkId; /** or somebody else who would take it */ or?: FolkId }
-  | { k: 'find'; what: FindId; at: [number, number, number][]; /** only there once this group is down */ from?: string; place: PlaceId }
+  | { k: 'find'; what: FindId; /** the West Fields if nothing is said */ land?: LandId; at: [number, number, number][]; /** only there once this group is down */ from?: string; place: PlaceId }
   | { k: 'packs'; n: number }
   | { k: 'pack'; id: string; place: PlaceId }
   | { k: 'places'; of: PlaceId[] }
+  | { /** something that is done once and for all, and where */ k: 'deed'; id: string; land: LandId; x: number; z: number; place: PlaceId }
   | { /** have so much of it in the pouch. Whoever asked takes it when you talk to them next */ k: 'gather'; mats: [MatId | 'fish', number][] }
   | { /** win the duel with this officer */ k: 'duel'; id: OfficerId };
 export type Pay = { coins?: number; xp: number; /** one thing for your class */ item?: { rare: 2 | 3; kind?: 'weapon' | 'charm' }; /** something hot */ food?: [DishId, number] };
-export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through the story */ main?: boolean; after?: QuestId | QuestId[]; /** only once you have put down this many groups together */ along?: [MateId, number]; goals: Goal[]; pay: Pay }> = {
+export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through the story */ main?: boolean; after?: QuestId | QuestId[]; /** only once you have put down this many groups together */ along?: [MateId, number]; /** only once this has happened */ deed?: string; goals: Goal[]; pay: Pay }> = {
   wages: { who: 'crewe', main: true, goals: [{ k: 'talk', who: 'crewe' }, { k: 'find', what: 'waybill', at: [[-43.6, 4.6, 0.6]], place: 'orchard' }, { k: 'talk', who: 'crewe' }], pay: { coins: 66, xp: 90 } },
   count: { who: 'crewe', main: true, after: 'wages', goals: [{ k: 'packs', n: 5 }, { k: 'talk', who: 'crewe' }], pay: { coins: 60, xp: 160, item: { rare: 3 } } },
   reeve: { who: 'crewe', main: true, after: 'count', goals: [{ k: 'duel', id: 'reeve' }, { k: 'talk', who: 'crewe' }], pay: { coins: 120, xp: 260 } },
@@ -71,6 +80,12 @@ export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through th
   marsh: { who: 'alys', goals: [{ k: 'find', what: 'hat', at: [[32.6, 11.4, 0.4]], from: 'barley', place: 'barley' }, { k: 'talk', who: 'alys' }], pay: { xp: 110, item: { rare: 2, kind: 'weapon' } } },
   map: { who: 'jost', goals: [{ k: 'places', of: ['gate', 'floor', 'barley', 'orchard', 'pond', 'candles'] }, { k: 'talk', who: 'jost' }], pay: { coins: 40, xp: 100 } },
   lute: { who: 'rolf', goals: [{ k: 'find', what: 'lute', at: [[-40.4, -30.6, 0.9]], place: 'candles' }, { k: 'talk', who: 'rolf', or: 'berta' }], pay: { xp: 90 } },
+  // what changes the duel. Crewe only mentions it, and nobody has to come back and tell him
+  barn: { who: 'crewe', after: 'count', goals: [{ k: 'pack', id: 'tithe', place: 'tithe' }, { k: 'deed', id: 'barn', land: 'upper', x: BARN[0], z: BARN[1] + 5.9, place: 'tithe' }], pay: { xp: 170 } },
+  mill: { who: 'crewe', after: 'count', goals: [{ k: 'pack', id: 'mill', place: 'mill' }, { k: 'deed', id: 'mill', land: 'upper', x: MILL[0], z: MILL[1] + 4.3, place: 'mill' }], pay: { xp: 170 } },
+  book: { who: 'crewe', after: 'count', goals: [{ k: 'deed', id: 'wheel', land: 'vault', x: 22.9, z: 7.4, place: 'store' }, { k: 'deed', id: 'book', land: 'vault', x: -0.2, z: -22.2, place: 'desk' }, { k: 'talk', who: 'crewe' }], pay: { coins: 40, xp: 200 } },
+  clock: { who: 'ada', deed: 'gate', goals: [{ k: 'find', what: 'clock', land: 'upper', at: [[29.9, 21.2, 0.4]], place: 'tithe' }, { k: 'talk', who: 'ada' }], pay: { coins: 12, xp: 150, item: { rare: 2, kind: 'charm' } } },
+  mule: { who: 'hob', deed: 'gate', after: ['apples', 'wages'], goals: [{ k: 'find', what: 'mule', land: 'upper', at: [[-44.6, 5.6, 1.2]], from: 'poppies', place: 'poppies' }, { k: 'talk', who: 'hob' }], pay: { xp: 150 } },
   // the four trades: a tool, and somebody who has a use for what it brings in
   ore: { who: 'harm', after: 'hammer', goals: [{ k: 'find', what: 'pick', at: [[12.7, -8.9, 0.5]], place: 'floor' }, { k: 'gather', mats: [['iron', 5]] }, { k: 'talk', who: 'harm' }], pay: { coins: 20, xp: 120 } },
   stone: { who: 'peck', after: 'ore', goals: [{ k: 'gather', mats: [['peridot', 1]] }, { k: 'talk', who: 'peck' }], pay: { coins: 40, xp: 120 } },
@@ -84,25 +99,33 @@ export const TOOLS: Record<ToolId, [QuestId, number]> = { pick: ['ore', 1], axe:
 /** the cheapest ones go first when somebody just wants a fish */
 export const ANY_FISH: FishId[] = ['gudgeon', 'perch', 'tench', 'eel', 'pike'];
 /** the way to an officer: a place in the open country where you go through, and where you stand when you come back */
-export const LAIRS: Record<OfficerId, { land: LandId; to: LandId; x: number; z: number; r: number; back: [number, number, number] }> = { reeve: { land: 'kingsacre', to: 'acre', x: roadX(-44), z: -44, r: 2.6, back: [roadX(-42.4), -42.4, 0] } };
+export const LAIRS: Record<OfficerId, { land: LandId; to: LandId; x: number; z: number; r: number; back: [number, number, number] }> = { reeve: { land: 'upper', to: 'acre', x: roadX(-47), z: -47, r: 2.8, back: [roadX(-44.6), -44.6, 0] } };
 /** what a finished quest does for good. Grete's draught heals more, Jost marks the chests, Rolf's whistle is a charm of its own */
 export const DRAUGHT = 15;
 /** what the first evening with each of them leaves behind: what you find gets better, your flasks do */
+/** what changes the duel, in the order it is told */
+export const FIELDWORK = ['barn', 'mill', 'book'] as const;
+export type FieldWork = (typeof FIELDWORK)[number];
+/** the mule carries this much more for you */
+export const MULE = 6;
 export const THANKS = { paid: 8, ill: 6, slate: 60 };
 
 // ------------------------------------------------------------------ the board: three small jobs, new every day
 export type Job = { k: 'kind'; kind: FoeKind; n: number } | { k: 'chests'; n: number } | { k: 'pack'; id: string; place: PlaceId } | { k: 'elite' };
 export const JOBS: { job: Job; coins: number; xp: number }[] = [
   { job: { k: 'kind', kind: 'harvester', n: 8 }, coins: 18, xp: 40 }, { job: { k: 'kind', kind: 'levy', n: 5 }, coins: 20, xp: 45 }, { job: { k: 'kind', kind: 'birdscarer', n: 2 }, coins: 18, xp: 40 }, { job: { k: 'chests', n: 3 }, coins: 15, xp: 35 },
+  { job: { k: 'pack', id: 'sixpenny', place: 'sixpenny' }, coins: 26, xp: 70 }, { job: { k: 'pack', id: 'marl', place: 'marl' }, coins: 26, xp: 70 }, { job: { k: 'pack', id: 'chapel', place: 'chapel' }, coins: 28, xp: 75 },
   { job: { k: 'pack', id: 'pond', place: 'pond' }, coins: 18, xp: 40 }, { job: { k: 'pack', id: 'candles', place: 'candles' }, coins: 22, xp: 50 }, { job: { k: 'pack', id: 'gate', place: 'gate' }, coins: 22, xp: 50 }, { job: { k: 'pack', id: 'orchard', place: 'orchard' }, coins: 20, xp: 45 }, { job: { k: 'elite' }, coins: 34, xp: 70 },
 ];
-/** each day pays a little more, as everything else does */
-export const JOB_GROW = 0.2;
+/** each round pays a little more, as everything else does, up to so many rounds */
+export const JOB_GROW = 0.2, JOB_TOP = 4;
+/** the first job that takes you to the Upper Fields, and the last. They only hang there when the way is open */
+export const FAR_JOBS = new Set(['sixpenny', 'marl', 'chapel']);
 
 // ------------------------------------------------------------------ The Spare Horse
-export type MealId = 'soup' | 'beef' | 'tart';
+export type MealId = 'soup' | 'beef' | 'tart' | 'loaf';
 /** one at a time, until the day is over. per = more for each level you have */
-export const MEALS: Record<MealId, { cost: number; gives: [StatId, number, number] }> = { soup: { cost: 8, gives: ['vit', 14, 3] }, beef: { cost: 10, gives: ['critd', 22, 0] }, tart: { cost: 12, gives: ['find', 22, 0] } };
+export const MEALS: Record<MealId, { cost: number; gives: [StatId, number, number]; /** only once this has been done */ deed?: string }> = { soup: { cost: 8, gives: ['vit', 14, 3] }, beef: { cost: 10, gives: ['critd', 22, 0] }, tart: { cost: 12, gives: ['find', 22, 0] }, loaf: { cost: 11, gives: ['cool', 9, 0], deed: 'mill' } };
 export const BED = 4, DYE = 12;
 
 // ------------------------------------------------------------------ Harm's forge

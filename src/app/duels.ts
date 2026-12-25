@@ -6,7 +6,7 @@ import { TOWN_TEXT } from '../content/text/town';
 import { TEXT } from '../content/text';
 import { kindOfText, nameOf } from '../content/text/names';
 import { ITEMS } from '../content/text/items';
-import { LAIRS } from '../content/town';
+import { FIELDWORK, LAIRS } from '../content/town';
 import { TONE } from '../content/items';
 import type { LandId } from '../sim/field';
 import { Duel, type Fighter } from '../sim/duel';
@@ -39,7 +39,7 @@ export class Duels {
   private async me() { const g = this.g; g.ring.you = { pic: await g.mugshot(), name: g.who.name || TEXT.classes[g.who.cls].name, cls: g.who.cls }; }
   /** everybody takes their place, and he hasn't noticed yet */
   private async build(quick = false) { const g = this.g, f = g.fight; g.bout?.end(); await g.show.band.ready(); const d = new Duel(f, { rows: this.rows, seed: Math.floor(Math.random() * 1e6), auto: g.set.auto, quick, wait: !quick }); for (const q of d.us) this.rows[q.who as Who] = q.row; g.bout = new Bout(g.show, d); f.ev.length = 0; }
-  private page() { const g = this.g, d = g.bout!.d, O = OFFICER[this.id], him = d.boss; this.lift = 0.19; this.line.open(this.told ? T.retell : O.land, { name: O.name, mug: g.ring.mug(him), lvl: d.lvl, intro: this.told ? T.retellNote : O.intro, weak: d.him.weak, note: this.told && g.fight.story.beaten[this.id]?.told === g.fight.day ? T.retold : undefined }, this.people(), { row: (w) => this.row(w), bring: (w, on) => void this.bring(w, on), change: (w) => this.change(w), start: () => this.start(), away: () => this.leave() }); }
+  private page() { const g = this.g, d = g.bout!.d, O = OFFICER[this.id], him = d.boss; this.lift = 0.19; this.line.open(this.told ? T.retell : O.land, { name: O.name, mug: g.ring.mug(him), lvl: d.lvl, intro: this.told ? T.retellNote : O.intro, weak: d.him.weak, work: FIELDWORK.map((w) => { const on = d.before[w], X = TOWN_TEXT.journal.work.short[w]; return [X[on ? 1 : 0], on]; }), note: this.told && g.fight.story.beaten[this.id]?.told === g.fight.day ? T.retold : undefined }, this.people(), { row: (w) => this.row(w), bring: (w, on) => void this.bring(w, on), change: (w) => this.change(w), start: () => this.start(), away: () => this.leave() }); }
   private people(): Person[] {
     const g = this.g, f = g.fight, d = g.bout!.d, you = d.us[0]!, far = (q: Fighter) => { const A = ARM_DUEL[q.arm!]; return !!(A.far || A.long); }, pic = (s: Skill, mine: boolean) => { const e = h('div', 'pic3'); if (mine) { const u = h('u'); u.setAttribute('style', tile(f.hero.cls, s as TileName)); e.append(u); } else e.append(glyph(TRICK_SIGN[s as keyof typeof TRICK_SIGN] ?? 'star')); return e; };
     const three = (L: readonly Skill[], mine: boolean, q?: Fighter) => L.map((s) => ({ pic: pic(s, mine), name: skillName(s), cost: SKILL_DUEL[s].spend ? T.all : T.cost(q ? d.cost(q, s) : SKILL_DUEL[s].cost), text: SKILL_LINE[s] })), w = f.gear.worn.weapon;

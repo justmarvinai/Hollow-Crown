@@ -101,22 +101,22 @@ A weapon type is a layer of its own (`src/content/arms.ts`): chain, heavy, pace,
 
 ### Abilities
 
-Nine per class. Three are on your keys, one each for Q, E and R, next to the left-click chain and right-click heavy. The first three are there from the start, the others open at levels 4, 7, 10, 13, 16 and 20. All of them work with every weapon of the class.
+Nine per class. Three are on your keys, one each for Q, E and R, next to the left-click chain and right-click heavy. The first three are there from the start, the others open at levels 3, 5, 8, 12, 15 and 19. All of them work with every weapon of the class.
 
 | | Q | E | R |
 |---|---|---|---|
 | Warden | **Shield Rush**: carries people along, into walls | **Plant the Banner**: you take less near it, Guard fills | **Judgement**: spends all Guard on one blow |
-| | **Hook and Chain** (4): drags one over, or you to them if they are too big | **Come On, Then** (7): everybody nearby goes for you, softer | **The Gate Comes Down** (10): a gate nobody walks through |
-| | **Low Wall** (13): walk forward behind your weapon | **Sworn** (16): half of every blow is owed for later, hurting people pays it off | **Last One Standing** (20): you can't go down for a while |
+| | **Hook and Chain** (3): drags one over, or you to them if they are too big | **Come On, Then** (5): everybody nearby goes for you, softer | **The Gate Comes Down** (8): a gate nobody walks through |
+| | **Low Wall** (12): walk forward behind your weapon | **Sworn** (15): half of every blow is owed for later, hurting people pays it off | **Last One Standing** (19): you can't go down for a while |
 | Cantor | **Bright Note**: jumps from one to the next | **Refrain**: plays the last chord again | **Full Choir**: every swing rings like a chord |
-| | **Knell** (4): a ring that interrupts and slows | **Lullaby** (7): they nod off, the first blow hits hard | **Requiem** (10): heals, burns, and gets you up once |
-| | **Held Note** (13): a beam | **Round** (16): chords and Qs are sung twice | **Discord** (20): they fight each other |
+| | **Knell** (3): a ring that interrupts and slows | **Lullaby** (5): they nod off, the first blow hits hard | **Requiem** (8): heals, burns, and gets you up once |
+| | **Held Note** (12): a beam | **Round** (15): chords and Qs are sung twice | **Discord** (19): they fight each other |
 | Reaver | **Reap**: drags everyone in, then cuts | **Blood Up**: health for speed and healing hits | **Headsman**: leap; a kill gives it back |
-| | **Three Cuts** (4): three dashes that cut | **Feint** (7): the next blow misses, then everything is critical | **Red Harvest** (10): Momentum stays full, kills extend it |
-| | **Flense** (13): a thrown blade that comes back | **Trophy** (16): mark one; their death readies everything | **The Long Swing** (20): one loaded swing, stronger for everybody it hits |
+| | **Three Cuts** (3): three dashes that cut | **Feint** (5): the next blow misses, then everything is critical | **Red Harvest** (8): Momentum stays full, kills extend it |
+| | **Flense** (12): a thrown blade that comes back | **Trophy** (15): mark one; their death readies everything | **The Long Swing** (19): one loaded swing, stronger for everybody it hits |
 | Harrier | **Bad Weather**: arrows come down where you point and slow people | **Give Ground**: leap back, three arrows on the way, nothing touches you | **Clothyard**: spends all Aim on one arrow through everybody |
-| | **Nailed Down** (4): an arrow through the coat holds somebody for 2.5 s | **Rabbit Wire** (7): the first four people to cross it fall and take 25% more | **The Hawk** (10): comes down on whoever you shoot, ten seconds long |
-| | **Quicklime** (13): a cloud that burns; nobody in it can see to swing | **Straw Man** (16): they go for him instead of you, then he bursts | **Empty the Quiver** (20): six seconds of shooting a third faster |
+| | **Nailed Down** (3): an arrow through the coat holds somebody for 2.5 s | **Rabbit Wire** (5): the first four people to cross it fall and take 25% more | **The Hawk** (8): comes down on whoever you shoot, ten seconds long |
+| | **Quicklime** (12): a cloud that burns; nobody in it can see to swing | **Straw Man** (15): they go for him instead of you, then he bursts | **Empty the Quiver** (19): six seconds of shooting a third faster |
 
 The banner, chords, Refrain, Sworn, Requiem and Round also work for companions.
 
@@ -180,7 +180,7 @@ Reaching an officer cuts to a separate arena built from that zone, at eye level 
 
 ### The Reeve and the Long Acre
 
-He stands in the last uncut field behind the north tollgate, late in the afternoon. A load of sheaves is tied to his maul. Every sheaf makes his blows a tenth harder.
+He stands in the last uncut field at the north end of the Upper Fields, late in the afternoon. A load of sheaves is tied to his maul. Every sheaf makes his blows a tenth harder.
 
 | Phase | Weak to | What it is about |
 |---|---|---|
@@ -188,7 +188,7 @@ He stands in the last uncut field behind the north tollgate, late in the afterno
 | **2. All Hands** | blunt, pierce | He cuts the whole field down in one go. The harvesters who stood in it bring him sheaves until you stop them. He ties one of you up; Guard, and the rope slips off. He threshes: five blows in time, five presses |
 | **3. The Last Sheaf** | light, pierce | Dusk. The piece of crown in his chest lies open and crownwort breaks out of the ground. It wants you to do the same thing again: repeat your last command and a flower opens on you, at three you go hollow for a turn and carry a sheaf to him. In the end he names one of you the last sheaf. That blow kills whoever takes it unprepared |
 
-What M8 adds outside changes this: a burnt barn means no straw armour, freed threshers mean no harvesters, his ledger shows three moves instead of one.
+What you did outside changes this, see *Field work* under Kingsacre: a burnt barn means no straw armour, an open mill means nobody comes when he calls, his ledger shows three moves instead of one.
 
 **Afterwards** you find a piece of crown, grown into his chest. In The Spare Horse people want to hear how it went: telling it is fighting it again, as often as you like, and paid once a day.
 
@@ -250,7 +250,7 @@ Six regions around one town, joined by roads and gates. Each is wide enough to w
 
 | Region | Levels | Light and look | Found there |
 |---|---|---|---|
-| **Kingsacre** | 1–7 | July afternoon; barley, poppies, dry-stone walls, windmills | Hollowed harvesters, levies, scarecrows, crop beetles |
+| **Kingsacre** | 1–8 | July afternoon; barley, poppies, dry-stone walls, windmills | Hollowed harvesters, levies, scarecrows, crop beetles |
 | **Hartwood** | 7–13 | Morning sun through old oaks; bluebells, deer rides | Beaters, hounds, stags gone wrong, poachers |
 | **The Low Fen** | 13–19 | *Dark zone.* Mist, lanterns, black water, reeds | Eel-men, bog candles, ferry dead, leeches |
 | **The Chalk Downs** | 19–25 | High wind, white cliffs, thyme and harebells; a tournament that never ended | Lancers, squires, pavilion guards, giant hares |
@@ -262,6 +262,78 @@ Six regions around one town, joined by roads and gates. Each is wide enough to w
 **After the ending**, your choice changes the kingdom's *weather and colours*, not its map. If the crown is destroyed, the same places get rain, weeds, duller fields and fewer flowers, and Harrow Cross has new conversations. This uses the settings every region already has, so it costs little.
 
 **Harrow Cross** is the town. It begins half empty, and people you help move in. The inn is called The Spare Horse.
+
+### Kingsacre, the whole region (M8)
+
+The road from Harrow Cross runs north through three stretches. Each is its own land in `src/sim/lands/`, joined by gates. Going back is always possible.
+
+| Land | Levels | What it is |
+|---|---|---|
+| **The West Fields** | 1–5 | Everything built up to M7: six places, Wat on the Threshing Floor, Hob's cart |
+| **The Upper Fields** | 4–8 | Behind the Old Tollgate. A windmill on a hill, a tithe barn, a village nobody works in any more, a chapel. The road ends at the Long Acre, and that is where the Reeve is now |
+| **The Undercroft** | 6–8 | The cellar under the chapel, where the tithe was stored. The side dungeon |
+
+**The first ten minutes.** A new character starts on the grain cart, asleep on the sacks. Dunstan leads the mule, Hob talks, somebody is mowing by the road. The way here takes 41 seconds in nine shots (`src/app/road.ts`), held `Space` skips it, and nobody sees it twice. Then three small groups come at the cart, and Hob helps with two of them:
+
+- Each control shows up once, at the moment you need it, and goes away as soon as you have used it: walk, strike, dodge, heavy blow, ability, flask, pick up, bag.
+- The very first blow that is about to hit you nearly stops for up to two and a half seconds, so that there is time to find `Space`.
+- Whoever goes down gets up again beside the cart, and one fewer comes. Nobody gets stuck here.
+- Hob leaves to look for Dunstan. That is why he isn't there when you come back, and why he stands in Penny Orchard later.
+- A coat is left behind, the first thing to put on. Level 2 comes with the last group.
+
+The rules are in `src/sim/morning.ts`, the numbers and places in `src/content/morning.ts`. Characters from before M8 count as having been through it.
+
+**The Upper Fields.** Seven places:
+
+| Place | What is there | The question |
+|---|---|---|
+| **The Tithe Barn** | The Beadle and his levies in front of the doors | Him or his men first? |
+| **Pask's Mill** | The Miller on top of the hill, six people locked in behind him | Where does the millstone roll? |
+| **Sixpenny** | A row of cottages. Sackmen carry everything out, Ada Stint shells beans in her doorway | Round the sack, or through it? |
+| **The Red Piece** | A fallow field full of poppies. Seven scarecrows, three of them only that, and never the same three | Which one is standing too still? |
+| **The Chapel of Ease** | A graveyard, a sexton, the stairs down | Who is tying them back up? |
+| **The Marl Pit** | Good ore, a pond, a nest of beetles. One way down, its walls are too steep | One big blow or many small ones? |
+| **Acre Gate** | The last group before the Reeve | Everything at once |
+
+**Who is new**
+
+| Enemy | Role | The question it asks |
+|---|---|---|
+| Sackman | hold | Carries a sack in front of him: a quarter of the damage gets through from there. Go round him, or hit it with heavy blows until it bursts. The flour hides everybody in it for a moment |
+| Scarecrow | ambush | Hangs on its pole until you are close. Hit it first and it takes double |
+| Crop beetle | swarm | Six or more, quick, and hardly any health. A heavy blow turns them on their backs |
+
+**Elites.** Wat makes three with these two:
+
+- **The Beadle** has a long staff and a whistle. While two of his levies stand he takes 60 % less. His signature is *The Line*: they come at you in a row with their spears down, with one gap in it.
+- **The Miller** carries a millstone. His signature is letting go of it: it rolls, comes back from walls, and if it finds him on the way he is down for four seconds.
+- **The Old Queen** lives in the Undercroft. She charges, and if there is a pillar behind you she gets stuck in it. She digs herself in and comes up where you stand.
+- **Roaming** ones have a name and one or two of four habits: *quick*, *stubborn* (doesn't flinch), *with bees*, *loud* (calls two more at half health). Every day one walks about in each of the two fields, always in another place. They leave a rare thing or better.
+
+**Field work.** The three things that change the duel, all optional:
+
+| What you do | Where | What the Reeve does without it |
+|---|---|---|
+| Burn the tithe barn | Beat the Beadle, then put a light to the straw in the doors | Starts without his armour |
+| Open the mill | Beat the Miller, then lift the bar off the doors | Calls for all hands, and nobody comes. That turn is lost |
+| Find his ledger | At the end of the Undercroft, behind the Old Queen | You see his next three moves |
+
+They stand in the journal under *Before the Reeve*, and the page before the duel shows them. **Leaving them out pays**: for each one you didn't do he leaves another epic piece, and if the barn is still there when he falls the town eats from it: meals at The Spare Horse cost half, for good.
+
+**Two events that come back**
+
+- **The tithe wagon**: once a day six people pull a loaded wagon up the road to the barn, with levies beside it. Stop it on the way and the load is yours. If it gets there it's gone until tomorrow. Once the barn has burnt down they pull it on to Acre Gate, straight to the Reeve.
+- **Somebody still running**: a person who isn't hollow hides behind something while hollowed stand round it. Get rid of those and they tell you something, give you what they have and go to town, where you meet them again. There are four of them, on different days, and nobody hides twice.
+
+**To stop and look at**: a bench on Mill Hill. Sit down with `F` and the camera comes down to you and goes round slowly for as long as you like: first the mill and the castle behind you, then everything below. Any key gets you up (`src/app/bench.ts`).
+
+**Things to find there**: six more papers, six more dolls, three drawings and four hiding places, some of them in the Undercroft. Together with the West Fields that is 47.
+
+**Going back.** Every fire, bench or bed you have rested at is a sign on the large map. Click it and you are there, as long as nobody is after you. The Three Candles belong to the people who stand there: after a night they are back, and you have to deal with them again before you can rest or go there.
+
+**Levels.** Enemies keep up with you inside the range of their land: 1 to 5 in the West Fields, 4 to 8 further up, 6 to 8 in the Undercroft. A group you haven't met yet goes up when you do. Beyond the top of the range you simply are stronger. At the same level people further up also take more and hit harder (`stern` in the lands: a third in the Upper Fields, half as much again below the chapel).
+
+**How long and how hard.** Experience is laid out so that somebody who does most of what is here meets the Reeve at level 8 or 9 (`LEVELS` in `src/content/nodes.ts`). `tests/arc.test.ts` plays all twenty groups in order with every class, wearing what it finds, and watches three things: the level at the end, that nobody is more than one level above the people up here, and that holding the button isn't enough everywhere. The Beadle beats everybody who only holds the button.
 
 ### Harrow Cross, as built in M5
 
@@ -327,7 +399,7 @@ A day takes 26 real minutes: twenty light ones from six to half past eight, six 
 
 - **Night changes the picture and nothing else.** You see as far, enemies hit as hard, everybody in town stays up for you. A warm light goes with you, lanterns, fires and windows come on, fireflies and crickets are out.
 - **Dawn** brings new goods to the traders, new jobs to the board, full chests, and ends your meal. It brings nobody back.
-- **The field starts over** when everybody in it is down, or when you sleep at the inn. Then they are all back and two levels stronger. After the last one falls the sky hurries through to seven in the morning in six seconds, so you see why.
+- **The field starts over** when everybody in it is down, or when you sleep at the inn. Then they are all back and one level stronger, up to the ceiling of that field. After the last one falls the sky hurries through to seven in the morning in six seconds, so you see why.
 
 ## Items
 
@@ -425,7 +497,7 @@ Measured with bots at level 9, everybody else at the same level: +20 on everythi
 
 - Level cap 40; the story ends around 36. Every level gives a skill point, 2 of your main stat and 3 Vitality. It also heals you, fills your flasks and throws people within 4.5 m off balance.
 - Experience to the next level: 30 + 18 × level + 2 × level². People below your level teach less.
-- Until Kingsacre is finished (M8), it grows with the days: everybody there is two levels higher each morning.
+- When a field fills up again everybody in it is one level higher than before, up to a ceiling: 5 in the West Fields, 8 in the Upper Fields and the Undercroft.
 - **Health and blows of enemies** bend upwards with their level (`HARDER` in `src/sim/fight.ts`), because gear, levels and panes multiply each other. Measured with bots: somebody of your own level in ordinary gear is as hard at 30 as at 1, and a full window makes you clearly stronger without making it easy.
 - Zones have fixed level ranges, so coming back strong feels strong. Enemies never level with you; only Crown Tiers scale.
 - Companions share your level.

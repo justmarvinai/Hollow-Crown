@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M7, M7.1 and M7.2 are finished and wait for your test.** Next is M8, after your GO.
+**Now: M8 is finished and waits for your test.** Next is M9 (Hartwood), after your GO.
 
 ## Part one: make it feel right
 
@@ -111,8 +111,15 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 
 ### M8: Kingsacre
 *The quality bar for everything after.*
-- The whole first region: prologue, story, side areas, dungeon, secrets, elites, events
-- Field work, so what you do outside changes the Reeve's duel
+- [x] The prologue: asleep on a grain cart, then the attack, with every control shown once when you need it
+- [x] The Upper Fields: tithe barn, windmill, village, poppy field, chapel, marl pit and the gate to the Long Acre
+- [x] The Undercroft below the chapel, the first dungeon
+- [x] Sackmen, scarecrows, crop beetles; the Beadle, the Miller, the Old Queen and named strangers who roam
+- [x] Field work, so what you do outside changes the Reeve's duel
+- [x] Two events that come back: the tithe wagon, and somebody still running
+- [x] Five new quests, new secrets, travel from fire to fire, and a town that changes after what you did
+- [x] Levels that fit the region: enemies keep up with you inside the range of their field
+- [x] From your feedback: fishing works with every weapon and every piece of gear
 
 **Done when** it plays as a finished two-hour game from title screen to the Reeve's fall.
 

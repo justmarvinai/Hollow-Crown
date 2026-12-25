@@ -5,6 +5,7 @@ import { ARMS, type ArmId } from '../src/content/arms';
 import { MOVES, type FoeKind } from '../src/content/moves';
 import { Fight, STEP, type Ev, type Foe, type Input } from '../src/sim/fight';
 import { Gear, starter } from '../src/sim/gear';
+import { clear, route } from '../src/sim/path';
 import { Growth } from '../src/sim/growth';
 import { WEAPONS } from '../src/content/items';
 
@@ -47,6 +48,13 @@ export const careful: Bot = (g) => {
   if (n && n.left < 0.3) {
     i.light = false; const many = near.filter((x) => x.left < 0.45).length > 1 || !!n.f.atk!.spin; i.ax = n.f.x; i.az = n.f.z; if (!block || many || h.move === A.chain[A.chain.length - 1]) { if (A.loop && h.move === A.loop.move && !n.f.atk!.heavy) { i.heavy = true; return i; } if (n.left < 0.12) i.press.dash = true; const a = Math.atan2(h.x - n.f.x, h.z - n.f.z) + (n.f.atk!.spin ? 0.2 : 1.1); i.mx = Math.sin(a); i.mz = Math.cos(a); } else { i.heavy = true; i.mx = i.mz = 0; if (h.move !== A.heavy && n.left < 0.2) i.press.heavy = true; }
   } return i;
+};
+/** the same person, but they find their way round walls and pillars. goal = who to look for while nobody is awake */
+export const around = (bot: Bot, goal: (f: Foe) => boolean = () => false): Bot => {
+  let way: [number, number][] = [], look = 0; return (g, t) => {
+    const h = g.hero, i = bot(g, t), any = g.foes.some((f) => f.awake), f = g.foes.filter((q) => (any ? q.awake : q.alive && !q.mock && goal(q))).sort((x, y) => Math.hypot(x.x - h.x, x.z - h.z) - Math.hypot(y.x - h.x, y.z - h.z))[0]; if (!f || (any && clear(h, f))) return i;
+    if ((look -= STEP) <= 0) { look = 0.5; way = route(h, f) ?? []; } while (way.length > 1 && Math.hypot(way[0]![0] - h.x, way[0]![1] - h.z) < 0.5) way.shift(); const [tx, tz] = way[0] ?? [f.x, f.z], l = Math.hypot(tx - h.x, tz - h.z) || 1; i.mx = (tx - h.x) / l; i.mz = (tz - h.z) / l; if (Math.hypot(f.x - h.x, f.z - h.z) > 2.2) i.light = false; return i;
+  };
 };
 /** somebody with this weapon type in hand, starter gear otherwise */
 export const armed = (cls: Cls, arm?: ArmId) => { const g = new Gear(cls), w = starter(cls); if (arm) w.weapon = { ...w.weapon!, base: Object.keys(WEAPONS).find((b) => WEAPONS[b]!.arm === arm)! }; g.worn = w; return g; };

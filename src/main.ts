@@ -5,6 +5,7 @@ import './ui/town.css';
 import './ui/party.css';
 import './ui/trades.css';
 import './ui/duel.css';
+import './ui/ride.css';
 import { Game } from './app/game';
 import { TEXT } from './content/text';
 import { picture, sky } from './ui/art';

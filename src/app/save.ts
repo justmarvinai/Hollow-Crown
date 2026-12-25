@@ -10,7 +10,7 @@ import { checkGrown, type Grown } from '../sim/growth';
 import { checkTold, FRESH, TRACK, type Told } from '../sim/story';
 import { TIME } from '../content/time';
 
-export const VERSION = 9, SLOTS = 6;
+export const VERSION = 10, SLOTS = 6;
 export type Character = { id: string; look: Look; /** mornings since the start, how often the field has started over, and the hour */ day: number; round: number; clock: number; home: HomeId; seen: PlaceId[]; /** squares of the map already walked, one line for each region */ walked: Partial<Record<LandId, string>>; mark: Mark | null; /** what they have been asked to do and what they did */ told: Told; /** what they wear and carry */ gear: Owned; /** level, experience, panes and which ability sits on which key */ grown: Grown; /** who has joined, what they wear and know, and who of them comes along */ company: Kept; /** the four trades, what they have cooked, found and used up today */ craft: Crafted; /** chests already opened today */ opened: PlaceId[]; secs: number; at: number };
 /** a pin on the map */
 export type Mark = { land: LandId; at: [number, number] };
@@ -36,6 +36,8 @@ export const MOVE: Record<number, (s: any) => any> = {
   7: (s) => ({ ...s, v: 8, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => (c?.told && typeof c.told === 'object' ? { ...c, told: { ...c.told, beaten: {} } } : c)) }),
   // before the trades: a piece could be worked over five times. Now it goes to twenty in smaller steps, so the old ones count double
   8: (s) => { const up = (i: any) => (i && typeof i === 'object' && i.up > 0 ? { ...i, up: Math.min(10, i.up * 2) } : i), all = (L: any) => (Array.isArray(L) ? L.map(up) : L), worn = (w: any) => (w && typeof w === 'object' ? Object.fromEntries(Object.entries(w).map(([k, i]) => [k, up(i)])) : w); return { ...s, v: 9, box: all(s.box), list: (Array.isArray(s.list) ? s.list : []).map((c: any) => { if (!c || typeof c !== 'object') return c; const own = c.company?.own; return { ...c, craft: null, ...(c.gear && typeof c.gear === 'object' ? { gear: { ...c.gear, bag: all(c.gear.bag), worn: worn(c.gear.worn), pouch: {} } } : {}), ...(own && typeof own === 'object' ? { company: { ...c.company, own: Object.fromEntries(Object.entries(own).map(([k, m]: [string, any]) => [k, m && typeof m === 'object' && m.worn ? { ...m, worn: worn(m.worn) } : m])) } } : {}) }; }) }; },
+  // before the Upper Fields: the Reeve stood right behind the tollgate. Whoever was sent to him has the way open, and hears about the barn, the mill and the book as well. Nobody has to ride on the cart again
+  9: (s) => ({ ...s, v: 10, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => { if (!c || typeof c !== 'object') return c; const t = c.told && typeof c.told === 'object' ? c.told : FRESH(), sent = !!t.at?.reeve || (Array.isArray(t.done) && t.done.includes('reeve')) || !!t.beaten?.reeve, fresh = { g: 0, got: [], n: 0 }; return { ...c, told: { ...t, deeds: ['cart', ...(sent ? ['gate', 'p:gate'] : [])], rested: ['cart', ...(c.home && c.home !== 'cart' ? [c.home] : [])], ...(sent ? { at: { ...t.at, barn: fresh, mill: fresh, book: fresh } } : {}) } }; }) }),
 };
 const places = (x: unknown): PlaceId[] => (Array.isArray(x) ? x : []).filter((p) => PLACE_IDS.includes(p));
 const num = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? x : d);

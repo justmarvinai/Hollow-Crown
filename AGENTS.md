@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M7 (The Duel: the Reeve), M7.1 (what the M6 playtest said) and M7.2 (Trades) are finished and wait for the user's test. M8 (Kingsacre, the whole region) starts after their GO.**
+**Current state: M1 to M8 are finished. M8 (Kingsacre, the whole region) waits for the user's test. M9 (Hartwood) starts after their GO.**
 
 ## Read first
 
@@ -49,7 +49,7 @@ npm run build && npm test
 npm run lab && C=reaver node tools/shoot.mjs tools/jumps.mjs 320 180 q=low
 ```
 
-`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. What a picture costs, played by a bot in the lab build (seconds, width, height; `AT=cross` or `AT=horse` for the town or the inn, `H=23` for the night, `CO=hob,maud` with companions, `LATE=hob,maud` lets them join while playing):
+`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. What a picture costs, played by a bot in the lab build (seconds, width, height; `AT=cross` or `AT=horse` for the town or the inn, `AT=upper` and `AT=vault` for the Upper Fields and the cellar, `AT=ride` for the prologue, `H=23` for the night, `CO=hob,maud` with companions, `LATE=hob,maud` lets them join while playing):
 
 ```bash
 npm run lab && node tools/perf.mjs 4 3440 1440
@@ -80,10 +80,10 @@ npm run lab && AT=duel node tools/perf.mjs 45 1720 720
 ```
 
 
-The whole game with real clicks and keys, from creating a character to continuing after a reload. Seven parts, one to three minutes each when they don't draw pictures (leave out the folder), two at the same time. `CLASS=0` to `3` picks who plays, `SIZE=1720x720` the window, `STACK=1` prints where an error came from:
+The whole game with real clicks and keys, from creating a character to continuing after a reload. Eight parts, one to four minutes each when they don't draw pictures (leave out the folder), two at the same time. `CLASS=0` to `3` picks who plays, `SIZE=1720x720` the window, `STACK=1` prints where an error came from. `ride` is the prologue with its lessons; `WHOLE=1` watches it to the end instead of skipping it. All other parts begin after it (`HC.game.first = false`):
 
 ```bash
-npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & PART=town node tools/tour.mjs & wait; PART=company node tools/tour.mjs & PART=duel node tools/tour.mjs & wait; PART=trades node tools/tour.mjs)
+npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & PART=town node tools/tour.mjs & wait; PART=company node tools/tour.mjs & PART=duel node tools/tour.mjs & wait; PART=trades node tools/tour.mjs & PART=ride node tools/tour.mjs & wait)
 ```
 
 Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow scikit-image fast-simplification soundfile`. Each script in `tools/assets/` writes into `assets/`; run at most two at once. The results are committed, because Blender can't run on Vercel.
@@ -91,7 +91,7 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | To change | Run in `tools/assets/` |
 |---|---|
 | Signs on the bar, crown, logo, orbs, pins | `python ui.py [piece …]` (all of it takes half a minute; `facet.py` is the carving). Frames, buttons and lines are vectors in `src/ui/cut.ts` and need no script |
-| The maps | After any change to a region, two steps: photograph it with `npm run lab && IN=kingsacre OUT=<folder> node tools/shoot.mjs tools/survey.mjs 512 512 q=high` (`cross`, `horse`; `PART=0/2` and `PART=1/2` share the work), then `node ../mapdata.mjs map.json && python map.py map.json <folder>`. For the town `node ../mapdata.mjs cross.json cross && python map.py cross.json <folder>`, for the inn `python map.py horse <folder>` |
+| The maps | After any change to a region, two steps: photograph it with `npm run lab && IN=kingsacre OUT=<folder> node tools/shoot.mjs tools/survey.mjs 512 512 q=high` (`upper`, `vault`, `cross`, `horse`; `PART=0/2` and `PART=1/2` share the work), then `node ../mapdata.mjs map.json && python map.py map.json <folder>`. For the others `node ../mapdata.mjs upper.json upper && python map.py upper.json <folder>`, the same with `vault` and `cross`: `node ../mapdata.mjs cross.json cross && python map.py cross.json <folder>`, for the inn `python map.py horse <folder>` |
 | Houses, stalls, the inn's room | `TOWN_CACHE=<folder> python town.py [name …]` (parts in `build.py`), then `python pack.py ../../assets/world/town.bin`. The folder keeps finished models, so one change takes seconds |
 | Townspeople | `python townsfolk.py <folder> [name …\|tools\|faces]`, then `pack.py`, then `slim.py` once. Who wears what is in `src/content/cast.ts` |
 | Hob and Maud | `python mates.py <folder> [hob\|maud\|hob_own\|maud_own]` (hat and scarf, own clothes; faces come from `townsfolk.py <folder> facem6 facef5`), then `pack.py`, then `slim.py` once. If a point of cloth hangs on the arm and tears into a spike, `python pack.py calm <file.bin>` puts it right without building again |
@@ -112,6 +112,10 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | Music | `python music.py [folder] [names]` |
 | Sound | `python sound.py [folder] [names]`; animals, town, work, water and fire `python outdoors.py [folder] [names]` |
 | Rocks, trees to fell, herbs, animals, hay, dolls, campfire, tools and everything else that lies about | `python wild.py <folder> [name,name]`, copy `wild.bin` to `assets/world/`, then `pack.py` it. Leaves have a name of their own (`tree_yew_leaf`). A new model also needs a number in `WILD` (`render/world.ts`) |
+| Everything in the Upper Fields and the Undercroft: Sixpenny, barn, mill, chapel (`crofts.py`), cellar (`cellar.py`), beetles and the Old Queen (`vermin.py`), the wagon with the tithe, millstone, clock (`haul.py`) | `FIELDS_CACHE=<folder> python fields.py [name …]`, then once `python pack.py ../../assets/world/fields.bin`. The folder keeps finished models |
+| Sackman, scarecrow, the Beadle, the Miller and what they carry | `python crew.py sackman\|scarecrow\|beadle\|miller\|tools <folder>`, then `pack.py`, then `slim.py` once |
+| The cart from the prologue, its broken wheel, Dunstan's hat, Dora | `python wild.py <folder> haycart,haywheel,oldhat,mule`, as above |
+| Sounds of the Upper Fields and the Undercroft, music of the Undercroft | `python acres.py ../../assets/sound [names]` |
 | Pictures of materials, dishes, tools | `python goods.py [name …] out=<folder>`, a folder that keeps all of them |
 
 Style lab (throwaway, not game code):
@@ -208,9 +212,17 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - `press.use` only counts while the hero has no move. In scripts, wait until they stand.
 - Which places have something is drawn once a day. In a test or a picture put the one you need into `g.wild.up` by hand.
 - Whoever has a new quest offers it before anything else. A tour that wants their service has to mark that quest as done first.
+- Hand work (`HANDS` in `content/moves.ts`) runs at its own speed, never at attack speed. The throw of a fishing line was once over before the float had landed for everybody with more than 8% attack speed, and no test had ever fished with fast gear. Test the trades with a quick hero as well.
 - Whatever is held with `F` has to work with the mouse button as well, and the other way round. For a day a fish could only be pulled in with the mouse although `F` had caught it.
 - Written directions in quests are checked by nobody. After moving something, or writing "east of", look at the coordinates: +x is east, +z is south.
 - Never make arrays, objects or closures per person and step in `sim/` or `anim/`. The browser cleans them up in the middle of a fight, and that was half of the stutter. The other half was the hero standing completely still for every hit (now they only slow down, `BITE` in `content/moves.ts`) and the resolution changing during fights (`app/pace.ts`).
+- Whatever stands tall in a new land belongs in `HOUSE` in `render/world.ts`, or it hides the hero. In the cellar whole fights went on behind a pillar.
+- New quests are experience. M8 brought five and everybody was level 13 where their enemies were 6; each single fight still passed its test. `tests/arc.test.ts` plays the whole region and would have said so. When it fails, look at `LEVELS` in `content/nodes.ts` before you touch single enemies.
+- A bot that is put down next to a group must walk first (a few seconds of nothing), or it brings a full charge from the last fight and one blow ends the next.
+- `tools/film.mjs` needs an end for moves that go on for ever: `perch:1.3`. Without it, it draws eight thousand pictures.
+- Whoever comes to help in a fight needs a way in: `entry()` in `sim/brutes.ts` looks for a place they can walk from. Otherwise they stand behind a wall and the fight never ends.
+- A companion who is `shy` isn't fought by anybody. Hob is, in the very first fight, so that Will Harker comes for you.
+- `Band.put` has to be awaited. People made from the same companion share one crowd; call `crowd.flush(0)` before another one is shown.
 - `tools/perf.mjs` needs 30 seconds and two companions before the slowest one per cent means anything.
 
 ## Finishing work

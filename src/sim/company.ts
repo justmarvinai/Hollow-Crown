@@ -28,12 +28,16 @@ export class Fellow {
   drop(id: string) { const k = KNACKS[id]!; if (!this.knacks.has(id)) return false; for (const o of knacksOf(this.who)) if (o.row === k.row && o.at >= k.at) this.knacks.delete(o.id); return true; }
 }
 export class Company {
-  all: Partial<Record<MateId, Fellow>> = {}; out: MateId[] = [];
+  all: Partial<Record<MateId, Fellow>> = {}; out: MateId[] = []; /** somebody who is only here for a moment and hasn't joined: nobody writes them down */ guest: Fellow | null = null;
   constructor(private home: Gear, from?: Kept) { if (from) { for (const w of MATE_IDS) if (from.own[w]) this.all[w] = new Fellow(w, from.own[w]!, home); this.out = from.out.filter((w) => this.all[w]).slice(0, COMPANY); } this.share(); }
   get kept(): Kept { return { own: Object.fromEntries(Object.entries(this.all).map(([w, f]) => [w, f.kept])), out: [...this.out] }; }
   /** everybody who has joined, in the order of the book */
   get met(): Fellow[] { return MATE_IDS.flatMap((w) => this.all[w] ?? []); }
   get with(): Fellow[] { return this.out.map((w) => this.all[w]!); }
+  /** everybody who stands beside you right now */
+  get beside(): Fellow[] { return this.guest ? [...this.with, this.guest] : this.with; }
+  /** what they own, without them having joined */
+  borrow(w: MateId | null, lvl: number) { if (!w) { this.guest = null; return; } const c = new Company(new Gear(this.home.cls)); c.join(w, lvl); this.guest = c.all[w]!; }
   is(w: MateId) { return this.out.includes(w); }
   fights(w: MateId) { return this.all[w]?.fights ?? 0; }
   /** somebody new. They bring what they own, made for the level you have */

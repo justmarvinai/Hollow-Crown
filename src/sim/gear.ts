@@ -1,5 +1,6 @@
 /** What a character owns and what it does for them. Pure arithmetic: no graphics, no words. */
 import { FIRST } from '../content/fit';
+import { MULE } from '../content/town';
 import { ARMOUR, BAG, CAP, CHARMS, CRIT, DRY, EDGE, GROW, kindOf, KINDS, LEAN, MAIN, PERCENT, POINT, POWER_IDS, POWERS, RARE, SETS, SET_IDS, SLOTS, SOAK, STALL, STATS, STAT_IDS, TRAITS, TRAIT_IDS, usersOf, WEAPONS, WEIGHT, type Kind, type PowerId, type Rarity, type SetId, type Slot, type StatId, type TraitId } from '../content/items';
 import type { ArmId } from '../content/arms';
 import { THEIRS } from '../content/mates';
@@ -113,7 +114,9 @@ export class Gear {
   gain(i: Item) { return gain(this.cls, this.worn, i, this.grew, this.can(i), !!this.arms); }
   /** everything there is to write down */
   get owned(): Owned { return { worn: this.worn, bag: this.bag, coins: this.coins, luck: this.luck, next: this.next, scrap: this.scrap, stalls: this.stalls, firsts: this.firsts, pouch: this.pouch }; }
-  get full() { return this.bag.length >= BAG; }
+  /** the mule carries some of it */ more = 0;
+  get room() { return BAG + this.more; }
+  get full() { return this.bag.length >= this.room; }
   get powers() { return new Set([...this.bag, ...Object.values(this.worn)].flatMap((i) => (i?.power ? [i.power] : []))); }
   /** counts towards luck. Call once for everything that drops */
   found(i: Item) { this.luck.dry = i.rare >= 3 ? 0 : this.luck.dry + 1; this.luck.gold = i.rare === 4 ? 0 : this.luck.gold + 1; }
@@ -195,7 +198,7 @@ export function checkItem(x: any): Item | null {
 /** whatever is missing or wrong is replaced by what everybody starts with */
 export function checkOwned(cls: Cls, x: any): Owned {
   const worn = starter(cls); for (const s of SLOTS) { const had = x?.worn && typeof x.worn === 'object', i = had ? checkItem(x.worn[s]) : null; if (i && itemKind(i.base) === kindOf(s) && fits(i, cls)) worn[s] = i; else if (had && BARE.has(s)) delete worn[s]; }
-  const bag = (Array.isArray(x?.bag) ? x.bag : []).map(checkItem).filter((i: Item | null): i is Item => !!i).slice(0, BAG); let next = whole(x?.next, 100, 1e9, 100); const ids = new Set<number>(Object.values(worn).map((i) => i!.id)); for (const i of bag) { if (ids.has(i.id) || i.id <= 0) i.id = next++; ids.add(i.id); next = Math.max(next, i.id + 1); }
+  const bag = (Array.isArray(x?.bag) ? x.bag : []).map(checkItem).filter((i: Item | null): i is Item => !!i).slice(0, BAG + MULE); let next = whole(x?.next, 100, 1e9, 100); const ids = new Set<number>(Object.values(worn).map((i) => i!.id)); for (const i of bag) { if (ids.has(i.id) || i.id <= 0) i.id = next++; ids.add(i.id); next = Math.max(next, i.id + 1); }
   const stalls: Owned['stalls'] = {}; for (const w of Object.keys(TRADERS) as TraderId[]) { const t = x?.stalls?.[w]; if (Array.isArray(t?.goods)) stalls[w] = { day: whole(t.day, 0, 1e6, 0), goods: t.goods.slice(0, TRADERS[w].goods).map(checkItem), sacks: whole(t.sacks, 0, 999, 0) }; }
   return { worn, bag, coins: whole(x?.coins, 0, 1e9, 0), luck: { dry: whole(x?.luck?.dry, 0, 999, 0), gold: whole(x?.luck?.gold, 0, 999, 0) }, next, scrap: whole(x?.scrap, 0, 1e6, 0), stalls, firsts: (Array.isArray(x?.firsts) ? x.firsts : []).filter((f: unknown) => typeof f === 'string').slice(0, 40), pouch: checkPouch(x?.pouch) };
 }

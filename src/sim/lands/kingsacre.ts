@@ -68,7 +68,7 @@ export const NOOKS: Nook[] = [
   ...K('doll', [-55.2, -43.2], [59.2, -43], [54.6, 43.6], [-55.4, 43.8], [45.4, -42.8], [50.6, 20.4], [-45, -25.4], [-55.4, 15.2], [12.6, 42.8], [22.6, -26.6], [2.2, -43.2], [-33.2, 43.6]),
   ...K('page', [31.2, -35.2], [-13.6, 32.8], [23.2, -31.2, 'draw2'], [-44.6, -33.6], [40.2, 13.2], [-36, 4.4], [18.4, 26.4]), ...K('dig', [-45.6, 39.6], [8.4, -4.6], [-19, -11], [-33.4, -21.8]),
   { id: 'bramble1', k: 'bramble', x: 57.2, z: -11.3, r: 2.6, wall: [54.3, -11.3, 61.4, -11.3, 0.75] }, { id: 'log1', k: 'log', x: 53.7, z: -41.2, ry: 0.06, r: 2.6, wall: [53.6, -38.6, 53.9, -45, 0.6] }, { id: 'boulder1', k: 'boulder', x: -53.4, z: -31.6, r: 2.5, wall: [-53.9, -31.6, -52.9, -31.6, 0.95], chest: true, gives: 'draw3' }, { id: 'sunk1', k: 'sunk', x: -35.9, z: 35.4, to: [-32, 34.6], gives: 'draw4' },
-  { id: 'page8', k: 'page', x: 58.6, z: -22.4, ry: 1 },
+  { id: 'page8', k: 'page', x: 58.6, z: -22.4, ry: 1 }, { id: 'lift1', k: 'lift', x: roadX(-45) + 1.9, z: -43.9, r: 1.9, need: 'gate', deed: 'gate' },
 ];
 /** things that break. Nobody misses them */
 const LITTER: ['crate' | 'pot' | 'sack', number, number][] = [
@@ -107,7 +107,7 @@ const W = ['wallA', 'wallB'], F = ['fenceA', 'fenceB', 'fenceA', 'fenceC'];
   put('shrine', -37, -32.4, 0, 1.3, 0.75); put('oakA', -42.4, -35.4, 0.4, 1.35, 0.8); for (let i = 0; i < 6; i++) { const a = -2.2 + i * 0.86 + (i > 2 ? 0.5 : 0); put('menhir' + (i % 2), -37 + Math.sin(a) * 7, -29 + Math.cos(a) * 6.4, a + 0.4, 0.9 + 0.2 * Math.sin(i * 4), 0.42); } put('rock1', -48.5, -24, 0.2, 1.4, 0.7); put('bushB', -50, -38, 2, 1.2, 0.9); put('bushA', -29, -38, 1, 1.1, 0.7);
   // ---- along the road and in the open
   for (const [x, z, a] of [[2.6, 41.6, 2.2], [roadX(-31) + 3.4, -31, 2.9], [29.6, -33.4, 0.6], [roadX(8) + 3.1, 8, 3]] as const) put('lamp', x, z, a, 1, 0.14); put('brazier', -7.4, -38.6, 0, 1, 0.36);
-  put('cart', -4.8, 39.4, 0.9, 1.15); SOLIDS.push({ x: -5.4, z: 38.9, x2: -4.2, z2: 40, r: 0.85 }); put('sign', roadX(11.6) - 2.6, 11.4, -0.3, 1, 0.18);
+  put('cart', -4.8, 39.4, 0.9, 1.15); PROPS[PROPS.length - 1]!.own = 'hobcart'; SOLIDS.push({ x: -5.4, z: 38.9, x2: -4.2, z2: 40, r: 0.85 }); put('sign', roadX(11.6) - 2.6, 11.4, -0.3, 1, 0.18);
   for (const [k, x, z, ry, s, r] of [['oakA', -15.5, -9.5, 0.4, 1.25, 0.75], ['oakB', 13.5, 31.5, 2, 1.15, 0.6], ['oakB', 12, -31.5, 1, 1.05, 0.6], ['oakA', 17, -5.6, 2.6, 1.05, 0.65], ['oakB', -50, 40, 3, 1.2, 0.62], ['rock1', -11.4, 2.6, 1, 1.5, 0.75], ['rock0', -10, 3.9, 0.3, 0.9, 0.4], ['rock2', -21, -13.6, 2, 1.7, 0.85], ['rock0', 8.9, -9.2, 2, 1.1, 0.5], ['rock2', 11.6, 16.6, 0.7, 1.2, 0.6], ['rock1', 15.8, 38, 0.2, 1.2, 0.58], ['rock0', -16.6, 20.2, 1, 1, 0.45], ['bushA', -8.6, 21, 1, 1, 0.7], ['bushB', 10.2, 23.6, 2, 0.95, 0.75], ['bushA', 21, -12, 0, 1, 0.7], ['bushB', -22.6, -36.6, 2, 1.2, 0.9], ['bushA', 18.6, 15.6, 0, 0.8, 0.55], ['bushA', -12.6, -29, 0.6, 0.9, 0.6]] as const) put(k, x, z, ry, s, r);
   put('wallC', -9.6, -4.4, 0.5, 0.8); SOLIDS.push({ x: -10.6, z: -3.85, x2: -8.6, z2: -4.95, r: 0.34 }); run(['wallA', 'wallC'], [[7.4, 1.6], [12.8, 0.2]], 3, 0.34); run(['wallC', 'wallB'], [[-12.4, 26.4], [-7.6, 24.8]], 3, 0.34); run(['wallB'], [[8, -24.6], [10.8, -26]], 3, 0.34);
   for (const [x, z] of [[-27.6, 13.4], [-28.8, 14.6], [-26.9, 15], [26.2, -30.2], [27.6, -31], [42.6, -19.4], [6.6, -3.2], [7.8, -3.9], [2.6, -37.2], [3.6, -38.2], [21.4, 6.4], [-9.6, 17.6], [-31, -21.4]] as const) THINGS.push({ kind: 'barrel', x, z });
@@ -129,8 +129,9 @@ const DRIFTS: Land['drifts'] = [
   ['parsley', 1.6, 0.14, 420, 0.4, 0.6, 2.3, 1.05, orch], ['clary', 2.6, 0.12, 140, 0.53, 0.66, 2.0, 1.4], ['clary', 5, 0.15, 340, 0.42, 0.58, 2.0, 1.4, (x, z) => ss(16, 8, hyp(x + 37, z + 29))], ['poppy', 6.5, 0.15, 160, 0.42, 0.6, 1.5, 1.5, (x) => east(x) * 0.95 + 0.05],
 ];
 export const KINGSACRE: Land = {
-  id: 'kingsacre', peace: false, inside: false, bounds: { x0: -56, x1: 60, z0: -44, z1: 44.6 }, map: { x0: -66, x1: 70, z0: -56, z1: 54 }, start: [-1.2, 36.5, Math.PI], lamps: lampsOf([...PROPS, ...NOOKS.filter((n) => n.k === 'camp').map((n) => ({ k: 'camp', x: n.x, z: n.z, ry: 0 }))], height), fine: [-80, 84, -68, 64], far: { at: [2, 0], r: [66, 100] }, castle: CASTLE,
+  id: 'kingsacre', peace: false, inside: false, levels: [1, 5], stern: [1.05, 1.1], bounds: { x0: -56, x1: 60, z0: -44, z1: 44.6 }, map: { x0: -66, x1: 70, z0: -56, z1: 54 }, start: [-1.2, 36.5, Math.PI], lamps: lampsOf([...PROPS, ...NOOKS.filter((n) => n.k === 'camp').map((n) => ({ k: 'camp', x: n.x, z: n.z, ry: 0 }))], height), fine: [-80, 84, -68, 64], far: { at: [2, 0], r: [66, 100] }, castle: CASTLE,
   places: PLACES, chests: CHESTS, things: THINGS, props: PROPS, solids: SOLIDS, height, terrain, wornD, stoneD: floorD, barley, wort, pondD: waterD, water: WATER, pond: [-38, -12, 23, 42], drifts: DRIFTS, nodes: NODES, nooks: NOOKS,
   herds: { hares: [[12, -26], [-14, -31], [-14, 24], [48, 2], [-49, -20], [14, 25]], crows: [[36, 8], [24, -12], [-9, 9]], sheep: [[-46, -20, 5], [-12, -20, 3]], hens: [[29.5, -35.6, 3], [20.4, 28.6, 3]] },
-  gates: [{ id: 'south', to: 'cross', at: 'north', x: roadX(44), z: 44.6, r: 2.1, out: [0, 1], spawn: [roadX(41.6), 41.6, Math.PI] }],
+  gates: [{ id: 'south', to: 'cross', at: 'north', x: roadX(44), z: 44.6, r: 2.1, out: [0, 1], spawn: [roadX(41.6), 41.6, Math.PI] }, { id: 'north', to: 'upper', at: 'south', x: roadX(-44), z: -44, r: 2.1, out: [0, -1], spawn: [roadX(-41.4), -41.4, 0] }],
+  shuts: [{ id: 'pole', k: 'pole', x: roadX(-45), z: -44.7, ry: 0, wall: [roadX(-45) - 2.2, -44.7, roadX(-45) + 2.2, -44.7, 0.22], by: 'gate' }],
 };

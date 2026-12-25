@@ -466,6 +466,7 @@ def models():
     G['bramble'], G['bramble_leaf'] = bramble(); LESS = dict(tree_oak=.7, tree_thorn=.7, tree_yew=.75, log=.6, log_rest=.7, boulder=.6, crate=.6, pot=.45, dog=.6, camp=.55, pail=.5, pan=.45, toll=.7, dolly=.7, hole=.5, mound=.6, fish_miller=.6, fish_perch=.6, fish_tench=.6, fish_gudgeon=.6, fish_pike=.7, cat=.6, cat_head=.6, sheep=.6, hen=.7, hare=.7, vein_star=.7)
     R = dict(**G, boulder=boulder(), rubble=rubble(), log=log(), log_rest=log(True), sorrel=sorrel(), garlic=garlic(), borage=borage(), saffron=saffron(), cutherb=cutherb(), sprig=sprig(), cock=cock(), cock_rest=cock(True), font=font(), post=post(), toll=toll(), toll_bell=toll_bell(), dolly=dolly(), camp=camp(), paper=paper(), mound=mound(), hole=mound(True), crate=crate(), pot=pot(), sack=sack(),
                 dog=dog(), dog_head=dog_head(), dog_tail=dog_tail(), cat=cat(), cat_head=cat_head(), cat_tail=cat_tail(), hare=hare(), sheep=sheep(), sheep_head=sheep_head(), hen=hen(), crow=crow(), crow_wing=crow_wing(), goose_wing=goose_wing(), purse=purse(), pick=pick(), axe=axe(), sickle=sickle(), rod=rod(.5), cane=cane(), pasty=pasty(), bob=bob(), pail=pail(), pan=pan(), billet=billet(), lump=lump(), jewel=jewel(), fruit=fruit(), find_pick=stuck(), find_sickle=ragged(), find_rod=leaning(), **{f'fish_{k}': fish(k) for k in FISH})
+    from haul import ROADSIDE; R.update({k: f() for k, f in ROADSIDE.items()})
     return {k: lighten(g, LESS[k]) if k in LESS else g for k, g in R.items()}
 
 if __name__ == '__main__':

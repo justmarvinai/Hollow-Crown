@@ -25,12 +25,12 @@ import { BARE, TOUCH, wayOf } from './touch';
 const PALE: Col = [1, 0.96, 0.86], LINEN: Col = [0.86, 0.93, 1.08], SONG: Col = [0.72, 1.12, 0.86], CRACK: Col = [0.09, 0.065, 0.04];
 /** the edge of a swing: old iron for him, something paler for her */
 const EDGE: Record<MateId, Col> = { hob: [0.98, 0.9, 0.8], maud: [0.9, 0.96, 1.02] };
-type One = { who: MateId; body: HeroBody; a: Actor | null; /** what they wear in the picture, and what they are about to */ on: string; want: string; made: string; trails: [Trail, Trail]; flash: number; bite: Bite; drawn: boolean; /** the ring on the ground under her apron */ ring: number; at: V; /** what they hold when they are at home, not in a fight */ things: THREE.Mesh[] };
+type One = { who: MateId; body: HeroBody; a: Actor | null; /** what they wear in the picture, and what they are about to */ on: string; want: string; busy: Promise<void> | null; made: string; trails: [Trail, Trail]; flash: number; bite: Bite; drawn: boolean; /** the ring on the ground under her apron */ ring: number; at: V; /** what they hold when they are at home, not in a fight */ things: THREE.Mesh[] };
 
 export class Band {
   private all = new Map<MateId, One>(); private ball = new THREE.Sphere(); private view = new THREE.Frustum(); private m = new THREE.Matrix4();
   constructor(private w: Show) {}
-  private one(who: MateId): One { let o = this.all.get(who); if (!o) { const { st } = this.w; o = { who, body: new HeroBody(st.wardrobe, st.world.scene), a: null, on: '', want: '', made: '', trails: [new Trail(EDGE[who], 0.7, 0.13), new Trail(EDGE[who], 0.7, 0.12)], flash: 0, bite: noBite(), drawn: false, ring: -1, at: [0, 0, 0], things: [] }; this.all.set(who, o); } return o; }
+  private one(who: MateId): One { let o = this.all.get(who); if (!o) { const { st } = this.w; o = { who, body: new HeroBody(st.wardrobe, st.world.scene), a: null, on: '', want: '', busy: null, made: '', trails: [new Trail(EDGE[who], 0.7, 0.13), new Trail(EDGE[who], 0.7, 0.12)], flash: 0, bite: noBite(), drawn: false, ring: -1, at: [0, 0, 0], things: [] }; this.all.set(who, o); } return o; }
   /** Their own clothes aren't dyed, and that takes a program the hero never needs. One piece like it is drawn behind the loading screen and hidden afterwards, so the picture doesn't stop when somebody joins */
   private spare: Crowd | null = null;
   async warm() { if (this.spare) return; const { st } = this.w, M = await st.wardrobe.model(`${BODIES[st.hero.look.body]!}_body`); this.spare = new Crowd(st.wardrobe.sh, withTools(M.rig), 1, [], fitOf(M)); st.world.scene.add(this.spare.add(M, undefined, makeTint(false, '#6b4a30', '#c99272'))); }
@@ -38,13 +38,13 @@ export class Band {
   /** the body somebody of yours is drawn with, for the pages where you look at them */
   body(who: MateId) { return this.one(who).body; }
   /** put on what they wear now. Fetches whatever is missing */
-  private async put(who: MateId, look: Look, worn: Worn, key: string) { const o = this.one(who); if (o.want === key) return o; o.want = key; if (await o.body.wear(look, worn)) { o.on = key; if (!o.drawn) o.body.crowd.flush(0); } return o; }
+  private async put(who: MateId, look: Look, worn: Worn, key: string) { const o = this.one(who); if (o.want === key) { await o.busy; return o; } o.want = key; const work = o.body.wear(look, worn).then((ok) => { if (ok) { o.on = key; if (!o.drawn) o.body.crowd.flush(0); } }); /* whoever asks for the same thing meanwhile waits for it too */ o.busy = work.catch(() => {}); await work; return o; }
   private key(f: Fellow) { let s = f.plain ? 'own' : ''; const L = f.gear.worn; for (const k in L) { const i = L[k as keyof Worn]; s += i ? ` ${i.base}${i.rare}` : ' -'; } return s; }
   dress(f: Fellow) { return this.put(f.who, f.look, f.gear.worn, this.key(f)); }
   /** somebody has tried things on in between: look again at what they really wear */
-  fresh() { for (const o of this.all.values()) o.want = o.made = ''; for (const f of this.w.g.company.with) void this.dress(f); }
+  fresh() { for (const o of this.all.values()) o.want = o.made = ''; for (const f of this.w.g.company.beside) void this.dress(f); }
   /** everybody who comes along is there before the picture is */
-  async ready() { await Promise.all(this.w.g.company.with.map((f) => this.dress(f))); }
+  async ready() { await Promise.all(this.w.g.company.beside.map((f) => this.dress(f))); }
   /** somebody at home, doing what they do there */
   async folk(who: MateId, doing: Doing): Promise<Dressed> {
     const f = this.w.g.company.all[who], D = MATES[who], o = await (f ? this.dress(f) : this.put(who, { ...D.look, own: true }, { weapon: { id: 0, base: D.first.weapon, rare: 0, lvl: 1, q: 50, stats: [] } }, 'home')), job = jobOf(doing, D.look.body ? 'f' : 'm'), C = o.body.crowd;

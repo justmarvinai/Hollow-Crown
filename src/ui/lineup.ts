@@ -9,7 +9,7 @@ import { glyph } from './signs';
 export type Who = 'you' | MateId;
 /** somebody on this page. skills = their three, each with a picture, a name and what it does */
 export type Person = { who: Who; name: string; mug: HTMLElement; kind: string; lvl: number; row: 0 | 1; here: boolean; /** hits from the back row as well */ far: boolean; skills: { pic: HTMLElement; name: string; cost: string; text: string }[]; news: number };
-export type Against = { name: string; mug: HTMLElement; lvl: number; intro: string; weak: readonly Kind[]; note?: string };
+export type Against = { name: string; mug: HTMLElement; lvl: number; intro: string; weak: readonly Kind[]; note?: string; /** what you did in the fields, and what is still standing */ work?: [text: string, done: boolean][] };
 export type LineHooks = { /** false = that can't be */ row: (w: Who) => boolean; bring: (w: MateId, on: boolean) => void; change: (w: Who) => void; start: () => void; away: () => void };
 
 /** a face standing on its point, on the corner of a card */
@@ -34,7 +34,7 @@ export class LineUp {
     const row = toggle(p.row === 0, () => { if (!this.on?.row(p.who)) { voice.play('denied', 0.4); say(p.name, T.needFront); (row.querySelector('input') as HTMLInputElement).checked = p.row === 0; } }, T.rows), means = h('p', 'means3', p.here && (p.row ? (p.far ? T.reach : T.behind) : T.front));
     const e = h('div', `who3${p.here ? '' : ' away'}`, lozenge(p.mug), h('h2', '', p.name), h('p', 'job3', h('span', '', `${T.level(p.lvl)}. ${p.kind}`)), three, p.here ? row : h('p', 'stays', T.stays), means, h('div', 'acts3', button(T.change, () => this.on?.change(p.who), { cls: `small${p.news ? ' news3' : ''}` }), p.who !== 'you' && button(p.here ? T.stay : T.come, () => this.on?.bring(p.who as MateId, !p.here), { cls: 'small' }))); e.dataset.who = p.who; e.append(h('b', 'cap num3', String(i + 1))); return e;
   }
-  private foe(f: Against): HTMLElement { return h('div', 'who3 foe3', lozenge(f.mug, 'red'), h('h2', '', f.name), h('p', 'job3', h('span', '', T.level(f.lvl))), h('p', 'intro3', f.intro), h('div', 'weak3', h('b', '', T.weakAt), ...f.weak.map((k) => h('span', k, glyph(KIND_SIGN[k]), KIND_TEXT[k]))), f.note && h('p', 'intro3 gilt', f.note)); }
+  private foe(f: Against): HTMLElement { return h('div', 'who3 foe3', lozenge(f.mug, 'red'), h('h2', '', f.name), h('p', 'job3', h('span', '', T.level(f.lvl))), h('p', 'intro3', f.intro), h('div', 'weak3', h('b', '', T.weakAt), ...f.weak.map((k) => h('span', k, glyph(KIND_SIGN[k]), KIND_TEXT[k]))), f.work && h('div', 'work3', ...f.work.map(([t, on]) => h('p', on ? 'on' : '', h('i', 'gem'), t))), f.note && h('p', 'intro3 gilt', f.note)); }
   /** true = that key was meant for this page */
   key(c: string): boolean {
     if (!this.on) return false; if (c === 'Escape') { voice.play('press'); this.on.away(); return true; } if (c === 'Space' || c === 'Enter') { voice.play('press'); this.on.start(); return true; } const n = /^Digit(\d)$/.exec(c), p = n && this.list[+n[1]! - 1]; if (p?.here) (this.cards.children[+n![1]! - 1]!.querySelector('.pill input') as HTMLInputElement).click(); return true;

@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import { fog } from 'three/tsl';
 import type { FoeKind } from '../content/moves';
 import { height, START, visit, type LandId } from '../sim/field';
+import type { Bug } from '../anim/people';
 import { Loader, type Pack } from './assets';
 import { DEFAULT, type Look } from '../content/look';
 import type { Worn } from '../sim/gear';
@@ -21,7 +22,8 @@ export const PRESETS: Record<'low' | 'medium' | 'high' | 'ultra', Quality> = {
   high: { fine: 1, density: 1, shadow: 2048, samples: 4, ao: true, bloom: true, dpr: 1 }, ultra: { fine: 1.5, density: 1.5, shadow: 4096, samples: 4, ao: true, bloom: true, dpr: 1 },
 };
 /** the people of the field. Officers come with their own arena */
-const FOLK: Record<Exclude<FoeKind, 'reeve'>, [string, number]> = { harvester: ['scythe', 24], levy: ['bill', 24], birdscarer: ['sling', 8], binder: ['hook', 6], thresher: ['flail', 2] };
+const FOLK: Record<Exclude<FoeKind, 'reeve' | Bug>, [tool: string, most: number, ...hung: [model: string, bone: string][]]> = { harvester: ['scythe', 24], levy: ['bill', 24], birdscarer: ['sling', 8], binder: ['hook', 6], thresher: ['flail', 2],
+  sackman: ['', 10, ['floursack', 'sack'], ['sackrag', 'rag']], scarecrow: ['perch', 10], beadle: ['verge', 1], miller: ['axle', 1, ['runner', 'stone']] };
 
 /** the engine only allows shadow lookups per pixel; the graphics card allows them per corner just as well */
 function vertexShadows(r: THREE.WebGPURenderer) { const P = Object.getPrototypeOf((r.backend as any).createNodeBuilder(new THREE.Mesh(), r)), old = P.generateTextureCompare; P.generateTextureCompare = function (t: unknown, name: string, uv: string, c: string, d: string, o: string) { return old.call(this, t, name, uv, c, d, o, 'fragment'); }; }
@@ -43,12 +45,13 @@ export class Stage {
   }
   /** everything a region needs before you can go there */
   /** what belongs to the trades and the livelier country */ private wild: Promise<void> | null = null; country() { return (this.wild ??= new Loader(() => {}).pack('world/wild.bin').then((p) => this.world.loose.join(p), (e) => { this.wild = null; throw e; })); }
-  async fetch(id: LandId) { if (id !== 'acre') await this.country(); if (id === 'kingsacre') return; if (id === 'acre') { await (this.acre ??= loadOfficer(this.shade, this.world).then((o) => { this.officer = o; this.rigs.reeve = o.body.rig; this.crowds.reeve = o.body; }, (e) => { this.acre = null; throw e; })); return; } await (this.town ??= new Loader(() => {}).pack('world/town.bin').then((p) => this.world.more(p), (e) => { this.town = null; throw e; })); }
+  async fetch(id: LandId) { if (id !== 'acre') await this.country(); if (id === 'kingsacre') return; if (id === 'acre') { await (this.acre ??= loadOfficer(this.shade, this.world).then((o) => { this.officer = o; this.rigs.reeve = o.body.rig; this.crowds.reeve = o.body; }, (e) => { this.acre = null; throw e; })); return; } await (this.town ??= new Loader(() => {}).pack('world/town.bin').then((p) => this.world.more(p), (e) => { this.town = null; throw e; })); if (id === 'upper' || id === 'vault') await this.uplands(); }
+  /** houses, cellars and beetles of the Upper Fields and the Undercroft */ private far: Promise<void> | null = null; uplands() { return (this.far ??= new Loader(() => {}).pack('world/fields.bin').then((p) => { this.world.more(p); this.world.loose.joinFields(p); }, (e) => { this.far = null; throw e; })); }
   /** go to a region: the ground, what grows on it, what lies in the grass */
   visit(id: LandId, x?: number, z?: number) { visit(id); this.marks.visit(id); this.U.markRect.value.copy(this.marks.rect); this.world.visit(x ?? START[0], z ?? START[1]); }
   /** everyone you can fight. Not needed for the title, so nobody waits for them there */
   people() {
-    const L = new Loader(() => {}), sh = this.shade; return (this.folk = Promise.all((Object.keys(FOLK) as (keyof typeof FOLK)[]).map(async (k) => { const [body, tool] = await Promise.all([loadModel(L, k), loadModel(L, FOLK[k][0])]); this.rigs[k] = body.rig; const c = (this.crowds[k] = new Crowd(sh, body.rig, import.meta.env.MODE === 'lab' ? 24 : FOLK[k][1], [{ model: body }, { model: tool, bone: k === 'thresher' ? undefined : 'gripR' }])); this.world.scene.add(...c.meshes); })).then(() => { this.there = true; }));
+    const L = new Loader(() => {}), sh = this.shade; return (this.folk = Promise.all((Object.keys(FOLK) as (keyof typeof FOLK)[]).map(async (k) => { const [tn, most, ...hung] = FOLK[k], [body, tool, ...more] = await Promise.all([loadModel(L, k), tn ? loadModel(L, tn) : null, ...hung.map(([n]) => loadModel(L, n))]); this.rigs[k] = body.rig; const c = (this.crowds[k] = new Crowd(sh, body.rig, import.meta.env.MODE === 'lab' && most > 4 ? 24 : most, [{ model: body }, ...(tool ? [{ model: tool, bone: k === 'thresher' ? undefined : 'gripR' }] : []), ...more.map((model, i) => ({ model, bone: hung[i]![1] }))])); this.world.scene.add(...c.meshes); })).then(() => { this.there = true; }));
   }
   /** the window has a new size. The canvas follows right before the next picture: changing it wipes it, and whoever sees it in between sees black */
   resize() { this.grown = true; this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); }

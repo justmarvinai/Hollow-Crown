@@ -5,9 +5,11 @@ import { ACRE } from './lands/acre';
 import { CROSS } from './lands/cross';
 import { HORSE } from './lands/horse';
 import { KINGSACRE } from './lands/kingsacre';
+import { UPPER } from './lands/upper';
+import { VAULT } from './lands/vault';
 export type { Land, LandId, PlaceId, Prop, Solid, Thing, Way };
 
-export const LANDS: Record<LandId, Land> = { kingsacre: KINGSACRE, cross: CROSS, horse: HORSE, acre: ACRE };
+export const LANDS: Record<LandId, Land> = { kingsacre: KINGSACRE, upper: UPPER, vault: VAULT, cross: CROSS, horse: HORSE, acre: ACRE };
 export const LAND_IDS = Object.keys(LANDS) as LandId[];
 /** every place of every region */
 export const PLACE_IDS = LAND_IDS.flatMap((l) => Object.keys(LANDS[l].places)) as PlaceId[];

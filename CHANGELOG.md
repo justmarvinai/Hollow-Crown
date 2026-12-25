@@ -4,6 +4,21 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### M8: Kingsacre
+The first region, whole. Older characters come along and count as having been on the cart; make a new one to see the beginning.
+- **Fishing works.** You threw the line and it came straight back. The throw ran at your attack speed and the line at its own, so anybody with more than about 8% attack speed was done throwing before the float had landed. Work with your hands now takes as long as it takes, whatever you wear. Keys you still held from walking no longer pull the line in either, and `F` and the mouse button do the same.
+- **A beginning.** A grain cart, a man who mows by the road, and a first fight in which every control turns up once, when you need it. Hold `Space` to skip the ride.
+- **The Upper Fields**, behind the Old Tollgate: Pask's Mill on its hill, the Tithe Barn, Sixpenny, the Red Piece full of poppies, the Chapel of Ease, the Marl Pit and Acre Gate. The Reeve is at the end of that road now.
+- **The Undercroft** under the chapel, the first dungeon, with the Old Queen at the back of it.
+- **New enemies**: sackmen who hide behind what they carry, scarecrows of which some are only that, beetles by the dozen. **The Beadle**, who is hard to hurt while his men stand, and **the Miller**, who lets go of his millstone. Strangers with names walk about, one a day in each field.
+- **What you do outside changes the Reeve.** Burn the barn and he has no straw. Open the mill and nobody comes when he calls. Find his ledger and you see three of his moves ahead. Leave them alone and he pays better. The journal has a page for it.
+- **Things that happen**: a wagon with the tithe goes to the barn once a day unless you stop it. And there is somebody in the corn who isn't hollow.
+- **Five new quests**, 19 more things to find, and people in town who notice what you did.
+- **Travel**: click any place on the map where you have rested.
+- **A bench** on Mill Hill. Sit down with `F`.
+- **Levels fit the region.** Everybody ended up far stronger than the people they met. You now go from 1 to 8 or 9 on the way to the Reeve, enemies keep up with you inside the range of their field, and people in the Upper Fields take more and hit harder. New abilities come at levels 3, 5, 8, 12, 15 and 19 instead of 4, 7, 10, 13, 16 and 20.
+- **Walls and pillars open up** when you stand behind them, as roofs do.
+
 ### M7.2: Trades
 Older characters come along. What you had worked over at Harm's counts twice as many steps now, so nothing is lost.
 - **Four trades**, each starts with a small quest and the tool is yours afterwards.

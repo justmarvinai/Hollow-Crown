@@ -26,6 +26,8 @@ export const ROOM: readonly [Sky, Sky] = [
   { ...DAY, sun: '#ffe2ba', sunK: 1.5, sky: '#e6d8c0', skyK: 1.9, earth: '#8a6a4c', fill: '#ffdcb4', fillK: 0.7, fog: '#2a1c12', glow: '#2a1c12', disc: '#ffd9a8', env: 0.2, cloud: 0 },
   { ...DAY, sun: '#9db4ff', sunK: 0.35, sky: '#a898a8', skyK: 1.25, earth: '#5c4838', fill: '#ffd0a0', fillK: 0.55, fog: '#1c1410', glow: '#1c1410', disc: '#ffd0a0', discK: 0.7, env: 0.1, cloud: 0, night: 1, dim: [0.6, 0.5, 0.45] },
 ];
+/** under the ground nothing changes with the hour. Cool light from nowhere so that nobody gets lost, the torches do the rest */
+export const CELLAR: Sky = { ...DAY, sun: '#a9c0ea', sunK: 0.95, sky: '#8fa6d4', skyK: 1.5, earth: '#5a4a40', fill: '#9cb2de', fillK: 0.55, fog: '#0c0f16', glow: '#0c0f16', disc: '#9fb8e8', discK: 0.4, env: 0.12, cloud: 0, night: 0.8, dim: [0.62, 0.64, 0.7] };
 export const SWAP = [5, 20.8] as const;
 /** where the light comes from. Low in the east in the morning, over your shoulder at noon, low in the west in the evening; the moon takes the same way, slower. `z` = towards or away from the camera, every region has its own */
 export function sunAt(h: number, z: number): [number, number, number] {

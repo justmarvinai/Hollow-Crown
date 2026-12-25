@@ -68,7 +68,7 @@ The **broken crown** sits on the bar above your level, and on the title. Barley 
 | Conversation | F at a person | The camera goes in beside you, the person stands left of the middle and everything behind them is out of focus. Name on a plate, one line at a time in large letters, answers below it with a sign for what each opens. `F`, Space or a click goes on, number keys pick, `Esc` leaves at any time |
 | Signs over heads | | A gold gem with `!`: has something for you. With `?`: waiting for what you went to get. Name and trade only when you're near. Muttering comes and goes by itself, one person at a time |
 | Quest tracker | | Top left, up to five quests: a gold stone with a number, the name, one line that says what to do. The same number stands on both maps. A soft dark fade behind each so that you can read it over daisies |
-| Journal | J | Three tabs on the left: *To do* with how far each quest is, *Done* with a green tick and how it ended, *Papers* with everything you picked up to read. What to do and what it pays on the right. `F` puts one on the list or takes it off, five at most. People and enemies met follow in M8 |
+| Journal | J | Three tabs on the left: *To do* with how far each quest is, *Done* with a green tick and how it ended, *Papers* with everything you picked up to read. What to do and what it pays on the right. `F` puts one on the list or takes it off, five at most. Once the Reeve is known, *Before the Reeve* stands between them: three things you can do first, and what each changes. People and enemies met come with the hunting in M9 |
 | The board | F at the board | Three notices next to each other, how far you are, a button that pays |
 | Meals | through Berta | Three plates with pictures, what each does, what it costs |
 | Harm's forge | through Harm | Same layout as the bag. Five signs for five jobs (`1` to `5`): temper, set stones, change a stat, take apart, swap. Twenty small diamonds show how far a piece is, before and after stand next to each other, below that what it costs and what you have. Red means not enough. If something else in your bag is further along, one line offers to move it across. Two offered stats stay until you choose |
@@ -82,7 +82,7 @@ The **broken crown** sits on the bar above your level, and on the title. Barley 
 | Nell's shop | through Nell | The creation page's parts, on the live hero, with the price on the button. Only what you changed is paid |
 | Gerrit's stall | through Gerrit | Like Hob's cart, without sacks |
 | Your box | F at the box | Bag on the left, box on the right, right-click moves a thing across |
-| Map | M | The region as a painter would do it: made over photographs of the real place from above, so what you see is where it is. One tab for each region. Where nobody has been there is only a blue sheet with height lines, and the paint ends in a torn edge that moves as you walk; a town is open from the start. Quests, gates, traders and one mark of your own |
+| Map | M | The region as a painter would do it: made over photographs of the real place from above, so what you see is where it is. One tab for each region. Where nobody has been there is only a blue sheet with height lines, and the paint ends in a torn edge that moves as you walk; a town is open from the start. Quests, gates, traders and one mark of your own. Every place where you have rested has a white ring when you point at it, and a click takes you there |
 | Menu | Esc | A column at the left, the field stays visible |
 | Settings | | Four pages: picture, fighting, sound, controls. The camera can lean from 60° down to 38°, 52° is where it starts. A sentence at the right explains the row you are on |
 | Characters | | Everyone you play with a picture, taken when you close the bag. Save to a file, load, delete |
@@ -92,6 +92,8 @@ The **broken crown** sits on the bar above your level, and on the title. Barley 
 | Defeat | | His portrait, what he had left, the move that did it and what helps against it, one row of numbers. *Again* is the big button |
 | Victory | | Time, damage and who did what on the left, the things in the middle, levels on the right, the piece of crown on its own |
 | The crown on the bar | | Six settings. For every officer who fell a stone is in it for good |
+| The ride | | Nothing but the picture, two lines of what is said at the bottom over a soft dark fade, and *Hold Space* in the corner once you touch a key. The place and the hour appear once |
+| Lessons | | In the first fight only. A key in gold and a few words above the bar, one at a time, gone as soon as you have done it |
 | Title, creation, loading | | The title shows your own character looking at the castle |
 
 **Character creation**: one live model standing in a field at sunset. On the left name and class, because the class changes the pose and the clothes. On the right one page each for body, face, hair, beard and colours. The camera comes closer by itself for the face. A button for a surprise. Under two minutes, or as long as you like.

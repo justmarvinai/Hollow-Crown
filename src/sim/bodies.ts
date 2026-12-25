@@ -2,7 +2,7 @@
 import type { Cls } from '../content/look';
 import { firstKeys, type AbilityId } from '../content/abilities';
 import { ARMS, type Arm, type ArmId } from '../content/arms';
-import { FOES, HEROES, type FoeAttack, type FoeDef, type FoeKind, type Force, type Hit, type HeroStats } from '../content/moves';
+import { FOES, HEROES, type Habit, type FoeAttack, type FoeDef, type FoeKind, type Force, type Hit, type HeroStats } from '../content/moves';
 import type { HomeId } from '../content/packs';
 import type { Doing, FindId, FolkId, QuestId } from '../content/town';
 import type { LandId, PlaceId } from './land';
@@ -38,7 +38,7 @@ export type Ev =
   // what your gear does by itself
   | { t: 'dodge'; x: number; z: number } | { t: 'toll'; x: number; z: number; r: number } | { t: 'notyet'; x: number; z: number }
   // things to find
-  | { t: 'drop'; id: number; x: number; z: number; /** -1 = coins */ rare: number } | { t: 'took'; id: number; x: number; z: number; item: Item | null; coins: number } | { t: 'chest'; id: PlaceId; x: number; z: number } | { t: 'full' } | { t: 'watched' } | /** nothing to rest for: straight to what Hob left */ { t: 'shop' }
+  | { t: 'morning'; s: 'wave' | 'won' | 'leaves' | 'gone' | 'edge' | 'over' | 'again'; n: number } | { t: 'drop'; id: number; x: number; z: number; /** -1 = coins */ rare: number } | { t: 'took'; id: number; x: number; z: number; item: Item | null; coins: number } | { t: 'chest'; id: PlaceId; x: number; z: number } | { t: 'full' } | { t: 'watched' } | /** nothing to rest for: straight to what Hob left */ { t: 'shop' }
   // other regions and the people in them. way = you are walking out through here, arrive = you are there
   | { t: 'way'; to: LandId; at: string } | { t: 'arrive'; id: LandId } | { t: 'talk'; who: FolkId } | { t: 'use'; what: 'board' | 'stash' } | { t: 'find'; quest: QuestId; what: FindId; x: number; z: number } | { t: 'quest'; step: Step } | { t: 'paid'; quest: QuestId | 'board'; coins: number; xp: number; item: Item | null } | { t: 'open'; what: string } | { t: 'bed' } | { /** you stand where an officer can be found, or somebody wants to hear about it */ t: 'lair'; id: OfficerId; told: boolean } | { /** an officer is down */ t: 'beat'; id: OfficerId; told: boolean }
   // the trades, and everything that answers when you touch it. timed = pressed at the right moment, cannot = no tool for it, or not good enough yet
@@ -47,6 +47,9 @@ export type Ev =
   // whoever came along
   | { t: 'mateMove'; id: number; move: string; x: number; z: number } | { t: 'mateLand'; id: number; move: string; x: number; z: number; face: number } | { t: 'mateHop'; id: number; x: number; z: number; dx: number; dz: number } | { t: 'mateCast'; id: number; what: Trick | 'bell' | 'floor'; x: number; z: number; r: number; to?: number; tx?: number; tz?: number } | { t: 'mateHurt'; id: number; x: number; z: number; dx: number; dz: number; heavy: boolean; held: boolean; dmg: number }
   | { t: 'mateDown'; id: number; who: MateId; x: number; z: number } | { t: 'mateUp'; id: number; who: MateId; by: 'hero' | 'mate' | 'self'; x: number; z: number } | { t: 'joined'; who: MateId } | { t: 'company'; who: MateId; on: boolean } | { t: 'order'; who: MateId[]; k: 'foe' | 'place' | Stance; id: number; x: number; z: number } | { t: 'say'; who: MateId; k: string }
+  // the Upper Fields and what is under them: a sack bursts, a stone rolls, a row comes running, something digs, a door opens
+  | { t: 'puff'; x: number; z: number; r: number } | { t: 'soak'; id: number; x: number; z: number; what: 'sack' | 'men' } | { t: 'mill'; id: number; s: 'go' | 'wall' | 'hit' | 'turn' | 'stop' | 'up'; x: number; z: number; v: number } | { t: 'row'; ids: number[]; go: boolean; x: number; z: number; a: number } | { t: 'charge'; id: number; s: 'go' | 'pillar' | 'wall' | 'end'; x: number; z: number } | { t: 'dig'; id: number; s: 'in' | 'up' | 'out'; x: number; z: number } | { t: 'onback'; id: number }
+  | { t: 'deed'; id: string; x: number; z: number } | { t: 'wagon'; s: 'go' | 'halt' | 'won' | 'taken' | 'in'; x: number; z: number } | { t: 'runner'; who: FolkId; s: 'free' | 'go'; x: number; z: number } | { t: 'jump'; id: number } | { t: 'home'; id: HomeId }
   // the field
   | { t: 'pack'; id: string; state: 'fight' | 'done' | 'home' } | { t: 'cleared'; day: number } | { t: 'day'; n: number } | { t: 'dawn' } | { t: 'place'; id: PlaceId; first: boolean } | { t: 'camp'; id: HomeId } | { t: 'elite'; id: number; on: boolean } | { t: 'dizzy'; id: number; broken: boolean } | { t: 'call'; id: number } | { t: 'come'; id: number; x: number; z: number }
   | { t: 'throw'; id: number; x: number; z: number } | { t: 'return'; x: number; z: number } | { t: 'crack'; x: number; z: number; dx: number; dz: number } | { t: 'bind'; id: number; x: number; z: number } | { t: 'bound'; id: number; x: number; z: number } | { t: 'kick'; id: number; x: number; z: number; v: number } | { t: 'smash'; id: number; x: number; z: number } | { t: 'hive'; id: number; x: number; z: number } | { t: 'sting'; x: number; z: number };
@@ -73,15 +76,21 @@ export class Hero extends Body {
 export class Decoy extends Body { /** 1 just after a blow, then less and less */ shaken = 0; constructor(id: number, public time: number) { super(id); this.r = 0.34; } }
 /** somebody who lives in town. They stand where story.ts says and look at you when you come close */
 export class Villager { px = 0; pz = 0; pf = 0; /** 0 = busy, 1 = looking at you */ heed = 0; ph = 0; bark = 4; /** which line comes next */ said = 0; constructor(public who: FolkId, public x: number, public z: number, public home: number, public face: number, public doing: Doing, public passing: boolean) { this.keep(); } keep() { this.px = this.x; this.pz = this.z; this.pf = this.face; this.ph = this.heed; } }
-export type FoeState = 'work' | 'notice' | 'stalk' | 'press' | 'attack' | 'stagger' | 'down' | 'rise' | 'dizzy' | 'sleep' | 'home' | 'dead';
+export type FoeState = 'march' | 'fetch' | 'work' | 'notice' | 'stalk' | 'press' | 'attack' | 'stagger' | 'down' | 'rise' | 'dizzy' | 'sleep' | 'home' | 'dead';
 export class Foe extends Body {
-  state: FoeState = 'work'; st = 0; poise = 0; poiseT = 0; token = false; rest = 0; slot = 0; atk: FoeAttack | null = null; atkName = ''; hitDone = false; def: FoeDef; delay = 0; carried = false; gone = false; big = false; hx = 0; hz = 0; hf = 0; wob = 0; pack = ''; flee = 0; tired = 0; spins = 0; target = 0; calls = 0; count = 0; stuck = 0; veer = 0; pulled = false; /** called or tied back together: has nothing on them */ poor = false; lvl = 1; /** made of straw and only here to be hit */ straw = false;
+  state: FoeState = 'work'; st = 0; poise = 0; poiseT = 0; token = false; rest = 0; slot = 0; atk: FoeAttack | null = null; atkName = ''; hitDone = false; def: FoeDef; delay = 0; carried = false; gone = false; big = false; hx = 0; hz = 0; hf = 0; wob = 0; pack = ''; flee = 0; tired = 0; spins = 0; target = 0; calls = 0; count = 0; stuck = 0; veer = 0; pulled = false; /** called or tied back together: has nothing on them */ poor = false; lvl = 1; /** made of straw and only here to be hit */ straw = false; /** what is left of the sack in front, 0 = none */ sack = 0; /** a pole with clothes on it, and nobody in them */ mock = false; /** goes by a name of their own: which one, and what they are like */ named = ''; habits: Habit[] = []; /** walks to and fro between these while nobody bothers them */ beat: [number, number][] = []; step = 0; /** running in a row: from where, to where, and how far they have got */ march: March | null = null; /** under the ground */ under = false; /** the Miller has nothing in his hands */ bare = false; /** pulls the wagon, or walks beside it */ wagon = false; /** whom this one charge has already hit */ bites = new Set<number>();
   /** seconds left of being slow, and how slow; of taking more, and how much more; held in place; out of their mind; provoked */ slow = 0; slowBy = 0; open = 0; openBy = 0; held = 0; mad = 0; dared = 0; /** drawn along on a chain */ tow = 0; /** thrown, and may knock others over */ flung = 0;
   /** which companion they are after (0 = you), when they think about it again, who hurt them last, who shouted at them, how much weaker their blows are */ prey = 0; eye = 0; sore = 0; soreT = 0; grudge = 0; grudgeT = 0; weak = 0; weakBy = 0; /** seconds left of taking a straw man for you, and since a wire */ fooled = 0; tripped = 0; /** arrows sticking in them while the Harrier empties the quiver */ quills = 0;
   constructor(id: number, public kind: FoeKind) { super(id); this.def = FOES[kind]; this.hp = this.max = this.def.hp; this.poise = this.def.poise; this.r = this.def.r; }
   get alive() { return this.state !== 'dead'; }
-  get awake() { return this.alive && !this.straw && this.state !== 'work' && this.state !== 'home'; }
+  get awake() { return this.alive && !this.straw && !this.mock && this.state !== 'work' && this.state !== 'home'; }
 }
+/** one of a row with their spears down: where they start, which way, seconds until they go */
+export type March = { x: number; z: number; a: number; wait: number; gone: number; hits: Set<number> };
+/** the millstone, on its own */
+export type Stone = { id: number; x: number; z: number; px: number; pz: number; vx: number; vz: number; roll: number; t: number; left: number; by: number; mine: boolean; hits: Set<number>; still: boolean };
+/** the wagon with the tithe on its way up the road */
+export type Wagon = { x: number; z: number; px: number; pz: number; face: number; pf: number; roll: number; at: number; state: 'go' | 'halt' | 'won' | 'taken' | 'in'; t: number };
 /** what can be in the air */
 export type ShotKind = 'note' | 'bright' | 'stone' | 'bolt' | 'arrow' | 'javelin' | 'rune' | 'page' | 'blade' | 'hook';
 export type BlastKind = 'rune' | 'page' | 'boil' | 'chaff' | 'topple' | 'straw' | 'javelin';
@@ -99,6 +108,6 @@ export type Sleepy = { x: number; z: number; t: number; r: number };
 export type Note = { id: number; x: number; z: number; t: number; pitch: number };
 /** a barrel, a hive */
 export type Thing = { id: number; kind: ThingKind; x: number; z: number; px: number; pz: number; vx: number; vz: number; face: number; roll: number; state: 'rest' | 'gone'; hits: Set<number>; left: number; mine: boolean; hx: number; hz: number };
-export type Swarm = { id: number; x: number; z: number; px: number; pz: number; t: number; next: number };
+export type Swarm = { id: number; x: number; z: number; px: number; pz: number; t: number; next: number; /** they belong to somebody, and only go for you and yours */ foe?: number };
 export type Remains = { x: number; z: number; t: number; kind: FoeKind; pack: string; id: number; hx: number; hz: number; hf: number; lvl: number };
-export type Pack = { id: string; x: number; z: number; state: 'idle' | 'fight' | 'done'; away: number };
+export type Pack = { id: string; x: number; z: number; state: 'idle' | 'fight' | 'done'; away: number; /** comes and goes by itself: the wagon, somebody with a name */ extra?: boolean };

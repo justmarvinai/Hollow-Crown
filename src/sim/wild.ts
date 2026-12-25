@@ -1,11 +1,11 @@
 /** Everything in a region that answers when you touch it: veins, trees and herbs, fishing, hay, bells, wells, hiding places, and the goose with the purse. What you own of it is in craft.ts, where it stands in lands/. */
 import { ANGLE, BEAT, EXTRA, FISH, FISHES, GEM_ODDS, GEMS, GLINT, LEARN, MATS, NODES_UP, OPEN, SHOALS, TOOL, WORK, type FishId, type GemId, type HerbId, type MatId, type NodeSpot, type OreId, type ToolId, type TradeId, type WoodId } from '../content/trades';
-import { APPLE, CANDLE, DOLLS, FOREVER, GOOSE, GRACES, HAY, LITTER, NEAR, TOLL, WISH, type Grace, type Nook, type NookKind } from '../content/wild';
+import { APPLE, CANDLE, DOLLS, FOREVER, GOOSE, GRACES, HAY, LITTER, NEAR, TOLL, SECRETS, stretch, WISH, type Grace, type Nook, type NookKind } from '../content/wild';
 import { CHEST } from '../content/items';
 import { MOVES } from '../content/moves';
 import { dark } from '../content/time';
 import type { Input, Thing } from './bodies';
-import { land, resolve } from './field';
+import { land, resolve, type LandId } from './field';
 import type { Fight } from './fight';
 import { clamp, hyp, rng, turn, wrap, type Rng } from './math';
 
@@ -19,8 +19,10 @@ export type Can = 'yes' | 'tool' | 'level' | 'watched' | 'empty';
 const REACH: Partial<Record<Exclude<TradeId, 'fish'>, number>> = { mine: 1.32, wood: 1.18, herb: 0.85 };
 /** what clears it away, and how many strokes that takes */
 export const CLEARS: Partial<Record<NookKind, [Exclude<TradeId, 'fish'>, number]>> = { bramble: ['herb', 3], boulder: ['mine', 6], log: ['wood', 6] };
-const WITH: Partial<Record<NookKind, [move: string, at: number]>> = { cock: ['search', 0.95], boughs: ['shake', 0.42], font: ['sip', 0.9], post: ['touch', 0.5], toll: ['tug', 0.45], penny: ['toss', 0.42], pet: ['pet', 0.6], doll: ['stoop', 0.42], page: ['stoop', 0.42], dig: ['dig', 1.7] };
+const WITH: Partial<Record<NookKind, [move: string, at: number]>> = { cock: ['search', 0.95], boughs: ['shake', 0.42], font: ['sip', 0.9], post: ['touch', 0.5], toll: ['tug', 0.45], penny: ['toss', 0.42], pet: ['pet', 0.6], doll: ['stoop', 0.42], page: ['stoop', 0.42], dig: ['dig', 1.7], bar: ['hoist', 0.95], lift: ['hoist', 0.95], torch: ['touch', 0.5], wheel: ['winch', 1.75], book: ['stoop', 0.42] };
 
+/** where the goose with the purse may be */
+const GEESE: Partial<Record<LandId, [number, number][]>> = { kingsacre: [[-8, -8], [20, -9], [-30, -16], [12, 20], [-20, 6], [26, -36]], upper: [[-12, 10], [10, -20], [-18, -10], [22, 40], [52, 2], [-46, 38]] };
 export class Wild {
   /** what is ready today */ up = new Set<string>(); job: Job | null = null; line: Line | null = null; apples: Apple[] = []; goose: Goose | null = null; /** the bell has been rung: which wave, and seconds until it comes */ toll: { n: number; t: number; x: number; z: number; ids: number[] } | null = null; /** what the hero is touching right now */ touching: Nook | null = null; private strokes = new Map<string, number>(); private rnd: Rng; private ids = 1; private quiet = 0; private seed: number;
   constructor(private g: Fight, seed: number) { this.seed = seed; this.rnd = rng(seed ^ 0x3c6ef372); }
@@ -35,9 +37,10 @@ export class Wild {
   fresh() {
     this.job = this.line = this.toll = this.touching = null; this.apples = []; this.strokes.clear(); this.up.clear(); const g = this.g, r = rng((this.seed * 31 + g.day * 7919 + land.id.length * 101) >>> 0); for (let i = 0; i < 4; i++) r();
     for (const n of this.nodes) { const t = Wild.trade(n), roll = r(); if (t === 'fish' || roll < NODES_UP[t]) this.up.add(n.id); } /* never a day without the plainest of each */ const had = new Set<string>(); for (const n of this.nodes) if (n.k !== 'water' && MATS[n.k].grade === 0 && !had.has(n.k)) { had.add(n.k); this.up.add(n.id); }
-    this.goose = null; const at = [[-8, -8], [20, -9], [-30, -16], [12, 20], [-20, 6], [26, -36]] as const; if (land.id === 'kingsacre' && r() < GOOSE.chance && !this.C.used.has(this.key('goose'))) { const [x, z] = at[Math.floor(r() * at.length)]!, p = { x: x + r() * 3, z: z + r() * 3 }; resolve(p, 0.6); this.goose = { x: p.x, z: p.z, px: p.x, pz: p.z, face: r() * 6.28, t: 0, s: 'idle', veer: 0 }; }
+    this.goose = null; const at = GEESE[land.id]; if (at && r() < GOOSE.chance && !this.C.used.has(this.key('goose'))) { const [x, z] = at[Math.floor(r() * at.length)]!, p = { x: x + r() * 3, z: z + r() * 3 }; resolve(p, 0.6); this.goose = { x: p.x, z: p.z, px: p.x, pz: p.z, face: r() * 6.28, t: 0, s: 'idle', veer: 0 }; }
   }
   /** the hands are full, or a rod is in them */
+  /** you were still walking when it began. That key only counts again once it has been let go */ held = false;
   get busy() { return !!this.job || !!this.line; }
   /** is there anything here to work right now? */
   ready(n: NodeSpot) { return n.k === 'water' ? this.fishLeft(n) > 0 : this.up.has(n.id) && !this.C.used.has(this.key(n.id)); }
@@ -45,7 +48,10 @@ export class Wild {
   tool(t: ToolId) { return this.g.story.tools.has(t); }
   /** what stands in the way until somebody has cleared it */
   walls(p: { x: number; z: number }, r: number) {
-    let hit = false; for (const n of this.nooks) if (n.wall && !this.C.found.has(this.key(n.id))) { const [ax, az, bx, bz, w] = n.wall, dx = bx - ax, dz = bz - az, t = clamp(((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz)), x = p.x - ax - dx * t, z = p.z - az - dz * t, l = hyp(x, z), m = w + r; if (l < m) { const k = l > 1e-4 ? m / l : 0; p.x = ax + dx * t + (k ? x * k : m); p.z = az + dz * t + z * k; hit = true; } } return hit;
+    let hit = false; for (const n of this.nooks) if (n.wall && !this.C.found.has(this.key(n.id))) hit = this.stop(n.wall, p, r) || hit; if (land.shuts) for (const s of land.shuts) if (!this.g.story.deeds.has(s.by)) hit = this.stop(s.wall, p, r) || hit; return hit;
+  }
+  private stop(wall: [number, number, number, number, number], p: { x: number; z: number }, r: number) {
+    const [ax, az, bx, bz, w] = wall, dx = bx - ax, dz = bz - az, t = clamp(((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz)), x = p.x - ax - dx * t, z = p.z - az - dz * t, l = hyp(x, z), m = w + r; if (l >= m) return false; const k = l > 1e-4 ? m / l : 0; p.x = ax + dx * t + (k ? x * k : m); p.z = az + dz * t + z * k; return true;
   }
 
   // ------------------------------------------------------------------ what is within reach
@@ -55,7 +61,7 @@ export class Wild {
     return { n: b, can: !this.tool(TOOL[t]) ? 'tool' : this.C.lvl(t) < OPEN[grade]! ? 'level' : b.k === 'water' && !this.ready(b) ? 'empty' : this.g.spoils.watched() ? 'watched' : 'yes' };
   }
   /** can this one be used now, is it there at all? */
-  open(n: Nook) { if (this.done(n)) return false; if (n.k === 'camp') return this.g.story.done.has('pan'); if (n.k === 'dig') return this.C.found.has(this.key(n.id.replace('dig', 'draw'))); if (n.k === 'toll') return !this.toll; return true; }
+  open(n: Nook) { if (this.done(n)) return false; if (n.need && !this.g.story.deeds.has(`p:${n.need}`)) return false; if (n.deed && this.g.story.deeds.has(n.deed)) return false; if (n.k === 'camp') return this.g.story.done.has('pan'); if (n.k === 'dig') return this.C.found.has(this.key(n.id.replace('dig', 'draw'))); if (n.k === 'toll') return !this.toll; return true; }
   nook(): { n: Nook; can: Can } | null {
     const h = this.g.hero; let b: Nook | null = null, bd = 9; for (const n of this.nooks) { if (!this.open(n)) continue; const w = n.wall, d = w ? this.away(w) : hyp(n.x - h.x, n.z - h.z), r = w ? 1.2 : n.r ?? NEAR; if (d < r && d < bd) { bd = d; b = n; } } if (!b) return null; const c = CLEARS[b.k], t = b.k === 'sunk' ? TOOL.fish : c && TOOL[c[0]]; return { n: b, can: t && !this.tool(t) ? 'tool' : b.k !== 'doll' && b.k !== 'page' && this.g.spoils.watched() ? 'watched' : 'yes' };
   }
@@ -66,7 +72,7 @@ export class Wild {
   use(i: Input, w: { k: 'node'; n: NodeSpot; can: Can } | { k: 'nook'; n: Nook; can: Can }): boolean {
     const g = this.g, h = g.hero; if (h.move && !h.move.startsWith('dash') && h.mt < (MOVES[h.move]?.next ?? 0)) return true;
     if (w.can === 'watched') { if (this.quiet <= 0) { this.quiet = 1.2; g.ev.push({ t: 'watched' }); } return true; } if (w.can !== 'yes') { if (this.quiet <= 0) { this.quiet = 0.8; g.ev.push({ t: 'cannot', why: w.can, id: w.n.id }); } return true; }
-    if (w.k === 'node') { if (w.n.k === 'water') this.cast(i, w.n); else this.work(i, Wild.trade(w.n) as Job['k'], w.n, WORK[Wild.trade(w.n) as Job['k']].strokes); return true; }
+    this.held = hyp(i.mx, i.mz) > 0.1; if (w.k === 'node') { if (w.n.k === 'water') this.cast(i, w.n); else this.work(i, Wild.trade(w.n) as Job['k'], w.n, WORK[Wild.trade(w.n) as Job['k']].strokes); return true; }
     if (w.n.k === 'camp') { h.vx = h.vz = 0; h.face = h.aim = Math.atan2(w.n.x - h.x, w.n.z - h.z); g.ev.push({ t: 'open', what: 'pan' }); return true; } const c = CLEARS[w.n.k]; if (w.n.k === 'sunk') { this.cast(i, w.n); return true; } if (c) { this.work(i, c[0], w.n, c[1]); return true; } const m = WITH[w.n.k]!; this.touching = w.n; g.start(m[0], i); h.vx = h.vz = 0; if (w.n.x !== h.x) h.face = h.aim = Math.atan2(w.n.x - h.x, w.n.z - h.z); return true;
   }
   private work(i: Input, k: Job['k'], what: NodeSpot | Nook, of: number) { const key = this.key(what.id), left = this.strokes.get(key) ?? of; this.job = { key, k, what, left, of, hit: 0 }; this.g.start(WORK[k].move, i); this.g.hero.vx = this.g.hero.vz = 0; }
@@ -77,7 +83,7 @@ export class Wild {
 
   // ------------------------------------------------------------------ one step
   step(i: Input, dt: number) {
-    const g = this.g, h = g.hero; this.quiet -= dt; const m = h.move; if ((this.job && m !== WORK[this.job.k].move) || (this.touching && !Object.values(WITH).some((w) => w![0] === m)) || (this.line && m !== 'cast' && m !== 'angle' && m !== 'haul' && m !== 'show')) this.drop();
+    const g = this.g, h = g.hero; this.quiet -= dt; if (this.held && (hyp(i.mx, i.mz) < 0.1 || !this.busy || h.mt > 0.8)) this.held = false; const m = h.move; if ((this.job && m !== WORK[this.job.k].move) || (this.touching && !Object.values(WITH).some((w) => w![0] === m)) || (this.line && m !== 'cast' && m !== 'angle' && m !== 'haul' && m !== 'show')) this.drop();
     for (const a of this.apples) a.t += dt; if (this.apples.length) this.apples = this.apples.filter((a) => { if (a.t > 0.55 && !h.dead && h.hp < h.max && hyp(a.x - h.x, a.z - h.z) < APPLE.r) { g.mend(h.max * APPLE.heal); g.ev.push({ t: 'apple', x: a.x, z: a.z, eaten: true }); return false; } return a.t < APPLE.life; });
     this.stepGoose(dt); this.stepToll(dt); if (this.job) this.stepJob(i, dt); else if (this.touching) this.stepTouch(dt); else if (this.line && h.stop <= 0) this.stepLine(i, dt); this.was = h.mt; this.seq = h.seq;
   }
@@ -114,20 +120,21 @@ export class Wild {
     const g = this.g, h = g.hero, C = this.C, r = this.rnd, key = this.key(n.id), ev = (what = '') => g.ev.push({ t: 'nook', k: n.k, id: n.id, x: n.x, z: n.z, what }), aim = Math.atan2(h.x - n.x, h.z - n.z); if (!this.open(n)) return; if (n.k !== 'toll' && n.k !== 'pet') (FOREVER.has(n.k) ? C.found : C.used).add(key);
     if (n.gives && !C.found.has(this.key(n.gives))) { C.found.add(this.key(n.gives)); ev(n.gives); if (n.k !== 'page') return; } 
     switch (n.k) {
-      case 'cock': { const H = HAY; let q = r() * (H.nothing + H.coins + H.hen + H.mat + H.item + H.sleeper); const is = (w: number) => (q -= w) < 0; if (is(H.nothing)) ev('nothing'); else if (is(H.coins)) { ev('coins'); g.spoils.toss(n.x, n.z, null, Math.round((H.purse[0] + r() * (H.purse[1] - H.purse[0])) * (1 + 0.25 * g.round)), aim); } else if (is(H.hen)) ev('hen'); else if (is(H.mat)) { ev('mat'); this.gain(r() < 0.7 ? 'sorrel' : 'garlic', 2, n.x, n.z); } else if (is(H.item)) { ev('item'); g.spoils.toss(n.x, n.z, g.spoils.roll(1.6), 0, aim); } else { ev('sleeper'); const f = g.add('harvester', n.x + Math.sin(aim + 2.4) * 1.5, n.z + Math.cos(aim + 2.4) * 1.5, '', 0, 2 + g.round * 2); f.state = 'stalk'; f.begin(null); f.face = Math.atan2(h.x - f.x, h.z - f.z); f.keep(); } break; }
+      case 'cock': { const H = HAY; let q = r() * (H.nothing + H.coins + H.hen + H.mat + H.item + H.sleeper); const is = (w: number) => (q -= w) < 0; if (is(H.nothing)) ev('nothing'); else if (is(H.coins)) { ev('coins'); g.spoils.toss(n.x, n.z, null, Math.round((H.purse[0] + r() * (H.purse[1] - H.purse[0])) * (1 + 0.12 * (g.tough - 1))), aim); } else if (is(H.hen)) ev('hen'); else if (is(H.mat)) { ev('mat'); this.gain(r() < 0.7 ? 'sorrel' : 'garlic', 2, n.x, n.z); } else if (is(H.item)) { ev('item'); g.spoils.toss(n.x, n.z, g.spoils.roll(1.6), 0, aim); } else { ev('sleeper'); const f = g.add('harvester', n.x + Math.sin(aim + 2.4) * 1.5, n.z + Math.cos(aim + 2.4) * 1.5, '', 0, g.levelOf((land.levels?.[0] ?? 1) + 1)); f.state = 'stalk'; f.begin(null); f.face = Math.atan2(h.x - f.x, h.z - f.z); f.keep(); } break; }
       case 'boughs': ev(); this.shake(n); break;
       case 'font': ev(); g.mend(h.max * 0.3); h.flasks = Math.min(h.st.flask.charges, h.flasks + 1); break;
-      case 'post': { const L = this.nooks.filter((q) => q.k === 'post'), lit = L.filter((q) => C.used.has(this.key(q.id))).length, G = (Object.keys(GRACES) as Grace[])[L.indexOf(n) % 5]!; C.grace = { id: G, secs: CANDLE.mins * 60 }; g.equip(); ev(G); if (lit >= CANDLE.all) { ev('all'); g.spoils.toss(n.x, n.z, null, 30 + 10 * g.round, aim); this.gem(n.x, n.z, 0.35); g.spoils.toss(n.x, n.z, g.spoils.roll(CHEST.boost, 2), 0, aim); } break; }
+      case 'post': { const L = this.nooks.filter((q) => q.k === 'post'), lit = L.filter((q) => C.used.has(this.key(q.id))).length, G = (Object.keys(GRACES) as Grace[])[L.indexOf(n) % 5]!; C.grace = { id: G, secs: CANDLE.mins * 60 }; g.equip(); ev(G); if (lit >= CANDLE.all) { ev('all'); g.spoils.toss(n.x, n.z, null, 30 + 5 * (g.tough - 1), aim); this.gem(n.x, n.z, 0.35); g.spoils.toss(n.x, n.z, g.spoils.roll(CHEST.boost, 2), 0, aim); } break; }
       case 'toll': C.used.add(key); ev(); this.toll = { n: 0, t: 1.6, x: n.x, z: n.z, ids: [] }; break;
       case 'penny': if (g.gear.coins < WISH.cost) { C.used.delete(key); ev('poor'); break; } g.gear.coins -= WISH.cost; C.wish = true; g.equip(); ev(); break;
       case 'pet': ev(n.who); break;
-      case 'doll': { const k = C.tally(this.key('doll')), at = DOLLS.at[k]; ev(String(k)); g.study(DOLLS.xp); if (at) g.spoils.toss(n.x, n.z, g.spoils.roll(1, at), 0, aim); else g.spoils.toss(n.x, n.z, null, DOLLS.coins, aim); break; }
+      case 'doll': { const H = SECRETS[stretch(land.id)], k = H.lands.reduce((a, l) => a + C.tally(`${l}:doll`), 0), at = H.at[k]; ev(String(k)); g.study(DOLLS.xp); if (at) g.spoils.toss(n.x, n.z, g.spoils.roll(1, at), 0, aim); else g.spoils.toss(n.x, n.z, null, DOLLS.coins, aim); break; }
       case 'page': ev(); g.study(10); break;
+      case 'bar': case 'lift': case 'torch': case 'wheel': case 'book': ev(); g.did(n.deed!, n.x, n.z); break;
       case 'dig': ev(); this.cache(n.x, n.z, aim, 3); break;
     }
   }
   /** what somebody hid: always something worth having, and a stone */
-  private cache(x: number, z: number, aim: number, best: 2 | 3) { const g = this.g; g.spoils.toss(x, z, g.spoils.roll(CHEST.boost, best), 0, aim); g.spoils.toss(x, z, g.spoils.roll(CHEST.boost, 1), 0, aim); g.spoils.toss(x, z, null, Math.round(45 * (1 + 0.25 * g.round)), aim); this.gem(x, z, 0.3); g.study(40); }
+  private cache(x: number, z: number, aim: number, best: 2 | 3) { const g = this.g; g.spoils.toss(x, z, g.spoils.roll(CHEST.boost, best), 0, aim); g.spoils.toss(x, z, g.spoils.roll(CHEST.boost, 1), 0, aim); g.spoils.toss(x, z, null, Math.round(45 * (1 + 0.12 * (g.tough - 1))), aim); this.gem(x, z, 0.3); g.study(40); }
   /** out of the way. A chest that stood behind it opens by itself */
   private cleared(n: Nook) { const g = this.g, h = g.hero, C = this.C, key = this.key(n.id); if (C.found.has(key)) return; C.found.add(key); const c = CLEARS[n.k]!; this.learn(c[0], 14); g.ev.push({ t: 'nook', k: n.k, id: n.id, x: n.x, z: n.z, what: '' }); if (n.gives && !C.found.has(this.key(n.gives))) { C.found.add(this.key(n.gives)); g.ev.push({ t: 'nook', k: n.k, id: n.id, x: n.x, z: n.z, what: n.gives }); } if (n.chest) this.cache(n.x, n.z, Math.atan2(h.x - n.x, h.z - n.z), 3); }
   /** apples come down. A blow against the trunk does it as well as a push */
@@ -137,12 +144,12 @@ export class Wild {
     for (const n of this.nooks) if (n.k === 'boughs' && !this.done(n) && hits(n.x, n.z, 0.35)) { this.g.ev.push({ t: 'nook', k: 'boughs', id: n.id, x: n.x, z: n.z, what: 'hit' }); this.shake(n); } const q = this.goose; if (q && q.s !== 'gone' && hits(q.x, q.z, GOOSE.r)) this.catch();
   }
   /** a crate, a pot, a sack: it breaks, and now and then something was in it */
-  litter(b: Thing) { const g = this.g, r = this.rnd; b.state = 'gone'; g.ev.push({ t: 'litter', kind: b.kind as 'crate' | 'pot' | 'sack', x: b.x, z: b.z }); if (r() < LITTER.coins) g.spoils.toss(b.x, b.z, null, Math.round((LITTER.purse[0] + r() * (LITTER.purse[1] - LITTER.purse[0])) * (1 + 0.25 * g.round))); else if (r() < LITTER.mat) this.gain((['iron', 'ash', 'sorrel', 'garlic'] as const)[Math.floor(r() * 4)]!, 1, b.x, b.z); }
+  litter(b: Thing) { const g = this.g, r = this.rnd; b.state = 'gone'; g.ev.push({ t: 'litter', kind: b.kind as 'crate' | 'pot' | 'sack', x: b.x, z: b.z }); if (r() < LITTER.coins) g.spoils.toss(b.x, b.z, null, Math.round((LITTER.purse[0] + r() * (LITTER.purse[1] - LITTER.purse[0])) * (1 + 0.12 * (g.tough - 1)))); else if (r() < LITTER.mat) this.gain((['iron', 'ash', 'sorrel', 'garlic'] as const)[Math.floor(r() * 4)]!, 1, b.x, b.z); }
 
   // ------------------------------------------------------------------ the bell
   private stepToll(dt: number) {
-    const T = this.toll, g = this.g, h = g.hero; if (!T) return; if (h.dead || hyp(h.x - T.x, h.z - T.z) > 34) { this.callOff(); return; } if (T.t > 0) { if ((T.t -= dt) > 0) return; const W = TOLL.waves[T.n]!, more = g.company.out.length, L = W.flatMap(([k, n]) => Array.from({ length: n + (k === 'harvester' ? more : 0) }, () => k)), a0 = this.rnd() * 6.28; T.ids = L.map((k, i) => { const a = a0 + (i / L.length) * 6.283, p = { x: T.x + Math.sin(a) * TOLL.far, z: T.z + Math.cos(a) * TOLL.far }, f = g.add(k, p.x, p.z, 'toll', i, 2 + g.round * 2); f.state = 'stalk'; f.begin(null); f.face = Math.atan2(h.x - f.x, h.z - f.z); f.keep(); return f.id; }); g.ev.push({ t: 'tolled', n: T.n + 1, of: TOLL.waves.length, x: T.x, z: T.z }); return; }
-    if (g.foes.some((f) => f.alive && T.ids.includes(f.id))) return; if (++T.n < TOLL.waves.length) { T.t = TOLL.gap; return; } this.toll = null; g.ev.push({ t: 'tolled', n: 0, of: TOLL.waves.length, x: T.x, z: T.z }); const aim = Math.atan2(h.x - T.x, h.z - T.z); g.spoils.toss(T.x, T.z, g.spoils.roll(CHEST.boost, 3), 0, aim); g.spoils.toss(T.x, T.z, g.spoils.roll(CHEST.boost, 1), 0, aim); g.spoils.toss(T.x, T.z, null, Math.round(50 * (1 + 0.25 * g.round)), aim); this.gem(T.x, T.z, 0.25);
+    const T = this.toll, g = this.g, h = g.hero; if (!T) return; if (h.dead || hyp(h.x - T.x, h.z - T.z) > 34) { this.callOff(); return; } if (T.t > 0) { if ((T.t -= dt) > 0) return; const W = TOLL.waves[T.n]!, more = g.company.out.length, L = W.flatMap(([k, n]) => Array.from({ length: n + (k === 'harvester' ? more : 0) }, () => k)), a0 = this.rnd() * 6.28; T.ids = L.map((k, i) => { const a = a0 + (i / L.length) * 6.283, p = { x: T.x + Math.sin(a) * TOLL.far, z: T.z + Math.cos(a) * TOLL.far }, f = g.add(k, p.x, p.z, 'toll', i, g.levelOf((land.levels?.[0] ?? 1) + 1)); f.state = 'stalk'; f.begin(null); f.face = Math.atan2(h.x - f.x, h.z - f.z); f.keep(); return f.id; }); g.ev.push({ t: 'tolled', n: T.n + 1, of: TOLL.waves.length, x: T.x, z: T.z }); return; }
+    if (g.foes.some((f) => f.alive && T.ids.includes(f.id))) return; if (++T.n < TOLL.waves.length) { T.t = TOLL.gap; return; } this.toll = null; g.ev.push({ t: 'tolled', n: 0, of: TOLL.waves.length, x: T.x, z: T.z }); const aim = Math.atan2(h.x - T.x, h.z - T.z); g.spoils.toss(T.x, T.z, g.spoils.roll(CHEST.boost, 3), 0, aim); g.spoils.toss(T.x, T.z, g.spoils.roll(CHEST.boost, 1), 0, aim); g.spoils.toss(T.x, T.z, null, Math.round(50 * (1 + 0.12 * (g.tough - 1))), aim); this.gem(T.x, T.z, 0.25);
   }
   private callOff() { const T = this.toll; if (!T) return; for (const f of this.g.foes) if (f.pack === 'toll') f.gone = true; this.toll = null; }
   /** the fight is over, whoever was in it */
@@ -156,7 +163,7 @@ export class Wild {
     if (h.move?.startsWith('dash') && d < 1.0) { this.catch(); return; } if (q.t > GOOSE.life) { q.s = 'gone'; q.t = 0; this.C.used.add(this.key('goose')); g.ev.push({ t: 'goose', s: 'away', x: q.x, z: q.z }); }
   }
   /** got it: the purse comes off. The goose is fine */
-  catch() { const q = this.goose, g = this.g; if (!q || q.s === 'gone') return; q.s = 'gone'; q.t = 0; this.C.used.add(this.key('goose')); g.ev.push({ t: 'goose', s: 'got', x: q.x, z: q.z }); const [a, b] = GOOSE.coins; let left = Math.round((a + this.rnd() * (b - a)) * (1 + 0.25 * g.round)); for (let n = 0; n < 4; n++) { const k = n === 3 ? left : Math.round(left / (4 - n)); left -= k; g.spoils.toss(q.x, q.z, null, k); } if (this.rnd() < GOOSE.gem) this.gem(q.x, q.z, 0.2); }
+  catch() { const q = this.goose, g = this.g; if (!q || q.s === 'gone') return; q.s = 'gone'; q.t = 0; this.C.used.add(this.key('goose')); g.ev.push({ t: 'goose', s: 'got', x: q.x, z: q.z }); const [a, b] = GOOSE.coins; let left = Math.round((a + this.rnd() * (b - a)) * (1 + 0.12 * (g.tough - 1))); for (let n = 0; n < 4; n++) { const k = n === 3 ? left : Math.round(left / (4 - n)); left -= k; g.spoils.toss(q.x, q.z, null, k); } if (this.rnd() < GOOSE.gem) this.gem(q.x, q.z, 0.2); }
   /** an arrow went past here */
   shot(x: number, z: number) { const q = this.goose; if (q && q.s !== 'gone' && hyp(q.x - x, q.z - z) < GOOSE.r + 0.15) { this.catch(); return true; } return false; }
 
@@ -165,7 +172,7 @@ export class Wild {
   private pickFish(deep: boolean): FishId { const lvl = this.C.lvl('fish'), night = dark(this.g.clock), L = FISHES.filter((f) => FISH[f].lvl <= lvl && (!FISH[f].night || night)); let s = 0; const w = (f: FishId) => FISH[f].odds[deep ? 1 : 0]; for (const f of L) s += w(f); let q = this.rnd() * s; for (const f of L) if ((q -= w(f)) < 0) return f; return L[0]!; }
   private stepLine(i: Input, dt: number) {
     const g = this.g, h = g.hero, l = this.line!, A = ANGLE, r = this.rnd, press = !!(i.press.use || i.press.light), ev = (s: LineStep) => g.ev.push({ t: 'line', s, x: l.x, z: l.z, ...(s === 'land' ? { fish: l.fish, mm: l.mm, best: l.best } : {}) }), to = (s: Line['s'], move?: string) => { l.s = s; l.t = 0; if (move && h.move !== move) h.begin(move); }, spot = [...this.nodes, ...this.nooks].find((n) => n.id === l.spot)!;
-    l.t += dt; h.vx = h.vz = 0; h.face = h.aim = turn(h.face, Math.atan2(l.x - h.x, l.z - h.z) + l.side * 0.25, 8 * dt); if (h.move === 'cast' && l.t < 0.4) { const k = Math.min(1, 7 * dt), p = { x: h.x + (spot.x - h.x) * k, z: h.z + (spot.z - h.z) * k }; g.solid(p, h.r); h.x = p.x; h.z = p.z; } const off = hyp(i.mx, i.mz) > 0.1 && l.s !== 'show';
+    l.t += dt; h.vx = h.vz = 0; h.face = h.aim = turn(h.face, Math.atan2(l.x - h.x, l.z - h.z) + l.side * 0.25, 8 * dt); if (h.move === 'cast' && l.t < 0.4) { const k = Math.min(1, 7 * dt), p = { x: h.x + (spot.x - h.x) * k, z: h.z + (spot.z - h.z) * k }; g.solid(p, h.r); h.x = p.x; h.z = p.z; } const off = hyp(i.mx, i.mz) > 0.1 && !this.held && l.s !== 'show';
     if (off && l.t > 0.15 && !(l.s === 'fight' && l.t < 0.5)) { if (l.s === 'fight') ev('slip'); this.drop(); h.begin(null); return; }
     const again = () => { l.wait = A.wait[0] + r() * (A.wait[1] - A.wait[0]); l.n = 0; to('wait', 'angle'); };
     if (l.s === 'cast') { if (l.t - dt < A.land && l.t >= A.land) ev('splash'); if (l.t >= A.cast) again(); return; }

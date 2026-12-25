@@ -2,14 +2,18 @@
 import type { Grace, NookKind } from '../wild';
 
 /** what the button says */
-export const NOOK_TEXT: Record<NookKind, string> = { cock: 'Search the hay', boughs: 'Shake the tree', font: 'Fill your flask', post: 'Light the candle', toll: 'Ring for supper', penny: 'Throw in a penny', camp: 'Cook something', pet: 'Say hello', doll: 'Pick up the straw doll', page: 'Read it', dig: 'Dig here', bramble: 'Cut the brambles', boulder: 'Break the boulder', log: 'Chop through the trunk', sunk: 'Fish for the chest' };
+export const NOOK_TEXT: Record<NookKind, string> = { cock: 'Search the hay', boughs: 'Shake the tree', font: 'Fill your flask', post: 'Light the candle', toll: 'Ring for supper', penny: 'Throw in a penny', camp: 'Cook something', pet: 'Say hello', doll: 'Pick up the straw doll', page: 'Read it', dig: 'Dig here', bramble: 'Cut the brambles', boulder: 'Break the boulder', log: 'Chop through the trunk', sunk: 'Fish for the chest', bar: 'Lift the bar', torch: 'Set fire to the straw', lift: 'Raise the pole', wheel: 'Turn the wheel', book: 'Read the ledger' };
 export const WILD_TEXT = {
   nothing: 'Hay.', hen: 'It was only a hen.', sleeper: 'There was somebody in it.', apples: 'Apples', wish: 'You find a little more until tonight.', poor: 'You do not have a penny.', font: 'One flask filled', candle: { move: 'You walk faster for a while.', cool: 'Your abilities come back faster for a while.', crit: 'You hit harder now and then for a while.', flask: 'Your flask does more for a while.', find: 'You find better things for a while.' } as Record<Grace, string>, five: 'All five are lit. Somebody left you something.',
   toll: 'They heard that.', wave: (n: number, of: number) => `${n} of ${of}`, tolled: 'Supper is over.', goose: 'That goose has a purse round its neck.', gooseGot: 'The goose is fine.', gooseAway: 'It got away. It looked pleased.',
   doll: (n: number, of: number) => `${n} of ${of} straw dolls`, dolls: 'That was the last of them.', drawing: 'A drawing of a place', drawn: 'Look at it in your journal', hidden: 'You found a hiding place', open: 'The way is clear',
   secrets: { title: 'Found in Kingsacre', doll: 'Straw dolls', page: 'Papers', draw: 'Drawings followed', hide: 'Hiding places', line: 'What is still out there does not show on the map.', none: 'Nothing yet.' }, papers: { tab: 'Papers', title: 'Papers', drawings: 'Drawings', drawingLine: 'Somebody drew the place where they buried something. Find it and dig.', dug: 'Dug up', none: 'You have not picked up any papers yet.', close: 'Put it away' }, pets: { dog: 'Bailiff', cat: 'Quarter Day' }, petted: { dog: 'His name is Bailiff. He belongs to nobody and has eaten twice today.', cat: 'Her name is Quarter Day. She turns up when there is money about.' },
 };
-/** eight papers lying about in Kingsacre: what it is, who wrote it, what it says */
+/** what is open or done for good afterwards: [what happened, what it means] */
+export const DEED_TEXT: Record<string, [string, string]> = { gate: ['The pole is up', 'The road goes on to the Upper Fields.'], barn: ['The barn is burning', 'The Reeve will have to come without his straw.'], mill: ['The mill is open', 'When he calls for all hands, nobody comes.'], wheel: ['The grating is up', 'The way to the nave is open.'], book: ['You have read his ledger', 'In the duel you see his next three moves.'], ada: ["Ada's bench", 'You can rest here now.'] };
+/** the Reeve's own book, open at the last page */
+export const LEDGER = { title: "The Reeve's ledger", text: ['May. Goose Field, in. Mill Field, in. Six Acre, in. The Long Acre, not yet.', 'April. Nothing due.', 'March. Nothing due. Slept badly.', 'February. Received of O., one piece, to go in the ground. Not entered under stores.'], by: 'In a very neat hand' };
+/** fourteen papers lying about in Kingsacre: what it is, who wrote it, what it says */
 export const PAGES_TEXT: Record<string, { title: string; text: string[]; by?: string }> = {
   page1: { title: 'A list, folded twice', text: ['Oil for the hinge.', 'Twine, two balls.', 'Ask Reeve about Tuesday.', 'Ask Reeve about Wednesday.', 'Do not ask Reeve.'] },
   page2: { title: 'Pinned to a fence', text: ['Whoever is moving my fence at night: I have counted my steps, and I am now on your side of it.', 'I liked it better where it was.'], by: 'H. Dorn' },
@@ -18,5 +22,11 @@ export const PAGES_TEXT: Record<string, { title: string; text: string[]; by?: st
   page5: { title: 'Orders for the levy', text: ['Stand at the gate. Let nobody through without a paper.', 'If anybody asks what the paper is for, that is on the next page.'], by: 'By order of the Reeve of Kingsacre' },
   page6: { title: 'The back of a bill', text: ['Two shillings I owe Wat.', 'One shilling Wat owes me.', 'He says that makes three.'] },
   page7: { title: 'Scratched on a roof tile', text: ['Perch, 38 cm. Witness: my wife.', 'Perch, 51 cm. No witness.', 'The Miller, about a yard. He looked at me.'], by: 'A. Rook, off the jetty' },
+  page9: { title: 'Minutes of a meeting', text: ['Sixpenny, in the lane. Four present.', "The well: it is still Dorn's turn.", 'The new rope: sixpence. Nobody has sixpence.', 'The name of the village: to be looked into.'], by: 'A. Stint' },
+  page10: { title: 'A tally, nailed to a post', text: ['Full to the first beam.', 'Full to the second beam.', 'Full to the roof. Asked the Reeve where the rest should go.', 'He says: in the barn.'], by: 'C. Ott, Beadle' },
+  page11: { title: 'Pushed out under a door', text: ['To whoever is out there. There are six of us and we are grinding as fast as we can.', 'Please stop bringing more.'], by: 'L. Pask' },
+  page12: { title: "The sexton's list", text: ['Graves needed this month: three.', 'Graves dug: four. It was good weather for it.', 'On the back there is a drawing.'] },
+  page13: { title: 'Chalked on a cask', text: ['Cider, forty gallons. Property of the parish.', 'Thirty-eight. Rats.', 'Thirty-one. Rats.', 'Nine. I have spoken to the sexton about the rats.'] },
+  page14: { title: 'A letter, crossed out', text: ['Dear Crewe,', 'Thank you for asking. I am quite well, only that I sleep badly.', 'You will say that it is early for barley. I said so too.'], by: 'Not sent' },
   page8: { title: 'In a bottle, corked', text: ['If you are reading this you have come through my brambles. I grew them for eleven years.', 'There is silver in the rocks here. Take some, but do not tell my brother.'] },
 };

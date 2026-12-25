@@ -6,6 +6,7 @@ import { KNACKS, DOWN, MATE, MATE_MOVES, TRICKS, type MateId, type Role, type St
 import { HEROES, MOVES, type FoeAttack, type Hit, type HeroMove } from '../content/moves';
 import { Body, Foe, type Hero } from './bodies';
 import type { Fellow } from './company';
+import { land } from './field';
 import type { Fight } from './fight';
 import { inside, victim } from './folk';
 import { armOf, type Might } from './gear';
@@ -16,7 +17,7 @@ export const K = (id: string) => KNACKS[id]!.v, KW = (id: string) => KNACKS[id]!
 export const moveOf = (m: string): HeroMove | undefined => MATE_MOVES[m] ?? MOVES[m];
 const far = (a: { x: number; z: number }, b: { x: number; z: number }) => hyp(a.x - b.x, a.z - b.z), D = Math.PI / 180;
 export class Mate extends Body {
-  who: MateId; m!: Might; arm!: Arm; armId!: ArmId; /** standing, on the ground, on the way up */ state: 'up' | 'down' | 'rise' = 'up'; st = 0;
+  who: MateId; /** can't bring themselves to lift a hand right now */ shy = false; m!: Might; arm!: Arm; armId!: ArmId; /** standing, on the ground, on the way up */ state: 'up' | 'down' | 'rise' = 'up'; st = 0;
   /** who they are after, who you pointed at, the place you gave them */ prey: Foe | null = null; told = 0; hot = 0; post: [number, number] | null = null;
   /** seconds until each of their own moves is ready */ cd: Partial<Record<Trick | 'cart' | 'bell' | 'chorus', number>> = {}; chain = 0; chainEnd = 0; rest = 0.4; done = new Set<number>(); landed = 0; cast = false; slide = 0; safe = 0; hurtT = 9; stirs = 0; /** the blow they have already made up their mind about */ seen = ''; /** quicker for a while */ brisk = 0;
   /** standing still with the apron up */ shield = 0; /** whom they are helping up, or looking after */ care = 0; /** used up until the fight is over */ knees = false; floor = false; path: [number, number][] = []; pathT = 0; going = false; private think = 0; side = 1; /** enemies they have already hit once */ met = new Set<number>(); stuckT = 0; /** seconds left of what gear does: quicker after a kill, a harder blow after a hop, a pause for busy hands */ quick = 0; sprung = 0; busyT = 0; /** the other half of a token has been used */ spared = false;
@@ -63,7 +64,7 @@ const look = (m: Mate, a: number, dt: number, k = 11) => { m.face = turn(m.face,
 // ------------------------------------------------------------------ what to do next
 /** who to go for. Everybody has their own idea of who matters */
 function choose(g: Fight, m: Mate): Foe | null {
-  const h = g.hero, S = m.stance, told = m.told ? g.foes.find((f) => f.id === m.told && f.alive) : null; if (told) return told; m.told = 0; const at = S === 'hold' && m.post ? { x: m.post[0], z: m.post[1] } : S === 'wild' ? m : h, R = MATE.see[S], kind = m.role.kind; if (S !== 'hold' && far(m, h) > MATE.leash * (S === 'wild' ? 1.5 : 1)) return null; let best: Foe | null = null, bs = 1e9;
+  const h = g.hero, S = m.stance, told = m.told ? g.foes.find((f) => f.id === m.told && f.alive) : null; if (m.shy) return null; if (told) return told; m.told = 0; const at = S === 'hold' && m.post ? { x: m.post[0], z: m.post[1] } : S === 'wild' ? m : h, R = MATE.see[S], kind = m.role.kind; if (S !== 'hold' && far(m, h) > MATE.leash * (S === 'wild' ? 1.5 : 1)) return null; let best: Foe | null = null, bs = 1e9;
   for (const f of g.foes) { if (f.straw || !f.alive || f.mad > 0 || f.state === 'home' || (f.state === 'sleep' && kind !== 'damage')) continue; const away = far(f, at), d = far(f, m); if (f.state === 'work') { if (S !== 'wild' || d > MATE.wake) continue; } else if (away > R + (f === m.prey ? 2.5 : 0)) continue;
     const v = victim(g, f), on = v === h, busy = f.state === 'attack' || f.state === 'press'; let s = d + (f === m.prey ? -1.6 : 0) + (f.state === 'down' ? 1.6 : 0) + (f.state === 'sleep' ? 7 : 0) + (f.state === 'work' ? 5 : 0);
     if (kind === 'damage') s += (on && busy ? -3.2 : 0) + share(f) * 1.6; else if (kind === 'tank') s += on ? -2.6 : v === m ? -0.6 : -1.6; else s += far(f, h) * 0.8 + (d > 5 ? 4 : 0); if (s < bs) { bs = s; best = f; } } return best;
@@ -162,7 +163,7 @@ export function heal(g: Fight, b: Body, n: number) { if (b === g.hero) { const a
 export function raise(g: Fight, m: Mate, up: number, by: 'hero' | 'mate' | 'self') { if (m.state !== 'down') return; m.state = 'rise'; m.st = 0; m.fall = null; m.hp = Math.max(m.hp, m.max * up); m.safe = DOWN.safe; m.begin('getup'); g.ev.push({ t: 'mateUp', id: m.id, who: m.who, by, x: m.x, z: m.z }); }
 /** something of theirs hits one of ours. Returns whether it touched them */
 export function wound(g: Fight, m: Mate, dmg: number, dx: number, dz: number, heavy: boolean, by: Foe | null): boolean {
-  if (!m.up || m.safe > 0) return false; const R = m.role, whole = dmg; dmg *= m.m.soak * R.soak; if (by && by.weak > 0) dmg *= 1 - by.weakBy; if (g.banner && far(m, g.banner) < BANNER.radius) dmg *= 1 - BANNER.shield; if (g.hero.oath > 0 && far(m, g.hero) < 7) dmg *= 1 - OATH.share; if (sheltered(g, m)) dmg *= 1 - TRICKS.apron.soft; if (m.has('mule') && share(m) < K('mule')) dmg *= 1 - KW('mule'); if (m.trait('steady') && share(m) < TRAITS.steady.w!) dmg *= 1 - TRAITS.steady.v; if (m.trait('padded') && m.hurtT > TRAITS.padded.w!) dmg *= 1 - TRAITS.padded.v;
+  if (!m.up || m.safe > 0) return false; const R = m.role, whole = dmg; dmg *= m.m.soak * R.soak * (land.stern?.[1] ?? 1); if (by && by.weak > 0) dmg *= 1 - by.weakBy; if (g.banner && far(m, g.banner) < BANNER.radius) dmg *= 1 - BANNER.shield; if (g.hero.oath > 0 && far(m, g.hero) < 7) dmg *= 1 - OATH.share; if (sheltered(g, m)) dmg *= 1 - TRICKS.apron.soft; if (m.has('mule') && share(m) < K('mule')) dmg *= 1 - KW('mule'); if (m.trait('steady') && share(m) < TRAITS.steady.w!) dmg *= 1 - TRAITS.steady.v; if (m.trait('padded') && m.hurtT > TRAITS.padded.w!) dmg *= 1 - TRAITS.padded.v;
   const held = m.move === 'crossed' && Math.abs(wrap(Math.atan2(-dx, -dz) - m.face)) < 1.4; if (held) { dmg *= 1 - TRICKS.crossed.soft; if (m.has('swallow')) heal(g, m, m.max * K('swallow')); } const k = held ? 0.8 : R.kind === 'tank' ? 1.2 : heavy ? 4.4 : 2.4; m.kx += dx * k; m.kz += dz * k; m.hp -= dmg; m.hurtT = 0; m.stop = Math.max(m.stop, held ? 0.05 : 0.03); if (by) by.stop = Math.max(by.stop, held ? 0.05 : 0.02);
   g.ev.push({ t: 'mateHurt', id: m.id, x: m.x, z: m.z, dx, dz, heavy, held, dmg: Math.round(dmg) }); if (by && by.alive && m.has('grudge')) { by.hp = Math.max(1, by.hp - whole * K('grudge')); g.ev.push({ t: 'spark', x: by.x, z: by.z }); } if (m.has('starch')) { const b = ours(g).filter((q) => q !== m && far(q, m) < 12).sort((a, c) => share(a) - share(c))[0]; if (b && share(b) < 1) heal(g, b, b.max * K('starch')); }
   if (m.hp <= 0 && !m.spared && m.m.powers.has('notyet')) { m.spared = true; m.hp = 1; m.safe = 1; }

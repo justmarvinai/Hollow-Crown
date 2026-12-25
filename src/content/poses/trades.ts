@@ -1,6 +1,7 @@
 /** What a hero's hands do when nobody is fighting: digging ore, felling trees, cutting herbs, fishing, going through hay. The weapon is put away meanwhile, so all four classes share these. Positions are metres from between the feet: left, up, ahead, for a body between the two there are. */
 import type { ClipDef, Key } from '../../anim/clip';
 import type { Hold } from '../../anim/rig';
+import { ROAD_CLIPS } from './road';
 import { poser, type At } from './town';
 
 export type HandTool = 'pick' | 'axe' | 'sickle' | 'rod' | 'pasty';
@@ -53,7 +54,7 @@ const haul: ClipDef = { dur: 1.001, keys: [{ t: 0, P: [0.01, -0.08, 0.09], Pr: [
 const show = clip(1.9, { P: [0, -0.02, -0.02], S: [-3, 2, 0], H: [0, -4, 0], r: [-0.3, 1.04, 0.16], B: [-14, 58], Re: 0.15, l: [0.17, 1.42, 0.42], N: ROUND, Le: 0.1 }, [{ t: 0, P: [0, -0.1, -0.12], Pr: [-9, 0, 0], S: [-12, 6, 0], H: [-6, 0, 0], r: [-0.2, 1.34, 0.12], B: [-8, 92], l: [0.2, 1.16, 0.36] }, { t: 0.34, P: [0, -0.02, -0.03], S: [-4, 4, 0], H: [2, -4, 0], l: [0.16, 1.44, 0.44] }, { t: 0.62, H: [6, -6, 5], S: [0, 2, 0] }, { t: 1.2, H: [3, -10, -4], S: [-3, 4, 0], l: [0.18, 1.46, 0.43], P: [0.02, -0.02, -0.02] }, { t: 1.9 }]);
 /** two bites on the way. The legs go on walking */
 const eat = clip(1.25, { P: [0, 0, 0], S: [2, 0, 0], H: [6, 0, 0], r: [-0.2, 1.06, 0.32], B: [40, 0], Re: 0.1, l: [0.25, 0.9, 0.08], N: [58, 0, 0] }, [{ t: 0.24, S: [2, 2, 0], H: [4, -4, 0], r: [-0.05, 1.5, 0.22], B: [70, 10], Re: 0.35 }, { t: 0.38, S: [4, 2, 0], H: [12, -4, 0], r: [-0.045, 1.49, 0.21], B: [70, 10], Re: 0.35 }, { t: 0.56, H: [4, 0, 0], r: [-0.12, 1.34, 0.28], B: [56, 6] }, { t: 0.8, S: [2, 2, 0], H: [4, -4, 0], r: [-0.05, 1.5, 0.22], B: [70, 10], Re: 0.35 }, { t: 0.92, S: [4, 2, 0], H: [13, -4, 0], r: [-0.045, 1.49, 0.21], B: [70, 10], Re: 0.35 }], { upper: true });
-export const HAND_CLIPS: Record<string, ClipDef> = { mine, fell, snip, search, shake, stoop, touch, tug, sip, toss, pet, dig, cast, angle, haul, show, eat };
+export const HAND_CLIPS: Record<string, ClipDef> = { ...ROAD_CLIPS, mine, fell, snip, search, shake, stoop, touch, tug, sip, toss, pet, dig, cast, angle, haul, show, eat };
 /** what is in the right hand meanwhile */
 export const HAND_TOOL: Record<string, HandTool> = { mine: 'pick', fell: 'axe', snip: 'sickle', cast: 'rod', angle: 'rod', haul: 'rod', show: 'rod', eat: 'pasty' };
 const EMPTY: Hold = { edge: [-0.573, -0.819, 0], tip: 0.05, shield: false, close: [0.12, 0.12], has: [false, false] }, grip = (tip: number, butt: number, l = 0.15): Hold => ({ edge: [0, -1, 0], tip, butt, shield: false, close: [1, l], has: [true, false] });

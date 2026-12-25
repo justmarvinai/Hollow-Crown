@@ -15,6 +15,13 @@ export const NOISES: Partial<Record<LandId, readonly Noise[]>> = {
     { name: 'crow', at: [[36, 8], [44, 18], [20, -8], [-8, 10]], every: [18, 46], v: 0.34, when: 'day', reach: 18 }, { name: 'cuckoo', at: [[-48, -8], [-50, 22], [10, 40]], every: [45, 110], v: 0.36, when: 'day', reach: 26 }, { name: 'pecker', at: [[-44, 14], [-30, 0], [14, 38]], every: [30, 80], v: 0.3, when: 'day', reach: 20 },
     { name: 'frog', at: [[-31, 34], [-20, 36], [-27, 27]], every: [4, 11], v: 0.3, reach: 7 }, { name: 'owl', at: [[-44, 10], [-46, -26], [14, 36]], every: [22, 55], v: 0.42, when: 'night', reach: 22 },
   ],
+  upper: [
+    { name: 'sails', at: [[-36, -39]], every: [4.4, 4.7], v: 0.42, reach: 12 }, { name: 'crow', at: [[-52, 8], [22, 12], [50, 30], [-30, -44]], every: [16, 40], v: 0.36, when: 'day', reach: 18 }, { name: 'sparrow', at: [[-22, 34], [-40, 34], [24, -28]], every: [5, 13], v: 0.24, when: 'day', reach: 11 },
+    { name: 'cuckoo', at: [[-58, 44], [58, -30]], every: [50, 120], v: 0.34, when: 'day', reach: 26 }, { name: 'laundry', at: [[-20.8, 35.6]], every: [5, 12], v: 0.3, reach: 6, wind: true }, { name: 'owl', at: [[24, -40], [-52, 40]], every: [22, 55], v: 0.42, when: 'night', reach: 22 }, { name: 'frog', at: [[44, -15]], every: [5, 13], v: 0.28, reach: 7 },
+  ],
+  vault: [
+    { name: 'drip', at: [[-9, -14], [4, -4], [-22, 14], [20, 14], [2, 20], [-3, -22]], every: [2.4, 7], v: 0.3, reach: 13 }, { name: 'settle', at: [[-13, -9], [10, -9], [-18, 22], [18, 4]], every: [14, 40], v: 0.34, reach: 18 }, { name: 'chitter', at: [[17.2, 9.4], [-13.4, -14.6], [10.6, -14]], every: [11, 30], v: 0.2, reach: 10 },
+  ],
 };
 /** the bell on the counting house strikes at these hours: how often, and where it hangs */
 export const CHURCH = { land: 'cross' as LandId, at: [26.8, -14.6] as const, hours: { 6: 3, 12: 6, 18: 3, 21: 2 } as Record<number, number>, gap: 2.1, v: 0.5, reach: 30 };

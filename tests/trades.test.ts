@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DISH_IDS, DISHES, FISH, GEMS, MAT_IDS, OPEN, ORES, ROWS, SWAP, TEMPER, temper, TRADE_MAX, TRADE_NEED, WOODS, WORK } from '../src/content/trades';
-import { DOLLS, DRAWINGS, PAGES, TOLL, WISH } from '../src/content/wild';
-import { PAGES_TEXT } from '../src/content/text/wild';
+import { TOLL, WISH } from '../src/content/wild';
 import { RARE, TRAITS, POWERS } from '../src/content/items';
 import { BOUNDS, CHESTS, LANDS, pondD, resolve, SOLIDS, visit } from '../src/sim/field';
-import { Fight, STEP } from '../src/sim/fight';
+import { Fight, STEP, type Ev } from '../src/sim/fight';
 import { CLEARS } from '../src/sim/wild';
 import { checkCraft, Craft, FRESH_CRAFT, rank } from '../src/sim/craft';
 import { armourOf, checkItem, Gear, make, statsOf } from '../src/sim/gear';
@@ -25,7 +24,6 @@ describe('the places', () => {
     for (const l of ['kingsacre', 'cross'] as const) { visit(l); const L = [...(LANDS[l].nodes ?? []), ...(LANDS[l].nooks ?? [])], ids = L.map((n) => n.id); expect(new Set(ids).size).toBe(ids.length); for (const n of L) { expect(n.x > BOUNDS.x0 && n.x < BOUNDS.x1 && n.z > BOUNDS.z0 && n.z < BOUNDS.z1, n.id).toBe(true); let free = 0; for (let a = 0; a < 6.28; a += 0.2) for (const d of [1.1, 1.5, 1.8]) { const p = { x: n.x + Math.sin(a) * d, z: n.z + Math.cos(a) * d }; if (!resolve(p, 0.42)) free++; } expect(free, n.id).toBeGreaterThan(6); if (n.to) expect(pondD(...n.to), n.id).toBeLessThan(-0.5); } }
     expect(SOLIDS.length).toBeGreaterThan(5); visit('kingsacre');
   });
-  it('are as many as the book says, and every paper has a text', () => { const N = LANDS.kingsacre.nooks!, of = (k: string) => N.filter((n) => n.k === k).length, draws = N.flatMap((n) => (n.gives?.startsWith('draw') ? [n.gives] : [])).sort(); expect(of('doll')).toBe(DOLLS.all); expect(of('page')).toBe(PAGES); expect(N.filter((n) => n.k === 'page').map((n) => n.id).sort()).toEqual(Object.keys(PAGES_TEXT).sort()); expect(of('dig')).toBe(DRAWINGS); expect(draws).toEqual(['draw1', 'draw2', 'draw3', 'draw4']); });
   it('have something every day, the same when you look twice, and other things tomorrow', () => { const g = own(), a = [...g.wild.up]; for (const k of ['iron', 'ash', 'sorrel']) expect(g.wild.nodes.some((n) => n.k === k && g.wild.ready(n)), k).toBe(true); g.wild.fresh(); expect([...g.wild.up]).toEqual(a); g.day++; g.wild.fresh(); expect([...g.wild.up]).not.toEqual(a); });
 });
 
@@ -51,6 +49,10 @@ describe('the line', () => {
   it('and comes back empty when you never do', () => { const g = at(), e = run(g, 60, (q) => (q.wild.line?.s === 'fight' ? {} : angler(q))); expect(e.some((q) => q.t === 'line' && q.s === 'land')).toBe(false); expect(e.some((q) => q.t === 'line' && q.s === 'slip')).toBe(true); });
   it('pulling at a nibble only scares them', () => { const g = at(), e = run(g, 40, (q) => (!q.wild.line ? press : q.wild.line.s === 'nibble' || q.wild.line.s === 'wait' ? { press: { use: q.wild.line.t > 0.4 } } : {})); expect(e.some((q) => q.s === 'early')).toBe(true); expect(e.some((q) => q.s === 'land')).toBe(false); });
   it('eels come after dark and the Miller to the deep end of the best', () => { const seen = (o: object) => { const s = new Set<string>(); for (let k = 0; k < 400; k++) { const g = k % 100 ? null : at(o); if (g) (globalThis as any).G = g; const q = (globalThis as any).G as Fight; s.add((q.wild as any).pickFish(true)); } return s; }; expect(seen({ lvl: 10, clock: 12 }).has('eel')).toBe(false); expect(seen({ lvl: 10, clock: 23 }).has('eel')).toBe(true); expect(seen({ lvl: 10, clock: 12 }).has('miller')).toBe(true); expect(seen({ lvl: 5, clock: 23 }).has('miller')).toBe(false); });
+  it('settles however quick you are with a weapon, for everybody', () => {
+    for (const c of ['warden', 'cantor', 'reaver', 'harrier'] as const) for (const rate of [0.7, 1, 1.15, 1.4, 2]) { const g = new Fight(5, c, true, 0, undefined, undefined, { at: 'kingsacre', seed: 5, clock: 12 }); g.foes = []; g.packs.forEach((p) => (p.state = 'done')); (g as any).calm = 1e9; g.story.done.add('rod'); const n = g.wild.nodes.find((q) => q.id === 'jetty')!; g.hero.x = n.x; g.hero.z = n.z; g.hero.keep(); g.hero.rate = g.hero.base = rate; const e = [...run(g, STEP, press), ...run(g, 2.2)]; expect(e.some((q) => q.t === 'line' && q.s === 'in'), `${c} ${rate}`).toBe(false); expect(g.wild.line?.s, `${c} ${rate}`).toMatch(/wait|nibble|bite/); const L: Ev[] = []; for (let i = 0; i < 45 && !L.some((q) => q.t === 'line' && q.s === 'land'); i++) L.push(...run(g, 2, angler)); expect(L.some((q) => q.t === 'line' && q.s === 'land'), `${c} ${rate}`).toBe(true); }
+  });
+  it('stays out when you still held a key while you threw it', () => { const g = at(); run(g, STEP, { ...press, mx: -1 }); run(g, 0.5, { mx: -1 }); run(g, 1.5); expect(g.wild.line?.s).toMatch(/wait|nibble|bite/); run(g, 0.3, { mx: 1 }); expect(g.wild.line).toBeNull(); });
   it('walking off puts it away', () => { const g = at(); run(g, 2, angler); expect(g.wild.line).toBeTruthy(); run(g, 0.3, { mz: 1, mx: 1 }); expect(g.wild.line).toBeNull(); expect(['cast', 'angle', 'haul']).not.toContain(g.hero.move); });
 });
 

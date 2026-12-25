@@ -125,13 +125,13 @@ export class DuelHud {
     }
     for (const [id, p] of this.plates) if (!have.has(id)) { p.e.classList.add('gone'); this.plates.delete(id); setTimeout(() => p.e.remove(), 700); }
     // what he is about to do stands next to him
-    const p = this.plates.get(d.boss.id)!, on = d.mode === 'choose'; this.mean.classList.toggle('on', on); this.mean.style.translate = `calc(${(p.x + 17.5 * rem).toFixed(1)}px) calc(${p.y.toFixed(1)}px - 100%)`; if (on) this.next();
+    const p = this.plates.get(d.boss.id)!, on = d.mode === 'choose'; this.mean.classList.toggle('on', on); this.mean.style.translate = `calc(${(p.x + 17.5 * rem).toFixed(1)}px) max(1.6rem, calc(${p.y.toFixed(1)}px - 100%))`; if (on) this.next();
     const a = d.actor, my = on && a?.us; this.mine.classList.toggle('on', !!my); if (my) { const [x, y] = this.to(B.crown(a!)); this.mine.style.translate = `calc(${x.toFixed(1)}px - 50%) calc(${(y + Math.sin(this.time * 3.4) * 0.3 * rem).toFixed(1)}px - 100%)`; }
   }
   private next() {
-    const d = this.d, I = d.him.intent, m = REEVE.moves[I.move as ReeveMove], L = this.aimed(), w = L.map((f) => Math.round(d.him.threat(f))), k = `${I.move}|${L.map((f) => f.id)}|${w}|${d.load}|${d.broken}`; if (k === this.k.mean) return; this.k.mean = k; if (d.broken) { this.mean.replaceChildren(h('small', '', T.next), h('strong', '', T.getsUp)); this.mean.classList.remove('sign'); return; }
+    const d = this.d, I = d.him.intent, m = REEVE.moves[I.move as ReeveMove], L = this.aimed(), w = L.map((f) => Math.round(d.him.threat(f))), k = `${I.move}|${L.map((f) => f.id)}|${w}|${d.load}|${d.broken}|${d.before.book ? d.him.ahead(2) : ''}`; if (k === this.k.mean) return; this.k.mean = k; if (d.broken) { this.mean.replaceChildren(h('small', '', T.next), h('strong', '', T.getsUp)); this.mean.classList.remove('sign'); return; }
     const [name, line] = OFFICER.reeve.moves[I.move]!, hard = L.map((f, i) => w[i]! * (d.behind(f) && !m.sign ? DUEL.back.taken : 1)), dead = L.some((f, i) => hard[i]! >= f.b.hp); this.mean.classList.toggle('sign', !!m.sign);
-    this.mean.replaceChildren(h('small', '', T.next), h('strong', '', name), ...(L.length ? [h('div', 'to1', ...L.map((f, i) => h('span', hard[i]! >= f.b.hp ? 'kill' : '', this.mug(f), hard[i]! > 0 && h('b', '', String(Math.round(hard[i]!))))), dead && h('em', '', T.deadly))] : []), h('p', '', line));
+    this.mean.replaceChildren(h('small', '', T.next), h('strong', '', name), ...(L.length ? [h('div', 'to1', ...L.map((f, i) => h('span', hard[i]! >= f.b.hp ? 'kill' : '', this.mug(f), hard[i]! > 0 && h('b', '', String(Math.round(hard[i]!))))), dead && h('em', '', T.deadly))] : []), h('p', '', line), ...(d.before.book ? [h('div', 'then1', h('small', '', T.then), ...d.him.ahead(2).map((m) => h('span', '', OFFICER.reeve.moves[m]![0])))] : []));
   }
 
   // ------------------------------------------------------------------ what happens

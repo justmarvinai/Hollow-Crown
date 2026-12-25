@@ -150,6 +150,16 @@ One man and one woman, modelled as closely as possible after the two sheets in `
 | The Deepings | Slate blue | Silver | Forge orange | Lamplight |
 | King's Garden, Crownhold | Rose pink | Warm limestone | Royal blue | Sunset |
 
+## The Upper Fields and the Undercroft
+
+**The Upper Fields** are the same summer an hour later, and emptier. What makes them different from the West Fields has to be visible in one look: a hill with a mill on it that you see from everywhere, a field of nothing but poppies, a row of cottages with their furniture in the street, a barn bigger than any house. Colour does the guiding: red is the Red Piece, gold is the barn, white stone is the chapel and the way down.
+
+**Things that have been done stay done.** The barn stands with a banner on it, burns for a while when you put a light to it, and is a black frame with a stone foot afterwards, for good. The mill's doors are open, the sails stand still. The pole at the tollgate is up.
+
+**The Undercroft** is the first place without a sky, and it isn't black. Candles on every pillar, daylight through gratings in the ceiling, flour in the air. The floor is light, walls and people are darker, so that you can always see who stands where. Pillars and walls between you and the camera open up in a round hole. Music gets low strings and one bell, nothing else.
+
+**The Old Queen** is the biggest animal so far, as long as a cart, and shines like a chestnut. She is made of stiff parts that move against each other, not of skin. Straw and flour on her back say what she lives on.
+
 ## The Long Acre and the Reeve
 
 One field, cut round the middle, with the castle, stacks, a loaded wagon and two banners behind it. The wagon is the biggest thing in the picture and tells you how long he has been at it. It exists once, in `acre.bin`, and is fetched only when you get near.

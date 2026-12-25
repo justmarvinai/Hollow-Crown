@@ -10,6 +10,7 @@ import { GREAT, GREATAXE, POLE, SPEAR } from '../content/poses/arms/long';
 import { KNIVES, SHORT } from '../content/poses/arms/quick';
 import { CANTOR } from '../content/poses/cantor';
 import { BINDER, BIRDSCARER, HARVESTER, LEVY, THRESHER } from '../content/poses/foes';
+import { BEADLE_SET, MILLER_SET, SACKMAN, SCARECROW } from '../content/poses/crew';
 import { duelSet } from '../content/poses/duel';
 import { HARRIER } from '../content/poses/harrier';
 import { help, mateSet } from '../content/poses/mates';
@@ -24,11 +25,13 @@ import { BOW_BONES } from './bow';
 import { Cloth } from './cloth';
 import { Skeleton, type Hold, type RigDef } from './rig';
 
-export type Kind = Cls | FoeKind;
+export type Kind = Cls | Exclude<FoeKind, Bug>;
 const E: [number, number, number] = [-0.573, -0.819, 0];
-for (const s of [HARVESTER, LEVY, BIRDSCARER, BINDER, THRESHER]) s.clips.sleep ??= SLEEP;
-const KIND: Record<FoeKind, { set: MoveSet; hold: Hold }> = {
-  harvester: { set: HARVESTER, hold: { edge: [0, -1, 0], tip: 1.2, shield: false } }, levy: { set: LEVY, hold: { edge: [0, 1, 0], tip: 1.5, shield: false } }, birdscarer: { set: BIRDSCARER, hold: { edge: [0, -1, 0], tip: 0.5, shield: false } }, binder: { set: BINDER, hold: { edge: [0, 1, 0], tip: 0.4, shield: false } }, thresher: { set: THRESHER, hold: { edge: [0, -1, 0], tip: 1.1, shield: false } }, reeve: { set: REEVE_SET, hold: { edge: [0, -1, 0], tip: 1.28, butt: 0.8, shield: false } },
+for (const s of [HARVESTER, LEVY, BIRDSCARER, BINDER, THRESHER, SACKMAN, SCARECROW, BEADLE_SET, MILLER_SET]) s.clips.sleep ??= SLEEP;
+/** six legs don't fit a skeleton: beetles are drawn in app/bugs.ts */
+export type Bug = 'beetle' | 'queen';
+const KIND: Record<Exclude<FoeKind, Bug>, { set: MoveSet; hold: Hold }> = {
+  harvester: { set: HARVESTER, hold: { edge: [0, -1, 0], tip: 1.2, shield: false } }, levy: { set: LEVY, hold: { edge: [0, 1, 0], tip: 1.5, shield: false } }, birdscarer: { set: BIRDSCARER, hold: { edge: [0, -1, 0], tip: 0.5, shield: false } }, binder: { set: BINDER, hold: { edge: [0, 1, 0], tip: 0.4, shield: false } }, thresher: { set: THRESHER, hold: { edge: [0, -1, 0], tip: 1.1, shield: false } }, sackman: { set: SACKMAN, hold: { edge: [0, -1, 0], tip: 0.3, shield: false, close: [1, 0.35], has: [true, false] } }, scarecrow: { set: SCARECROW, hold: { edge: [0, -1, 0], tip: 1.5, butt: 0.16, shield: false } }, beadle: { set: BEADLE_SET, hold: { edge: [0, -1, 0], tip: 1.7, butt: 1.12, shield: false } }, miller: { set: MILLER_SET, hold: { edge: [0, -1, 0], tip: 0.9, butt: 0.68, shield: false } }, reeve: { set: REEVE_SET, hold: { edge: [0, -1, 0], tip: 1.28, butt: 0.8, shield: false } },
 };
 /** the weapon every class was drawn with, and what the left hand does in those drawings */
 const OWN: Record<Cls, { arm: ArmId; left: Left; set: MoveSet }> = { warden: { arm: 'shield', left: 'shield', set: WARDEN }, cantor: { arm: 'staff', left: 'shaft', set: CANTOR }, reaver: { arm: 'axes', left: 'blade', set: REAVER }, harrier: { arm: 'longbow', left: 'bow', set: HARRIER } };

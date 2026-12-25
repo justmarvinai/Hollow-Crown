@@ -121,7 +121,7 @@ export const POWER_IDS = Object.keys(POWERS) as PowerId[];
 
 // ------------------------------------------------------------------ where it all comes from
 /** chance that someone leaves something behind, how many things, and pence. Rare on purpose: about one thing for every fifteen people, so that each one is worth a look */
-export const DROPS = { harvester: { p: 0.05, n: 1, coins: [2, 4] }, levy: { p: 0.08, n: 1, coins: [2, 5] }, birdscarer: { p: 0.07, n: 1, coins: [2, 5] }, binder: { p: 0.18, n: 1, coins: [4, 9] }, thresher: { p: 1, n: 2, coins: [28, 46] } } as const;
+export const DROPS = { harvester: { p: 0.05, n: 1, coins: [2, 4] }, levy: { p: 0.08, n: 1, coins: [2, 5] }, birdscarer: { p: 0.07, n: 1, coins: [2, 5] }, binder: { p: 0.18, n: 1, coins: [4, 9] }, sackman: { p: 0.12, n: 1, coins: [3, 8] }, scarecrow: { p: 0.1, n: 1, coins: [3, 7] }, beetle: { p: 0.012, n: 1, coins: [0, 2] }, beadle: { p: 1, n: 2, coins: [40, 62] }, miller: { p: 1, n: 2, coins: [44, 68] }, queen: { p: 1, n: 3, coins: [52, 80] }, thresher: { p: 1, n: 2, coins: [28, 46] } } as const;
 /** odds: what people carry, what lies in chests, what Wat has */
 export const POCKET = 1.3, CHEST = { n: [1, 2], coins: [12, 24], boost: 2.1 }, ELITE = { boost: 2.8 };
 /** after this many things without an epic the odds start to climb, by this much for each one more */

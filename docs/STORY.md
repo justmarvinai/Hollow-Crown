@@ -56,9 +56,28 @@ A small market town, about half of it lived in. The wall was only ever finished 
 
 *All In*, the quest: Lady Corrant answers Crewe's letter in one afternoon and wants the Reeve stopped. Afterwards she asks whether the thing is warm. Hob and Maud have something to say on the way back, Harm and Ansel in town, and Berta wants it told in The Spare Horse.
 
+**The road** (M8, the prologue). You were hired to walk beside a cart of grain to Kingsacre, for eleven shillings, half of it paid. You sleep on the sacks. Hob talks because nobody stops him: about the eight men on the tollgate, about what he could have bought for your wages. Dunstan leads Dora, the mule, and sees Will Harker mowing by the road, whom he has known for thirty years. He goes over to say good morning. We don't see what happens. Dora bolts, the cart breaks, his hat lies in the road, and Hob shakes you awake. Will is the first person you ever fight, and Hob says that he mended his gate in spring. Then Hob goes back to look for Dunstan, and you stay with the cart because that is what you were paid for. Afterwards he has an axle to mend and you have five shillings and six pence to collect.
+
+Hob finds only the hat. You hear it when you meet him in Penny Orchard, where he picks the same apple all day (*The Same Apple*).
+
+**The Upper Fields** (M8) are where people held out longest.
+
+| Who | In short |
+|---|---|
+| **Ada Stint** | Seventy-odd, Sixpenny. The hollowed carried her whole house out past her while she shelled beans in the doorway. She stays. She wants her clock back, because she can't tell when the beans are done |
+| **Lene Pask** | The miller's daughter. Her father locked her and five others in the mill so that they would be there in the morning. He still brings them grain. She knows he isn't in there any more and says so once. Afterwards she bakes in Harrow Cross |
+| **The Miller**, Joost Pask | Carries his millstone from one side of the hill to the other. It needed dressing in May |
+| **The Beadle**, Corvin Ott | Counted the tithe into the barn for the Reeve, one sheaf in ten. Nobody told him that it's full |
+| **Dora** | Dunstan's mule. Ran as far as the poppies and found that she liked it there |
+| **Somebody still running** | Different people, each time one. They have been hiding for days and are mostly cross |
+
+*Before the Reeve*: Crewe asks for nothing here. He says that the Reeve has a barn full of straw, a mill full of hands and a book in which everything stands in order, and that he only mentions it. What you make of that is your business.
+
+**The Reeve's ledger** lies in the Undercroft on his desk, open. The last entries are fields. Before them, in February, there is one that isn't: *Received of O., one piece, to go in the ground. Not entered under stores.* Crewe copies it out and stops at that line. It's the third hint at Crownhold.
+
 **The trades** (M7.2) come from people who can't or won't go out there any more: Harm needs iron because Dunstan dug it for him, and Dunstan is the carter who stopped to say good morning to a man with a scythe while you slept. Hob needs an axle. Grete left her sickle at the edge of the barley and doesn't dare. Ansel misses his evenings on the jetty. Each of them lets you keep the tool, and means it differently.
 
-**The eight papers** in Kingsacre were written by people who lived there, from before May to the week it happened. Lists, a complaint about a fence, orders. Nobody in them knows what is coming, and none of them says so. Their words are in `src/content/text/wild.ts`.
+**The papers** in Kingsacre (eight in the West Fields, six further up) were written by people who lived there, from before May to the week it happened. Lists, a complaint about a fence, orders. Nobody in them knows what is coming, and none of them says so. Their words are in `src/content/text/wild.ts`.
 
 Peck's window and Crewe's last letter from the Reeve are the first two hints at what happened at Crownhold. Nobody points them out.
 

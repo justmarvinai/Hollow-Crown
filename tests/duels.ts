@@ -2,6 +2,7 @@
 import { SKILL_DUEL, type Skill } from '../src/content/duel';
 import type { Cls } from '../src/content/look';
 import type { MateId } from '../src/content/mates';
+import type { FieldWork } from '../src/content/town';
 import { REEVE, type ReeveMove } from '../src/content/duel';
 import { Duel, type Cmd, type Fighter } from '../src/sim/duel';
 import { Fight, STEP } from '../src/sim/fight';
@@ -19,15 +20,15 @@ export const CLUMSY: Hand = { press: 0.25, best: 0.05, plan: 0, parry: 0 }, NEW:
 export type Told = { won: boolean; secs: number; turns: number; phase: number; left: number; lost: string; duel: Duel; downs: number };
 
 /** the setup: somebody of this level with these people */
-export function meet(cls: Cls, gear: Gear, grow: Growth, mates: MateId[], o: { rows?: Partial<Record<'you' | MateId, 0 | 1>>; seed?: number; quick?: boolean; auto?: boolean; roles?: Partial<Record<MateId, 0 | 1>> } = {}): Duel {
-  const g = new Fight(o.seed ?? 1, cls, false, 0, gear, grow, { at: 'acre' }); g.gear.worn = gear.worn; for (const w of mates) { g.company.join(w, grow.lvl); if (o.roles?.[w] !== undefined) g.company.all[w]!.role = o.roles[w]!; taught(g.company.all[w]!, grow.lvl); } g.equip(true); g.muster(); return new Duel(g, { rows: o.rows, seed: o.seed ?? 1, quick: o.quick ?? true, auto: o.auto });
+export function meet(cls: Cls, gear: Gear, grow: Growth, mates: MateId[], o: { rows?: Partial<Record<'you' | MateId, 0 | 1>>; seed?: number; quick?: boolean; auto?: boolean; roles?: Partial<Record<MateId, 0 | 1>>; before?: Partial<Record<FieldWork, boolean>> } = {}): Duel {
+  const g = new Fight(o.seed ?? 1, cls, false, 0, gear, grow, { at: 'acre' }); g.gear.worn = gear.worn; for (const w of mates) { g.company.join(w, grow.lvl); if (o.roles?.[w] !== undefined) g.company.all[w]!.role = o.roles[w]!; taught(g.company.all[w]!, grow.lvl); } g.equip(true); g.muster(); return new Duel(g, { rows: o.rows, seed: o.seed ?? 1, quick: o.quick ?? true, auto: o.auto, before: o.before });
 }
 /** a whole set of ordinary things for this level */
 export const worn = (cls: Cls, lvl: number, seed = 3) => { const G = new Gear(cls), r = rng(seed); G.worn = starter(cls); for (const s of SLOTS) G.worn[s] = make(r, { lvl, rare: 1, party: [cls], kind: s.startsWith('charm') ? 'charm' : (s as 'helm') }); return G; };
 /** somebody of this level who has spent their points: first on what makes their three abilities stronger, then on whatever is next */
 export const skilled = (cls: Cls, lvl: number) => { const g = new Growth(cls), mine = new Set(Object.values(g.keys)); g.lvl = lvl; for (let n = 0; n < 60 && g.points > 0; n++) { const L = nodesOf(cls).filter((q) => g.can(q.id) === 'yes'), p = L.find((q) => q.up && mine.has(q.up)) ?? L.find((q) => q.key) ?? L[0]; if (!p) break; g.set(p.id); } return g; };
 /** and a companion: the job they have first, then what always counts */
-const taught = (own: Fellow, lvl: number) => { for (let n = 0; n < 12 && own.points(lvl) > 0; n++) { const p = knacksOf(own.who).filter((k) => (k.row === own.role || k.row === 2) && own.may(k.id, lvl) === 'yes')[n % 2] ?? knacksOf(own.who).find((k) => own.may(k.id, lvl) === 'yes'); if (!p) break; own.take(p.id, lvl); } };
+export const taught = (own: Fellow, lvl: number) => { for (let n = 0; n < 12 && own.points(lvl) > 0; n++) { const p = knacksOf(own.who).filter((k) => (k.row === own.role || k.row === 2) && own.may(k.id, lvl) === 'yes')[n % 2] ?? knacksOf(own.who).find((k) => own.may(k.id, lvl) === 'yes'); if (!p) break; own.take(p.id, lvl); } };
 const use = (d: Duel, f: Fighter, id: Skill, at?: number): Cmd | null => { const c: Cmd = { k: 'skill', id, at }; return d.may(f, c) === 'yes' ? c : null; };
 /** what a sensible person would do now */
 export function sensible(d: Duel, f: Fighter): Cmd {

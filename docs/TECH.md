@@ -69,9 +69,9 @@ tests/        rules tests
 | Draw calls | 600. M1 with 16 enemies: about 110 |
 | Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
-| First load to title | 20 MB. **M7.2: 19.1 MB**, plus 3.8 MB of sound and 5.3 MB of enemies that load behind the title, and 2.2 MB for trades and the livelier country. Armour and weapons you don't wear are fetched when you pick them up |
-| Each region | 18 MB, loaded in the background. **Harrow Cross: 19.4 MB**, a little over; its people share the heroes' bodies, so the next town costs less. The inn adds 14 MB |
-| Whole game | 150 MB |
+| First load to title | 20 MB. **M8: about 19.1 MB** (21 before compression), plus 3.6 MB of sound and 15 MB of enemies, Hob and Maud that load behind the title, and 2.5 MB for trades and the livelier country. Armour and weapons you don't wear are fetched when you pick them up |
+| Each region | 18 MB, loaded in the background. **Harrow Cross: 19.4 MB**, a little over; its people share the heroes' bodies, so the next town costs less. The inn adds 14 MB. The Upper Fields and the Undercroft share one file of 6.2 MB |
+| Whole game | 150 MB. **M8: 118 MB.** Region one is a third of what the player will see but most of what every region shares (bodies, armour, weapons, music). Watch this number in M9 |
 
 - Crowds are drawn in one call per enemy type, with animation stored in textures.
 - Grass and flowers are instanced and thin out with distance and preset.
@@ -98,7 +98,7 @@ You run Vercel yourself. The project's side of the deal: `npm run build` at the 
 | Technique | Why | Presets |
 |---|---|---|
 | Baked texture sets (colour, normal, roughness and metal) | Most of the richness, almost free at runtime | All. **In M1** |
-| Shadow map that follows the player | Things sit on the ground | All, sharper on Ultra. **In M1.** One map is enough at the field camera; more only if the wide views of M8 need them |
+| Shadow map that follows the player | Things sit on the ground | All, sharper on Ultra. **In M1.** One map is enough at the field camera; the wide views of the prologue got by with it |
 | Ambient occlusion | Depth in grass, folds and stonework | High and Ultra. **In M1** |
 | Light through leaves, petals and cloth | Sunlight feels like sunlight | All. **In M1** |
 | Multisampling, 4 samples | Smooth edges on grass and blades | Medium and up. **In M1.** Chosen over temporal anti-aliasing, which smears fast swords |
@@ -128,6 +128,15 @@ Ambient occlusion works out surface directions from depth alone. Nothing has to 
 - Every model in town sits in one packed file (`town.bin`). Townspeople are a hero's body, face and hair with clothes of their own (`src/content/cast.ts`), so a new person costs one garment.
 - **Talking** needs no code per person: `src/sim/talk.ts` walks through the lines in `content/text/town.ts` and hands back deeds such as `['next', 'wax']` or `['open', 'smith']`, which `Fight.deed` carries out.
 - Something out of focus (`post.ts`) costs one extra pass, and only while somebody talks to you.
+
+## Kingsacre in three lands (M8)
+
+- **Three lands, one region.** `lands/kingsacre.ts` (the West Fields), `lands/upper.ts`, `lands/vault.ts`. Each brings its ground, walls, plants, gates, nodes, nooks and the range of levels. `Fight.left` keeps what you did in the ones you aren't in, for the rest of the day.
+- **Deeds** (`story.deeds`) are things that are done once and for all: the tollgate's pole is up, the barn has burnt, the mill is open, the book is read. Walls (`shuts` in the land), pictures, quests, the duel and what people say all look at the same list, so nothing can disagree.
+- **New enemies**: `sim/brutes.ts` (sacks, poles, beetles, the Beadle, the Miller, the Old Queen, and the habits of named ones), `app/brute.ts` and `app/bugs.ts` for how it looks. The wagon, whoever is still running and who roams are in `sim/happen.ts`.
+- **The prologue** has two halves. The ride (`app/road.ts`) is a list of nine shots with cameras, people and lines, and knows nothing of the rules. The morning (`sim/morning.ts`) is three groups and the lessons, and runs in Node like everything else. A character with the deed `cart` has been through it.
+- **Things that hide the hero open up**: roofs, walls and pillars get a round hole where he stands (`HOUSE` in `render/world.ts`). Whatever stands tall in a new land has to be on that list.
+- **The files**: `assets/world/fields.bin` (houses, barn, mill, cellar, sacks, millstone) is fetched twelve seconds into the game, or when you reach the gate.
 
 ## Trades and things in the open
 
@@ -179,6 +188,7 @@ Rebuilt before M5, after your note about black flashes and an uneven picture.
 | | What | When |
 |---|---|---|
 | Logic | Damage, loot odds, skills, duel rules, save migration | Every commit |
+| The whole region | `tests/arc.test.ts`: every class plays all groups in order, puts on what it finds and gains levels. Shows whether the way through is too easy, which single fights can't | Every change to experience, levels, gear or groups |
 | Simulated fights | Bots play each class against each pack; results must stay inside set ranges | Every balance change |
 | Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, every button of the bar at the top on its middle and its edges, cart, save files, every menu, a reload and back into the field. Seven parts, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack), `PART=town` (gate, quests, board, forge, inn, box), `PART=company` (both join, orders, helping up, their pages, the inn) `PART=trades` (three tools from quests, mining, herbs, a fish, forge, pan, food, a paper) and `PART=duel` (sent there, rows, pause, lose, again, win, treasure, home, told at the inn), one to two minutes each; `CLASS=0` to `3` picks who plays it | Every push |
 | Screenshots | Fixed views per region, compared by eye | Every visual change |

@@ -3,7 +3,7 @@
 // PART=0/3 does every third square, so several can run at the same time. ONLY=x,z does the one there.
 import { mkdirSync, writeFileSync } from 'node:fs';
 export default async ({ page }) => {
-  const out = process.env.OUT, at = process.env.IN ?? 'kingsacre', PX = +(process.env.PX ?? (at === 'horse' ? 64 : 16)), SQ = 512 / PX, [part, parts] = (process.env.PART ?? '0/1').split('/').map(Number); mkdirSync(out, { recursive: true });
+  const out = process.env.OUT, at = process.env.IN ?? 'kingsacre', PX = +(process.env.PX ?? (at === 'horse' ? 64 : at === 'vault' ? 32 : 16)), SQ = 512 / PX, [part, parts] = (process.env.PART ?? '0/1').split('/').map(Number); mkdirSync(out, { recursive: true });
   const M = await page.evaluate(async (at) => {
     const s = HC.stage; HC.game.store = () => {}; await HC.go(at); const g = HC.game, U = s.U; g.fight.foes.length = 0; g.fight.folk && (g.fight.folk.length = 0); g.show.town.clear(); g.tick = () => {}; g.chart.sheet(at).land.sun = [-0.52, 0.78, -0.42]; s.world.mood(at === 'horse' ? 'inside' : 'noon'); U.fogD.value = 0; U.cloud.value = 0; U.wind.value = 0;
     for (const c of [s.hero.crowd, ...Object.values(s.crowds)]) { c.flush(0); c.flush = () => {}; } s.scene?.traverse?.((o) => { if (/hero|folk|crowd/i.test(o.name)) o.visible = false; });

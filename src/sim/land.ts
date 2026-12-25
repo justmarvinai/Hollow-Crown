@@ -2,20 +2,22 @@ import { hyp } from './math';
 import type { NodeKind, NodeSpot } from '../content/trades';
 import type { Nook, NookKind } from '../content/wild';
 /** What a region is made of, and the tools to lay one out. The regions themselves are in lands/, the one you are in right now is in field.ts. */
-export type LandId = 'kingsacre' | 'cross' | 'horse' | 'acre';
+export type LandId = 'kingsacre' | 'upper' | 'vault' | 'cross' | 'horse' | 'acre';
 /** everywhere that has a name of its own */
-export type PlaceId = 'gate' | 'floor' | 'barley' | 'orchard' | 'pond' | 'candles' | 'square' | 'leat' | 'garden' | 'northgate';
+export type PlaceId = 'gate' | 'floor' | 'barley' | 'orchard' | 'pond' | 'candles' | 'square' | 'leat' | 'garden' | 'northgate' | 'sixpenny' | 'tithe' | 'poppies' | 'marl' | 'mill' | 'chapel' | 'acregate' | 'cellar' | 'bones' | 'store' | 'nave' | 'desk';
 export type Solid = { x: number; z: number; r: number; x2?: number; z2?: number };   // circle, or capsule when x2/z2 are set
-export type Prop = { k: string; x: number; z: number; ry: number; s?: number; y?: number };
+export type Prop = { k: string; x: number; z: number; ry: number; s?: number; y?: number; /** a mesh of its own, so that it can be hidden */ own?: string };
 export type ThingKind = 'barrel' | 'hive' | 'crate' | 'pot' | 'sack';
 export type Thing = { kind: ThingKind; x: number; z: number };
 /** walk into the circle heading outwards and you are on your way to another region. spawn = where you stand when you come in through here */
 export type Way = { id: string; to: LandId; at: string; x: number; z: number; r: number; out: [number, number]; spawn: [number, number, number] };
+/** in the way until something has been done: by = the deed. k = what it looks like, wall = where it blocks */
+export type Shut = { id: string; k: string; x: number; z: number; ry: number; wall: [number, number, number, number, number]; by: string };
 /** flowers in drifts: which, how many per square metre, how large the drifts are, where in the noise they start, how sharp their edge is, how far from worn ground they keep, their size, and where they like it */
 export type Drift = [k: string, n: number, f: number, o: number, lo: number, hi: number, min: number, s?: number, ok?: (x: number, z: number) => number];
 export type Lamp = [x: number, y: number, z: number, reach: number, colour: string, strength: number];
 export type Land = {
-  id: LandId; /** nobody fights here */ peace: boolean; /** only there for a duel: nobody walks about in it and it has no map */ duel?: boolean; /** under a roof: no sky, no plants, its own light */ inside: boolean;
+  id: LandId; /** nobody fights here */ peace: boolean; /** only there for a duel: nobody walks about in it and it has no map */ duel?: boolean; /** under a roof: no sky, no plants, its own light */ inside: boolean; /** under a roof and dangerous: friends come along, and it has a map */ deep?: boolean; /** how strong the people here are on the first day, and how strong they can get */ levels?: [number, number]; /** how much more they can take and how much harder they hit than anywhere else, at the same level */ stern?: [number, number]; /** what is in the way until something has been done */ shuts?: Shut[];
   /** how far you can walk */ bounds: { x0: number; x1: number; z0: number; z1: number }; /** where plants are grown, if further than a few steps beyond that */ grown?: { x0: number; x1: number; z0: number; z1: number }; /** corn up to the horizon: from the first to the second of these distances the ground itself takes over its colour and height */ sea?: [number, number]; /** what the drawn map covers */ map: { x0: number; x1: number; z0: number; z1: number }; /** x, z and where you look */ start: [number, number, number];
   /** the part of the ground that is modelled finely, and where it fades into open country */ fine: [number, number, number, number]; far: { at: [number, number]; r: [number, number] }; castle: [number, number] | null;
   places: Partial<Record<PlaceId, { x: number; z: number; r: number }>>; chests: { id: PlaceId; x: number; z: number; ry: number }[]; things: Thing[]; props: Prop[]; solids: Solid[]; gates: Way[];

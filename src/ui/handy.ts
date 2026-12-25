@@ -4,7 +4,8 @@ import { TEXT } from '../content/text';
 import { DISH_TEXT, MAT_TEXT, NODE_TEXT, TOOL_TEXT, TRADE_TEXT, WORK_TEXT } from '../content/text/trades';
 import { NOOK_TEXT, WILD_TEXT } from '../content/text/wild';
 import { ANGLE, DISHES, MATS, OPEN, TOOL, WORK, type FishId, type NodeSpot, type TradeId } from '../content/trades';
-import { CANDLE, DOLLS, type Nook } from '../content/wild';
+import { CANDLE, SECRETS, stretch, type Nook } from '../content/wild';
+import { land } from '../sim/field';
 import type { Ev, Fight } from '../sim/fight';
 import { clamp } from '../sim/math';
 import { CLEARS, Wild, type Can } from '../sim/wild';
@@ -44,7 +45,7 @@ export class Handy {
     const S = this.say, W = WILD_TEXT; if (e.what.startsWith('draw')) { S.card({ a: W.drawing, b: W.drawn }); return; } switch (e.k) {
       case 'cock': if (e.what === 'nothing' || e.what === 'hen' || e.what === 'sleeper') S.toast(W[e.what]); break; case 'font': S.toast(W.font); break; case 'toll': S.toast(W.toll); break; case 'penny': S.toast(e.what === 'poor' ? W.poor : W.wish); break;
       case 'post': S.toast(e.what === 'all' ? W.five : W.candle[e.what as keyof typeof W.candle]); break;
-      case 'doll': { const n = +e.what; S.chip(W.doll(n, DOLLS.all), good('doll'), 4.5); if (n >= DOLLS.all) S.card({ a: W.doll(n, DOLLS.all), b: W.dolls }); break; }
+      case 'doll': { const n = +e.what; const all = SECRETS[stretch(land.id)].dolls; S.chip(W.doll(n, all), good('doll'), 4.5); if (n >= all) S.card({ a: W.doll(n, all), b: W.dolls }); break; }
       case 'pet': S.toast(this.told.has(e.what) ? `${W.pets[e.what as 'dog']}.` : W.petted[e.what as 'dog']); this.told.add(e.what); break;
       case 'dig': case 'sunk': S.toast(W.hidden); break; case 'bramble': case 'boulder': case 'log': { const n = G.wild.nooks.find((q) => q.id === e.id); S.toast(n?.chest ? W.hidden : W.open); break; }
     }
