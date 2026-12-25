@@ -113,11 +113,12 @@ export const POWERS: Record<PowerId, { base: string; cls?: Cls; v: number }> = {
 export const POWER_IDS = Object.keys(POWERS) as PowerId[];
 
 // ------------------------------------------------------------------ where it all comes from
-/** chance that someone leaves something behind, how many things, and pence */
-export const DROPS = { harvester: { p: 0.13, n: 1, coins: [1, 3] }, levy: { p: 0.2, n: 1, coins: [2, 4] }, birdscarer: { p: 0.17, n: 1, coins: [1, 4] }, binder: { p: 0.42, n: 1, coins: [3, 7] }, thresher: { p: 1, n: 3, coins: [24, 40] } } as const;
-export const CHEST = { n: [2, 3], coins: [9, 20], /** better odds than a pocket */ boost: 1.7 }, ELITE = { boost: 2.6 };
+/** chance that someone leaves something behind, how many things, and pence. Rare on purpose: about one thing for every fifteen people, so that each one is worth a look */
+export const DROPS = { harvester: { p: 0.05, n: 1, coins: [2, 4] }, levy: { p: 0.08, n: 1, coins: [2, 5] }, birdscarer: { p: 0.07, n: 1, coins: [2, 5] }, binder: { p: 0.18, n: 1, coins: [4, 9] }, thresher: { p: 1, n: 2, coins: [28, 46] } } as const;
+/** odds: what people carry, what lies in chests, what Wat has */
+export const POCKET = 1.3, CHEST = { n: [1, 2], coins: [12, 24], boost: 2.1 }, ELITE = { boost: 2.8 };
 /** after this many things without an epic the odds start to climb, by this much for each one more */
-export const DRY = { after: 9, step: 0.16, gold: 26, goldStep: 0.2 };
+export const DRY = { after: 6, step: 0.18, gold: 18, goldStep: 0.2 };
 /** share of drops that help somebody in your company */
 export const LEAN = 0.7;
 export const BAG = 42;

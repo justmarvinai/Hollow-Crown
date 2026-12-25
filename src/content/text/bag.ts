@@ -11,7 +11,7 @@ export const BAG_TEXT = {
 
   // ---------- pages
   tabs: { bag: 'Bag', char: 'Character', skills: 'Skills', stall: "Hob's cart", rack: "Hob's rack" }, close: 'Close',
-  core: { health: 'Health', harm: 'Damage', grit: 'Toughness', crit: 'Critical', rate: 'Speed', dash: 'Dash' }, numbers: 'All numbers', who: (c: string, l: number, d: string) => `${c}. Level ${l}. ${d}`,
+  core: { health: 'Health', harm: 'Damage', grit: 'Toughness', crit: 'Critical', rate: 'Speed', dash: 'Dash' }, numbers: 'All numbers', who: (c: string, l: number) => `${c}. Level ${l}.`,
   filter: { all: 'All', weapon: 'Weapons', armour: 'Armour', charm: 'Charms' }, sort: { new: 'Newest', rare: 'Rarest', kind: 'By kind', gain: 'Better first' }, order: 'Order',
   empty: 'Nothing here yet. People drop things when they go down, and there are chests near most places.', none: 'Nothing of that kind.',
   pieces: 'Pieces of each set',

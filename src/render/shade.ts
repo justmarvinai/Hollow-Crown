@@ -16,6 +16,8 @@ export function noiseTexture() {
 }
 
 export type Tex = Record<'noise' | 'leaf' | 'clouds' | 'turfC' | 'turfN' | 'pathC' | 'pathN' | 'soilC' | 'soilN', THREE.Texture>;
+/** a fine even grain, a different value for every point of the screen: many points fading at different times look like one soft edge */
+const grain = (): Node => fract(fract(dot(T.screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
 export type Tint = { dyed: boolean; /** how much brighter than its base a dyed spot may get. Kept low on faces, where the rim of a brow is half skin */ most: Node; dyeFrom: Node; dyeTo: Node; skinFrom: Node; skinTo: Node; /** metres of extra padding, for broad and lean builds */ girth: Node; /** a bare body: hands, feet and neck keep their size */ soft?: boolean; /** a glove: the hand is cut off at a hem, and may be wound with strips of linen */ hem?: boolean; wrap: Node; /** metres the hips draw in under a coat worn without trousers */ tuck: Node; /** gilded edges in another metal: colour, how much of it, how rough, how much it shines by itself */ trim: Node; trimV: Node };
 export const makeTint = (dyed: boolean, dyeFrom: string, skinFrom: string): Tint => ({ dyed, most: uniform(99), dyeFrom: uniform(C(dyeFrom)), dyeTo: uniform(C(dyeFrom)), skinFrom: uniform(C(skinFrom)), skinTo: uniform(C(skinFrom)), girth: uniform(0), tuck: uniform(0), wrap: uniform(0), trim: uniform(C('#d2a044')), trimV: uniform(new THREE.Vector3(0, 1, 0)) });
 export type Uni = ReturnType<typeof makeUniforms>;
@@ -23,7 +25,7 @@ export function makeUniforms() {
   return {
     sunDir: uniform(SUN_DIR.clone()), sun: uniform(C('#ffd8a2')), wind: uniform(1), cloud: uniform(0.36), fogC: uniform(C('#b4cdea')), fogS: uniform(C('#ffe2b4')), fogD: uniform(0.0027), /** 0 = high summer noon, 1 = evening, for the title */ eve: uniform(0),
     /** marks on the ground: rg bend direction, b pressed, a cut. rect = x0, z0, 1/w, 1/h */
-    markRect: uniform(new THREE.Vector4(0, 0, 1, 1)), hero: uniform(new THREE.Vector3()), /** the hero's chest: crowns of trees open in front of it */ body: uniform(new THREE.Vector3(0, -99, 0)), dt: uniform(0.016),
+    markRect: uniform(new THREE.Vector4(0, 0, 1, 1)), hero: uniform(new THREE.Vector3()), /** the hero's chest: crowns of trees open in front of it */ body: uniform(new THREE.Vector3(0, -99, 0)), /** how far houses and crowns have opened, 0 to 1 */ open: uniform(new THREE.Vector2(0, 0)), dt: uniform(0.016),
     /** the lamps of a room, first the fire. Outside they are out */ glow: Array.from({ length: ROOM_LAMPS }, () => ({ at: uniform(new THREE.Vector4(0, -50, 0, 1)), c: uniform(new THREE.Vector3()) })), /** the fire flickers */ flame: uniform(1),
     /** light from the painted sky on dull ground */ up: uniform(new THREE.Vector3(0.1, 0.11, 0.13)),
     /** the lamps of the scene once more, for plants: they work out their light per corner, not per pixel */
@@ -89,13 +91,13 @@ export class Shade {
 
   // ---------- masonry, timber, cloth ----------
   /** a hole between the camera and the hero, so that nobody ever stands behind something unseen */
-  private window(rough: Node, wide = 1): Node { const eye = cameraPosition, ray = this.U.body.sub(eye), len = length(ray), dir = ray.div(len), rel = positionWorld.sub(eye), along = dot(rel, dir), off = length(rel.sub(dir.mul(along))); return sst(2.5 * wide, 1.25 * wide, off.add(rough)).mul(step(along, len.sub(0.4))); }
+  private window(rough: Node, open: Node, wide = 1): Node { const eye = cameraPosition, ray = this.U.body.sub(eye), len = length(ray), dir = ray.div(len), rel = positionWorld.sub(eye), along = dot(rel, dir), off = length(rel.sub(dir.mul(along))); return sst(2.5 * wide, 1.25 * wide, off.add(rough).div(max(open, 0.01))).mul(step(along, len.sub(0.4))).mul(step(0.01, open)); }
   /** cloth = hanging fabric that moves: anything high up and away from its pole. open = a building: it opens where it hides the hero */
   /** room = lit by its own lamps */
   kit(cloth = false, open = false, room = false) {
     const aC = attribute('aCol', 'vec4'), aM = attribute('aMat', 'vec4'), p = positionWorld, tri = texture(this.tx.noise, p.xy.mul(0.9).add(p.zz.mul(0.7))).rgb, fine = texture(this.tx.noise, p.xy.mul(3.1).add(p.zz.mul(2.3))).rgb, k = tri.g.mul(0.5).add(fine.g.mul(0.35)).add(0.6);
     const base = lin(aC.rgb).mul(mix(1, k, aM.x.mul(-0.5).add(1))).mul(mix(0.6, 1, aC.a)).mul(1.06); const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }); const V = normalize(cameraPosition.sub(p)), rim = pow(saturate(dot(normalWorld, V)).oneMinus(), 3).mul(saturate(normalWorld.y.mul(0.6).add(0.5)));
-    if (cloth) { const l = positionLocal, k = sst(4.25, 2.5, l.y).mul(sst(0.07, 0.12, l.z)); m.positionNode = l.add(vec3(sin(time.mul(1.7).add(l.y.mul(1.3))).mul(0.05), 0, sin(time.mul(2.7).add(l.y.mul(2.3)).add(l.x.mul(2.4))).mul(0.12)).mul(k)); } m.colorNode = base.mul(this.cloudLight()); m.metalnessNode = aM.x; m.roughnessNode = clamp(aM.y.add(tri.r.sub(0.5).mul(0.3)), 0.3, 1); m.aoNode = aC.a; m.normalNode = normalize(normalView.add(tri.sub(0.46).mul(mix(0.3, 0.1, aM.x))).add(fine.sub(0.48).mul(0.3))); m.emissiveNode = lin(aC.rgb).mul(aM.z).mul(2.2).add(base.mul(this.U.sun).mul(rim).mul(0.7).mul(aC.a)); if (open) { m.side = THREE.FrontSide; m.maskNode = this.window(tri.r.sub(0.5).mul(0.35).add(fine.g.sub(0.5).mul(0.3)), 0.72).lessThan(0.5); (m as any).maskShadowNode = T.bool(true); } if (room) { let l: Node = vec3(0); for (let i = 0; i < ROOM_LAMPS; i++) l = l.add(this.lampOn(i, p, normalWorld)); m.emissiveNode = (m.emissiveNode as Node).add(base.mul(l).mul(aC.a)); } return m;
+    if (cloth) { const l = positionLocal, k = sst(4.25, 2.5, l.y).mul(sst(0.07, 0.12, l.z)); m.positionNode = l.add(vec3(sin(time.mul(1.7).add(l.y.mul(1.3))).mul(0.05), 0, sin(time.mul(2.7).add(l.y.mul(2.3)).add(l.x.mul(2.4))).mul(0.12)).mul(k)); } m.colorNode = base.mul(this.cloudLight()); m.metalnessNode = aM.x; m.roughnessNode = clamp(aM.y.add(tri.r.sub(0.5).mul(0.3)), 0.3, 1); m.aoNode = aC.a; m.normalNode = normalize(normalView.add(tri.sub(0.46).mul(mix(0.3, 0.1, aM.x))).add(fine.sub(0.48).mul(0.3))); m.emissiveNode = lin(aC.rgb).mul(aM.z).mul(2.2).add(base.mul(this.U.sun).mul(rim).mul(0.7).mul(aC.a)); if (open) { m.side = THREE.FrontSide; m.maskNode = this.window(float(0), this.U.open.x, 0.78).lessThan(grain()); (m as any).maskShadowNode = T.bool(true); } if (room) { let l: Node = vec3(0); for (let i = 0; i < ROOM_LAMPS; i++) l = l.add(this.lampOn(i, p, normalWorld)); m.emissiveNode = (m.emissiveNode as Node).add(base.mul(l).mul(aC.a)); } return m;
   }
 
   // ---------- anything that grows ----------
@@ -106,7 +108,7 @@ export class Shade {
   leaf() {
     const aC = attribute('aCol', 'vec4'), t = texture(this.tx.leaf, uv()), base = lin(aC.rgb).mul(pow(t.r, 1.4).mul(2.1)).mul(mix(0.5, 1.1, aC.a)); const sway = this.windAt(positionLocal, 0.1).mul(sst(0.6, 4, positionLocal.y)), jit = sin(time.mul(4.3).add(positionLocal.x.mul(7)).add(positionLocal.z.mul(9))).mul(0.012);
     // a window in the crown between the camera and the hero, with a ragged edge that follows the leaves
-    const hole = this.window(t.r.sub(0.5).mul(1.1).add(texture(this.tx.noise, positionWorld.xz.mul(0.6).add(positionWorld.y.mul(0.37))).r.sub(0.5).mul(1.6)));
+    const hole = this.window(t.r.sub(0.5).mul(1.1).add(texture(this.tx.noise, positionWorld.xz.mul(0.6).add(positionWorld.y.mul(0.37))).r.sub(0.5).mul(1.6)), this.U.open.y);
     const m = this.plantMaterial({ color: base, pos: positionLocal.add(sway).add(vec3(jit, jit, 0).mul(this.U.wind)), normal: transformNormalToView(normalLocal), ao: aC.a, trans: 0.75, mask: t.a.greaterThan(0.45).and(hole.lessThan(0.5)) }); (m as any).maskShadowNode = t.a.greaterThan(0.45); return m;
   }
   /** Everything a leaf of grass looks like, worked out at its corners: blades are a few pixels wide, nobody sees the difference, and it costs a tenth.

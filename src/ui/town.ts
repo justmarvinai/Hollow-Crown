@@ -32,7 +32,7 @@ export class TownPage {
   private card(cls: string, act: () => void, ...kids: Kid[]) { const e = h('div', `panel ${cls}`, ...kids); this.acts.push(act); return e; }
   private jobs() {
     const G = this.on.fight(), B = G.story.board!; return B.list.map((b, i) => {
-      const J = JOBS[b.i]!.job, most = Story.most(J), [name, line, what] = jobText(J), pay = G.story.jobPay(b.i, B.day), ready = b.n >= most && !b.paid, take = () => { if (!ready || !G.collect(i)) { this.on.sound('denied', 0.4); return; } this.on.sound('coin', 0.7); this.on.sound('finish', 0.35, 1.2); this.on.changed(); this.fill(); };
+      const J = JOBS[b.i]!.job, most = Story.most(J), [name, line, what] = jobText(J), pay = G.story.jobPay(b.i, G.round), ready = b.n >= most && !b.paid, take = () => { if (!ready || !G.collect(i)) { this.on.sound('denied', 0.4); return; } this.on.sound('coin', 0.7); this.on.sound('finish', 0.35, 1.2); this.on.changed(); this.fill(); };
       return this.card(`notice${ready ? ' ready' : b.paid ? ' paid' : ''}`, take, h('span', 'badge', glyph(jobSign(J))), h('h2', '', name), rule('vee'), h('p', 'quote', line), h('div', 'grow'), h('p', 'task', what), gauge(Math.min(b.n, most), most), pays(pay.coins, pay.xp), b.paid ? h('p', 'done', glyph('star'), N.taken) : button(N.take, take, { cls: ready ? 'on' : '', off: !ready, quiet: true, key: String(i + 1) }));
     });
   }

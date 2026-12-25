@@ -17,9 +17,9 @@ export function tabs<T extends string>(list: readonly { id: T; t: string; sign?:
 }
 /** the neighbour of a tab, for Q and E */
 export const beside = <T extends string>(list: readonly { id: T }[], on: T, d: number): T => list[(list.findIndex((l) => l.id === on) + d + list.length) % list.length]!.id;
-export function slider(v: number, lo: number, hi: number, set: (v: number) => void, show = (x: number) => String(Math.round(x * 100))): HTMLElement {
-  const i = h('input') as HTMLInputElement, o = h('output'), e = h('span', 'slide', h('i', 'l'), h('span', 'way', h('i', 'full'), h('span', 'grip', o)), h('i', 'r'), i); i.type = 'range'; i.min = String(lo); i.max = String(hi); i.step = '0.05'; i.value = String(v); const put = () => { e.style.setProperty('--v', String((+i.value - lo) / (hi - lo))); o.textContent = show(+i.value); }; put(); i.oninput = () => { put(); set(+i.value); };
-  for (const [c, d] of [['.l', -0.05], ['.r', 0.05]] as const) (e.querySelector(c) as HTMLElement).onclick = (q) => { q.preventDefault(); i.value = String(+i.value + d); i.oninput!(null as never); voice.play('tick'); }; return e;
+export function slider(v: number, lo: number, hi: number, set: (v: number) => void, show = (x: number) => String(Math.round(x * 100)), step = 0.05): HTMLElement {
+  const i = h('input') as HTMLInputElement, o = h('output'), e = h('span', 'slide', h('i', 'l'), h('span', 'way', h('i', 'full'), h('span', 'grip', o)), h('i', 'r'), i); i.type = 'range'; i.min = String(lo); i.max = String(hi); i.step = String(step); i.value = String(v); const put = () => { e.style.setProperty('--v', String((+i.value - lo) / (hi - lo))); o.textContent = show(+i.value); }; put(); i.oninput = () => { put(); set(+i.value); };
+  for (const [c, d] of [['.l', -step], ['.r', step]] as const) (e.querySelector(c) as HTMLElement).onclick = (q) => { q.preventDefault(); i.value = String(+i.value + d); i.oninput!(null as never); voice.play('tick'); }; return e;
 }
 /** two halves, one lit */
 export function toggle(on: boolean, set: (v: boolean) => void, words: readonly [string, string]): HTMLElement {

@@ -167,8 +167,13 @@ def houseB():
     for s in (1, -1): G = Side((s * W, D) if s > 0 else (s * W, -D), (s * W, -D) if s > 0 else (s * W, D), 240 + s); gable_(G, h1, top - .35, col=c); G.window(G.L / 2, h1 + .75, .75, .8, 'green'); g += G.g
     for S in (F, R, B, L): g += S.g
     g += [thatch(W + .55, D + .75, h1 - .1, top, 3), chimney(2.3, -.6, 4.4, top + .75, .8, .75, 242)]
-    # an eyebrow window in the straw
-    E = Side((-1.75, 2.05), (-.25, 2.05), 245); E.plaster(3.0, 3.95, c); E.window(.75, 3.12, .85, .68, None); g += E.g; g.append(sheet(lambda u, v: np.stack([-1 + (u - .5) * 2.7, 3.92 + .42 * np.cos((u - .5) * 3.1) ** 1.2 + (1 - v) * .55 - .62 * np.abs(u - .5) ** 2 * 1.6, 2.35 - (1 - v) * 1.5], 1), 34, 10, lambda u, v, p: THATCH * (.45 + .9 * fbm(np.stack([u * 40, v * 5, u * 0], 1), 3)[:, None]), (0, 1, 0), flip=True)); orient(g[-1]); a, b = climber(R, .7, 2.6, 1.3, 8, 200); g.append(a); a2, b2 = climber(F, 4.4, 2.5, 1.0, 9, 170); g.append(a2); return settle(join(g), W, top, .1, .008, 4), leaves([b, b2])
+    # an eyebrow window: the straw lifts over it like a lid and runs back into the roof
+    eav, y0 = D + .75, h1 - .1; slope = lambda z: (lambda v: top - (top - y0) * v + .24 * np.sin(v * 3.14))(np.clip((z - .03 - .16 * np.sin(np.clip((z - .1) / eav, 0, 1) * 3.14)) / eav, 0, 1)); hump = lambda s: np.maximum(np.cos(np.clip(np.abs(s), 0, 1) ** 1.7 * 1.5708), 0)
+    z1, z0 = 2.98, 1.5; lid = lambda u, v: (lambda s, z: np.stack([-1 + s * 1.5, slope(z) - .03 + hump(s) * 1.02 * v ** .85, z + hump(s) * .1 * v], 1))((u - .5) * 2, z0 + (z1 - z0) * v)
+    straw = lambda u, v, p: THATCH * (.42 + .95 * fbm(np.stack([u * 60, v * 5, u * 0 + 7], 1), 3)[:, None]) * (.82 + .3 * fbm(p * .7, 3))[:, None]; g.append(sheet(lid, 44, 14, straw, (0, 1, 0))); g[-1]['n'] = norm(g[-1]['n'] * np.where(g[-1]['n'][:, 1:2] < 0, -1, 1)); orient(g[-1])
+    def brim(u, v): p = lid(u, u * 0 + 1.); p[:, 1] -= v * .3 * hump((u - .5) * 2) ** .5; p[:, 2] -= v * .12; return p
+    g.append(sheet(brim, 44, 4, lambda u, v, p: THATCH * .6 * (.6 + .7 * fbm(np.stack([u * 50, v * 3, u * 0], 1), 2)[:, None]), (0, 0, 1))); g[-1]['n'] = norm(g[-1]['n'] * np.where(g[-1]['n'][:, 2:] < 0, -1, 1)); orient(g[-1])
+    w = 2.74; E = Side((-1.95, w), (-.05, w), 245); E.plaster(float(slope(w)) - .15, float(slope(w)) + .62, c); E.window(.95, float(slope(w)) + .12, .95, .46, None); g += E.g; a, b = climber(R, .7, 2.6, 1.3, 8, 200); g.append(a); a2, b2 = climber(F, 4.4, 2.5, 1.0, 9, 170); g.append(a2); return settle(join(g), W, top, .1, .008, 4), leaves([b, b2])
 
 
 def houseC():

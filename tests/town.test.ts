@@ -6,7 +6,8 @@ import { LAND_IDS, LANDS, land, resolve, visit, type LandId } from '../src/sim/f
 import { Fight, STEP, type Ev, type Input } from '../src/sim/fight';
 import { armourOf, checkItem, Gear, make, statsOf } from '../src/sim/gear';
 import { rng } from '../src/sim/math';
-import { checkTold, Story } from '../src/sim/story';
+import { checkTold, Story, TRACK } from '../src/sim/story';
+import { dark, TIME } from '../src/content/time';
 import { Talking } from '../src/sim/talk';
 
 const REST: Input = { mx: 0, mz: 0, ax: 0, az: 0, light: false, heavy: false, press: {} };
@@ -67,9 +68,25 @@ describe('quests', () => {
   it('the arrow always points somewhere, in every region', () => { for (const q of QUEST_IDS) { const g = new Fight(9, 'warden'); g.story.done.add('wages'); g.story.start(q); g.story.follow = q; for (let n = 0; n < QUESTS[q].goals.length; n++) { for (const l of LAND_IDS) { g.travel(l as LandId); expect(g.goal, `${q} ${n} ${l}`).toBeTruthy(); } g.story.next(q); } } });
   it("Grete's draught and a meal make a difference", () => { const g = new Fight(9, 'warden'), f = g.hero.st.flask.heal; g.story.start('wax'); g.story.at.wax!.g = 2; g.deed(['next', 'wax']); expect(g.hero.st.flask.heal).toBeCloseTo(f * 1.15); });
   it('survive being written down, and rubbish is thrown out', () => {
-    const g = new Fight(9, 'warden'); g.story.start('wax'); gather(g, 'wax'); g.story.post(0); const s = checkTold(JSON.parse(JSON.stringify(g.story.told))); expect(s).toEqual(JSON.parse(JSON.stringify(g.story.told))); expect(checkTold(null).follow).toBe('wages');
-    const odd = checkTold({ at: { wax: { g: 0, n: 99, got: [0, 7, 'x'] }, moon: { g: 0 } }, done: ['wages', 'sun', 'wages'], heard: 7, meal: 'boots', board: { day: 1, list: [{ i: 99 }, { i: 0, n: 50 }] }, follow: 'lute' }); expect(odd).toMatchObject({ at: { wax: { g: 0, n: 1, got: [0] } }, done: ['wages'], heard: [], meal: null, follow: 'wax' }); expect(odd.board!.list).toEqual([{ i: 0, n: 8 }]);
+    const g = new Fight(9, 'warden'); g.story.start('wax'); gather(g, 'wax'); g.story.post(0); const s = checkTold(JSON.parse(JSON.stringify(g.story.told))); expect(s).toEqual(JSON.parse(JSON.stringify(g.story.told))); expect(checkTold(null).track).toEqual(['wages']);
+    const odd = checkTold({ at: { wax: { g: 0, n: 99, got: [0, 7, 'x'] }, moon: { g: 0 } }, done: ['wages', 'sun', 'wages'], heard: 7, meal: 'boots', board: { day: 1, list: [{ i: 99 }, { i: 0, n: 50 }] }, track: ['lute', 'wax', 'wax', 7] }); expect(odd).toMatchObject({ at: { wax: { g: 0, n: 1, got: [0] } }, done: ['wages'], heard: [], meal: null, track: ['wax'] }); expect(odd.board!.list).toEqual([{ i: 0, n: 8 }]);
   });
+});
+
+describe('the list of quests', () => {
+  it('holds five, the newest on top, and finished ones leave it', () => {
+    const S = new Story(undefined, 5); S.done.add('wages'); S.track = []; delete S.at.wages; const L = QUEST_IDS.filter((q) => q !== 'wages'); for (const q of L) S.at[q] = { g: 0, n: 0, got: [] }; for (const q of L.slice(0, TRACK)) expect(S.toggle(q)).toBe(true); expect(S.toggle(L[TRACK]!)).toBe(false); expect(S.track).toEqual(L.slice(0, TRACK));
+    expect(S.toggle(L[1]!)).toBe(true); expect(S.track.length).toBe(TRACK - 1); const f = S.track[0]!; while (S.at[f]) S.next(f); expect(S.track).not.toContain(f); expect(S.follow).toBe(S.track[0]);
+  });
+  it('every quest on it has a place on the map', () => { const g = new Fight(9, 'warden'), S = g.story; S.done.add('wages'); delete S.at.wages; S.track = []; for (const q of ['count', 'wax', 'hammer'] as const) S.start(q); expect(S.track).toEqual(['hammer', 'wax', 'count']); expect(g.goalsIn('kingsacre').map((p) => p.n)).toEqual([1, 2, 3]); expect(g.goalsIn('cross').length).toBe(3); });
+});
+
+describe('the hours of the day', () => {
+  it('pass faster in the dark, and a new morning brings new things without bringing anybody back', () => {
+    const g = new Fight(9, 'warden', true, 0, undefined, undefined, { clock: 20.4 }); let night = 0, light = 0; const p = g.packs[0]!; for (const f of g.foes) if (f.pack === p.id) { f.poor = true; g.kill(f, [0, 1, 0], false); } g.spoils.opened.add('barley'); const lvl = g.foes.find((f) => f.pack === 'gate')!.lvl;
+    while (!g.day) { g.step(REST); if (dark(g.clock)) night += STEP; else light += STEP; } expect(night / 60).toBeCloseTo(TIME.dark, 0); expect(light).toBeLessThan(60); expect(g.clock).toBeCloseTo(TIME.dawn, 1); expect(g.round).toBe(0); expect(p.state).toBe('done'); expect(g.spoils.opened.size).toBe(0); expect(g.foes.find((f) => f.pack === 'gate')!.lvl).toBe(lvl);
+  });
+  it('fly by once the field is quiet, and then everybody is back', () => { for (const clock of [6.5, 13, 23]) { const g = new Fight(9, 'warden', true, 0, undefined, undefined, { clock }); for (const f of g.foes.filter((q) => q.alive && !q.straw)) { f.poor = true; g.kill(f, [0, 1, 0], false); } let last = 0; for (let t = 0; t < 12 && !g.round; t += STEP) { last = g.clock; g.step(REST); } expect(g.round).toBe(1); expect(g.day).toBe(1); expect(Math.abs(last - TIME.wake)).toBeLessThan(0.1); expect(g.packs.every((q) => q.state === 'idle')).toBe(true); } });
 });
 
 describe('the board', () => {
