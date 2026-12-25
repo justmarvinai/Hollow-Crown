@@ -1,5 +1,6 @@
 /** Who stands where in the Field. Every pack is a small question: who first, from where, with what? */
-import { roadX, type PlaceId } from '../sim/field';
+import type { LandId, PlaceId } from '../sim/land';
+import { roadX } from '../sim/lands/kingsacre';
 import type { FoeKind } from './moves';
 export type PackDef = { id: string; /** their level on the first day */ lvl: number; place: PlaceId | null; x: number; z: number; face?: number; foes: [FoeKind, number, number, number?][]; /** joins from this many days on */ later?: [number, FoeKind, number, number][] };
 const N = Math.PI;
@@ -21,5 +22,7 @@ export const PACKS: PackDef[] = [
 ];
 /** Hob's straw figures and his rack of borrowed weapons, a few steps from the cart */
 export const YARD = { x: 5.4, z: 40.4, r: 7.5, straw: [[4.4, 36.4], [7.0, 35.8], [9.4, 37.4]] as [number, number][], rack: [1.6, 38.4] as [number, number] };
-/** places to catch your breath. Both fill the flasks, and you get up at the last one you used */
-export const RESTS = [{ id: 'cart' as const, x: -3.2, z: 37.6, r: 2.6 }, { id: 'candles' as const, x: -37, z: -30.7, r: 2.4 }];
+export type HomeId = 'cart' | 'candles' | 'horse';
+/** places to catch your breath. All of them fill the flasks, and you get up at the last one you used. up = where you stand then */
+export const RESTS: { id: HomeId; land: LandId; x: number; z: number; r: number; up: [number, number] }[] = [{ id: 'cart', land: 'kingsacre', x: -3.2, z: 37.6, r: 2.6, up: [1.8, -1] }, { id: 'candles', land: 'kingsacre', x: -37, z: -30.7, r: 2.4, up: [0, 2.2] }, { id: 'horse', land: 'horse', x: 0, z: -4.7, r: 2.0, up: [0.6, 1.5] }];
+export const HOMES = RESTS.map((r) => r.id);

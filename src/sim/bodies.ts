@@ -3,7 +3,10 @@ import type { Cls } from '../content/look';
 import { firstKeys, type AbilityId } from '../content/abilities';
 import { ARMS, type Arm, type ArmId } from '../content/arms';
 import { FOES, HEROES, type FoeAttack, type FoeDef, type FoeKind, type Force, type Hit, type HeroStats } from '../content/moves';
-import type { PlaceId } from './field';
+import type { HomeId } from '../content/packs';
+import type { Doing, FindId, FolkId, QuestId } from '../content/town';
+import type { LandId, PlaceId } from './land';
+import type { Step } from './story';
 import type { Keys } from './growth';
 import { armOf, might, starter, type Item, type Might } from './gear';
 
@@ -28,8 +31,10 @@ export type Ev =
   | { t: 'dodge'; x: number; z: number } | { t: 'toll'; x: number; z: number; r: number } | { t: 'notyet'; x: number; z: number }
   // things to find
   | { t: 'drop'; id: number; x: number; z: number; /** -1 = coins */ rare: number } | { t: 'took'; id: number; x: number; z: number; item: Item | null; coins: number } | { t: 'chest'; id: PlaceId; x: number; z: number } | { t: 'full' } | { t: 'watched' } | /** nothing to rest for: straight to what Hob left */ { t: 'shop' }
+  // other regions and the people in them. way = you are walking out through here, arrive = you are there
+  | { t: 'way'; to: LandId; at: string } | { t: 'arrive'; id: LandId } | { t: 'talk'; who: FolkId } | { t: 'use'; what: 'board' | 'stash' } | { t: 'find'; quest: QuestId; what: FindId; x: number; z: number } | { t: 'quest'; step: Step } | { t: 'paid'; quest: QuestId | 'board'; coins: number; xp: number; item: Item | null } | { t: 'open'; what: string } | { t: 'bed' }
   // the field
-  | { t: 'pack'; id: string; state: 'fight' | 'done' | 'home' } | { t: 'cleared'; day: number } | { t: 'day'; n: number } | { t: 'place'; id: PlaceId; first: boolean } | { t: 'camp'; id: 'cart' | 'candles' } | { t: 'elite'; id: number; on: boolean } | { t: 'dizzy'; id: number; broken: boolean } | { t: 'call'; id: number } | { t: 'come'; id: number; x: number; z: number }
+  | { t: 'pack'; id: string; state: 'fight' | 'done' | 'home' } | { t: 'cleared'; day: number } | { t: 'day'; n: number } | { t: 'place'; id: PlaceId; first: boolean } | { t: 'camp'; id: HomeId } | { t: 'elite'; id: number; on: boolean } | { t: 'dizzy'; id: number; broken: boolean } | { t: 'call'; id: number } | { t: 'come'; id: number; x: number; z: number }
   | { t: 'throw'; id: number; x: number; z: number } | { t: 'return'; x: number; z: number } | { t: 'crack'; x: number; z: number; dx: number; dz: number } | { t: 'bind'; id: number; x: number; z: number } | { t: 'bound'; id: number; x: number; z: number } | { t: 'kick'; id: number; x: number; z: number; v: number } | { t: 'smash'; id: number; x: number; z: number } | { t: 'hive'; id: number; x: number; z: number } | { t: 'sting'; x: number; z: number };
 
 export class Body {
@@ -49,6 +54,8 @@ export class Hero extends Body {
   /** nothing that lasted lasts any longer */
   calm() { this.choir = this.blood = this.oath = this.owed = this.last = this.round = this.vow = this.feint = this.sure = this.harvest = this.dare = this.cuts = this.cutT = this.mark = this.skin = 0; }
 }
+/** somebody who lives in town. They stand where story.ts says and look at you when you come close */
+export class Villager { px = 0; pz = 0; pf = 0; /** 0 = busy, 1 = looking at you */ heed = 0; ph = 0; bark = 4; /** which line comes next */ said = 0; constructor(public who: FolkId, public x: number, public z: number, public home: number, public face: number, public doing: Doing, public passing: boolean) { this.keep(); } keep() { this.px = this.x; this.pz = this.z; this.pf = this.face; this.ph = this.heed; } }
 export type FoeState = 'work' | 'notice' | 'stalk' | 'press' | 'attack' | 'stagger' | 'down' | 'rise' | 'dizzy' | 'sleep' | 'home' | 'dead';
 export class Foe extends Body {
   state: FoeState = 'work'; st = 0; poise = 0; poiseT = 0; token = false; rest = 0; slot = 0; atk: FoeAttack | null = null; atkName = ''; hitDone = false; def: FoeDef; delay = 0; carried = false; gone = false; big = false; hx = 0; hz = 0; hf = 0; wob = 0; pack = ''; flee = 0; tired = 0; spins = 0; target = 0; calls = 0; count = 0; stuck = 0; veer = 0; pulled = false; /** called or tied back together: has nothing on them */ poor = false; lvl = 1; /** made of straw and only here to be hit */ straw = false;

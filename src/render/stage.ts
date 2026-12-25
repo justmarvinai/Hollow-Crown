@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { fog } from 'three/tsl';
 import type { FoeKind } from '../content/moves';
-import { height, START } from '../sim/field';
+import { height, START, visit, type LandId } from '../sim/field';
 import { Loader, type Pack } from './assets';
 import { DEFAULT, type Look } from '../content/look';
 import type { Worn } from '../sim/gear';
@@ -25,7 +25,7 @@ const FOLK: Record<FoeKind, [string, number]> = { harvester: ['scythe', 24], lev
 function vertexShadows(r: THREE.WebGPURenderer) { const P = Object.getPrototypeOf((r.backend as any).createNodeBuilder(new THREE.Mesh(), r)), old = P.generateTextureCompare; P.generateTextureCompare = function (t: unknown, name: string, uv: string, c: string, d: string, o: string) { return old.call(this, t, name, uv, c, d, o, 'fragment'); }; }
 
 export class Stage {
-  renderer!: THREE.WebGPURenderer; cam = new THREE.PerspectiveCamera(34, 1, 0.5, 1400); U = makeUniforms(); marks = new Marks(); shade!: Shade; rigs = {} as Record<FoeKind, Model['rig']>; wardrobe!: Wardrobe; hero!: HeroBody; world!: ReturnType<typeof buildWorld>; crowds = {} as Record<FoeKind, Crowd>; post!: Post; loot!: Pack; /** how large the picture is worked out, share of the full width */ scale = 1; timer!: CardTimer; private grown = true; /** the people in the field arrive while the title is up */ folk: Promise<void> = Promise.resolve(); there = false;
+  renderer!: THREE.WebGPURenderer; cam = new THREE.PerspectiveCamera(34, 1, 0.5, 1400); U = makeUniforms(); marks = new Marks(); shade!: Shade; rigs = {} as Record<FoeKind, Model['rig']>; wardrobe!: Wardrobe; hero!: HeroBody; world!: ReturnType<typeof buildWorld>; crowds = {} as Record<FoeKind, Crowd>; post!: Post; loot!: Pack; /** how large the picture is worked out, share of the full width */ scale = 1; timer!: CardTimer; private grown = true; /** the people in the field arrive while the title is up */ folk: Promise<void> = Promise.resolve(); there = false; /** the houses of the town come in a file of their own, after the title */ private town: Promise<void> | null = null;
   private env: THREE.Texture | null = null;
   constructor(public canvas: HTMLCanvasElement, public q: Quality) {}
 
@@ -33,12 +33,16 @@ export class Stage {
     const r = (this.renderer = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, forceWebGL: true, powerPreference: 'high-performance' })); await r.init(); vertexShadows(r); this.timer = new CardTimer(r); link(r); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMappingExposure = 0.84;
     const L = new Loader(step), g = (n: string, srgb = false) => L.tex(`ground/${n}.avif`, { srgb, repeat: true, aniso: 8 });
     const [turfC, turfN, pathC, pathN, soilC, soilN, leaf, clouds, flora, props, loot] = await Promise.all([g('turf_c', true), g('turf_n'), g('path_c', true), g('path_n'), g('soil_c', true), g('soil_n'), L.tex('world/leaf.png'), L.tex('world/clouds.webp', { mips: false, repeat: true }), L.pack('world/flora.bin'), L.pack('world/props.bin'), L.pack('world/loot.bin')]);
-    this.U.markRect.value.copy(Marks.rect); const sh = (this.shade = new Shade(this.U, { noise: noiseTexture(), leaf, clouds, turfC, turfN, pathC, pathN, soilC, soilN }, this.marks.tex)); this.loot = loot; this.world = buildWorld(sh, { flora, props, loot }, this.q, START); const S = this.world.scene;
+    const sh = (this.shade = new Shade(this.U, { noise: noiseTexture(), leaf, clouds, turfC, turfN, pathC, pathN, soilC, soilN }, this.marks.tex)); this.loot = loot; this.world = buildWorld(sh, { flora, props, loot }, this.q); this.visit('kingsacre'); const S = this.world.scene;
     const [fc, fd] = sh.fog(); (S as any).fogNode = (fog as any)(fc, fd);
     this.wardrobe = new Wardrobe(sh, L); this.hero = new HeroBody(this.wardrobe, S, import.meta.env.MODE === 'lab' ? 24 : 1); await this.hero.wear(look, worn);
     const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), sh.sky())); const pm = new THREE.PMREMGenerator(r); this.env = pm.fromScene(s, 0.02, 1, 100).texture; S.environment = this.env; S.environmentIntensity = 0.32;
-    this.post = makePost(r, S, this.cam, this.q); this.resize(); await this.world.flora.ready(START[0], START[1]);
+    this.post = makePost(r, S, this.cam, this.q); this.resize(); await this.world.flora!.ready(START[0], START[1]);
   }
+  /** everything a region needs before you can go there */
+  async fetch(id: LandId) { if (id === 'kingsacre') return; await (this.town ??= new Loader(() => {}).pack('world/town.bin').then((p) => this.world.more(p), (e) => { this.town = null; throw e; })); }
+  /** go to a region: the ground, what grows on it, what lies in the grass */
+  visit(id: LandId, x?: number, z?: number) { visit(id); this.marks.visit(id); this.U.markRect.value.copy(this.marks.rect); this.world.visit(x ?? START[0], z ?? START[1]); }
   /** everyone you can fight. Not needed for the title, so nobody waits for them there */
   people() {
     const L = new Loader(() => {}), sh = this.shade; return (this.folk = Promise.all((Object.keys(FOLK) as FoeKind[]).map(async (k) => { const [body, tool] = await Promise.all([loadModel(L, k), loadModel(L, FOLK[k][0])]); this.rigs[k] = body.rig; const c = (this.crowds[k] = new Crowd(sh, body.rig, import.meta.env.MODE === 'lab' ? 24 : FOLK[k][1], [{ model: body }, { model: tool, bone: k === 'thresher' ? undefined : 'gripR' }])); this.world.scene.add(...c.meshes); })).then(() => { this.there = true; }));
@@ -47,7 +51,7 @@ export class Stage {
   resize() { this.grown = true; this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); }
   render(focus: THREE.Vector3, dt: number) {
     if (this.grown) { this.grown = false; this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * Math.min(1, this.q.dpr)); this.renderer.setSize(innerWidth, innerHeight, false); }
-    this.timer.begin(); this.world.follow(focus); this.world.sky.position.copy(this.cam.position); this.marks.update(dt); this.cam.updateMatrixWorld(); this.world.flora.update(this.cam); this.U.hero.value.copy(focus); this.post.render(this.scale); this.timer.end();
+    this.timer.begin(); this.world.follow(focus); this.world.sky.position.copy(this.cam.position); this.marks.update(dt); this.cam.updateMatrixWorld(); this.world.flora?.update(this.cam); this.U.hero.value.copy(focus); this.post.render(this.scale); this.timer.end();
   }
 }
 export const ground = (x: number, z: number) => new THREE.Vector3(x, height(x, z), z);

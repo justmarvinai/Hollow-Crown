@@ -1,6 +1,7 @@
 /** Draws what plant.ts decides. Every plant of the field lies ready in memory; the graphics card only gets the squares that come into view, one by one. */
 import * as THREE from 'three/webgpu';
 import { attr, type Pack } from './assets';
+import type { LandId } from '../sim/field';
 import { CH, chunkMin, chunksFrom, type Planted } from './plant';
 import type { Shade } from './shade';
 
@@ -37,17 +38,17 @@ class Bed {
 }
 
 export class Flora {
-  group = new THREE.Group(); done = false; private squares = new Map<number, Square>(); private beds = new Map<string, Bed>(); private mats: Partial<Record<Kind, THREE.Material>> = {}; private shapes = new Map<string, THREE.BufferGeometry>(); private fr = new THREE.Frustum(); private pm = new THREE.Matrix4(); private worker: Worker; private waiting: { near: Set<number>; ok: () => void } | null = null; private seen = ''; private soon: THREE.Box3 = new THREE.Box3();
+  group = new THREE.Group(); done = false; private squares = new Map<number, Square>(); private beds = new Map<string, Bed>(); private static mats: Partial<Record<Kind, THREE.Material>> = {}; private static shapes = new Map<string, THREE.BufferGeometry>(); private fr = new THREE.Frustum(); private pm = new THREE.Matrix4(); private worker: Worker; private waiting: { near: Set<number>; ok: () => void } | null = null; private seen = ''; private soon: THREE.Box3 = new THREE.Box3();
   /** fine = how far away the finer shapes are kept, 1 = as planned for the high setting */
-  constructor(private sh: Shade, private pack: Pack, density: number, x: number, z: number, private fine = 1) {
-    this.worker = new Worker(new URL('./plant.worker.ts', import.meta.url), { type: 'module' }); this.worker.onmessage = (e) => { const { c, p } = e.data as { c: number; p: Planted }; if (c < 0) { this.done = true; this.worker.terminate(); this.waiting?.ok(); return; } const [a, b] = chunkMin(c); this.squares.set(c, { p, x: a + CH / 2, z: b + CH / 2, lod: -1, held: [], box: new THREE.Box3(new THREE.Vector3(a - 0.4, -2.5, b - 0.4), new THREE.Vector3(a + CH + 0.4, 5, b + CH + 0.4)) }); this.seen = ''; const w = this.waiting; if (w) { w.near.delete(c); if (!w.near.size) { w.ok(); this.waiting = null; } } }; this.worker.postMessage({ x, z, density });
+  constructor(private sh: Shade, private pack: Pack, id: LandId, density: number, x: number, z: number, private fine = 1) {
+    this.worker = new Worker(new URL('./plant.worker.ts', import.meta.url), { type: 'module' }); this.worker.onmessage = (e) => { const { c, p } = e.data as { c: number; p: Planted }; if (c < 0) { this.done = true; this.worker.terminate(); this.waiting?.ok(); return; } const [a, b] = chunkMin(c); this.squares.set(c, { p, x: a + CH / 2, z: b + CH / 2, lod: -1, held: [], box: new THREE.Box3(new THREE.Vector3(a - 0.4, -2.5, b - 0.4), new THREE.Vector3(a + CH + 0.4, 5, b + CH + 0.4)) }); this.seen = ''; const w = this.waiting; if (w) { w.near.delete(c); if (!w.near.size) { w.ok(); this.waiting = null; } } }; this.worker.postMessage({ id, x, z, density });
   }
   /** resolves once everything within r metres of a point is grown */
   ready(x: number, z: number, r = 40): Promise<void> { const near = new Set(chunksFrom(x, z).filter((c) => { const [a, b] = chunkMin(c); return !this.squares.has(c) && Math.hypot(a + CH / 2 - x, b + CH / 2 - z) < r; })); if (!near.size || this.done) return Promise.resolve(); return new Promise((ok) => { this.waiting = { near, ok }; }); }
   private bed(k: string, lod: number, shade = false): Bed {
-    const id = `${same(k, lod)}@${lod}`, name = shade ? 'shade' : id; let b = this.beds.get(name); if (b) return b; const P = this.pack, kind = kindOf(k); let g = this.shapes.get(id);
-    if (!g) { const nor = P.get(id + '.nor'); g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P.get(id + '.pos'), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: (nor.length / 4) * 3 }, (_, i) => nor[Math.floor(i / 3) * 4 + (i % 3)]! / 127), 3)); g.setAttribute('aCol', attr(P.get(id + '.col'), 4, true)); g.setIndex(attr(P.get(id + '.idx'), 1)); this.shapes.set(id, g); }
-    b = new Bed(kind, g, (this.mats[kind] ||= this.sh.flora(kind)), kind === 'grass' ? 200 : kind === 'barley' ? 60 : 40, shade); this.beds.set(name, b); this.group.add(b.mesh); return b;
+    const id = `${same(k, lod)}@${lod}`, name = shade ? 'shade' : id; let b = this.beds.get(name); if (b) return b; const P = this.pack, kind = kindOf(k); let g = Flora.shapes.get(id);
+    if (!g) { const nor = P.get(id + '.nor'); g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P.get(id + '.pos'), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: (nor.length / 4) * 3 }, (_, i) => nor[Math.floor(i / 3) * 4 + (i % 3)]! / 127), 3)); g.setAttribute('aCol', attr(P.get(id + '.col'), 4, true)); g.setIndex(attr(P.get(id + '.idx'), 1)); Flora.shapes.set(id, g); }
+    b = new Bed(kind, g, (Flora.mats[kind] ||= this.sh.flora(kind)), kind === 'grass' ? 200 : kind === 'barley' ? 60 : 40, shade); this.beds.set(name, b); this.group.add(b.mesh); return b;
   }
   private show(s: Square, lod: number) { for (const [b, l] of s.held) b.drop(l); s.held = []; s.lod = lod; if (lod < 0) return; for (const k in s.p) { const b = this.bed(k, lod); s.held.push([b, b.put(s.p[k]!)]); if (/barley/.test(k) && lod < 2) { const t = this.bed('barley0', 2, true); s.held.push([t, t.put(thin(s.p[k]!))]); } } }
   update(cam: THREE.PerspectiveCamera, far = 46) {

@@ -1,0 +1,46 @@
+/** What a region is made of, and the tools to lay one out. The regions themselves are in lands/, the one you are in right now is in field.ts. */
+export type LandId = 'kingsacre' | 'cross' | 'horse';
+/** everywhere that has a name of its own */
+export type PlaceId = 'gate' | 'floor' | 'barley' | 'orchard' | 'pond' | 'candles' | 'square' | 'leat' | 'garden' | 'northgate';
+export type Solid = { x: number; z: number; r: number; x2?: number; z2?: number };   // circle, or capsule when x2/z2 are set
+export type Prop = { k: string; x: number; z: number; ry: number; s?: number; y?: number };
+export type Thing = { kind: 'barrel' | 'hive'; x: number; z: number };
+/** walk into the circle heading outwards and you are on your way to another region. spawn = where you stand when you come in through here */
+export type Way = { id: string; to: LandId; at: string; x: number; z: number; r: number; out: [number, number]; spawn: [number, number, number] };
+/** flowers in drifts: which, how many per square metre, how large the drifts are, where in the noise they start, how sharp their edge is, how far from worn ground they keep, their size, and where they like it */
+export type Drift = [k: string, n: number, f: number, o: number, lo: number, hi: number, min: number, s?: number, ok?: (x: number, z: number) => number];
+export type Land = {
+  id: LandId; /** nobody fights here */ peace: boolean; /** under a roof: no sky, no plants, its own light */ inside: boolean;
+  /** how far you can walk */ bounds: { x0: number; x1: number; z0: number; z1: number }; /** what the drawn map covers */ map: { x0: number; x1: number; z0: number; z1: number }; /** x, z and where you look */ start: [number, number, number];
+  /** the part of the ground that is modelled finely, and where it fades into open country */ fine: [number, number, number, number]; far: { at: [number, number]; r: [number, number] }; castle: [number, number] | null;
+  places: Partial<Record<PlaceId, { x: number; z: number; r: number }>>; chests: { id: PlaceId; x: number; z: number; ry: number }[]; things: Thing[]; props: Prop[]; solids: Solid[]; gates: Way[];
+  /** where feet stand */ height: (x: number, z: number) => number; /** the ground itself, where something is built over it */ terrain?: (x: number, z: number) => number;
+  /** distance to the nearest worn ground */ wornD: (x: number, z: number) => number; /** the same for laid stone */ stoneD: (x: number, z: number) => number; /** lamps of a room: x, y, z, reach, colour, strength. The fire comes first */ lamps?: [number, number, number, number, string, number][]; /** how steeply the camera looks down, in degrees, if not as steeply as in a fight */ view?: number; /** where the noon sun stands, if not where it usually does */ sun?: [number, number, number]; /** how likely a cobble lies here, 0 to 1 */ paved?: (x: number, z: number) => number; barley: (x: number, z: number) => number; /** crownwort, 0 to 1 */ wort: (x: number, z: number) => number;
+  /** below zero = water */ pondD: (x: number, z: number) => number; water: number; /** the box all water lies in */ pond: [number, number, number, number] | null; drifts: Drift[];
+};
+
+/** collects what stands in a region */
+export function builder() {
+  const PROPS: Prop[] = [], SOLIDS: Solid[] = [];
+  const put = (k: string, x: number, z: number, ry = 0, s = 1, solid = 0, y = 0) => { PROPS.push({ k, x, z, ry, s, y }); if (solid) SOLIDS.push({ x, z, r: solid }); };
+  /** a row of pieces three metres long, along a line */
+  const run = (kinds: string[], pts: [number, number][], step: number, r: number, collide = true) => {
+    let n = 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, az] = pts[i]!, [bx, bz] = pts[i + 1]!, L = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.round(L / step)), a = Math.atan2(-(bz - az), bx - ax);
+      for (let j = 0; j < k; j++) { const t = (j + 0.5) / k; put(kinds[n++ % kinds.length]!, ax + (bx - ax) * t, az + (bz - az) * t, a, L / k / 3); }
+      if (collide) SOLIDS.push({ x: ax, z: az, x2: bx, z2: bz, r });
+    }
+  };
+  /** something long: a capsule */
+  const bar = (x: number, z: number, x2: number, z2: number, r: number) => { SOLIDS.push({ x, z, x2, z2, r }); };
+  return { PROPS, SOLIDS, put, run, bar };
+}
+
+const bend = (p: [number, number][]) => { const o: [number, number][] = []; const at = (i: number) => p[Math.max(0, Math.min(p.length - 1, i))]!; for (let i = 0; i + 1 < p.length; i++) for (let k = 0; k < 6; k++) { const t = k / 6, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), f = (j: 0 | 1) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); o.push([f(0), f(1)]); } o.push(at(p.length - 1)); return o; };
+/** distance to the nearest of these bent lines, looked up from a grid */
+export function trackMap(lines: [number, number][][], TG: { x0: number; z0: number; w: number; h: number; s: number }) {
+  const TD = new Float32Array(TG.w * TG.h).fill(99);
+  for (const t of lines.map(bend)) for (let i = 0; i + 1 < t.length; i++) { const [ax, az] = t[i]!, [bx, bz] = t[i + 1]!, dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, m = 6, i0 = Math.max(0, Math.floor((Math.min(ax, bx) - m - TG.x0) / TG.s)), i1 = Math.min(TG.w - 1, Math.ceil((Math.max(ax, bx) + m - TG.x0) / TG.s)), j0 = Math.max(0, Math.floor((Math.min(az, bz) - m - TG.z0) / TG.s)), j1 = Math.min(TG.h - 1, Math.ceil((Math.max(az, bz) + m - TG.z0) / TG.s)); for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) { const x = TG.x0 + k * TG.s - ax, z = TG.z0 + j * TG.s - az, q = Math.max(0, Math.min(1, (x * dx + z * dz) / L)), d = Math.hypot(x - dx * q, z - dz * q), n = j * TG.w + k; if (d < TD[n]!) TD[n] = d; } }
+  return (x: number, z: number) => { const u = (x - TG.x0) / TG.s, v = (z - TG.z0) / TG.s, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= TG.w - 1 || j >= TG.h - 1) return 99; const n = j * TG.w + i, a = u - i, b = v - j; return Math.min(12, (TD[n]! * (1 - a) + TD[n + 1]! * a) * (1 - b) + (TD[n + TG.w]! * (1 - a) + TD[n + TG.w + 1]! * a) * b); };
+}

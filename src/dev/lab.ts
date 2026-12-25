@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import type { View } from '../anim/actor';
 import { isHero, makeActor, type Kind } from '../anim/people';
-import { height } from '../sim/field';
+import { height, type LandId } from '../sim/field';
 import type { Game } from '../app/game';
 import { Fight, type Input } from '../sim/fight';
 import { Gear, make, rarity, type Item, type Worn } from '../sim/gear';
@@ -30,13 +30,15 @@ export function lab(game: Game) {
   /** the same move, later and later from left to right */
   function strip(kind: Kind, times: number[], f: Act['view'], o: { gap?: number; az?: number; dist?: number; h?: number; fov?: number; face?: number; root?: (t: number) => number } = {}) {
     clear?.(); const gap = o.gap ?? 1.9, n = times.length, c = isHero(kind) ? stage.hero.crowd : stage.crowds[kind], z0 = 0; times.forEach((t, i) => { const a = actorAt(kind, (i - (n - 1) / 2) * gap, z0, t, (s) => { const q = f(s); return { ...q, x: (i - (n - 1) / 2) * gap + (q.x ?? 0), z: z0 + (q.z ?? 0) }; }, o.face ?? 0); c.put(a.sk, i); if (!isHero(kind)) c.fx[i * 4 + 2] = 0.6; else c.fx.set([0, 0, 0, 1.3], i * 4); });
-    for (const k of [stage.hero.crowd, ...Object.values(stage.crowds)]) k.flush(k === c ? n : 0); stage.world.flora.group.visible = false; clear = () => { stage.world.flora.group.visible = true; }; const W = n * gap, d = o.dist ?? 14, az = o.az ?? 0, h = o.h ?? 1.6, y = height(0, 0); stage.cam.fov = o.fov ?? (2 * Math.atan(W / 2 / d / stage.cam.aspect) * 180) / Math.PI; stage.cam.position.set(Math.sin(az) * d, y + h, Math.cos(az) * d); stage.cam.lookAt(0, y + 0.95, 0); stage.cam.updateProjectionMatrix(); stage.render(focus, 0.016);
+    for (const k of [stage.hero.crowd, ...Object.values(stage.crowds)]) k.flush(k === c ? n : 0); const beds = stage.world.flora?.group; if (beds) { beds.visible = false; clear = () => { beds.visible = true; }; } const W = n * gap, d = o.dist ?? 14, az = o.az ?? 0, h = o.h ?? 1.6, y = height(0, 0); stage.cam.fov = o.fov ?? (2 * Math.atan(W / 2 / d / stage.cam.aspect) * 180) / Math.PI; stage.cam.position.set(Math.sin(az) * d, y + h, Math.cos(az) * d); stage.cam.lookAt(0, y + 0.95, 0); stage.cam.updateProjectionMatrix(); stage.render(focus, 0.016);
   }
   const move = (name: string, z: (t: number) => number = () => 0) => (t: number) => ({ move: t >= 0 ? name : null, t: Math.max(0, t), seq: t >= 0 ? 1 : 0, z: z(t) });
   const run = (v: number, dir = 0) => (t: number) => ({ x: Math.sin(dir) * v * t, z: Math.cos(dir) * v * t });
   function shot(e = [0, 13.3, 9.3], t = [0, 0.9, -0.4], fov = 34) { const y = height(0, 0); stage.cam.fov = fov; stage.cam.position.set(e[0]!, e[1]! + y, e[2]!); stage.cam.lookAt(t[0]!, t[1]! + y, t[2]!); stage.cam.updateProjectionMatrix(); stage.render(focus, 0.016); }
   /** dress as someone else and start a new fight */
   async function wear(look: Look, field = true, worn?: Worn) { await stage.hero.wear(look, worn); const f = new Fight(11, look.cls, field, 0, worn ? new Gear(look.cls, { worn }) : undefined); game.begin(f); first = true; }
+  /** stand somewhere in another region */
+  async function go(at: LandId, x?: number, z?: number, face?: number) { await stage.fetch(at); const f = new Fight(11, stage.hero.look.cls, true, 1, undefined, undefined, { at }); if (x !== undefined) { f.hero.x = x; f.hero.z = z!; } if (face !== undefined) f.hero.face = face; f.hero.keep(); game.mode = 'play'; game.hud.show(true); first = false; game.begin(f); stage.world.mood(at === 'horse' ? 'inside' : 'noon'); if (stage.world.now.fresh) await game.show.warm(); game.show.snapCamera(); await stage.world.flora?.ready(f.hero.x, f.hero.z); }
   /** look at the hero from close by, wherever they stand */
   function near(e: number[], t: number[], fov = 30) { const p = game.show.heroP; stage.cam.fov = fov; stage.cam.position.set(p[0] + e[0]!, p[1] + e[1]!, p[2] + e[2]!); stage.cam.lookAt(p[0] + t[0]!, p[1] + t[1]!, p[2] + t[2]!); stage.cam.updateProjectionMatrix(); stage.render(new THREE.Vector3(p[0], p[1] + 0.9, p[2]), 0.001); }
   /** a whole outfit in one word per slot: outfit('sword', 'tithe', 3) or outfit('share', ['tithe', 'carter', 'warden', 'warden', 'gleaner'], [3, 2, 0, 0, 4], 'key', 'bell') */
@@ -46,5 +48,5 @@ export function lab(game: Game) {
   /** the plainest weapon of each type */
   const ARMBASE = Object.fromEntries(ARM_IDS.map((a) => [a, Object.keys(WEAPONS).find((b) => WEAPONS[b]!.arm === a)!]));
   const SKILLS = Object.fromEntries(CLASSES.map((c) => [c, SKILL_KEYS.map((k) => choices(c, k))]));
-  return { ARMBASE, SKILLS, ARMS, WEAPONS, MOVES, loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
+  return { go, ARMBASE, SKILLS, ARMS, WEAPONS, MOVES, loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
 }

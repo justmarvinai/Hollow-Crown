@@ -141,8 +141,72 @@ def pouch():
 def pouch_tie(): return join([sculpt(lambda p: torus(p - A(0, .142, 0), .036, .0105), (-.06, .12, -.06), (.06, .17, .06), .008, A(1, 1, 1), (0, .55, 0), .5), xf(tilt(bow(.036, tail=.075), 1.05, 0, (0, .142, .042)), (0, 0, 0), .35)])
 
 
+# ------------------------------------------------------------------ what people have lost
+UP_ = A(0, 1, 0)
+def waybill():
+    """a carter's paper, rolled out, with the counting house's seal on it"""
+    def at(u, v): x, z = (u - .5) * .30, (v - .5) * .42; return np.stack([x, .03 + .06 * np.clip(np.abs(v - .5) * 2 - .62, 0, 1) ** 1.4 * 2 + .008 * np.sin(u * 9 + v * 5), z], 1)
+    def ink(u, v, p): r = v * 15; return np.where(((np.abs(r % 1 - .5) < .2) & (np.abs(u - .5) < .34 - .07 * np.sin(np.floor(r) * 7)) & (v > .16) & (v < .78))[:, None], hexc('6d5638'), hexc('f0e2bd') * (.9 + .16 * fbm(p * 13, 2)[:, None]))
+    t = sheet(at, 26, 46, ink, (0, .9, 0)); t['n'] *= np.sign(t['n'][:, 1:2] + 1e-9); return join([t, tube([A(-.16, .085, -.205), A(.16, .085, -.205)], [.026, .026], 9, hexc('e3cf9f')), tube([A(-.16, .085, .205), A(.16, .085, .205)], [.026, .026], 9, hexc('e3cf9f')), sculpt(lambda p: ell(p - A(.05, .045, .125), (.036, .014, .036)), (0, .02, .08), (.1, .07, .17), .008, hexc('a5241c'), (0, .35, 0), .8)])
+
+
+def smithhammer():
+    f = Frame(A(-.32, .06, 0), A(.22, .10, 0)); return xf(join([sculpt(lambda p: rcone(p - A(0, 0, 0), .024, .019, .52), (-.04, -.04, -.04), (.04, .58, .04), .009, lambda p, n: hexc('a87642') * (.6 + .6 * fbm(p * A(40, 5, 40), 3)[:, None]), (0, .55, 0), .6, f), sculpt(lambda p: np.maximum(rbox(p - A(0, .52, 0), (.052, .055, .15), .018), np.abs(p[:, 2]) * .5 + np.abs(p[:, 0]) - .1), (-.07, .44, -.17), (.07, .6, .17), .010, lambda p, n: np.where((np.abs(p[:, 2]) > .132)[:, None], hexc('cfd6de'), hexc('6d747e')) * (.8 + .35 * fbm(p * 30, 2)[:, None]), (.9, .32, 0), .7, f)]), s=1.15)
+
+
+def comb():
+    """a piece of honeycomb on two dock leaves, running a little"""
+    def cell(p): x, z = p[:, 0] / .052, p[:, 2] / .045; r = np.round(z); q = np.round(x - .5 * (r % 2)); dx, dz = np.abs(x - .5 * (r % 2) - q), np.abs(z - r); return np.maximum(dx, dx * .5 + dz * .866)
+    edge = lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) - .17 + .03 * np.sin(p[:, 2] * 21), np.abs(p[:, 2]) - .125 + .03 * np.sin(p[:, 0] * 19 + 1)), np.abs(p[:, 1] - .055) - .03); f = lambda p: np.maximum(edge(p), -np.maximum(cell(p) * .05 - .0195, .062 - p[:, 1])); g = [sculpt(f, (-.2, 0, -.17), (.2, .11, .17), .0075, lambda p, n: np.where((p[:, 1] > .076)[:, None], hexc('f7dc8a'), hexc('e2992a')) * (.85 + .3 * fbm(p * 22, 2)[:, None]), (0, .3, .1), .55)]
+    for a, (x, z) in ((.4, (-.02, 0)), (2.6, (.02, .02))): d, e = A(np.sin(a), 0, np.cos(a)), A(np.cos(a), 0, -np.sin(a)); l = sheet(lambda u, v, d=d, e=e, x=x, z=z: A(x, .012, z) + np.outer((v - .35) * .6, d) + np.outer((u - .5) * .3 * np.sin(np.clip(v, .03, .98) * np.pi) ** .6, e) + np.outer(.02 * np.abs(u - .5) + .012 * np.sin(v * 9), UP_), 9, 16, lambda u, v, p: hexc('5f8f3f') * (.7 + .5 * np.abs(u - .5) * 2)[:, None], (0, .6, 0)); l['n'] *= np.sign(l['n'][:, 1:2] + 1e-9); g.append(l)
+    return join(g)
+
+
+def bogbean():
+    """white fringed stars over three-fingered leaves, growing at the pond"""
+    rg = np.random.default_rng(4); g = []; blade = lambda a, b, w, c: sheet(lambda u, v: A(*a) + np.outer(v, A(*b) - A(*a)) + np.outer((u - .5) * w * np.sin(np.clip(v, .04, .97) * np.pi) ** .7, norm(np.cross(A(*b) - A(*a), UP_) + 1e-6)) + np.outer(np.sin(v * np.pi) * .03, UP_), 5, 8, c, (0, .6, 0))
+    for i in range(7):
+        q = i / 7 * 6.283 + rg.normal() * .2; r = rg.uniform(.05, .13); t = A(np.sin(q) * r * 1.8, rg.uniform(.22, .32), np.cos(q) * r * 1.8); g.append(tube([A(np.sin(q) * .03, 0, np.cos(q) * .03), t], [.010, .008], 5, hexc('5d7d3a')))
+        for j in range(3): w = q + (j - 1) * .9; b = blade(t, t + A(np.sin(w) * .16, .02, np.cos(w) * .16), .085, lambda u, v, p: hexc('4f8a3c') * (.75 + .5 * np.abs(u - .5) * 2)[:, None]); b['n'] *= np.sign(b['n'][:, 1:2] + 1e-9); g.append(b)
+    for i in range(3):
+        x, z, H = rg.normal() * .05, rg.normal() * .05, rg.uniform(.5, .66); g.append(tube([A(x * .4, 0, z * .4), A(x, H, z)], [.012, .008], 5, hexc('7a8a48')))
+        for j in range(9):
+            y = H - .02 - j * .026; a = j * 2.4; c = A(x + np.sin(a) * .045, y, z + np.cos(a) * .045); d = norm(A(np.sin(a), .5, np.cos(a))); e1 = norm(np.cross(d, UP_)); e2 = np.cross(d, e1)
+            for k in range(5): w = k * 1.2566; o = np.cos(w) * e1 + np.sin(w) * e2; b = blade(c, c + o * .046 + d * .012, .034, hexc('fbf6f0') if j > 2 else hexc('f0b9c4')); g.append(b)
+            g.append(sculpt(lambda p, c=c: ell(p - c, (.012, .012, .012)), c - .02, c + .02, .009, hexc('e2a13a'), (0, .7, 0), 1.))
+    return join(g)
+
+
+def bale():
+    """a roll of woad-blue cloth, tied twice"""
+    c = lambda v: hexc('35589c') * (.72 + .45 * fbm(v * A(6, 30, 30), 3)[:, None]); g = [sculpt(lambda p: np.maximum(np.hypot(p[:, 1] - .17, p[:, 2]) - .165 - .008 * np.sin(np.arctan2(p[:, 1] - .17, p[:, 2]) * 5 + p[:, 0] * 6), np.abs(p[:, 0]) - .42), (-.45, -.02, -.2), (.45, .38, .2), .017, lambda p, n: np.where((np.abs(p[:, 0]) > .405)[:, None], hexc('2b4780') * (.75 + .35 * np.sin(np.hypot(p[:, 1] - .17, p[:, 2]) * 210))[:, None], c(p)), (0, .95, 0), .5)]
+    for x in (-.24, .24): g.append(sculpt(lambda p, x=x: np.hypot(np.maximum(np.abs(p[:, 0] - x) - .012, 0), np.hypot(p[:, 1] - .17, p[:, 2]) - .176) - .009, (x - .04, -.04, -.21), (x + .04, .38, .21), .011, hexc('c9b07a'), (0, .9, 0), .5))
+    e = sheet(lambda u, v: np.stack([(u - .5) * .8, .10 - v * .09 + .012 * np.sin(u * 14), .165 + v * .2 + .01 * np.sin(u * 9)], 1), 26, 7, lambda u, v, p: c(p), (0, .95, 0)); e['n'] *= np.sign(e['n'][:, 1:2] + 1e-9); g.append(e); return join(g)
+
+
+def lute():
+    """pear-shaped, eight ribs, one string gone"""
+    top = lambda p: np.hypot(p[:, 0] / (.17 * np.clip(1 - .55 * ss_(.05, .42, p[:, 2]), .1, 1)), np.where(p[:, 2] < 0, p[:, 2] / .17, p[:, 2] / .36)); w = lambda p: np.maximum(np.hypot(np.maximum(top(p), 1e-4), np.minimum(p[:, 1] - .15, 0) / .14) - 1, (p[:, 1] - .15) / .15) * .12; hole = lambda p: np.hypot(p[:, 0], p[:, 2] - .07) < .042
+    g = [sculpt(w, (-.2, -.02, -.2), (.2, .18, .4), .013, lambda p, n: np.where((p[:, 1] > .143)[:, None], np.where(hole(p)[:, None], hexc('3a2412'), hexc('dcae68') * (.82 + .3 * fbm(p * A(50, 4, 4), 2)[:, None])), np.where((np.floor(np.arctan2(p[:, 0], .16 - p[:, 1]) * 4.2) % 2 == 0)[:, None], hexc('8a4a22'), hexc('b06a32'))), (0, .32, 0), .7), xf(block((.042, .03, .40), hexc('4a2c18'), r=.01, sub=2), (0, .148, .52)), xf(block((.055, .026, .15), hexc('4a2c18'), r=.01, sub=2), (0, .115, .75), 0, R=[[1, 0, 0], [0, .82, .57], [0, -.57, .82]]), xf(block((.11, .014, .018), hexc('3a2412'), r=.004, sub=1), (0, .158, -.09))]
+    for i in range(5): x = (i - 2) * .0085; g.append(tube([A(x * 2, .166, -.09), A(x, .168, .70)], [.0018, .0018], 3, hexc('f2e6c8')))
+    for i in range(6): g.append(tube([A(-.05 if i % 2 else .05, .10 - .025 * (i // 2), .74 + .03 * (i // 2)), A(-.02 if i % 2 else .02, .10 - .025 * (i // 2), .74 + .03 * (i // 2))], [.008, .008], 5, hexc('8a4a22')))
+    return xf(join(g), (0, 0, -.2))
+
+
+def hat():
+    """straw, wide, a blue band, one bite out of the brim"""
+    a_ = lambda p: np.arctan2(p[:, 0], p[:, 2]); r = lambda p: np.hypot(p[:, 0], p[:, 2]); bite = lambda p: np.hypot(p[:, 0] - .24, p[:, 2] - .1) - .055; brim = lambda p: np.maximum(np.maximum(np.abs(p[:, 1] - .035 - .02 * np.sin(a_(p) * 2 + .6) * r(p) / .26) - .008, r(p) - .265), -bite(p)); crown = lambda p: np.maximum(np.maximum(ell(p - A(0, .03, 0), (.125, .155, .14)), .03 - p[:, 1]), -ell(p - A(0, .2, 0), (.035, .035, .08))); f = lambda p: smin(brim(p), crown(p), .02); band = lambda p: (p[:, 1] > .045) & (p[:, 1] < .085) & (r(p) < .16); return sculpt(f, (-.29, -.02, -.29), (.29, .2, .29), .0115, lambda p, n: np.where(band(p)[:, None], hexc('3f63a8'), hexc('dcb964') * (.7 + .4 * (np.sin(r(p) * 210 + np.sin(a_(p) * 40) * .8) > 0) + .15 * fbm(p * 20, 2))[:, None]), (0, .95, 0), .6)
+
+
+def orient_(g):
+    t = g['v'][g['f']]; w = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * g['n'][g['f']].mean(1)).sum(1) < 0; g['f'][w] = g['f'][w][:, ::-1]; return g
+
+
+LOST = dict(waybill=waybill, hammer=smithhammer, comb=comb, bogbean=bogbean, bale=bale, lute=lute, hat=hat)
+
+
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else '../../assets/world'; from concurrent.futures import ProcessPoolExecutor
-    only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; G = dict(chest=coffer(), chest_lid=coffer_lid(), bundle=bundle(), bundle_tie=bundle_tie(), parcel=parcel(), parcel_tie=parcel_tie(), pouch=pouch(), pouch_tie=pouch_tie(), coins=coins(), stand=stand(), **yard())
+    only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; G = dict(chest=coffer(), chest_lid=coffer_lid(), bundle=bundle(), bundle_tie=bundle_tie(), parcel=parcel(), parcel_tie=parcel_tie(), pouch=pouch(), pouch_tie=pouch_tie(), coins=coins(), stand=stand(), **{k: orient_(f()) for k, f in LOST.items()}, **yard())
     with ProcessPoolExecutor(2) as ex: res = dict(ex.map(job, [(k, lighten(g, dict(bundle=.6, bundle_tie=.8, parcel=.7).get(k, 1)) if k in ('bundle', 'parcel') else g) for k, g in G.items()]))
     write(f'{out}/loot.bin', res); print(os.path.getsize(f'{out}/loot.bin') // 1024, 'KB', {k: len(g['f']) for k, g in res.items()})

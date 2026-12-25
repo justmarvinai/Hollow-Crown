@@ -5,22 +5,25 @@ import type { Cls } from '../content/look';
 import { HEROES, BARREL, BEES, BRACE, DIZZY, FOES, GUARD, MOMENTUM, MOVES, NOTE, REMAINS, type FoeAttack, type FoeKind, type Hit, type HeroMove, type ShotDef } from '../content/moves';
 import { lesson } from '../content/nodes';
 import { POWERS, TRAITS, type PowerId, type TraitId } from '../content/items';
-import { PACKS, RESTS, YARD } from '../content/packs';
-import { Foe, Hero, type BlastKind, type Body, type Ev, type Input, type Key, type Note, type Pack, type Remains, type Shot, type Sleepy, type Swarm, type Thing, type Wall, type Wave } from './bodies';
-import { PLACES, resolve, START, THINGS, type PlaceId } from './field';
-import { armOf, Gear, type Worn } from './gear';
+import { PACKS, RESTS, YARD, type HomeId } from '../content/packs';
+import { FOLK, QUESTS, SPOTS, TALK, type FolkId, type QuestId } from '../content/town';
+import type { Act } from '../content/text/town';
+import { Foe, Hero, Villager, type BlastKind, type Body, type Ev, type Input, type Key, type Note, type Pack, type Remains, type Shot, type Sleepy, type Swarm, type Thing, type Wall, type Wave } from './bodies';
+import { land, LANDS, PLACES, resolve, START, THINGS, visit, type LandId, type PlaceId } from './field';
+import { armOf, Gear, make, type Item, type Worn } from './gear';
 import { Growth, type Keys } from './growth';
 import * as air from './air';
 import { noteHit, type Ring } from './air';
 import { direct, inside, spread, stepFoe, wake } from './folk';
 import { during, heavyish, loaded, loop, looping, mine, press, raised, release, slipping } from './heavy';
 import { KITS } from './kits';
-import { Spoils } from './loot';
+import { Spoils, type Drop } from './loot';
 import { clamp, rng, ss, turn, wrap, type Rng } from './math';
 import * as panes from './panes';
 import { V, W } from './panes';
 import * as skills from './skills';
 import { SKILLS } from './skills';
+import { Story, type Find, type News, type Told } from './story';
 export * from './bodies';
 
 export const STEP = 1 / 120;
@@ -31,18 +34,21 @@ export const harder = (k: 'hp' | 'dmg', lvl: number) => 1 + HARDER[k][0]! * (lvl
 const D = Math.PI / 180;
 const inArc = (dx: number, dz: number, face: number) => wrap(Math.atan2(dx, dz) - face);
 
+/** a region as you left it. The same day, everybody is still where they were */
+type Left = { day: number; foes: Foe[]; packs: Pack[]; things: Thing[]; remains: Remains[]; lying: Drop[] };
+export type Setup = { /** where it begins */ at?: LandId; /** quests and everything people know about you */ told?: Told; /** decides what the board asks for */ seed?: number };
 export class Fight {
-  hero: Hero; foes: Foe[] = []; ev: Ev[] = []; time = 0; readonly dt = STEP; kills = 0; banner: { x: number; z: number; t: number } | null = null; notes: Note[] = []; shots: Shot[] = []; rings: Ring[] = []; waves: Wave[] = []; walls: Wall[] = []; naps: Sleepy[] = []; drowsy = new Set<number>(); things: Thing[] = []; swarms: Swarm[] = []; remains: Remains[] = []; packs: Pack[] = []; day = 0; calm = 0; seen = new Set<PlaceId>(); place: PlaceId | null = null; home: 'cart' | 'candles' = 'cart'; last: Foe | null = null; order = 0; /** what the hero owns */ gear: Gear; /** and what they have learned */ grow: Growth; spoils: Spoils; /** something borrowed from the rack in the yard: a weapon to try, abilities to try */ loan: { base?: string; keys?: Partial<Keys> } | null = null;
+  hero: Hero; foes: Foe[] = []; ev: Ev[] = []; time = 0; readonly dt = STEP; kills = 0; banner: { x: number; z: number; t: number } | null = null; notes: Note[] = []; shots: Shot[] = []; rings: Ring[] = []; waves: Wave[] = []; walls: Wall[] = []; naps: Sleepy[] = []; drowsy = new Set<number>(); things: Thing[] = []; swarms: Swarm[] = []; remains: Remains[] = []; packs: Pack[] = []; day = 0; calm = 0; seen = new Set<PlaceId>(); place: PlaceId | null = null; home: HomeId = 'cart'; /** the region */ at: LandId; story: Story; folk: Villager[] = []; /** who you are talking to */ talking: FolkId | null = null; private left = new Map<LandId, Left>(); private leaving = false; last: Foe | null = null; order = 0; /** what the hero owns */ gear: Gear; /** and what they have learned */ grow: Growth; spoils: Spoils; /** something borrowed from the rack in the yard: a weapon to try, abilities to try */ loan: { base?: string; keys?: Partial<Keys> } | null = null;
   private rnd: Rng; private ids = 1; private buf: { k: string; t: number } | null = null; private queue: { t: number; f: () => void }[] = []; /** hit-stop strength, a player setting */ feel = 1;
   /** field = false gives an empty field, for tests and the lab */
-  constructor(seed = 1, cls: Cls = 'warden', field = true, day = 0, gear?: Gear, grow?: Growth) { this.day = day; this.gear = gear ?? new Gear(cls); this.grow = grow ?? new Growth(cls); this.spoils = new Spoils(this, seed); this.rnd = rng(seed); this.hero = new Hero(0, cls); const h = this.hero; h.x = START[0]; h.z = START[1]; h.face = Math.PI; h.keep(); this.equip(true); if (field) this.fill(); }
+  constructor(seed = 1, cls: Cls = 'warden', field = true, day = 0, gear?: Gear, grow?: Growth, o: Setup = {}) { this.at = o.at ?? 'kingsacre'; visit(this.at); this.story = new Story(o.told, o.seed ?? seed); this.day = day; this.gear = gear ?? new Gear(cls); this.grow = grow ?? new Growth(cls); this.spoils = new Spoils(this, seed); this.rnd = rng(seed); this.hero = new Hero(0, cls); const h = this.hero; h.x = START[0]; h.z = START[1]; h.face = START[2]; h.keep(); this.equip(true); if (field) this.fill(); }
   id() { return ++this.ids; }
   dice() { return this.rnd(); }
   /** what is in the hero's hands and on them right now, the borrowed weapon included */
   get worn(): Worn { const w = this.gear.worn; return this.loan?.base && w.weapon ? { ...w, weapon: { ...w.weapon, base: this.loan.base } } : w; }
   /** the hero put something on or took it off, or learned something */
   equip(fresh = false) {
-    this.gear.grew = { lvl: this.grow.lvl, panes: this.grow.panes }; const h = this.hero, w = this.worn, m = (h.m = this.gear.might(w)), b = HEROES[h.cls], P = m.panes, whole = fresh || h.hp >= h.max - 0.5; h.st = { ...b, hp: m.health, speed: b.speed * (1 + m.move), dash: { ...b.dash, dist: m.dash, refill: m.refill / (P.has('still') ? V('still') : 1), charges: b.dash.charges + (m.powers.has('third') ? 1 : 0) }, flask: { ...b.flask, heal: b.flask.heal * (1 + m.flask) * (P.has('still') ? W('still') : 1), perKill: b.flask.perKill * (m.traits.has('crumbs') ? TRAITS.crumbs.v : 1) } };
+    this.gear.grew = { lvl: this.grow.lvl, panes: this.grow.panes, extra: this.story.extra(this.grow.lvl) }; const h = this.hero, w = this.worn, m = (h.m = this.gear.might(w)), b = HEROES[h.cls], P = m.panes, whole = fresh || h.hp >= h.max - 0.5; h.st = { ...b, hp: m.health, speed: b.speed * (1 + m.move), dash: { ...b.dash, dist: m.dash, refill: m.refill / (P.has('still') ? V('still') : 1), charges: b.dash.charges + (m.powers.has('third') ? 1 : 0) }, flask: { ...b.flask, heal: b.flask.heal * (1 + m.flask) * (P.has('still') ? W('still') : 1), perKill: b.flask.perKill * (m.traits.has('crumbs') ? TRAITS.crumbs.v : 1) } };
     h.max = m.health; h.hp = whole ? h.max : Math.min(h.hp, h.max); h.dashes = fresh ? h.st.dash.charges : Math.min(h.dashes, h.st.dash.charges); h.base = h.rate = m.swing * (1 + m.rate); h.limit = P.has('deep') ? V('deep') : P.has('more') ? V('more') : GUARD.max; h.power = Math.min(h.power, h.limit); h.keys = { ...this.grow.keys, ...this.loan?.keys }; const id = armOf(w); if (id !== h.armId || fresh) { h.armId = id; h.arm = ARMS[id]; h.chain = 0; if (h.move && h.move in ARM_OF && ARM_OF[h.move] !== id) h.begin(null); }
   }
   /** a legendary power, a trait */
@@ -81,8 +87,13 @@ export class Fight {
 
   // ------------------------------------------------------------------ who and what is in the field
   private fill() {
-    this.foes = this.foes.filter((f) => f.straw); this.packs = []; this.remains = []; this.swarms = []; this.shots = []; this.notes = []; this.rings = []; this.waves = []; this.naps = []; this.walls = []; if (!this.foes.length) for (const [x, z] of YARD.straw) this.straw(x, z); for (const p of PACKS) { this.packs.push({ id: p.id, x: p.x, z: p.z, state: 'idle', away: 0 }); const list = [...p.foes, ...(p.later ?? []).filter((l) => l[0] <= this.day).map((l) => [l[1], l[2], l[3], p.face ?? 0] as [FoeKind, number, number, number])]; list.forEach(([k, x, z, f], i) => { const q = this.add(k, p.x + x, p.z + z, p.id, i, p.lvl + this.day * HARDER.day); q.face = q.hf = f ?? p.face ?? 0; q.keep(); }); }
+    this.sweepUp(); this.foes = this.foes.filter((f) => f.straw); this.packs = []; this.remains = []; if (this.at === 'kingsacre') this.people(); this.settleFolk();
     this.things = THINGS.map((t) => ({ id: this.id(), kind: t.kind, x: t.x, z: t.z, px: t.x, pz: t.z, hx: t.x, hz: t.z, vx: 0, vz: 0, face: this.rnd() * 6.28, roll: 0, state: 'rest', hits: new Set<number>(), left: BARREL.hits, mine: true }));
+  }
+  /** everything that flies, rings or lies about for a moment */
+  private sweepUp() { this.swarms = []; this.shots = []; this.notes = []; this.rings = []; this.waves = []; this.naps = []; this.walls = []; }
+  private people() {
+    if (!this.foes.length) for (const [x, z] of YARD.straw) this.straw(x, z); for (const p of PACKS) { this.packs.push({ id: p.id, x: p.x, z: p.z, state: 'idle', away: 0 }); const list = [...p.foes, ...(p.later ?? []).filter((l) => l[0] <= this.day).map((l) => [l[1], l[2], l[3], p.face ?? 0] as [FoeKind, number, number, number])]; list.forEach(([k, x, z, f], i) => { const q = this.add(k, p.x + x, p.z + z, p.id, i, p.lvl + this.day * HARDER.day); q.face = q.hf = f ?? p.face ?? 0; q.keep(); }); }
   }
   add(kind: FoeKind, x: number, z: number, pack = '', slot = 0, lvl = 1 + this.day * HARDER.day): Foe { const f = new Foe(this.id(), kind); const p = { x, z }; this.solid(p, f.r); f.x = f.hx = p.x; f.z = f.hz = p.z; f.pack = pack; f.slot = slot; f.rest = 0.4 + this.rnd() * 1.4; f.wob = this.rnd() * 6; f.begin('work'); f.mt = this.rnd() * 3; f.keep(); f.lvl = lvl; f.hp = f.max = Math.round(f.max * harder('hp', lvl)); this.foes.push(f); return f; }
   /** a straw figure to hit */
@@ -90,37 +101,86 @@ export class Fight {
   thing(kind: Thing['kind'], x: number, z: number): Thing { const t: Thing = { id: this.id(), kind, x, z, px: x, pz: z, hx: x, hz: z, vx: 0, vz: 0, face: 0, roll: 0, state: 'rest', hits: new Set(), left: BARREL.hits, mine: true }; this.things.push(t); return t; }
   /** drop people straight into a fight around the hero: tests and the lab */
   bring(list: [FoeKind, number, number][], lvl?: number) { return list.map(([k, x, z], i) => { const f = this.add(k, x, z, 'test', i, lvl); f.state = 'stalk'; f.begin(null); f.face = Math.atan2(this.hero.x - x, this.hero.z - z); f.keep(); return f; }); }
+  // ------------------------------------------------------------------ other regions, and who lives there
+  /** go to another region. by = the way you come in through; without one you stand where everybody starts */
+  travel(to: LandId, by?: string) {
+    const h = this.hero; if (this.loan) this.giveBack(); this.quiet(); this.left.set(this.at, { day: this.day, foes: this.foes, packs: this.packs, things: this.things, remains: this.remains, lying: this.spoils.lying }); this.at = to; visit(to); this.foes = []; this.place = null; this.calm = 0; this.talking = null; this.last = null; const was = this.left.get(to);
+    if (was?.day === this.day) { this.sweepUp(); this.foes = was.foes; this.packs = was.packs; this.things = was.things; this.remains = was.remains; this.settleFolk(); } else this.fill(); this.spoils.lying = was?.lying ?? []; this.left.delete(to);
+    const g = land.gates.find((q) => q.id === by), [x, z, a] = g?.spawn ?? START; h.x = x; h.z = z; h.face = h.aim = a; h.vx = h.vz = h.kx = h.kz = 0; h.begin(null); h.chain = 0; h.stop = 0; h.keep(); this.leaving = true; this.ev.push({ t: 'arrive', id: to });
+  }
+  /** everybody at the place story.ts has for them */
+  settleFolk() { this.folk = this.story.here(this.at).map(([w, s]) => { const old = this.folk.find((v) => v.who === w && v.x === s.x && v.z === s.z && v.doing === s.doing); return old ?? new Villager(w, s.x, s.z, s.face, s.face, s.doing, !!FOLK[w].passing); }); }
+  /** has somebody got a new place to be? near = they stand in front of you, so the screen has to go dark for it */
+  moved(near = 14) { const L = this.story.here(this.at), h = this.hero, far = (x: number, z: number) => Math.hypot(x - h.x, z - h.z) > near; let any = L.length !== this.folk.length, seen = false; for (const v of this.folk) { const s = L.find(([w]) => w === v.who)?.[1]; if (s && s.x === v.x && s.z === v.z && s.doing === v.doing) continue; any = true; if (!far(v.x, v.z) || (s && !far(s.x, s.z))) seen = true; } return any ? (seen ? 'near' : 'far') : null; }
+  private live(dt: number) {
+    const h = this.hero; for (const v of this.folk) { v.keep(); const dx = h.x - v.x, dz = h.z - v.z, d = Math.hypot(dx, dz), on = this.talking === v.who, m = TALK.r + h.r; if (d < m && d > 1e-4) { h.x = v.x + (dx / d) * m; h.z = v.z + (dz / d) * m; } v.heed += ((on || d < 3.4 ? 1 : 0) - v.heed) * (1 - Math.exp(-5 * dt)); v.face = turn(v.face, on ? Math.atan2(dx, dz) : v.home, 3.4 * dt); v.bark -= dt; }
+    const w = land.gates.find((g) => Math.hypot(h.x - g.x, h.z - g.z) < g.r + 0.35); if (!w) this.leaving = false; else if (!this.leaving && !h.dead && h.vx * w.out[0] + h.vz * w.out[1] > 0.6) { this.leaving = true; this.ev.push({ t: 'way', to: w.to, at: w.at }); }
+  }
+  /** morning: the field fills up again, wherever you are */
+  newDay() { this.day++; this.left.forEach((l) => { l.lying = l.lying.filter((d) => d.item && d.item.rare >= 3); }); this.fill(); this.spoils.dawn(); this.story.dawn(); this.equip(); this.ev.push({ t: 'day', n: this.day }); }
+  /** a night at the inn: up early, rested, at the fire downstairs */
+  sleep() { this.home = 'horse'; const h = this.hero; this.newDay(); h.hp = h.max; h.flasks = h.st.flask.charges; h.flaskPart = 0; h.heal = 0; h.spared = false; }
+
+  /** tell the people who asked you for something what has happened, and pay out what is finished */
+  note(e: News) { this.story.note(e); this.hear(); }
+  private hear() {
+    for (const s of this.story.out.splice(0)) { this.ev.push({ t: 'quest', step: s }); if (s.id === 'board' || s.what !== 'done') continue; const P = QUESTS[s.id].pay; this.reward(s.id, P.coins ?? 0, P.xp, P.item ? make(this.rnd, { lvl: Math.max(2, this.grow.lvl), rare: P.item.rare, party: [this.hero.cls], ...(P.item.kind ? { kind: P.item.kind } : {}) }) : null); this.equip(); }
+  }
+  private reward(q: QuestId | 'board', coins: number, xp: number, item: Item | null) { this.gear.coins += coins; if (item) this.give(item); this.ev.push({ t: 'paid', quest: q, coins, xp, item }); this.study(xp); }
+  /** into the bag, or at your feet if it is full */
+  private give(i: Item) { if (!this.gear.add(i)) this.spoils.toss(this.hero.x, this.hero.z, i); }
+  /** what an answer or a line of talk does */
+  deed(a: Act) {
+    const S = this.story; if (a[0] === 'start') S.start(a[1], this.seen); else if (a[0] === 'next') S.next(a[1]); else if (a[0] === 'pick') S.picks[a[1]] = a[2]; else if (a[0] === 'gift') this.give(make(this.rnd, { lvl: Math.max(2, this.grow.lvl), rare: a[1], party: [this.hero.cls], kind: a[2] })); else if (a[0] === 'open') this.ev.push({ t: 'open', what: a[1] }); else if (a[0] === 'sleep') this.ev.push({ t: 'bed' }); else if (a[0] === 'eat') { const c = S.mealCost(a[1]); if (S.meal === a[1] || this.gear.coins < c) return; this.gear.coins -= c; S.meal = a[1]; this.equip(); this.hero.hp = Math.min(this.hero.max, this.hero.hp + this.hero.max * 0.35); } this.hear();
+  }
+  /** take the money for a job from the board */
+  collect(n: number) { const p = this.story.collect(n); if (p) this.reward('board', p.coins, p.xp, null); return !!p; }
+  /** what lies about for somebody, here and today */
+  get finds(): Find[] { return this.story.finds(this.at, (id) => this.packs.some((p) => p.id === id && p.state === 'done')); }
+  /** where the quest you follow goes on, if it is in this region; otherwise the way there */
+  get goal() { return this.goalIn(this.at); }
+  goalIn(l: LandId): { x: number; z: number } | null {
+    const S = this.story, q = S.follow, g = q && S.goal(q); if (!g) return null; let to: { land: LandId; x: number; z: number } | null = null; if (g.k === 'talk') { const p = S.spot(g.who); if (p) to = p; } else if (g.k === 'find') { const got = S.at[q]!.got, h = this.hero, L = g.at.filter((_, n) => !got.includes(n)).map(([x, z]) => ({ land: 'kingsacre' as LandId, x, z })); to = L.sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0] ?? null; } else if (g.k === 'places') { const got = S.at[q]!.got, n = g.of.findIndex((_, i) => !got.includes(i)), p = LANDS.kingsacre.places[g.of[n]!]; if (p) to = { land: 'kingsacre', x: p.x, z: p.z }; } else { const p = this.at === 'kingsacre' ? this.packs.filter((a) => a.state !== 'done').sort((a, b) => Math.hypot(a.x - this.hero.x, a.z - this.hero.z) - Math.hypot(b.x - this.hero.x, b.z - this.hero.z))[0] : null; to = { land: 'kingsacre', x: p?.x ?? START[0], z: p?.z ?? START[1] }; }
+    if (!to) return null; if (to.land === l) return to; /* the way out: straight there, or through the town */ const G = LANDS[l].gates; return G.find((w) => w.to === to.land) ?? G.find((w) => LANDS[w.to].gates.some((v) => v.to === to.land)) ?? null;
+  }
   packOf(f: Foe) { return this.packs.find((p) => p.id === f.pack); }
 
   // ------------------------------------------------------------------ one step
   step(i: Input) {
     const dt = STEP; this.time += dt; this.hero.keep(); for (const f of this.foes) f.keep(); for (const s of this.shots) { s.px = s.x; s.pz = s.z; } for (const t of this.things) { t.px = t.x; t.pz = t.z; } for (const s of this.swarms) { s.px = s.x; s.pz = s.z; }
-    for (const k of ['flask', 'light', 'heavy', 'q', 'e', 'r', 'dash'] as const) if (i.press[k]) this.buf = { k, t: 0.15 }; if (this.buf && (this.buf.t -= dt) <= 0) this.buf = null; if (i.press.use) this.use(i);
+    for (const k of land.peace ? (['flask', 'dash'] as const) : (['flask', 'light', 'heavy', 'q', 'e', 'r', 'dash'] as const)) if (i.press[k]) this.buf = { k, t: 0.15 }; if (this.buf && (this.buf.t -= dt) <= 0) this.buf = null; if (i.press.use || (land.peace && i.press.light && this.meant(i))) this.use(i);
     if (this.queue.length) { const go = this.queue.filter((q) => (q.t -= dt) <= 0); this.queue = this.queue.filter((q) => q.t > 0); if (!this.hero.dead) for (const q of go) q.f(); }
-    this.stepHero(i, dt); direct(this, dt); skills.field(this, dt); for (const f of this.foes) stepFoe(this, f, dt); spread(this); air.stepNotes(this, dt); air.stepShots(this, dt); air.stepWaves(this, dt); this.stepThings(dt); this.foes = this.foes.filter((f) => !f.gone); if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; for (const r of this.remains) r.t += dt; if (this.remains.length) this.remains = this.remains.filter((r) => r.t < REMAINS.life && !this.packs.some((p) => p.id === r.pack && p.state === 'done')); this.spoils.step(dt); this.watch(dt);
+    this.stepHero(i, dt); direct(this, dt); skills.field(this, dt); for (const f of this.foes) stepFoe(this, f, dt); spread(this); air.stepNotes(this, dt); air.stepShots(this, dt); air.stepWaves(this, dt); this.stepThings(dt); this.foes = this.foes.filter((f) => !f.gone); if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; for (const r of this.remains) r.t += dt; if (this.remains.length) this.remains = this.remains.filter((r) => r.t < REMAINS.life && !this.packs.some((p) => p.id === r.pack && p.state === 'done')); this.spoils.step(dt); this.live(dt); this.watch(dt);
   }
   /** close enough to the straw figures to try things out */
-  get yard() { return Math.hypot(this.hero.x - YARD.x, this.hero.z - YARD.z) < YARD.r; }
+  get yard() { return this.at === 'kingsacre' && Math.hypot(this.hero.x - YARD.x, this.hero.z - YARD.z) < YARD.r; }
   /** take something from the rack, or an ability nobody has taught you yet */
   borrow(o: { base?: string; keys?: Partial<Keys> }) { this.loan = { base: this.loan?.base, ...o, keys: { ...this.loan?.keys, ...o.keys } }; if (this.loan.base === this.gear.worn.weapon?.base) delete this.loan.base; for (const k of SKILL_KEYS) { if (this.loan.keys![k] === this.grow.keys[k]) delete this.loan.keys![k]; this.hero.cd[k] = 0; } if (!this.loan.base && !Object.keys(this.loan.keys!).length) this.loan = null; this.equip(); this.ev.push({ t: 'loan', on: !!this.loan }); }
   giveBack() { if (!this.loan) return; this.loan = null; this.equip(); this.ev.push({ t: 'loan', on: false }); }
   /** packs, places, days */
   private watch(dt: number) {
     if (this.loan && Math.hypot(this.hero.x - YARD.x, this.hero.z - YARD.z) > YARD.r + 1.5) this.giveBack();
-    const h = this.hero; let at: PlaceId | null = null; for (const [k, p] of Object.entries(PLACES)) if (Math.hypot(h.x - p.x, h.z - p.z) < p.r) at = k as PlaceId; if (at && at !== this.place) { const first = !this.seen.has(at); this.seen.add(at); this.ev.push({ t: 'place', id: at, first }); } if (at || !this.place || Math.hypot(h.x - PLACES[this.place].x, h.z - PLACES[this.place].z) > PLACES[this.place].r + 4) this.place = at;
-    for (const p of this.packs) { if (p.state === 'done') continue; const L = this.foes.filter((f) => f.pack === p.id && f.alive); if (!L.length) { p.state = 'done'; this.ev.push({ t: 'pack', id: p.id, state: 'done' }); continue; } const on = L.some((f) => f.awake); if (on && p.state === 'idle') { p.state = 'fight'; if (h.has('face')) panes.gather(h, V('face')); p.away = 0; this.ev.push({ t: 'pack', id: p.id, state: 'fight' }); if (L.some((f) => f.def.elite)) this.ev.push({ t: 'elite', id: L.find((f) => f.def.elite)!.id, on: true }); }
+    const h = this.hero; let at: PlaceId | null = null; for (const [k, p] of Object.entries(PLACES)) if (Math.hypot(h.x - p.x, h.z - p.z) < p.r) at = k as PlaceId; if (at && at !== this.place) { const first = !this.seen.has(at); this.seen.add(at); this.ev.push({ t: 'place', id: at, first }); this.note({ k: 'place', id: at }); } const o = this.place ? PLACES[this.place] : null; if (at || !o || Math.hypot(h.x - o.x, h.z - o.z) > o.r + 4) this.place = at;
+    for (const p of this.packs) { if (p.state === 'done') continue; const L = this.foes.filter((f) => f.pack === p.id && f.alive); if (!L.length) { p.state = 'done'; this.ev.push({ t: 'pack', id: p.id, state: 'done' }); this.note({ k: 'pack', id: p.id }); continue; } const on = L.some((f) => f.awake); if (on && p.state === 'idle') { p.state = 'fight'; if (h.has('face')) panes.gather(h, V('face')); p.away = 0; this.ev.push({ t: 'pack', id: p.id, state: 'fight' }); if (L.some((f) => f.def.elite)) this.ev.push({ t: 'elite', id: L.find((f) => f.def.elite)!.id, on: true }); }
       if (p.state === 'fight') { const far = L.every((f) => Math.hypot(f.x - h.x, f.z - h.z) > 17) && Math.hypot(p.x - h.x, p.z - h.z) > 24; p.away = far || h.dead ? p.away + dt : 0; if (p.away > (h.dead ? 2.5 : 3)) { p.state = 'idle'; this.ev.push({ t: 'pack', id: p.id, state: 'home' }); for (const f of L) { this.free_(f); if (f.def.elite) this.ev.push({ t: 'elite', id: f.id, on: false }); f.state = 'home'; f.st = 0; f.fall = null; f.begin(null); } } } }
-    if (this.packs.length && this.packs.every((p) => p.state === 'done') && !h.dead) { if (this.calm === 0) { this.calm = 9; this.ev.push({ t: 'cleared', day: this.day }); } else if ((this.calm -= dt) <= 0) { this.calm = 0; this.day++; const s = this.seen; this.fill(); this.seen = s; this.spoils.dawn(); this.ev.push({ t: 'day', n: this.day }); } }
+    if (this.packs.length && this.packs.every((p) => p.state === 'done') && !h.dead) { if (this.calm === 0) { this.calm = 9; this.ev.push({ t: 'cleared', day: this.day }); } else if ((this.calm -= dt) <= 0) { this.calm = 0; this.newDay(); } }
   }
   /** back on your feet at the last place you rested */
-  restart() { const h = this.hero, r = RESTS.find((q) => q.id === this.home)!; h.dead = false; h.fall = null; h.hp = h.max; h.power = 0; h.spared = false; h.flasks = h.st.flask.charges; h.begin(null); h.chain = 0; h.x = r.x + (r.id === 'cart' ? 1.8 : 0); h.z = r.z + (r.id === 'cart' ? -1 : 2.2); h.vx = h.vz = h.kx = h.kz = 0; h.face = Math.PI;  h.keep(); this.notes = []; this.shots = []; this.rings = []; this.waves = []; this.naps = []; this.walls = []; this.queue = []; this.banner = null; h.calm(); for (const p of this.packs) if (p.state === 'fight') { p.state = 'idle'; for (const f of this.foes) if (f.pack === p.id && f.alive) { this.free_(f); f.x = f.hx; f.z = f.hz; f.face = f.hf; f.hp = f.max; f.fall = null; f.state = 'work'; f.delay = 0; f.begin('work'); f.keep(); } } this.ev.push({ t: 'rise' }); }
+  restart() { const h = this.hero, r = RESTS.find((q) => q.id === this.home)!; if (r.land !== this.at) this.travel(r.land); h.dead = false; h.fall = null; h.hp = h.max; h.power = 0; h.spared = false; h.flasks = h.st.flask.charges; h.begin(null); h.chain = 0; h.x = r.x + r.up[0]; h.z = r.z + r.up[1]; h.vx = h.vz = h.kx = h.kz = 0; h.face = r.land === 'horse' ? 0 : Math.PI; h.keep(); this.quiet(); this.ev.push({ t: 'rise' }); }
+  /** the fight is over, whoever was in it: they go back to work, and nothing of yours is left in the air */
+  private quiet() { const h = this.hero; this.sweepUp(); this.queue = []; this.banner = null; h.calm(); for (const p of this.packs) if (p.state === 'fight') { p.state = 'idle'; const e = this.foes.find((f) => f.pack === p.id && f.def.elite && f.alive); if (e) this.ev.push({ t: 'elite', id: e.id, on: false }); for (const f of this.foes) if (f.pack === p.id && f.alive) { this.free_(f); f.x = f.hx; f.z = f.hz; f.face = f.hf; f.hp = f.max; f.fall = null; f.state = 'work'; f.delay = 0; f.begin('work'); f.keep(); } } }
   /** the rest place within reach, if resting would do anything */
-  camp() { const h = this.hero; return h.dead || this.packs.some((p) => p.state === 'fight') ? null : RESTS.find((r) => Math.hypot(r.x - h.x, r.z - h.z) < r.r) ?? null; }
+  camp() { const h = this.hero; return h.dead || this.packs.some((p) => p.state === 'fight') ? null : RESTS.find((r) => r.land === this.at && Math.hypot(r.x - h.x, r.z - h.z) < r.r) ?? null; }
   /** what F would do right now */
-  reach() { const d = this.spoils.hand(); if (d) return { k: 'loot' as const, d }; if (!this.hero.dead && Math.hypot(this.hero.x - YARD.rack[0], this.hero.z - YARD.rack[1]) < 2) return { k: 'rack' as const }; const b = this.spoils.chest(); if (b) return { k: 'chest' as const, b }; const c = this.camp(); return c ? { k: 'rest' as const, c } : null; }
+  reach() {
+    const h = this.hero, far = (p: { x: number; z: number }) => Math.hypot(p.x - h.x, p.z - h.z), d = this.spoils.hand(); if (d) return { k: 'loot' as const, d }; if (h.dead) return null; const f = this.finds.filter((q) => far(q) < 1.9).sort((a, c) => far(a) - far(c))[0]; if (f) return { k: 'find' as const, f }; if (this.at === 'kingsacre' && far({ x: YARD.rack[0], z: YARD.rack[1] }) < 2) return { k: 'rack' as const };
+    /* somebody you look at comes before somebody at your elbow */ const v = this.folk.filter((q) => !q.passing && far(q) < TALK.reach).sort((a, c) => far(a) + Math.abs(inArc(a.x - h.x, a.z - h.z, h.face)) * 0.4 - far(c) - Math.abs(inArc(c.x - h.x, c.z - h.z, h.face)) * 0.4)[0]; if (v) return { k: 'talk' as const, v }; const s = SPOTS.find((q) => q.land === this.at && far(q) < q.r); if (s) return { k: 'spot' as const, s };
+    const b = this.spoils.chest(); if (b) return { k: 'chest' as const, b }; const c = this.camp(); return c ? { k: 'rest' as const, c } : null; }
   /** is there anything a rest would do for you */
-  tired(at: 'cart' | 'candles') { const h = this.hero; return h.hp < h.max || h.flasks < h.st.flask.charges || this.home !== at || h.spared; }
-  private use(i: Input) { if (this.hero.dead || this.spoils.take() || this.spoils.open()) return; const h = this.hero, c = this.camp(); if (this.reach()?.k === 'rack') { if (!this.foes.some((f) => f.awake && Math.hypot(f.x - h.x, f.z - h.z) < 14)) this.ev.push({ t: 'rack' }); return; } if (!c || h.move) return; if (!this.tired(c.id)) { if (c.id === 'cart') this.ev.push({ t: 'shop' }); return; } h.spared = false; this.home = c.id; h.flasks = h.st.flask.charges; h.flaskPart = 0; h.heal = h.max; this.start('rest', i); h.aim = h.face = Math.atan2(c.x - h.x, c.z - h.z); this.ev.push({ t: 'camp', id: c.id }); }
+  /** in town the left button does what F does, if you click on it */
+  private meant(i: Input) { const r = this.reach(), p = r?.k === 'talk' ? r.v : r?.k === 'spot' ? r.s : r?.k === 'loot' ? r.d : r?.k === 'rest' ? r.c : null; return !!p && Math.hypot(i.ax - p.x, i.az - p.z) < 1.7; }
+  tired(at: HomeId) { const h = this.hero; return h.hp < h.max || h.flasks < h.st.flask.charges || this.home !== at || h.spared; }
+  private use(i: Input) { if (this.hero.dead || this.spoils.take()) return; const h = this.hero, w = this.reach(); if (w?.k === 'find') { this.story.take(w.f); this.ev.push({ t: 'find', quest: w.f.quest, what: w.f.what, x: w.f.x, z: w.f.z }); h.face = Math.atan2(w.f.x - h.x, w.f.z - h.z); this.hear(); return; } if (w?.k === 'talk') { this.talking = w.v.who; h.vx = h.vz = 0; h.begin(null); this.ev.push({ t: 'talk', who: w.v.who }); return; } if (w?.k === 'spot') { this.ev.push({ t: 'use', what: w.s.id }); return; } if (this.spoils.open()) { return; } const c = this.camp(); if (w?.k === 'rack') { if (!this.foes.some((f) => f.awake && Math.hypot(f.x - h.x, f.z - h.z) < 14)) this.ev.push({ t: 'rack' }); return; } if (!c || h.move) return; if (!this.tired(c.id)) { if (c.id === 'cart') this.ev.push({ t: 'shop' }); return; } h.spared = false; this.home = c.id; h.flasks = h.st.flask.charges; h.flaskPart = 0; h.heal = h.max; this.start('rest', i); h.aim = h.face = Math.atan2(c.x - h.x, c.z - h.z); this.ev.push({ t: 'camp', id: c.id }); }
 
   // ------------------------------------------------------------------ hero
   wants(k: string) { return this.buf?.k === k; }
@@ -145,7 +205,7 @@ export class Fight {
   }
   /** start whatever was asked for; returns true if something began */
   private act(i: Input): boolean {
-    const h = this.hero; /* a button that is still held counts, whatever the hero was busy with when it went down */ if (!this.buf && (i.heavy || i.light)) this.buf = { k: i.heavy ? 'heavy' : 'light', t: STEP * 2 }; const k = this.take('light', 'heavy', 'q', 'e', 'r', 'flask'); if (!k) return false;
+    const h = this.hero; if (land.peace) i = { ...i, light: false, heavy: false }; /* a button that is still held counts, whatever the hero was busy with when it went down */ if (!this.buf && (i.heavy || i.light)) this.buf = { k: i.heavy ? 'heavy' : 'light', t: STEP * 2 }; const k = this.take('light', 'heavy', 'q', 'e', 'r', 'flask'); if (!k) return false;
     if (k === 'light') { const C = h.arm.chain, step = h.chainT < 0.42 ? h.chain % C.length : 0; this.start(C[step]!, i); h.chain = (step + 1) % C.length; return true; }
     if (k === 'flask') { if (h.flasks < 1 || h.hp >= h.max || h.heal > 0) { this.ev.push({ t: 'denied', key: 'flask' }); return false; } h.flasks--; this.start('drink', i); return true; }
     if (k === 'heavy') { press(this, h, i); return true; } return this.skill(k as SkillKey, i);
@@ -208,11 +268,13 @@ export class Fight {
   doze(f: Foe, secs: number) { this.free_(f); f.state = 'sleep'; f.st = -secs; f.poise = f.def.poise; f.begin('sleep'); f.vx = f.vz = 0; this.ev.push({ t: 'asleep', id: f.id }); }
   private drop(f: Foe, push: [number, number, number]) { this.free_(f); f.state = 'down'; f.st = 0; f.poise = f.def.poise; f.begin(null); f.vx = f.vz = 0; f.fall = { push, height: 0.62 + this.rnd() * 0.25, spin: (this.rnd() - 0.5) * 7, id: this.id() }; }
   kill(f: Foe, push: [number, number, number], big: boolean, m = '') {
-    this.free_(f); f.state = 'dead'; f.st = 0; f.big = big; f.mad = f.held = f.tow = 0; f.begin(null); f.fall = { push: big && !f.def.elite ? [push[0] * 1.25, push[1] + 1.2, push[2] * 1.25] : push, height: 0.55 + this.rnd() * 0.35, spin: (this.rnd() - 0.5) * 8, id: this.id() }; this.kills++; const h = this.hero; if (!h.dead) { this.mend(h.m.kill, true); if (h.armId === 'great' && this.power('closing')) h.primed = true; if (this.trait('stride')) h.quick = 2; if (h.harvest > 0) { const add = Math.min(h.has('evening') ? V('evening') : 1, 12 - h.harvestSum); if (add > 0) { h.harvest += add; h.harvestSum += add; } } this.learn(f); } this.spoils.fall(f); if (h.flasks < h.st.flask.charges && (h.flaskPart += f.def.elite ? 1 : h.st.flask.perKill) >= 1) { h.flaskPart = 0; h.flasks++; }
+    this.free_(f); f.state = 'dead'; f.st = 0; f.big = big; f.mad = f.held = f.tow = 0; f.begin(null); f.fall = { push: big && !f.def.elite ? [push[0] * 1.25, push[1] + 1.2, push[2] * 1.25] : push, height: 0.55 + this.rnd() * 0.35, spin: (this.rnd() - 0.5) * 8, id: this.id() }; this.kills++; const h = this.hero; if (!h.dead) { this.mend(h.m.kill, true); if (h.armId === 'great' && this.power('closing')) h.primed = true; if (this.trait('stride')) h.quick = 2; if (h.harvest > 0) { const add = Math.min(h.has('evening') ? V('evening') : 1, 12 - h.harvestSum); if (add > 0) { h.harvest += add; h.harvestSum += add; } } this.learn(f); } this.note({ k: 'kill', kind: f.kind, elite: !!f.def.elite }); this.spoils.fall(f); if (h.flasks < h.st.flask.charges && (h.flaskPart += f.def.elite ? 1 : h.st.flask.perKill) >= 1) { h.flaskPart = 0; h.flasks++; }
     if (f.def.elite) { this.ev.push({ t: 'elite', id: f.id, on: false }); for (const o of this.foes) if (o.pack === f.pack && o.calls < 0 && o.alive) o.rest += 1.5; } if (!big && f.kind !== 'binder' && this.foes.some((o) => o.kind === 'binder' && o.alive && o.pack === f.pack)) this.remains.push({ x: f.x + push[0] * 0.12, z: f.z + push[2] * 0.12, t: 0, kind: f.kind, pack: f.pack, id: f.id, hx: f.hx, hz: f.hz, hf: f.hf, lvl: f.lvl }); panes.killed(this, f, m);
   }
   /** what a fight teaches */
-  private learn(f: Foe) { if (f.poor) return; const h = this.hero, g = this.grow, n = lesson(f.kind, f.lvl, g.lvl); if (!n || g.lvl >= 40) return; this.ev.push({ t: 'xp', n }); const up = g.learn(n); if (!up) return; this.equip(); h.hp = h.max; h.flasks = h.st.flask.charges; this.ev.push({ t: 'level', lvl: g.lvl, n: up }); for (const o of this.foes) if (o.awake && !o.def.elite && o !== f && Math.hypot(o.x - h.x, o.z - h.z) < 4.5) this.stagger(o); }
+  private learn(f: Foe) { if (f.poor) return; const g = this.grow, n = lesson(f.kind, f.lvl, g.lvl); this.study(n, f); }
+  /** experience, wherever it comes from */
+  study(n: number, f?: Foe) { const h = this.hero, g = this.grow; if (!n || g.lvl >= 40) return; this.ev.push({ t: 'xp', n }); const up = g.learn(n); if (!up) return; this.equip(); h.hp = h.max; h.flasks = h.st.flask.charges; this.ev.push({ t: 'level', lvl: g.lvl, n: up }); for (const o of this.foes) if (o.awake && !o.def.elite && o !== f && Math.hypot(o.x - h.x, o.z - h.z) < 4.5) this.stagger(o); }
   slam(f: Foe, dx: number, dz: number, dmg: number) { dmg = Math.round(dmg * this.hero.m.hit * (this.hero.has('walls') ? V('walls') : 1)); f.hp -= dmg; this.ev.push({ t: 'slam', id: f.id, x: f.x, z: f.z }); this.ev.push({ t: 'hit', id: f.id, x: f.x, z: f.z, dx: -dx, dz: -dz, force: 'medium', dmg, back: false, move: 'slam', kill: f.hp <= 0, order: 0, side: 0 }); f.kx = -dx * 1.5; f.kz = -dz * 1.5; f.tow = 0; const push: [number, number, number] = [-dx * 1.6, 1.4, -dz * 1.6]; if (f.hp <= 0) this.kill(f, push, false); else if (!f.def.elite) this.drop(f, push); }
   knock(b: Body, dt: number) { const k = Math.exp(-6.5 * dt); b.x += b.kx * dt; b.z += b.kz * dt; b.kx *= k; b.kz *= k; }
 

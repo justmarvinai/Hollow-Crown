@@ -1,15 +1,23 @@
-/** What feet, bodies and blades leave in the plants: which way they lean, how flat they are, whether they are cut. Covers the whole field, so a path you mowed is still there when you come back. */
+/** What feet, bodies and blades leave in the plants: which way they lean, how flat they are, whether they are cut. Covers the whole region, so a path you mowed is still there when you come back. */
 import * as THREE from 'three/webgpu';
-import { BOUNDS } from '../sim/field';
+import { LANDS, type LandId } from '../sim/field';
 import { clamp } from '../sim/math';
 import { patch } from './upload';
 
-const RES = 5, X0 = BOUNDS.x0 - 6, Z0 = BOUNDS.z0 - 6, W = BOUNDS.x1 - BOUNDS.x0 + 12, H = BOUNDS.z1 - BOUNDS.z0 + 12; // texels per metre
-const NX = W * RES, NZ = H * RES;
+/** texels per metre, and the size every region has to fit into */
+const RES = 5, W = 128, H = 101, NX = W * RES, NZ = H * RES;
+let X0 = 0, Z0 = 0;
+type Layer = Record<'dx' | 'dz' | 'p' | 'cut' | 'floor', Float32Array>;
+const layer = (): Layer => ({ dx: new Float32Array(NX * NZ), dz: new Float32Array(NX * NZ), p: new Float32Array(NX * NZ), cut: new Float32Array(NX * NZ), floor: new Float32Array(NX * NZ) });
 export class Marks {
-  static readonly rect = new THREE.Vector4(X0, Z0, 1 / W, 1 / H);
-  private dx = new Float32Array(NX * NZ); private dz = new Float32Array(NX * NZ); private p = new Float32Array(NX * NZ); private cut = new Float32Array(NX * NZ); private floor = new Float32Array(NX * NZ); private data = new Uint8Array(NX * NZ * 4); readonly tex: THREE.DataTexture; private live = new Set<number>(); private wait = 0;
-  constructor() { for (let i = 0; i < NX * NZ; i++) this.data[i * 4] = this.data[i * 4 + 1] = 128; this.tex = new THREE.DataTexture(this.data, NX, NZ, THREE.RGBAFormat); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.needsUpdate = true; }
+  readonly rect = new THREE.Vector4(0, 0, 1 / W, 1 / H); private kept = new Map<LandId, Layer>();
+  private dx!: Float32Array; private dz!: Float32Array; private p!: Float32Array; private cut!: Float32Array; private floor!: Float32Array; private data = new Uint8Array(NX * NZ * 4); readonly tex: THREE.DataTexture; private live = new Set<number>(); private wait = 0;
+  constructor() { this.tex = new THREE.DataTexture(this.data, NX, NZ, THREE.RGBAFormat); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.visit('kingsacre'); }
+  /** another region: what you left behind there is put back */
+  visit(id: LandId) {
+    const B = LANDS[id].bounds, D = this.data; X0 = B.x0 - 6; Z0 = B.z0 - 6; this.rect.set(X0, Z0, 1 / W, 1 / H); let k = this.kept.get(id); if (!k) this.kept.set(id, (k = layer())); Object.assign(this, k); this.live.clear();
+    for (let i = 0; i < NX * NZ; i++) { const p = (k.p[i] = k.floor[i]!), q = i * 4; D[q] = 127.5 + clamp(k.dx[i]!, -1, 1) * 127; D[q + 1] = 127.5 + clamp(k.dz[i]!, -1, 1) * 127; D[q + 2] = clamp(p) * 255; D[q + 3] = clamp(k.cut[i]!) * 255; } this.tex.needsUpdate = true;
+  }
   private each(x: number, z: number, r: number, f: (i: number, px: number, pz: number, d: number) => void) {
     const cx = (x - X0) * RES, cz = (z - Z0) * RES, R = r * RES + 1; for (let j = Math.max(1, Math.floor(cz - R)); j <= Math.min(NZ - 2, cz + R); j++) for (let i = Math.max(1, Math.floor(cx - R)); i <= Math.min(NX - 2, cx + R); i++) { const px = (i + 0.5) / RES + X0 - x, pz = (j + 0.5) / RES + Z0 - z, d = Math.hypot(px, pz); if (d < r + 0.15) f(j * NX + i, px, pz, d); }
   }

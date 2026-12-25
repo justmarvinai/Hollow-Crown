@@ -7,7 +7,7 @@ export type Skill = 'light' | 'heavy' | 'q' | 'e' | 'r';
 type ClassText = { name: string; line: string; gauge: string; gaugeText: string };
 
 export const TEXT = {
-  title: 'Hollow Crown', loading: 'Loading', region: 'Kingsacre',
+  title: 'Hollow Crown', loading: 'Loading',
   menu: { resume: 'Back to the field', go: 'Continue', who: (n: string, c: string, l: number) => `${n}, ${c}, level ${l}`, play: 'Play', wide: 'Full screen', small: 'Leave full screen', fresh: 'New character', roster: 'Characters', settings: 'Settings', controls: 'Controls', how: 'How you fight', map: 'Map', leave: 'Save and leave', back: 'Back', paused: 'Paused' },
 
   classes: {
@@ -21,13 +21,14 @@ export const TEXT = {
   place: {
     gate: ['Old Tollgate', 'Twopence a cart. Nobody has paid since spring.'], floor: ['Threshing Floor', 'Wat works here. You can hear him from the road.'], barley: ["Marsh's Barley", 'Cut on Monday. Cut again on Tuesday.'],
     orchard: ['Penny Orchard', 'Mind the hives.'], pond: ['Goose Pond', 'The geese were here first.'], candles: ['Three Candles', 'A dry place to sit.'],
+    square: ['Harrow Cross', 'Market on Thursdays, if anybody comes.'], northgate: ['The North Gate', 'Shut at sundown, when Ansel remembers.'], garden: ["Grete's Garden", 'Do not touch the tall one.'], leat: ['The Leat', 'It used to turn a mill.'],
   } as Record<PlaceId, [string, string]>,
   elite: 'Wat the Thresher', dizzy: 'Dizzy', eliteDown: 'Wat is down', rest: 'Rest', rested: 'Rested. Your flasks are full.', cart: "Hob's cart",
   day: (n: number) => `Day ${n + 1}`, left: (n: number) => (n === 0 ? 'Nobody left' : n === 1 ? '1 group left' : `${n} groups left`), down: 'Group down', lost: 'They went back to work',
   cleared: ['The field is quiet', 'Catch your breath.'], again: (n: number) => [`Day ${n + 1}`, n === 1 ? 'They are back, and they brought friends.' : 'Back to work, all of them.'],
-  dead: 'You went down', deadNote: (cart: boolean) => (cart ? 'You wake up by the cart.' : 'You wake up by the candles.'), up: 'Get up',
+  dead: 'You went down', deadNote: { cart: 'You wake up by the cart.', candles: 'You wake up by the candles.', horse: 'You wake up by the fire in The Spare Horse. Somebody carried you.' }, up: 'Get up',
 
-  chart: { title: 'Kingsacre, the west fields', you: 'You', rest: 'Rest and fill up', folk: 'People at work', elite: 'Wat', quiet: 'Quiet now', mark: 'Your mark', chest: 'Chest', hint: 'Click to set a mark, click it again to take it off.', close: 'Close' },
+  chart: { you: 'You', rest: 'Rest and fill up', folk: 'People at work', elite: 'Wat', quiet: 'Quiet now', mark: 'Your mark', chest: 'Chest', new: 'Has work for you', back: 'Wants to see you', way: 'Way out', board: 'The board', smith: 'Smith', trade: 'Trader', inn: 'The Spare Horse', hint: 'Click to set a mark, click it again to take it off.', close: 'Close' },
   how: { title: (c: string) => `How a ${c} fights`, go: 'Into the field' },
   roster: { title: 'Characters', nobody: 'Nobody here yet.', room: 'Room for one more', level: (n: number) => `Level ${n}`, time: (s: number) => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} min played` : `${(s / 3600).toFixed(1)} h played`), worn: 'Weapon in hand', drop: 'Delete', sure: (n: string) => `Delete ${n}?`, yes: 'Delete', no: 'Keep', full: 'There is room for six. Delete one to make another.' },
   create: { title: 'Who are you?', cls: 'Class', name: 'Name', look: 'Looks', body: 'Body', bodies: ['Man', 'Woman'], build: 'Build', builds: ['Lean', 'Even', 'Broad'], tall: 'Height', talls: ['Short', 'Middling', 'Tall'], face: 'Face', hair: 'Hair', beard: 'Beard', none: 'None', skin: 'Skin', hue: 'Hair colour', cloth: 'Cloth colour', helm: 'Helmet', armour: 'Armour', colours: 'Colours', show: ['Show', 'Hide'] as const, surprise: 'Surprise me', done: 'That is me', turn: 'Drag to turn, scroll to come closer' },

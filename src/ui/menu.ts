@@ -8,6 +8,8 @@ import { ABILITY_TEXT, ARM_TEXT, HEAVY_TOO, LIGHT_TOO } from '../content/text/sk
 import { nameOf } from '../content/text/names';
 import type { Keys } from '../sim/growth';
 import { BAG_TEXT } from '../content/text/bag';
+import { TOWN_TEXT } from '../content/text/town';
+import type { HomeId } from '../content/packs';
 import { Faces } from '../app/faces';
 import type { Preset, Settings } from '../app/settings';
 import { pack, SLOTS, unpack, type Character, type Saves } from '../app/save';
@@ -22,7 +24,7 @@ import { veil } from './veil';
 const OWN: OwnPage[] = ['bag', 'char', 'skills', 'stall', 'rack'];
 export type Page = 'none' | 'title' | 'roster' | 'create' | 'how' | 'pause' | 'settings' | 'controls' | 'dead' | 'map' | OwnPage;
 type Plain = Exclude<Page, 'none' | OwnPage>;
-export type Hooks = { /** what is in the hero's hands, and on the keys */ hands: () => { arm: ArmId; keys: Keys }; play: (c: Character) => void; resume: () => void; leave: () => void; up: () => void; change: (k: keyof Settings) => void; sound: (n: string, v?: number, r?: number) => void; look: (l: Look, fresh: boolean) => void; turn: (dx: number) => void; near: (d: number) => void; create: (on: boolean) => void; mark: (u: number, v: number) => void; cls: () => Cls; home: () => 'cart' | 'candles'; /** a picture of the new character, taken as they stand there */ pose: (id: string) => void; own: Own };
+export type Hooks = { /** what is in the hero's hands, and on the keys */ hands: () => { arm: ArmId; keys: Keys }; play: (c: Character) => void; resume: () => void; leave: () => void; up: () => void; change: (k: keyof Settings) => void; sound: (n: string, v?: number, r?: number) => void; look: (l: Look, fresh: boolean) => void; turn: (dx: number) => void; near: (d: number) => void; create: (on: boolean) => void; mark: (u: number, v: number) => void; cls: () => Cls; home: () => HomeId; /** a picture of the new character, taken as they stand there */ pose: (id: string) => void; own: Own };
 const M = TEXT.menu, S = TEXT.set;
 /** pages that cover the field completely. Nothing behind them has to be drawn */
 const FULL: Page[] = ['roster', 'settings', 'controls', 'map'];
@@ -120,10 +122,10 @@ export class Menus {
 
   // ---------- during play
   private pause(): Kid[] { const row = (t: string, f: () => void, first = false) => { const b = h('button', `line${first ? ' first' : ''}`, h('span', '', t)) as HTMLButtonElement; b.type = 'button'; b.onclick = () => { voice.play('press'); f(); }; return b; }; return [h('div', 'aside', h('h1', '', M.paused), rule('knot'), glide(h('div', 'lines', row(M.resume, this.on.resume, true), row(M.map, () => this.open('map')), row(M.how, () => this.open('how')), row(M.settings, () => this.open('settings')), row(M.controls, () => this.open('controls')), row(M.leave, this.on.leave)), '.line'))]; }
-  private dead(): Kid[] { return [h('div', 'fallen', h('div', 'banner', h('h1', '', TEXT.dead)), h('p', '', TEXT.deadNote(this.on.home() === 'cart')), button(TEXT.up, this.on.up, { cls: 'on large first', key: TEXT.keys.dash }))]; }
+  private dead(): Kid[] { return [h('div', 'fallen', h('div', 'banner', h('h1', '', TEXT.dead)), h('p', '', TEXT.deadNote[this.on.home()]), button(TEXT.up, this.on.up, { cls: 'on large first', key: TEXT.keys.dash }))]; }
   private map(): Kid[] {
     const T = TEXT.chart, cv = h('canvas') as HTMLCanvasElement; this.chart = cv; cv.onclick = (e) => { const r = cv.getBoundingClientRect(); voice.play('press'); this.on.mark((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }; const pins: Pin[] = ['you', 'rest', 'folk', 'elite', 'quiet', 'mark', 'chest'];
-    requestAnimationFrame(() => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }); return [h('div', 'chart', h('div', 'board', cv), h('div', 'legend', h('h1', '', T.title), rule('vee'), h('div', 'key', ...pins.flatMap((p, i) => { const e = h('i'); e.style.backgroundPosition = `${(i / (PINS - 1)) * 100}% 0`; return [e, h('span', '', T[p])]; })), h('p', 'gilt', T.hint), button(T.close, this.on.resume, { key: 'Esc', cls: 'first' })))];
+    requestAnimationFrame(() => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }); return [h('div', 'chart', h('div', 'board', cv), h('div', 'legend', h('h1', '', TOWN_TEXT.land.kingsacre[0]), rule('vee'), h('div', 'key', ...pins.flatMap((p, i) => { const e = h('i'); e.style.backgroundPosition = `${(i / (PINS - 1)) * 100}% 0`; return [e, h('span', '', T[p])]; })), h('p', 'gilt', T.hint), button(T.close, this.on.resume, { key: 'Esc', cls: 'first' })))];
   }
 
   // ---------- settings

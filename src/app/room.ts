@@ -9,7 +9,7 @@ import { TALL, type Look } from '../content/look';
 import { SUN_DIR } from '../render/shade';
 import type { Stage } from '../render/stage';
 import { T, sst, type Node } from '../render/tsl';
-import { propGeo } from '../render/world';
+import { propGeo, type Mood } from '../render/world';
 import type { Worn } from '../sim/gear';
 import { clamp, damp } from '../sim/math';
 import { rosette, sceneSvg } from '../ui/veil';
@@ -18,14 +18,14 @@ const HIGH = 420, { cos, length, max, min, screenUV, sin, texture, time, uniform
 /** a drawing as a picture for the card. Empty until it is ready */
 function drawn(svg: string, w: number, h: number): THREE.CanvasTexture { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c), i = new Image(); t.colorSpace = THREE.SRGBColorSpace; i.onload = () => { c.getContext('2d')!.drawImage(i, 0, 0, w, h); t.needsUpdate = true; }; i.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); return t; }
 export class Room {
-  on = false; turn = 0; near = 0; private zoom = 0; private g = new THREE.Group(); private a: Actor | null = null; private x = 0; private z = 0; private t = 0; private move: string | null = null; private mt = 0; private seq = 1; private flash = 0; private mid = uniform(new THREE.Vector2(0.5, 0.5)); private wide = uniform(1.78); private want = ''; private arm: ArmId = 'shield'; private sun = 5.2; private stand: THREE.Mesh;
+  on = false; turn = 0; near = 0; private zoom = 0; private g = new THREE.Group(); private a: Actor | null = null; private x = 0; private z = 0; private t = 0; private move: string | null = null; private mt = 0; private seq = 1; private flash = 0; private mid = uniform(new THREE.Vector2(0.5, 0.5)); private wide = uniform(1.78); private want = ''; private arm: ArmId = 'shield'; private sun = 5.2; private feel: Mood = 'noon'; private stand: THREE.Mesh;
   constructor(private st: Stage) {
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false }), p: Node = screenUV.sub(this.mid).mul(vec2(this.wide, 1)), d = length(p), k = vec2(min(this.wide.div(16 / 9), 1), min(T.float(16 / 9).div(this.wide), 1)), uv = screenUV.sub(0.5).mul(k).add(0.5), a = time.mul(0.018), q = vec2(p.x.mul(cos(a)).sub(p.y.mul(sin(a))), p.x.mul(sin(a)).add(p.y.mul(cos(a)))).div(0.98).add(0.5), inside = sst(0.5, 0.485, max(q.x.sub(0.5).abs(), q.y.sub(0.5).abs()));
     const scene = texture(drawn(sceneSvg(), 1920, 1080), vec2(uv.x, uv.y.oneMinus())).rgb, rose = texture(drawn(rosette('#ffffff'), 1200, 1200), q).a.mul(inside); const lit = scene.mul(1.25).add(vec3(0.03, 0.15, 0.24).mul(sst(0.75, 0, d)).mul(0.55)).add(vec3(0.06, 0.32, 0.5).mul(rose).mul(0.13)); /* the picture's own grading makes blue bluer. This takes it back, so that these pages look like the others */ m.colorNode = lit.mul(0.66).add(lit.dot(vec3(0.25, 0.5, 0.25)).mul(0.4)).mul(vec3(0.95, 1.05, 0.9)); const back = new THREE.Mesh(new THREE.SphereGeometry(16, 32, 20), m); back.frustumCulled = false;
     const stand = this.stand = new THREE.Mesh(propGeo(st.loot, 'stand'), st.shade.kit()); stand.scale.setScalar(0.84); stand.receiveShadow = stand.castShadow = true; this.g.add(back, stand); this.g.visible = false; st.world.scene.add(this.g);
   }
-  enter(x: number, z: number) { this.on = true; this.x = x; this.z = z; this.g.position.set(x, HIGH, z); this.g.visible = true; this.sun = this.st.world.sun.intensity; this.st.world.sun.intensity = this.sun * 0.62; this.st.renderer.toneMappingExposure = 0.8; this.turn = 0.32; this.near = this.zoom = 0; this.move = null; this.a = null; this.want = ''; }
-  leave() { this.on = false; this.g.visible = false; this.a = null; this.st.cam.clearViewOffset(); this.st.renderer.toneMappingExposure = 0.84; this.st.world.sun.intensity = this.sun; }
+  enter(x: number, z: number) { this.on = true; this.x = x; this.z = z; this.g.position.set(x, HIGH, z); this.g.visible = true; this.feel = this.st.world.feel; if (this.feel === 'inside') this.st.world.mood('noon'); this.sun = this.st.world.sun.intensity; this.st.world.sun.intensity = this.sun * 0.62; this.st.renderer.toneMappingExposure = 0.8; this.turn = 0.32; this.near = this.zoom = 0; this.move = null; this.a = null; this.want = ''; }
+  leave() { this.on = false; this.g.visible = false; this.a = null; this.st.cam.clearViewOffset(); this.st.renderer.toneMappingExposure = 0.84; this.st.world.sun.intensity = this.sun; if (this.feel === 'inside') this.st.world.mood('inside'); }
   /** put something on the hero, for good or only to look at. Fetches what is missing first */
   async dress(look: Look, worn: Worn, show: 'weapon' | 'armour' | null = null) {
     const k = JSON.stringify([look, Object.values(worn).map((i) => i && [i.base, i.rare]), Object.keys(worn)]); if (k === this.want && !show) return; this.want = k; if (!(await this.st.hero.wear({ ...look }, worn)) || !this.on) return; if (show === 'armour') this.flash = 0.55; if (show === 'weapon') { this.move = ARMS[this.st.hero.arm].chain[0]!; this.mt = 0; this.seq++; this.flash = 0.3; }

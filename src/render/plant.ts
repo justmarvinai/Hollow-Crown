@@ -1,5 +1,5 @@
 /** Decides where every blade, flower and ear of barley grows, one square of the field at a time. Pure numbers, so it can run in the background. */
-import { BOUNDS, barley, floorD, height, pondD, PROPS, SOLIDS, WATER, wornD, wort } from '../sim/field';
+import { BOUNDS, barley, floorD, land, pondD, SOLIDS, terrain, wornD, wort, type LandId, type Land } from '../sim/field';
 import { fbm, rng, ss } from '../sim/math';
 
 export const CH = 6, ORG = -90;                          // square size, map origin
@@ -7,15 +7,15 @@ export const chunkOf = (x: number, z: number) => Math.floor((x - ORG) / CH) * 64
 export const chunkMin = (c: number): [number, number] => [Math.floor(c / 64) * CH + ORG, (c % 64) * CH + ORG];
 /** name of plant -> x y z turn, width height dryness shade */
 export type Planted = Record<string, Float32Array>;
-const FREE: [number, number, number][] = PROPS.filter((p) => /oak|shrine|cart|stook|rock|scarecrow|gate|apple$|menhir|rick|sign|barn/.test(p.k)).map((p) => [p.x, p.z, (/oak/.test(p.k) ? 0.7 : /gate|cart/.test(p.k) ? 0 : /rick/.test(p.k) ? 1.9 : /barn/.test(p.k) ? 3.2 : /apple/.test(p.k) ? 0.3 : 0.45) * (p.s ?? 1)]);
+const free_ = new Map<LandId, [number, number, number][]>(), clear = (L: Land): [number, number, number][] => L.props.filter((p) => /oak|shrine|cart|stook|rock|scarecrow|gate|apple$|menhir|rick|sign|barn/.test(p.k)).map((p) => [p.x, p.z, (/oak/.test(p.k) ? 0.7 : /gate|cart/.test(p.k) ? 0 : /rick/.test(p.k) ? 1.9 : /barn/.test(p.k) ? 3.2 : /apple/.test(p.k) ? 0.3 : 0.45) * (p.s ?? 1)]);
 /** squares that hold any plants, nearest to a point first */
 export function chunksFrom(x: number, z: number) { const out: number[] = []; for (let a = BOUNDS.x0 - 16; a < BOUNDS.x1 + 18; a += CH) for (let b = BOUNDS.z0 - 14; b < BOUNDS.z1 + 14; b += CH) out.push(chunkOf(a, b)); const d = (c: number) => { const [p, q] = chunkMin(c); return Math.hypot(p + CH / 2 - x, q + CH / 2 - z); }; return [...new Set(out)].sort((a, b) => d(a) - d(b)); }
 
 export function plant(c: number, d: number): Planted {
-  const [cx, cz] = chunkMin(c), r = rng(c * 7 + 3), put: Record<string, number[]> = {}; const add = (k: string, x: number, z: number, w: number, h: number, dry: number, sh = 1) => { const y = height(x, z); (put[k] ||= []).push(x, y - 0.01, z, r() * 6.283, w, h, dry, sh); };
-  const free = FREE.filter(([a, b]) => a > cx - 4 && a < cx + CH + 4 && b > cz - 4 && b < cz + CH + 4), near = SOLIDS.filter((s) => { const x0 = Math.min(s.x, s.x2 ?? s.x) - 2 - s.r, x1 = Math.max(s.x, s.x2 ?? s.x) + 2 + s.r, z0 = Math.min(s.z, s.z2 ?? s.z) - 2 - s.r, z1 = Math.max(s.z, s.z2 ?? s.z) + 2 + s.r; return x1 > cx && x0 < cx + CH && z1 > cz && z0 < cz + CH; });
+  const [cx, cz] = chunkMin(c), r = rng(c * 7 + 3), put: Record<string, number[]> = {}; const add = (k: string, x: number, z: number, w: number, h: number, dry: number, sh = 1) => { const y = terrain(x, z); (put[k] ||= []).push(x, y - 0.01, z, r() * 6.283, w, h, dry, sh); };
+  let FREE = free_.get(land.id); if (!FREE) free_.set(land.id, (FREE = clear(land))); const free = FREE.filter(([a, b]) => a > cx - 4 && a < cx + CH + 4 && b > cz - 4 && b < cz + CH + 4), near = SOLIDS.filter((s) => { const x0 = Math.min(s.x, s.x2 ?? s.x) - 2 - s.r, x1 = Math.max(s.x, s.x2 ?? s.x) + 2 + s.r, z0 = Math.min(s.z, s.z2 ?? s.z) - 2 - s.r, z1 = Math.max(s.z, s.z2 ?? s.z) + 2 + s.r; return x1 > cx && x0 < cx + CH && z1 > cz && z0 < cz + CH; });
   const open = (x: number, z: number, m = 0) => free.every(([a, b, q]) => (x - a) ** 2 + (z - b) ** 2 > (q + m) ** 2), wall = (x: number, z: number) => near.some((s) => { let a = s.x, b = s.z; if (s.x2 !== undefined) { const dx = s.x2 - s.x, dz = s.z2! - s.z, t = Math.max(0, Math.min(1, ((x - s.x) * dx + (z - s.z) * dz) / (dx * dx + dz * dz))); a += dx * t; b += dz * t; } const m = Math.hypot(x - a, z - b); return m > s.r * 0.8 && m < s.r + 0.75; });
-  const patch = (x: number, z: number, f: number, o: number) => fbm(x * f + o, z * f + o * 1.7, 3), byPond = cx > -46 && cx < -4 && cz > 12 && cz < 52, pond = (x: number, z: number) => (byPond ? pondD(x, z) : 99), wet = (x: number, z: number) => byPond && pondD(x, z) < 0.35;
+  const patch = (x: number, z: number, f: number, o: number) => fbm(x * f + o, z * f + o * 1.7, 3), W = land.pond, byPond = !!W && cx > W[0] - 8 && cx < W[1] + 8 && cz > W[2] - 11 && cz < W[3] + 10, pond = (x: number, z: number) => (byPond ? pondD(x, z) : 99), wet = (x: number, z: number) => byPond && pondD(x, z) < 0.35;
   const out = (x: number, z: number) => x < BOUNDS.x0 - 4 || x > BOUNDS.x1 + 4 || z < BOUNDS.z0 - 4 || z > BOUNDS.z1 + 4;
   const scatter = (n: number, f: (x: number, z: number) => void) => { const want = n * CH * CH, k = Math.floor(want) + (r() < want % 1 ? 1 : 0); for (let i = 0; i < k; i++) f(cx + r() * CH, cz + r() * CH); };
   scatter(24 * d, (x, z) => { // lawn, thinning toward the road
@@ -29,12 +29,9 @@ export function plant(c: number, d: number): Planted {
   scatter(1.1 * d, (x, z) => { if (wet(x, z) || barley(x, z) > 0.2 || wornD(x, z) < 1.1 || patch(x, z, 0.3, 41) < 0.52) return; const s = 0.8 + 0.6 * r(); add('broad0', x, z, s, s, -0.1); });
   // flowers grow in drifts, never evenly
   const drift = (k: string, n: number, f: number, o: number, lo: number, hi: number, min: number, s0 = 1, ok: (x: number, z: number) => number = () => 1) => scatter(n * Math.sqrt(d), (x, z) => { const m = ss(lo, hi, patch(x, z, f, o)) * ok(x, z); if (r() > m || wet(x, z) || wornD(x, z) < min || barley(x, z) > 0.3 || wort(x, z) > 0.35 || !open(x, z, 0.15)) return; const s = s0 * (0.78 + 0.45 * r()); add(k + (r() < 0.5 ? 0 : 1), x, z, s, s, 0, 0.92 + 0.16 * r()); });
-  const orch = (x: number, z: number) => ss(17, 9, Math.hypot(x + 40, z - 7.5)), east = (x: number) => ss(6, 22, x);
-  drift('corn', 6.5, 0.1, 60, 0.47, 0.6, 1.5, 1.5, (x) => 0.12 + 0.88 * (1 - east(x))); drift('daisy', 6, 0.13, 80, 0.5, 0.62, 1.35, 1.45); drift('daisy', 7, 0.2, 380, 0.4, 0.55, 1.35, 1.35, (x, z) => orch(x, z)); drift('butter', 3.4, 0.12, 97, 0.48, 0.64, 1.3, 1.5); drift('butter', 5, 0.16, 297, 0.4, 0.55, 1.3, 1.5, (x, z) => (byPond ? ss(6, 1, pondD(x, z)) : 0)); drift('parsley', 1.0, 0.1, 120, 0.5, 0.66, 2.3, 1.05); drift('parsley', 1.6, 0.14, 420, 0.4, 0.6, 2.3, 1.05, (x, z) => orch(x, z)); drift('clary', 2.6, 0.12, 140, 0.53, 0.66, 2.0, 1.4); drift('clary', 5, 0.15, 340, 0.42, 0.58, 2.0, 1.4, (x, z) => ss(16, 8, Math.hypot(x + 37, z + 29)));
-  drift('poppy', 6.5, 0.15, 160, 0.42, 0.6, 1.5, 1.5, (x) => east(x) * 0.95 + 0.05);
+  for (const [k, n, f, o, lo, hi, min, s0, ok] of land.drifts) drift(k, n, f, o, lo, hi, min, s0, ok);
   scatter(2.4 * d, (x, z) => { const w = wort(x, z); if (w < 0.2 || r() > w * 0.8 || floorD(x, z) < 0.4 || wornD(x, z) < 0.7 || wet(x, z) || !open(x, z, 0.2)) return; const s = 1.35 * (0.8 + 0.5 * r()); add('wort' + (r() < 0.5 ? 0 : 1), x, z, s, s, 0); });
   // barley stands in drilled rows
-  if (cx + CH > 24 && cz + CH > -12) { const step = 0.29 / Math.sqrt(Math.min(1, 0.45 + d * 0.55)), wide = Math.max(1, 1.45 - d * 0.45); for (let i = Math.ceil(cx / step); i * step < cx + CH; i++) for (let j = Math.ceil(cz / step); j * step < cz + CH; j++) { const px = i * step + (r() - 0.5) * 0.12, pz = j * step + (r() - 0.5) * 0.16; if (r() > barley(px, pz) || !open(px, pz)) continue; const h = (0.92 + 0.2 * patch(px, pz, 0.2, 200)) * (0.9 + 0.2 * r()); add('barley' + Math.floor(r() * 3), px, pz, (0.95 + 0.3 * r()) * wide, h, 0, 0.88 + 0.24 * r()); } }
+  if (land.id === 'kingsacre' && cx + CH > 24 && cz + CH > -12) { const step = 0.29 / Math.sqrt(Math.min(1, 0.45 + d * 0.55)), wide = Math.max(1, 1.45 - d * 0.45); for (let i = Math.ceil(cx / step); i * step < cx + CH; i++) for (let j = Math.ceil(cz / step); j * step < cz + CH; j++) { const px = i * step + (r() - 0.5) * 0.12, pz = j * step + (r() - 0.5) * 0.16; if (r() > barley(px, pz) || !open(px, pz)) continue; const h = (0.92 + 0.2 * patch(px, pz, 0.2, 200)) * (0.9 + 0.2 * r()); add('barley' + Math.floor(r() * 3), px, pz, (0.95 + 0.3 * r()) * wide, h, 0, 0.88 + 0.24 * r()); } }
   const o: Planted = {}; for (const [k, v] of Object.entries(put)) o[k] = Float32Array.from(v); return o;
 }
-void WATER;

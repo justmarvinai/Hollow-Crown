@@ -42,7 +42,7 @@ export class Spoils {
   }
   open(): boolean {
     const g = this.g, c = this.chest(); if (!c) return false; if (this.watched()) { if (this.full <= 0) { this.full = 1.2; g.ev.push({ t: 'watched' }); } return true; }
-    this.opened.add(c.id); g.ev.push({ t: 'chest', id: c.id, x: c.x, z: c.z }); const n = between(this.r, CHEST.n), a = c.ry; for (let i = 0; i < n; i++) this.toss(c.x + Math.sin(a) * 0.4, c.z + Math.cos(a) * 0.4, this.roll(CHEST.boost, i || c.id !== 'barley' ? 0 : 2, 2 + g.day * 2), 0, a); this.toss(c.x + Math.sin(a) * 0.4, c.z + Math.cos(a) * 0.4, null, Math.round(between(this.r, CHEST.coins) * (1 + 0.25 * g.day)), a); for (const d of this.lying) if (d.t === 0) d.t = -0.35; return true;
+    this.opened.add(c.id); g.note({ k: 'chest' }); g.ev.push({ t: 'chest', id: c.id, x: c.x, z: c.z }); const n = between(this.r, CHEST.n), a = c.ry; for (let i = 0; i < n; i++) this.toss(c.x + Math.sin(a) * 0.4, c.z + Math.cos(a) * 0.4, this.roll(CHEST.boost, i || c.id !== 'barley' ? 0 : 2, 2 + g.day * 2), 0, a); this.toss(c.x + Math.sin(a) * 0.4, c.z + Math.cos(a) * 0.4, null, Math.round(between(this.r, CHEST.coins) * (1 + 0.25 * g.day)), a); for (const d of this.lying) if (d.t === 0) d.t = -0.35; return true;
   }
   step(dt: number) {
     this.full -= dt; const g = this.g; for (const d of this.lying) d.t += dt; if (g.hero.dead) return;

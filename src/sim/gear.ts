@@ -4,9 +4,10 @@ import type { ArmId } from '../content/arms';
 import type { Cls } from '../content/look';
 import { HEROES } from '../content/moves';
 import { LEVELS, NODES } from '../content/nodes';
+import { FORGE, TRADERS, type TraderId } from '../content/town';
 import { clamp, rng, type Rng } from './math';
 
-export type Item = { id: number; /** a weapon, a charm, or set.kind */ base: string; rare: Rarity; lvl: number; /** how well this one is made, 0 to 100 */ q: number; stats: [StatId, number][]; trait?: TraitId; power?: PowerId; lock?: boolean; junk?: boolean; fresh?: boolean };
+export type Item = { id: number; /** a weapon, a charm, or set.kind */ base: string; rare: Rarity; lvl: number; /** how well this one is made, 0 to 100 */ q: number; stats: [StatId, number][]; trait?: TraitId; power?: PowerId; /** how often Harm has worked it over */ up?: number; /** the one stat he may change, how often he has, and what he has on offer right now */ turn?: { n: number; times: number; offer?: [StatId, number][] }; lock?: boolean; junk?: boolean; fresh?: boolean };
 export type Worn = Partial<Record<Slot, Item>>;
 export const itemKind = (base: string): Kind => (base in WEAPONS ? 'weapon' : base in CHARMS ? 'charm' : (base.split('.')[1] as Kind));
 export const setOf = (base: string): SetId | null => { const s = base.split('.')[0] as SetId; return base.includes('.') && s in SETS ? s : null; };
@@ -16,8 +17,11 @@ export const fits = (i: Item, cls: Cls) => !(i.base in WEAPONS) || usersOf(i.bas
 /** the weapon type somebody is holding */
 export const armOf = (w: Worn): ArmId => WEAPONS[w.weapon?.base ?? 'sword']!.arm;
 const made = (q: number) => 0.94 + (0.12 * q) / 100;
-export const edgeOf = (i: Item) => Math.round(EDGE * WEAPONS[i.base]!.hit * RARE[i.rare].grade * (1 + GROW.edge * (i.lvl - 1)) * made(i.q));
-export const armourOf = (i: Item) => { const s = setOf(i.base), k = itemKind(i.base) as keyof typeof ARMOUR; return s ? Math.round(ARMOUR[k] * WEIGHT[SETS[s].weight].armour * RARE[i.rare].grade * (1 + GROW.armour * (i.lvl - 1)) * made(i.q)) : 0; };
+const better = (i: Item) => 1 + FORGE.step * (i.up ?? 0);
+/** the stats of a thing the way they count, with everything the smith did to it */
+export const statsOf = (i: Item): [StatId, number][] => (i.up ? i.stats.map(([s, v]) => [s, Math.max(v, Math.round(v * better(i)))]) : i.stats);
+export const edgeOf = (i: Item) => Math.round(EDGE * WEAPONS[i.base]!.hit * RARE[i.rare].grade * (1 + GROW.edge * (i.lvl - 1)) * made(i.q) * better(i));
+export const armourOf = (i: Item) => { const s = setOf(i.base), k = itemKind(i.base) as keyof typeof ARMOUR; return s ? Math.round(ARMOUR[k] * WEIGHT[SETS[s].weight].armour * RARE[i.rare].grade * (1 + GROW.armour * (i.lvl - 1)) * made(i.q) * better(i)) : 0; };
 export const priceOf = (i: Item) => Math.max(1, Math.round(RARE[i.rare].coins * (1 + GROW.coins * (i.lvl - 1)) * (0.85 + (0.3 * i.q) / 100)));
 
 /** what all your gear together makes of you */
@@ -26,12 +30,12 @@ export type Might = {
   traits: Set<TraitId>; powers: Set<PowerId>; sets: [SetId, number][]; panes: ReadonlySet<string>;
 };
 /** what levels and panes add to what you wear */
-export type Grew = { lvl: number; panes: ReadonlySet<string> };
+export type Grew = { lvl: number; panes: ReadonlySet<string>; /** a meal, somebody's draught */ extra?: readonly [StatId, number][] };
 const NONE: Grew = { lvl: 1, panes: new Set() };
 export function might(cls: Cls, worn: Worn, grew: Grew = NONE): Might {
   const st = HEROES[cls], sum = Object.fromEntries(STAT_IDS.map((s) => [s, 0])) as Record<StatId, number>, traits = new Set<TraitId>(), powers = new Set<PowerId>(), sets = new Map<SetId, number>(); let armour = 0, far = 1;
-  for (const s of SLOTS) { const i = worn[s]; if (!i) continue; for (const [k, v] of i.stats) sum[k] += v; if (i.trait) traits.add(i.trait); if (i.power) powers.add(i.power); if (i.base in CHARMS) { const [k, v] = CHARMS[i.base]!; sum[k] += v; } const q = setOf(i.base); if (q) { armour += armourOf(i); far += WEIGHT[SETS[q].weight].dash; sets.set(q, (sets.get(q) ?? 0) + 1); } }
-  for (const [q, n] of sets) if (n >= 2) { const [k, v] = SETS[q].two; sum[k] += v; } sum[MAIN[cls]] += LEVELS.main * (grew.lvl - 1); sum.vit += LEVELS.vit * (grew.lvl - 1); for (const k of STAT_IDS) sum[k] = Math.min(sum[k], CAP[k] ?? 1e9);
+  for (const s of SLOTS) { const i = worn[s]; if (!i) continue; for (const [k, v] of statsOf(i)) sum[k] += v; if (i.trait) traits.add(i.trait); if (i.power) powers.add(i.power); if (i.base in CHARMS) { const [k, v] = CHARMS[i.base]!; sum[k] += v; } const q = setOf(i.base); if (q) { armour += armourOf(i); far += WEIGHT[SETS[q].weight].dash; sets.set(q, (sets.get(q) ?? 0) + 1); } }
+  if (grew.extra) for (const [k, v] of grew.extra) sum[k] += v; for (const [q, n] of sets) if (n >= 2) { const [k, v] = SETS[q].two; sum[k] += v; } sum[MAIN[cls]] += LEVELS.main * (grew.lvl - 1); sum.vit += LEVELS.vit * (grew.lvl - 1); for (const k of STAT_IDS) sum[k] = Math.min(sum[k], CAP[k] ?? 1e9);
   const w = worn.weapon, edge = w ? edgeOf(w) : 20, main = sum[MAIN[cls]], a = Math.round(armour * (1 + sum.ward / 100));
   return { health: Math.round((st.hp + sum.vit * POINT.vit) * (grew.panes.has('nothing2') ? NODES.nothing2!.w : 1)), armour: a, soak: SOAK / (SOAK + a), edge, swing: w ? WEAPONS[w.base]!.swing : 1, hit: (edge / EDGE) * (1 + main * POINT.main), main, vit: sum.vit, crit: (CRIT.base + sum.crit) / 100, critd: (CRIT.dmg + sum.critd) / 100, back: sum.back / 100, cool: sum.cool / 100, move: sum.move / 100, rate: sum.rate / 100, flask: sum.flask / 100, kill: sum.kill, find: sum.find / 100, dash: st.dash.dist * far, refill: st.dash.refill / (1 + sum.dash / 100), traits, powers, sets: [...sets].sort((x, y) => y[1] - x[1]), panes: grew.panes };
 }
@@ -52,13 +56,14 @@ export function odds(boost = 1, find = 0, luck: Luck = { dry: 0, gold: 0 }): Rec
   const f = boost * (1 + find), e = f * (1 + Math.max(0, luck.dry - DRY.after) * DRY.step), g = f * (1 + Math.max(0, luck.gold - DRY.gold) * DRY.goldStep), w = [RARE[0].weight / Math.sqrt(f), RARE[1].weight, RARE[2].weight * Math.sqrt(f), RARE[3].weight * e, RARE[4].weight * g], s = w.reduce((a, b) => a + b, 0); return Object.fromEntries(w.map((x, i) => [i, x / s])) as Record<Rarity, number>;
 }
 export const rarity = (r: Rng, boost = 1, find = 0, luck?: Luck): Rarity => { const o = odds(boost, find, luck); return Number(pick(r, Object.keys(o), (k) => o[Number(k) as Rarity])) as Rarity; };
+const amount = (r: Rng, s: StatId, lvl: number, rare: Rarity, kind: Kind) => Math.max(1, Math.round((STATS[s].base + STATS[s].per * (lvl - 1)) * RARE[rare].roll * (0.72 + 0.34 * r()) * (kind === 'chest' || kind === 'weapon' ? 1.15 : 1)));
 type Want = { lvl: number; rare: Rarity; party: Cls[]; kind?: Kind; base?: string; power?: PowerId; own?: ReadonlySet<PowerId> };
 /** one new thing. It has no number yet: Gear.add gives it one */
 export function make(r: Rng, o: Want): Item {
   const L = o.lvl, R = RARE[o.rare]; let base = o.base, power = o.power; if (o.rare === 4 && !power) power = pick(r, POWER_IDS.filter((p) => { const q = POWERS[p]; return (!q.cls || o.party.includes(q.cls)) && (!(q.base in WEAPONS) || usersOf(q.base).some((c) => o.party.includes(c))) && (!o.kind || itemKind(q.base) === o.kind); }), (p) => (o.own?.has(p) ? 0.2 : 1)); if (o.rare === 4) base = POWERS[power!].base;
   if (!base) { const k = o.kind ?? pick(r, KINDS, (x) => (x === 'charm' ? 1.5 : x === 'weapon' ? 1.25 : 1)); base = k === 'weapon' ? pick(r, Object.keys(WEAPONS).filter((w) => usersOf(w).some((c) => o.party.includes(c))), /* every type equally often, however many looks it has */ (w) => 1 / Object.values(WEAPONS).filter((q) => q.arm === WEAPONS[w]!.arm).length) : k === 'charm' ? pick(r, Object.keys(CHARMS), () => 1) : `${pick(r, SET_IDS, (s) => (s in HEROES ? 1 : 2.6))}.${k}`; }
   const kind = itemKind(base), n = R.stats[0] + (r() < 0.5 ? R.stats[1] - R.stats[0] : 0), pool = STAT_IDS.filter((s) => STATS[s].on.includes(kind) && s !== 'def' && s !== 'int' && s !== 'str'), mains = ['def', 'int', 'str'] as StatId[], ours = o.party.map((c) => MAIN[c]), hands = kind === 'weapon' ? usersOf(base).filter((c) => o.party.includes(c)).concat(usersOf(base)) : [], stats: [StatId, number][] = [];
-  const roll = (s: StatId) => Math.max(1, Math.round((STATS[s].base + STATS[s].per * (L - 1)) * R.roll * (0.72 + 0.34 * r()) * (kind === 'chest' || kind === 'weapon' ? 1.15 : 1)));
+  const roll = (s: StatId) => amount(r, s, L, o.rare, kind);
   let own = kind !== 'charm' || r() < 0.6; for (let i = 0; i < n; i++) { if (own && r() < (i === 0 ? 0.55 : 0.4)) { own = false; const s = kind === 'weapon' ? MAIN[hands[0]!] : r() < LEAN ? pick(r, ours, () => 1) : pick(r, mains.filter((m) => !ours.includes(m)).concat(ours.length > 2 ? ours : []), () => 1); stats.push([s, roll(s)]); continue; } const s = pick(r, pool, (x) => (x === 'vit' ? 1.8 : 1)); pool.splice(pool.indexOf(s), 1); stats.push([s, roll(s)]); }
   stats.sort((a, b) => STAT_IDS.indexOf(a[0]) - STAT_IDS.indexOf(b[0])); const i: Item = { id: 0, base, rare: o.rare, lvl: L, q: Math.round(r() * 100), stats }; if (o.rare === 3) i.trait = pick(r, TRAIT_IDS.filter((t) => TRAITS[t].on === kind), () => 1); if (power) i.power = power; return i;
 }
@@ -70,12 +75,13 @@ export const BARE = new Set<Slot>(['helm', 'charm1', 'charm2']);
 export type Order = 'new' | 'rare' | 'kind' | 'gain';
 /** everything one character owns */
 export class Gear {
-  worn: Worn; bag: Item[] = []; coins = 0; luck: Luck = { dry: 0, gold: 0 }; next = 100; stall: { day: number; goods: (Item | null)[]; sacks: number } | null = null; /** the first time you beat Wat is always worth it */ firsts: string[] = []; /** level and panes, kept in growth.ts */ grew: Grew = NONE; /** what you sold on this visit to the cart, newest first. Hob gives it back for the same money */ sold: [Item, number][] = [];
-  constructor(public cls: Cls, from?: Partial<Owned>) { this.worn = from?.worn ?? starter(cls); if (from) { this.bag = from.bag ?? []; this.coins = from.coins ?? 0; this.luck = from.luck ?? this.luck; this.next = from.next ?? 100; this.stall = from.stall ?? null; this.firsts = from.firsts ?? []; } }
+  worn: Worn; bag: Item[] = []; coins = 0; /** what is left of things Harm took apart */ scrap = 0; luck: Luck = { dry: 0, gold: 0 }; next = 100; /** what every trader has today */ stalls: Partial<Record<TraderId, Stall>> = {}; /** the one you are at */ at: TraderId = 'hob'; /** the first time you beat Wat is always worth it */ firsts: string[] = []; /** level and panes, kept in growth.ts */ grew: Grew = NONE; /** what you sold on this visit to the cart, newest first. Hob gives it back for the same money */ sold: [Item, number][] = [];
+  constructor(public cls: Cls, from?: Partial<Owned>) { this.worn = from?.worn ?? starter(cls); if (from) { this.bag = from.bag ?? []; this.coins = from.coins ?? 0; this.luck = from.luck ?? this.luck; this.next = from.next ?? 100; this.scrap = from.scrap ?? 0; this.stalls = from.stalls ?? {}; this.firsts = from.firsts ?? []; } }
+  get stall(): Stall | null { return this.stalls[this.at] ?? null; }
   might(worn = this.worn) { return might(this.cls, worn, this.grew); }
   gain(i: Item) { return gain(this.cls, this.worn, i, this.grew); }
   /** everything there is to write down */
-  get owned(): Owned { return { worn: this.worn, bag: this.bag, coins: this.coins, luck: this.luck, next: this.next, stall: this.stall, firsts: this.firsts }; }
+  get owned(): Owned { return { worn: this.worn, bag: this.bag, coins: this.coins, luck: this.luck, next: this.next, scrap: this.scrap, stalls: this.stalls, firsts: this.firsts }; }
   get full() { return this.bag.length >= BAG; }
   get powers() { return new Set([...this.bag, ...Object.values(this.worn)].flatMap((i) => (i?.power ? [i.power] : []))); }
   /** counts towards luck. Call once for everything that drops */
@@ -92,30 +98,51 @@ export class Gear {
   /** changed your mind */
   back(n: number): Item | null { const s = this.sold[n]; if (!s || this.full || this.coins < s[1]) return null; this.sold.splice(n, 1); this.coins -= s[1]; const i = { ...s[0] }; delete i.junk; this.add(i); return this.bag[this.bag.length - 1]!; }
   sellJunk(): [number, number] { let n = 0, p = 0; for (const i of this.bag.filter((q) => q.junk)) { p += this.sell(i.id); n++; } return [n, p]; }
-  /** Hob's cart carries something else every day */
-  open(day: number, seed: number, lvl = day * 2 + 1) { if (this.stall?.day === day) return this.stall; const r = rng(seed * 7919 + day * 104729 + 13), kinds = KINDS.slice().sort(() => r() - 0.5); return (this.stall = { day, sacks: 0, goods: Array.from({ length: STALL.goods }, (_, n) => ({ ...make(r, { lvl, rare: n === 0 ? (r() < 0.3 ? 3 : 2) : r() < 0.4 ? 2 : 1, party: [this.cls], kind: kinds[n]! }), id: -1 - n })) }); }
+  /** every trader has something else each day */
+  open(day: number, seed: number, lvl = day * 2 + 1, who: TraderId = 'hob') { this.at = who; const was = this.stalls[who]; if (was?.day === day) return was; const r = rng((seed + (who === 'hob' ? 0 : 5077)) * 7919 + day * 104729 + 13), kinds = KINDS.slice().sort(() => r() - 0.5); return (this.stalls[who] = { day, sacks: 0, goods: Array.from({ length: TRADERS[who].goods }, (_, n) => ({ ...make(r, { lvl, rare: n === 0 ? (r() < 0.3 ? 3 : 2) : r() < 0.4 ? 2 : 1, party: [this.cls], kind: kinds[n]! }), id: -1 - n })) }); }
   cost(i: Item) { return priceOf(i) * STALL.price; }
   sackCost(day: number) { return Math.round(STALL.sack * (1 + STALL.sackGrow * day)); }
   buy(n: number): Item | null { const i = this.stall?.goods[n]; if (!i || this.full || this.coins < this.cost(i)) return null; this.coins -= this.cost(i); this.stall!.goods[n] = null; this.add(i); return this.bag[this.bag.length - 1]!; }
   /** a sealed sack: one thing, picked by luck */
   sack(day: number, seed: number, lvl = day * 2 + 1): Item | null { const p = this.sackCost(day); if (this.full || this.coins < p || !this.stall) return null; this.coins -= p; const r = rng(seed * 31 + day * 977 + ++this.stall.sacks * 65537), i = make(r, { lvl, rare: rarity(r, STALL.boost, 0, this.luck), party: [this.cls], own: this.powers }); this.found(i); this.add(i); return this.bag[this.bag.length - 1]!; }
+  // ---------- Harm's forge. A thing can be in the bag or on you
+  private any(id: number) { return this.get(id) ?? Object.values(this.worn).find((i) => i?.id === id) ?? null; }
+  betterCost(i: Item): [number, number] { const n = i.up ?? 0; return [FORGE.upScrap[n] ?? 0, Math.max(2, Math.round(priceOf(i) * FORGE.upCoins * (1 + 0.35 * n)))]; }
+  /** one pass: the whole piece gets a little better */
+  better(id: number): boolean { const i = this.any(id); if (!i || (i.up ?? 0) >= FORGE.up) return false; const [s, c] = this.betterCost(i); if (this.scrap < s || this.coins < c) return false; this.scrap -= s; this.coins -= c; i.up = (i.up ?? 0) + 1; return true; }
+  turnCost(i: Item): [number, number] { const k = 1 + FORGE.turnGrow * (i.turn?.times ?? 0); return [Math.round(FORGE.turnScrap * k), Math.max(3, Math.round(priceOf(i) * FORGE.turnCoins * k))]; }
+  /** two other stats for the n-th one. They stay on offer until you have chosen, so leaving doesn't get you new ones */
+  turn(id: number, n: number, r: Rng): boolean {
+    const i = this.any(id); if (!i || !i.stats[n] || i.turn?.offer || (i.turn && i.turn.n !== n)) return false; const [s, c] = this.turnCost(i); if (this.scrap < s || this.coins < c) return false; this.scrap -= s; this.coins -= c;
+    const kind = itemKind(i.base), mine = MAIN[this.cls], has = new Set(i.stats.filter((_, k) => k !== n).map((q) => q[0])), pool = STAT_IDS.filter((q) => STATS[q].on.includes(kind) && !has.has(q) && (!['def', 'int', 'str'].includes(q) || q === mine)), offer: [StatId, number][] = [];
+    while (offer.length < FORGE.turns && pool.length) { const q = pick(r, pool, (x) => (x === 'vit' || x === mine ? 1.6 : 1)); pool.splice(pool.indexOf(q), 1); offer.push([q, amount(r, q, i.lvl, i.rare, kind)]); } i.turn = { n, times: (i.turn?.times ?? 0) + 1, offer }; return true;
+  }
+  /** k = which offer, -1 keeps the old one */
+  choose(id: number, k: number): boolean { const i = this.any(id), t = i?.turn; if (!i || !t?.offer) return false; const o = t.offer[k]; if (o) i.stats[t.n] = o; else if (k !== -1) return false; delete t.offer; return true; }
+  /** what a thing leaves behind, a part of what went into it included */
+  scrapOf(i: Item) { let n = FORGE.scrap[i.rare]!; for (let k = 0; k < (i.up ?? 0); k++) n += FORGE.upScrap[k]! / 2; return Math.floor(n); }
+  apart(id: number): number { const n = this.bag.findIndex((i) => i.id === id), i = this.bag[n]; if (!i || i.lock) return 0; const s = this.scrapOf(i); this.bag.splice(n, 1); this.scrap += s; return s; }
+  apartJunk(): [number, number] { let n = 0, s = 0; for (const i of this.bag.filter((q) => q.junk)) { s += this.apart(i.id); n++; } return [n, s]; }
   sort(by: Order) { const k = (i: Item) => KINDS.indexOf(itemKind(i.base)), G = by === 'gain' ? new Map(this.bag.map((i) => [i, this.gain(i)])) : null; this.bag.sort((a, b) => (a.junk ? 1 : 0) - (b.junk ? 1 : 0) || (by === 'new' ? b.id - a.id : by === 'kind' ? k(a) - k(b) || b.rare - a.rare || b.id - a.id : by === 'gain' ? G!.get(b)! - G!.get(a)! : b.rare - a.rare || k(a) - k(b) || b.id - a.id)); }
 }
 export const show = (s: StatId, v: number) => `${v > 0 ? '+' : ''}${v}${PERCENT.has(s) ? '%' : ''}`;
 export { clamp };
 
 // ------------------------------------------------------------------ keeping it
-export type Owned = { worn: Worn; bag: Item[]; coins: number; luck: Luck; next: number; stall: { day: number; goods: (Item | null)[]; sacks: number } | null; firsts: string[] };
+export type Stall = { day: number; goods: (Item | null)[]; sacks: number };
+export type Owned = { worn: Worn; bag: Item[]; coins: number; scrap: number; luck: Luck; next: number; stalls: Partial<Record<TraderId, Stall>>; firsts: string[] };
 const whole = (x: unknown, a: number, b: number, d: number) => (typeof x === 'number' && Number.isFinite(x) ? clamp(Math.round(x), a, b) : d);
 /** makes sense of one item from a file, or refuses it */
 export function checkItem(x: any): Item | null {
   if (!x || !known(x.base)) return null; const kind = itemKind(x.base), stats: [StatId, number][] = []; for (const s of Array.isArray(x.stats) ? x.stats.slice(0, 5) : []) if (Array.isArray(s) && s[0] in STATS && Number.isFinite(s[1])) stats.push([s[0], whole(s[1], 0, 9999, 0)]);
   const i: Item = { id: whole(x.id, -9, 1e9, 0), base: x.base, rare: whole(x.rare, 0, 4, 0) as Rarity, lvl: whole(x.lvl, 1, 60, 1), q: whole(x.q, 0, 100, 50), stats }; if (x.trait in TRAITS && TRAITS[x.trait as TraitId].on === kind) i.trait = x.trait; if (x.power in POWERS && POWERS[x.power as PowerId].base === i.base) i.power = x.power; if (i.rare === 4 && !i.power) i.rare = 3;
+  if (x.up > 0) i.up = whole(x.up, 1, FORGE.up, 1); const t = x.turn; if (t && stats[t.n]) { i.turn = { n: t.n, times: whole(t.times, 0, 99, 0) }; const o = (Array.isArray(t.offer) ? t.offer : []).filter((q: any) => Array.isArray(q) && q[0] in STATS && Number.isFinite(q[1])).slice(0, FORGE.turns).map((q: any) => [q[0], whole(q[1], 1, 9999, 1)]); if (o.length) i.turn.offer = o; }
   if (x.lock === true) i.lock = true; else if (x.junk === true) i.junk = true; if (x.fresh === true) i.fresh = true; return i;
 }
 /** whatever is missing or wrong is replaced by what everybody starts with */
 export function checkOwned(cls: Cls, x: any): Owned {
   const worn = starter(cls); for (const s of SLOTS) { const had = x?.worn && typeof x.worn === 'object', i = had ? checkItem(x.worn[s]) : null; if (i && itemKind(i.base) === kindOf(s) && fits(i, cls)) worn[s] = i; else if (had && BARE.has(s)) delete worn[s]; }
   const bag = (Array.isArray(x?.bag) ? x.bag : []).map(checkItem).filter((i: Item | null): i is Item => !!i).slice(0, BAG); let next = whole(x?.next, 100, 1e9, 100); const ids = new Set<number>(Object.values(worn).map((i) => i!.id)); for (const i of bag) { if (ids.has(i.id) || i.id <= 0) i.id = next++; ids.add(i.id); next = Math.max(next, i.id + 1); }
-  const t = x?.stall, goods = Array.isArray(t?.goods) ? t.goods.slice(0, STALL.goods).map(checkItem) : null; return { worn, bag, coins: whole(x?.coins, 0, 1e9, 0), luck: { dry: whole(x?.luck?.dry, 0, 999, 0), gold: whole(x?.luck?.gold, 0, 999, 0) }, next, stall: goods ? { day: whole(t.day, 0, 1e6, 0), goods, sacks: whole(t.sacks, 0, 999, 0) } : null, firsts: (Array.isArray(x?.firsts) ? x.firsts : []).filter((f: unknown) => typeof f === 'string').slice(0, 40) };
+  const stalls: Owned['stalls'] = {}; for (const w of Object.keys(TRADERS) as TraderId[]) { const t = x?.stalls?.[w]; if (Array.isArray(t?.goods)) stalls[w] = { day: whole(t.day, 0, 1e6, 0), goods: t.goods.slice(0, TRADERS[w].goods).map(checkItem), sacks: whole(t.sacks, 0, 999, 0) }; }
+  return { worn, bag, coins: whole(x?.coins, 0, 1e9, 0), luck: { dry: whole(x?.luck?.dry, 0, 999, 0), gold: whole(x?.luck?.gold, 0, 999, 0) }, next, scrap: whole(x?.scrap, 0, 1e6, 0), stalls, firsts: (Array.isArray(x?.firsts) ? x.firsts : []).filter((f: unknown) => typeof f === 'string').slice(0, 40) };
 }

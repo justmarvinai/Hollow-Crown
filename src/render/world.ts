@@ -1,33 +1,37 @@
-/** Builds The Field from its description: ground, water, walls, sky and light. */
+/** Builds a region from its description: ground, water, walls, sky and light. Every region is built once, the first time you go there, and kept. */
 import * as THREE from 'three/webgpu';
-import { barley, BOUNDS, height, pondD, PROPS, WATER, wornD } from '../sim/field';
+import { pave } from './pave';
+import { barley, height, land, pondD, PROPS, terrain as soil, WATER, wornD, type LandId } from '../sim/field';
 import { ss } from '../sim/math';
 import { attr, type Pack } from './assets';
 import { Flora, SHADE } from './flora';
 import { softEdge, SUN_DIR, type Shade } from './shade';
 import { T } from './tsl';
 
-const NOON: [number, number, number] = [-0.74, 0.6, -0.32], EVE: [number, number, number] = [-0.86, 0.3, 0.42];
+const DUSK = new THREE.Color('#150e0a'), NOON: [number, number, number] = [-0.74, 0.6, -0.32], EVE: [number, number, number] = [-0.86, 0.3, 0.42];
 export type Quality = { density: number; /** how far away plants keep their finer shapes */ fine: number; shadow: number; samples: number; ao: boolean; bloom: boolean; dpr: number };
 
-function terrain(sh: Shade) {
-  type R = [number, number, number, number]; const mats = new Map<string, THREE.Material>(), out = new THREE.Group(); const mat = (path: boolean, soil: boolean, far: boolean) => { const o = far ? { path: true, soil: true, far } : { path: path || soil, soil, far }, k = JSON.stringify(o); let m = mats.get(k); if (!m) mats.set(k, (m = sh.ground(o))); return m; };
+/** surfaces are made once and used by every region */
+type Mats = { kit: THREE.Material; house: THREE.Material; /** under a roof, lit by lamps */ room: THREE.Material; flag: THREE.Material; leaf: THREE.Material; water: THREE.Material; ground: Map<string, THREE.Material> };
+
+function terrain(sh: Shade, mats: Mats['ground']) {
+  type R = [number, number, number, number]; const out = new THREE.Group(), W = land.pond, [fx, fz] = land.far.at, [f0, f1] = land.far.r; const mat = (path: boolean, soil: boolean, far: boolean) => { const o = far ? { path: true, soil: true, far } : { path: path || soil, soil, far }, k = JSON.stringify(o); let m = mats.get(k); if (!m) mats.set(k, (m = sh.ground(o))); return m; };
   const grid = ([x0, x1, z0, z1]: R, step: number, tile: number, hole?: R) => {
-    const nx = Math.round((x1 - x0) / step) + 1, nz = Math.round((z1 - z0) / step) + 1, w = nx + 2, H = new Float32Array(w * (nz + 2)); for (let j = -1; j <= nz; j++) for (let i = -1; i <= nx; i++) H[(j + 1) * w + i + 1] = height(x0 + i * step, z0 + j * step);
+    const nx = Math.round((x1 - x0) / step) + 1, nz = Math.round((z1 - z0) / step) + 1, w = nx + 2, H = new Float32Array(w * (nz + 2)); for (let j = -1; j <= nz; j++) for (let i = -1; i <= nx; i++) H[(j + 1) * w + i + 1] = soil(x0 + i * step, z0 + j * step);
     const P = new Float32Array(nx * nz * 3), G = new Float32Array(nx * nz * 4), N = new Float32Array(nx * nz * 3), tiles = new Map<number, number[]>(), inner = step < 1;
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const k = j * nx + i, x = x0 + i * step, z = z0 + j * step, q = (j + 1) * w + i + 1, a = H[q - 1]! - H[q + 1]!, b = H[q - w]! - H[q + w]!, l = Math.hypot(a, 2 * step, b); P.set([x, H[q]!, z], k * 3); N.set([a / l, (2 * step) / l, b / l], k * 3); let worn = wornD(x, z); if (inner && x > -40 && x < -8 && z > 20 && z < 46) { const d = pondD(x, z); if (d < 1.4) worn = Math.min(worn, 0.35 + Math.max(0, d) * 0.9); }
-      G.set([0, worn, inner ? barley(x, z) : 0, ss(66, 100, Math.hypot(x - 2, z * 1.1))], k * 4);
+      const k = j * nx + i, x = x0 + i * step, z = z0 + j * step, q = (j + 1) * w + i + 1, a = H[q - 1]! - H[q + 1]!, b = H[q - w]! - H[q + w]!, l = Math.hypot(a, 2 * step, b); P.set([x, H[q]!, z], k * 3); N.set([a / l, (2 * step) / l, b / l], k * 3); let worn = wornD(x, z); if (inner && W && x > W[0] - 2 && x < W[1] + 4 && z > W[2] - 3 && z < W[3] + 4) { const d = pondD(x, z); if (d < 1.4) worn = Math.min(worn, 0.35 + Math.max(0, d) * 0.9); }
+      G.set([0, worn, inner ? barley(x, z) : 0, ss(f0, f1, Math.hypot(x - fx, (z - fz) * 1.1))], k * 4);
       if (i < nx - 1 && j < nz - 1) { const cx = x + step / 2, cz = z + step / 2; if (!hole || cx < hole[0] || cx > hole[1] || cz < hole[2] || cz > hole[3]) { const t = Math.floor((cx - x0) / tile) * 1000 + Math.floor((cz - z0) / tile); let I = tiles.get(t); if (!I) tiles.set(t, (I = [])); I.push(k, k + nx, k + 1, k + 1, k + nx, k + nx + 1); } }
     }
     const ap = attr(P, 3), an = attr(N, 3), ag = attr(G, 4); for (const I of tiles.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', ap); g.setAttribute('normal', an); g.setAttribute('aG', ag); g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); const b = new THREE.Box3(), v = new THREE.Vector3(); let worn = 99, soil = 0, away = 0; for (const i of I) { b.expandByPoint(v.fromArray(P, i * 3)); worn = Math.min(worn, G[i * 4 + 1]!); soil = Math.max(soil, G[i * 4 + 2]!); away = Math.max(away, G[i * 4 + 3]!); } g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, mat(worn < 3.3, soil > 0.001, away > 0.001)); m.receiveShadow = true; m.renderOrder = 2; /* after everything that stands on it, so covered ground is never worked out */ if (!inner) m.position.y = -0.02; out.add(m); }
   };
-  const H: R = [-80, 84, -68, 64]; grid(H, 0.5, 21); grid([-480, 488, -484, 320], 8, 170, [-80, 84, -68, 60]); return out;
+  const H: R = land.fine, snap = (v: number, o: number) => o + 8 * Math.floor((v - o) / 8); grid(H, 0.5, 21); grid([-480, 488, -484, 320], 8, 170, [H[0], snap(H[1], -480), H[2], snap(H[3], -484)]); return out;
 }
 
-function water(sh: Shade) {
-  const x0 = -39, x1 = -10, z0 = 22.5, z1 = 43.5, s = 0.5, nx = (x1 - x0) / s + 1, nz = (z1 - z0) / s + 1, P = new Float32Array(nx * nz * 3), D = new Float32Array(nx * nz), I: number[] = []; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i, x = x0 + i * s, z = z0 + j * s; P.set([x, WATER, z], k * 3); D[k] = WATER - height(x, z); if (i < nx - 1 && j < nz - 1) I.push(k, k + nx, k + 1, k + 1, k + nx, k + nx + 1); }
-  const J: number[] = []; for (let i = 0; i < I.length; i += 3) if (Math.max(D[I[i]!]!, D[I[i + 1]!]!, D[I[i + 2]!]!) > -0.12) J.push(I[i]!, I[i + 1]!, I[i + 2]!); const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P, 3)); g.setAttribute('normal', attr(Float32Array.from({ length: nx * nz * 3 }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('aDepth', attr(D, 1)); g.setIndex(J); const m = new THREE.Mesh(g, sh.water()); m.renderOrder = 1; return m;
+function water(mat: THREE.Material, [a0, a1, b0, b1]: [number, number, number, number]) {
+  const x0 = a0 - 1, x1 = a1 + 2, z0 = b0 - 0.5, z1 = b1 + 1.5, s = 0.5, nx = (x1 - x0) / s + 1, nz = (z1 - z0) / s + 1, P = new Float32Array(nx * nz * 3), D = new Float32Array(nx * nz), I: number[] = []; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i, x = x0 + i * s, z = z0 + j * s; P.set([x, WATER, z], k * 3); D[k] = WATER - soil(x, z); if (i < nx - 1 && j < nz - 1) I.push(k, k + nx, k + 1, k + 1, k + nx, k + nx + 1); }
+  const J: number[] = []; for (let i = 0; i < I.length; i += 3) if (Math.max(D[I[i]!]!, D[I[i + 1]!]!, D[I[i + 2]!]!) > -0.12) J.push(I[i]!, I[i + 1]!, I[i + 2]!); const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P, 3)); g.setAttribute('normal', attr(Float32Array.from({ length: nx * nz * 3 }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('aDepth', attr(D, 1)); g.setIndex(J); const m = new THREE.Mesh(g, mat); m.renderOrder = 1; return m;
 }
 
 // ---------- walls, trees, props ----------
@@ -36,16 +40,18 @@ export function propGeo(pack: Pack, k: string) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P, 3)); g.setAttribute('normal', attr(N, 3)); g.setAttribute('aCol', attr(pack.get(k + '.col'), 4, true)); g.setAttribute('aMat', attr(pack.get(k + '.mat'), 4, true)); if (k.endsWith('_leaf')) g.setAttribute('uv', attr(pack.get(k + '.uv'), 2, true)); g.setIndex(attr(pack.get(k + '.idx'), 1)); return g;
 }
 /** Everything that never moves, melted together square by square: one drawing order per square and material, however many walls stand in it. */
-function props(sh: Shade, pack: Pack) {
-  const out = new THREE.Group(), kit = sh.kit(), flag = sh.kit(true), leaf = sh.leaf(), raw = new Map<string, { P: Float32Array; N: Int8Array; C: Uint8Array; M: Uint8Array; U: Uint8Array | null; I: ArrayLike<number> }>(), by = new Map<string, { k: string; m: THREE.Matrix4 }[]>(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), S = 26;
+/** what may stand between you and the camera, so it opens round the hero */
+const HOUSE = /^(inn|smithy|hall|houseA|houseB|houseC|hut|towngate|townwall)$/;
+function props(M: Mats, pack: Pack) {
+  const out = new THREE.Group(), { flag, leaf, house } = M, kit = land.inside ? M.room : M.kit, raw = new Map<string, { P: Float32Array; N: Int8Array; C: Uint8Array; M: Uint8Array; U: Uint8Array | null; I: ArrayLike<number> }>(), by = new Map<string, { k: string; m: THREE.Matrix4 }[]>(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), S = 26;
   const of = (k: string) => { let g = raw.get(k); if (!g) { const { lo, hi } = pack.meta.props[k] as { lo: number[]; hi: number[] }, a = pack.get(k + '.pos'), n = a.length / 4, P = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) P[i * 3 + j] = lo[j]! + (a[i * 4 + j]! / 65535) * (hi[j]! - lo[j]!); raw.set(k, (g = { P, N: pack.get(k + '.nor') as Int8Array, C: pack.get(k + '.col') as Uint8Array, M: pack.get(k + '.mat') as Uint8Array, U: k.endsWith('_leaf') ? (pack.get(k + '.uv') as Uint8Array) : null, I: pack.get(k + '.idx') })); } return g; };
-  for (const p of PROPS) for (const k of [p.k, p.k + '_leaf']) if (pack.meta.props[k]) { const s = p.s ?? 1, wall = /wall|fence/.test(p.k), far = /castle|windmill/.test(k), y = p.k === 'jetty' ? WATER + 0.28 : height(p.x, p.z) - (wall ? 0.05 : /barn/.test(p.k) ? 0.1 : 0.02) + (p.y ?? 0), m = new THREE.Matrix4().compose(new THREE.Vector3(p.x, y, p.z), q.setFromAxisAngle(up, p.ry).clone(), wall ? new THREE.Vector3(s, 1, 1) : new THREE.Vector3(s, s, s)); const key = `${k === 'banner' ? 'banner' : far ? 'far' : k.endsWith('_leaf') ? 'leaf' : /^flag/.test(k) ? 'low' : 'kit'}|${far ? k : `${Math.floor(p.x / S)}|${Math.floor(p.z / S)}`}`; (by.get(key) ?? by.set(key, []).get(key)!).push({ k, m }); }
+  for (const p of PROPS) for (const k of [p.k, p.k + '_leaf']) if (pack.meta.props[k]) { const s = p.s ?? 1, wall = /^(wall|fence|hedge|townwall)/.test(p.k), far = /castle|windmill/.test(k), y = p.k === 'jetty' ? WATER + 0.28 : p.k === 'bridge' ? 0 : height(p.x, p.z) - (wall ? 0.05 : /barn/.test(p.k) ? 0.1 : 0.02) + (p.y ?? 0), m = new THREE.Matrix4().compose(new THREE.Vector3(p.x, y, p.z), q.setFromAxisAngle(up, p.ry).clone(), wall ? new THREE.Vector3(s, 1, 1) : new THREE.Vector3(s, s, s)); const key = `${k === 'banner' ? 'banner' : far ? 'far' : k.endsWith('_leaf') ? 'leaf' : /^flag/.test(k) ? 'low' : HOUSE.test(k) ? 'house' : 'kit'}|${far ? k : `${Math.floor(p.x / S)}|${Math.floor(p.z / S)}`}`; (by.get(key) ?? by.set(key, []).get(key)!).push({ k, m }); }
   const v = new THREE.Vector3(), nm = new THREE.Matrix3();
   for (const [key, list] of by) {
     const sort = key.split('|')[0]!; if (sort === 'banner') { const im = new THREE.InstancedMesh(propGeo(pack, 'banner'), flag, list.length); list.forEach((x, i) => im.setMatrixAt(i, x.m)); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; out.add(im); continue; }
     let n = 0, t = 0; for (const x of list) { const g = of(x.k); n += g.P.length / 3; t += g.I.length; } const P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Uint8Array(n * 4), M = new Uint8Array(n * 4), U = sort === 'leaf' ? new Uint8Array(n * 2) : null, I = n > 65535 ? new Uint32Array(t) : new Uint16Array(t); let o = 0, c = 0;
     for (const x of list) { const g = of(x.k), k = g.P.length / 3; nm.getNormalMatrix(x.m); for (let i = 0; i < k; i++) { v.fromArray(g.P, i * 3).applyMatrix4(x.m).toArray(P, (o + i) * 3); v.set(g.N[i * 4]!, g.N[i * 4 + 1]!, g.N[i * 4 + 2]!).applyMatrix3(nm).normalize(); N[(o + i) * 4] = v.x * 127; N[(o + i) * 4 + 1] = v.y * 127; N[(o + i) * 4 + 2] = v.z * 127; } C.set(g.C, o * 4); M.set(g.M, o * 4); if (U && g.U) U.set(g.U, o * 2); for (let i = 0; i < g.I.length; i++) I[c + i] = g.I[i]! + o; o += k; c += g.I.length; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P, 3)); g.setAttribute('normal', attr(N, 4, true)); g.setAttribute('aCol', attr(C, 4, true)); g.setAttribute('aMat', attr(M, 4, true)); if (U) g.setAttribute('uv', attr(U, 2, true)); g.setIndex(attr(I, 1)); const m = new THREE.Mesh(g, sort === 'leaf' ? leaf : kit); m.castShadow = sort === 'kit' || sort === 'leaf'; m.receiveShadow = sort !== 'far'; m.matrixAutoUpdate = false; out.add(m);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P, 3)); g.setAttribute('normal', attr(N, 4, true)); g.setAttribute('aCol', attr(C, 4, true)); g.setAttribute('aMat', attr(M, 4, true)); if (U) g.setAttribute('uv', attr(U, 2, true)); g.setIndex(attr(I, 1)); const m = new THREE.Mesh(g, sort === 'leaf' ? leaf : sort === 'house' ? house : kit); m.castShadow = sort === 'kit' || sort === 'leaf' || sort === 'house'; m.receiveShadow = sort !== 'far'; m.matrixAutoUpdate = false; out.add(m);
   }
   return out;
 }
@@ -69,20 +75,30 @@ function shadowFor(sh: Shade, sun: THREE.DirectionalLight, size: number) {
   sh.shadowAt = (p) => { const c = lightShadowMatrix(sun).mul(vec4(p.add(sh.U.sunDir.mul(0.06)), 1)).xyz.toVar(), uv = vec2(c.x, c.y.oneMinus()).toVar(), z = c.z.sub(0.0004), q = 0.9 / size, at = (x: number, y: number) => texture(depth, uv.add(vec2(x, y))).compare(z); return uv.x.min(uv.y).min(uv.x.oneMinus()).min(uv.y.oneMinus()).lessThan(0).select(float(1), at(-q, -q).add(at(q, -q)).add(at(-q, q)).add(at(q, q)).mul(0.25)); };
 }
 
-export function buildWorld(sh: Shade, P: { flora: Pack; props: Pack; loot: Pack }, q: Quality, at: [number, number]) {
+type Built = { id: LandId; group: THREE.Group; flora: Flora | null; still: THREE.Group; land: THREE.Group | null; pond: THREE.Mesh | null; fresh: boolean };
+export type Mood = 'noon' | 'evening' | 'inside';
+export function buildWorld(sh: Shade, P: { flora: Pack; props: Pack; loot: Pack }, q: Quality) {
+  /** every prop there is, whichever file it came in */
+  const all: Pack = { meta: { props: { ...P.props.meta.props } }, get: (k) => (from[k.slice(0, k.lastIndexOf('.'))] ?? P.props).get(k) }, from: Record<string, Pack> = {}, more = (p: Pack) => { for (const k of Object.keys(p.meta.props)) { all.meta.props[k] = p.meta.props[k]; from[k] = p; } };
   const scene = new THREE.Scene(); const sun = new THREE.DirectionalLight('#ffd49a', 5.2), hemi = new THREE.HemisphereLight('#a9cbff', '#8f8c4e', 1.15), fill = new THREE.DirectionalLight('#dfe8ff', 0.95); fill.position.set(3, 14, 12);
   sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); const c = sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 110; c.layers.enable(SHADE); /* what only throws a shadow and is never seen itself */ sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.2; (sun.shadow as any).filterNode = softEdge(q.shadow); shadowFor(sh, sun, q.shadow); scene.add(sun, sun.target, hemi, fill);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), sh.sky()); sky.frustumCulled = false; sky.renderOrder = 3; /* last: from above you hardly ever see it */ const flora = new Flora(sh, P.flora, q.density, at[0], at[1], q.fine), loose = new Loose(sh, P.props, P.loot), pond = water(sh), still = props(sh, P.props), land = terrain(sh); scene.add(sky, land, pond, flora.group, still, loose.group);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), sh.sky()); sky.frustumCulled = false; sky.renderOrder = 3; /* last: from above you hardly ever see it */ const loose = new Loose(sh, P.props, P.loot), mats: Mats = { kit: sh.kit(), house: sh.kit(false, true), room: sh.kit(false, false, true), flag: sh.kit(true), leaf: sh.leaf(), water: sh.water(), ground: new Map() }, lands = new Map<LandId, Built>(); let now!: Built; scene.add(sky, loose.group);
+  /** show the region the rules are in. The first time it is built, which takes a moment: do it behind a dark screen */
+  const visit = (x: number, z: number) => {
+    let b = lands.get(land.id); if (!b) { const group = new THREE.Group(), out = land.inside, flora = out ? null : new Flora(sh, P.flora, land.id, q.density, x, z, q.fine), still = props(mats, all), ground = out ? null : terrain(sh, mats.ground), pond = land.pond ? water(mats.water, land.pond) : null; for (const o of [ground, pond, flora?.group, still]) if (o) group.add(o); for (const o of [...pave(mats.kit).children]) still.add(o); scene.add(group); lands.set(land.id, (b = { id: land.id, group, flora, still, land: ground, pond, fresh: true })); }
+    for (const o of lands.values()) o.group.visible = o === b; now = b; sky.visible = !land.inside; scene.background = land.inside ? DUSK : null; sh.setLamps(land.lamps ?? []); return b;
+  };
   const R = new THREE.Vector3(), Up = new THREE.Vector3(), t = new THREE.Vector3(); const axes = () => { R.crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIR).normalize(); Up.crossVectors(SUN_DIR, R).normalize(); }; axes(); const tex = 52 / q.shadow;
   /** tell the plants about the lamps. `up` stands in for the painted sky on open ground */
   const lamps = () => { const L = sh.U.lamp, put = (u: { value: THREE.Vector3 }, c: THREE.Color, k: number) => u.value.set(c.r, c.g, c.b).multiplyScalar(k); put(L.sun as any, sun.color, sun.intensity); put(L.fill as any, fill.color, fill.intensity); (L.fillDir.value as THREE.Vector3).copy(fill.position).normalize(); put(L.sky as any, hemi.color, hemi.intensity); put(L.earth as any, hemi.groundColor, hemi.intensity); }; lamps();
-  /** noon for playing, a low warm sun for the title and for making a character */
-  const evening = (on: boolean) => { const U = sh.U; SUN_DIR.set(...(on ? EVE : NOON)).normalize(); U.sunDir.value.copy(SUN_DIR); axes(); U.eve.value = on ? 1 : 0; (U.sun.value as THREE.Color).set(on ? '#ffb469' : '#ffd8a2'); (U.fogC.value as THREE.Color).set(on ? '#d9b3a4' : '#b4cdea'); (U.fogS.value as THREE.Color).set(on ? '#ffbe7a' : '#ffe2b4'); sun.color.set(on ? '#ffae62' : '#ffd49a'); sun.intensity = on ? 5.6 : 5.2; hemi.color.set(on ? '#c3b2d8' : '#a9cbff'); hemi.intensity = on ? 1.05 : 1.15; fill.color.set(on ? '#ffd9b8' : '#dfe8ff'); fill.intensity = on ? 1.1 : 0.95; lamps(); };
+  /** noon for playing, a low warm sun for the title and for making a character, daylight through the open side of a room */
+  let feel: Mood = 'noon'; const mood = (m: Mood) => { feel = m; const U = sh.U, on = m === 'evening'; if (m === 'inside') { SUN_DIR.set(0.34, 0.86, 0.52).normalize(); U.sunDir.value.copy(SUN_DIR); axes(); U.eve.value = 0; U.cloud.value = 0; (U.sun.value as THREE.Color).set('#ffd9a8'); (U.fogC.value as THREE.Color).set('#2a1c12'); (U.fogS.value as THREE.Color).set('#2a1c12'); sun.color.set('#ffe2ba'); sun.intensity = 1.5; hemi.color.set('#e6d8c0'); hemi.groundColor.set('#8a6a4c'); hemi.intensity = 1.9; fill.color.set('#ffdcb4'); fill.intensity = 0.7; scene.environmentIntensity = 0.2; lamps(); return; }
+    U.cloud.value = 0.36; hemi.groundColor.set('#8f8c4e'); scene.environmentIntensity = 0.32; SUN_DIR.set(...(on ? EVE : land.sun ?? NOON)).normalize(); U.sunDir.value.copy(SUN_DIR); axes(); U.eve.value = on ? 1 : 0; (U.sun.value as THREE.Color).set(on ? '#ffb469' : '#ffd8a2'); (U.fogC.value as THREE.Color).set(on ? '#d9b3a4' : '#b4cdea'); (U.fogS.value as THREE.Color).set(on ? '#ffbe7a' : '#ffe2b4'); sun.color.set(on ? '#ffae62' : '#ffd49a'); sun.intensity = on ? 5.6 : 5.2; hemi.color.set(on ? '#c3b2d8' : '#a9cbff'); hemi.intensity = on ? 1.05 : 1.15; fill.color.set(on ? '#ffd9b8' : '#dfe8ff'); fill.intensity = on ? 1.1 : 0.95; lamps(); };
   /** keep the shadow window on the action, snapped to whole texels so edges never crawl */
   const follow = (p: THREE.Vector3) => { t.copy(p); const a = Math.round(t.dot(R) / tex) * tex, b = Math.round(t.dot(Up) / tex) * tex, d = t.dot(SUN_DIR); t.set(0, 0, 0).addScaledVector(R, a).addScaledVector(Up, b).addScaledVector(SUN_DIR, d); sun.target.position.copy(t); sun.position.copy(t).addScaledVector(SUN_DIR, 55); };
+  const evening = (on: boolean) => mood(on ? 'evening' : 'noon');
   const makeProp = (k: string) => { const m = new THREE.Mesh(propGeo(P.props, k), sh.kit(k === 'banner')); m.castShadow = m.receiveShadow = true; return m; };
   /** draw one of every surface, wherever it is, so that nothing has to be set up later in the middle of a fight */
-  const warm = (on: boolean) => { const seen = new Set<unknown>(); for (const g of [land, still]) for (const m of g.children as THREE.Mesh[]) if (!on) m.frustumCulled = true; else if (!seen.has(m.material)) { seen.add(m.material); m.frustumCulled = false; } flora.warm(on); };
-  return { scene, sun, sky, flora, loose, still, pond, follow, makeProp, evening, warm };
+  const warm = (on: boolean) => { const seen = new Set<unknown>(); for (const g of [now.land, now.still]) for (const m of (g?.children ?? []) as THREE.Mesh[]) if (!on) m.frustumCulled = true; else if (!seen.has(m.material)) { seen.add(m.material); m.frustumCulled = false; } now.flora?.warm(on); now.fresh = false; };
+  return { scene, sun, sky, loose, follow, makeProp, evening, mood, get feel() { return feel; }, warm, visit, more, get now() { return now; }, get flora() { return now.flora; } };
 }
-void BOUNDS;

@@ -11,6 +11,7 @@ import { POWERS, TONE } from '../content/items';
 import { BAG_TEXT } from '../content/text/bag';
 import { ABILITY_TEXT, ARM_TEXT, LEVEL_TEXT, TREE_TEXT, YARD_TEXT } from '../content/text/skills';
 import { nameOf } from '../content/text/names';
+import { FIND_TEXT, FOLK_TEXT, TOWN_TEXT } from '../content/text/town';
 import { height, type PlaceId } from '../sim/field';
 import type { Ev, Fight } from '../sim/fight';
 import type { Item } from '../sim/gear';
@@ -68,13 +69,13 @@ export class Hud {
       this.left.liquid(dt, clamp(h.hp / h.max), 'health', h.heal > 0 ? 1 : h.hp / h.max < 0.28 ? 0.5 + 0.5 * Math.sin(this.time * 6) : 0); if (cls === 'warden') this.right.liquid(dt, h.power / 100, 'guard', G.banner ? 0.6 : 0, (ABILITIES[h.keys.r].need ?? 0) / 100); else if (cls === 'reaver') this.right.fire(dt, h.power / h.limit, h.blood / this.redTime(G), MOMENTUM.cut / 100); else this.right.notes(dt, Array.from({ length: G.most }, (_, i) => G.notes[i]?.pitch ?? null), h.choir > 0 ? 1 : 0);
       const n = `${Math.max(0, Math.ceil(h.hp))}|${cls === 'cantor' ? G.notes.length : Math.floor(h.power)}`; if (n !== this.hpN) { this.hpN = n; const [a, b] = n.split('|'); this.nums[0].textContent = a!; this.nums[1].textContent = b!; } this.keys(G, held); this.xp(G); this.top(dt, G);
       if ((this.slow -= dt) <= 0) { this.slow = 1 / 45; this.chart.round(this.round.getContext('2d')!, this.round.width, G, h.x, h.z, h.face, this.span, this.time); }
-      const at = G.place ? TEXT.place[G.place as PlaceId][0] : TEXT.region; if (at !== this.place) { this.place = at; q(this.root, '#round .name').textContent = at; } const left = G.packs.filter((p) => p.state !== 'done').length, t = `${TEXT.day(G.day)}. ${TEXT.left(left)}`; if (t !== this.task) { this.task = t; q(this.root, '#round p').textContent = t; }
+      const at = G.place ? TEXT.place[G.place as PlaceId][0] : TOWN_TEXT.land[G.at][0]; if (at !== this.place) { this.place = at; q(this.root, '#round .name').textContent = at; } const left = G.packs.filter((p) => p.state !== 'done').length, t = `${TEXT.day(G.day)}. ${TEXT.left(left)}`; if (t !== this.task) { this.task = t; q(this.root, '#round p').textContent = t; }
       if (this.cardT > 0 && (this.cardT -= dt) <= 0) { q(this.root, '#card').classList.remove('on'); const nx = this.queue.shift(); if (nx) setTimeout(() => this.card(...nx), 350); } if (this.toastT > 0 && (this.toastT -= dt) <= 0) q(this.root, '#toast').classList.remove('on'); this.offer(G); for (const g of this.got) if ((g.t -= dt) <= 0) { g.e.remove(); } else if (g.t < 0.4) g.e.classList.add('off'); this.got = this.got.filter((g) => g.t > 0);
     } this.draw(dt, G, cam, labels, held.names);
   }
   /** what F would do right now */
   private offer(G: Fight) {
-    const r = G.reach(), h = G.hero, p = q(this.root, '#prompt'), T = BAG_TEXT; let t = '', tone = ''; if (r?.k === 'loot') { const n = G.spoils.lying.filter((d) => d.item && G.spoils.near(d)).length; t = n > 1 ? T.things(n) : nameOf(r.d.item!); tone = TONE[r.d.item!.rare]; } else if (r?.k === 'chest') t = T.open; else if (r?.k === 'rack') t = YARD_TEXT.rack; else if (r && h.move !== 'rest') { const tired = G.tired(r.c.id); t = r.c.id === 'cart' ? (tired ? T.restHob : T.hob) : tired ? TEXT.rest : ''; }
+    const r = G.reach(), h = G.hero, p = q(this.root, '#prompt'), T = BAG_TEXT; let t = '', tone = ''; if (r?.k === 'loot') { const n = G.spoils.lying.filter((d) => d.item && G.spoils.near(d)).length; t = n > 1 ? T.things(n) : nameOf(r.d.item!); tone = TONE[r.d.item!.rare]; } else if (r?.k === 'chest') t = T.open; else if (r?.k === 'find') t = FIND_TEXT[r.f.what]; else if (r?.k === 'talk') t = TOWN_TEXT.talk(FOLK_TEXT[r.v.who].name); else if (r?.k === 'spot') t = r.s.id === 'board' ? TOWN_TEXT.board : TOWN_TEXT.box; else if (r?.k === 'rack') t = YARD_TEXT.rack; else if (r?.k === 'rest' && h.move !== 'rest') { const tired = G.tired(r.c.id); t = r.c.id === 'cart' ? (tired ? T.restHob : T.hob) : tired ? TEXT.rest : ''; }
     const k = `${t}|${tone}`; if (k === this.ask) return; this.ask = k; if (t) { const e = q(p, 'span'); e.textContent = t; e.style.color = tone; } p.classList.toggle('on', !!t);
   }
   private redTime(G: Fight) { return BLOOD.time * (G.hero.m.powers.has('redder') ? POWERS.redder.v : 1); }

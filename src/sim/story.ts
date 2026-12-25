@@ -1,0 +1,79 @@
+/** What you have been asked to do, what you have done, and who has moved into town because of it. No words: those are in content/text/town.ts. */
+import { FOLK, FOLK_IDS, JOB_GROW, JOBS, MEALS, QUEST_IDS, QUESTS, type FindId, type FolkId, type Goal, type Job, type MealId, type QuestId, type Spot } from '../content/town';
+import type { FoeKind } from '../content/moves';
+import type { StatId } from '../content/items';
+import { DRAUGHT } from '../content/town';
+import type { LandId, PlaceId } from './land';
+import { rng } from './math';
+
+export type Standing = { /** which goal */ g: number; /** how far with it */ n: number; /** which of several things you already have */ got: number[]; /** whoever kept it has been put down, so it lies there for the taking */ loose?: boolean };
+export type Notice = { i: number; n: number; paid?: boolean };
+export type Told = { at: Partial<Record<QuestId, Standing>>; done: QuestId[]; /** what you decided */ picks: Record<string, string>; /** what people have already told you */ heard: string[]; board: { day: number; list: Notice[] } | null; meal: MealId | null; /** the one the journal and the arrows follow */ follow: QuestId | null };
+/** something that happened in the field and may matter to somebody */
+export type News = { k: 'pack'; id: string } | { k: 'kill'; kind: FoeKind; elite: boolean } | { k: 'chest' } | { k: 'place'; id: PlaceId };
+export type Step = { id: QuestId; what: 'new' | 'count' | 'step' | 'done' } | { id: 'board'; what: 'count' | 'done'; n: number };
+/** a thing to pick up for somebody */
+export type Find = { quest: QuestId; what: FindId; n: number; x: number; z: number; ry: number };
+export const FRESH = (): Told => ({ at: { wages: { g: 0, n: 0, got: [] } }, done: [], picks: {}, heard: [], board: null, meal: null, follow: 'wages' });
+
+export class Story {
+  at: Told['at']; done: Set<QuestId>; picks: Record<string, string>; heard: Set<string>; board: Told['board']; meal: MealId | null; follow: QuestId | null; /** what just changed, for whoever shows it */ out: Step[] = [];
+  constructor(from?: Told, private seed = 7) { const t = from ?? FRESH(); this.at = structuredClone(t.at); this.done = new Set(t.done); this.picks = { ...t.picks }; this.heard = new Set(t.heard); this.board = t.board ? structuredClone(t.board) : null; this.meal = t.meal; this.follow = t.follow; }
+  get told(): Told { return { at: this.at, done: [...this.done], picks: this.picks, heard: [...this.heard], board: this.board, meal: this.meal, follow: this.follow }; }
+  /** the goal you are at, or null */
+  goal(q: QuestId): Goal | null { const s = this.at[q]; return s ? QUESTS[q].goals[s.g] ?? null : null; }
+  /** how much of the current goal there is to do */
+  most(q: QuestId): number { const g = this.goal(q); return !g || g.k === 'talk' ? 1 : g.k === 'find' ? g.at.length : g.k === 'packs' ? g.n : g.of.length; }
+  get open(): QuestId[] { return QUEST_IDS.filter((q) => this.at[q]); }
+  /** could somebody ask you for this now? */
+  free(q: QuestId) { const Q = QUESTS[q]; return !this.at[q] && !this.done.has(q) && (!Q.after || this.done.has(Q.after)); }
+  /** waiting for a word with this person */
+  back(who: FolkId): QuestId | null { return this.open.find((q) => { const g = this.goal(q); return g?.k === 'talk' && (g.who === who || g.or === who); }) ?? null; }
+
+  start(q: QuestId, seen?: ReadonlySet<PlaceId>) { if (!this.free(q)) return false; this.at[q] = { g: 0, n: 0, got: [] }; this.follow = q; this.out.push({ id: q, what: 'new' }); const g = this.goal(q); if (g?.k === 'places' && seen) for (const p of g.of) if (seen.has(p)) this.count(q, g.of.indexOf(p)); return true; }
+  /** one more towards the current goal. which = the number of the thing, so that nothing counts twice */
+  private count(q: QuestId, which?: number) { const s = this.at[q]!; if (which !== undefined) { if (s.got.includes(which)) return; s.got.push(which); } s.n++; if (s.n >= this.most(q)) this.next(q); else this.out.push({ id: q, what: 'count' }); }
+  /** on to the next goal. After the last one the quest waits to be finished by `finish` */
+  next(q: QuestId) { const s = this.at[q]; if (!s) return; s.g++; s.n = 0; s.got = []; delete s.loose; if (s.g >= QUESTS[q].goals.length) this.finish(q); else this.out.push({ id: q, what: 'step' }); }
+  private finish(q: QuestId) { delete this.at[q]; this.done.add(q); if (this.follow === q) this.follow = this.open[0] ?? null; this.out.push({ id: q, what: 'done' }); }
+
+  /** something happened */
+  note(e: News) {
+    for (const q of this.open) { const g = this.goal(q)!; if (g.k === 'find' && e.k === 'pack' && g.from === e.id) this.at[q]!.loose = true; if (g.k === 'packs' && e.k === 'pack') this.count(q); if (g.k === 'places' && e.k === 'place' && g.of.includes(e.id)) this.count(q, g.of.indexOf(e.id)); }
+    this.board?.list.forEach((b, n) => { const J = JOBS[b.i]!.job, most = Story.most(J); if (b.paid || b.n >= most) return; if ((J.k === 'kind' && e.k === 'kill' && e.kind === J.kind) || (J.k === 'chests' && e.k === 'chest') || (J.k === 'pack' && e.k === 'pack' && e.id === J.id) || (J.k === 'elite' && e.k === 'kill' && e.elite)) { b.n++; this.out.push({ id: 'board', what: b.n >= most ? 'done' : 'count', n }); } });
+  }
+  static most(j: Job) { return j.k === 'kind' || j.k === 'chests' ? j.n : 1; }
+  /** things lying about for you. down = the groups that are down today */
+  finds(land: LandId, down: (pack: string) => boolean): Find[] { if (land !== 'kingsacre') return []; const L: Find[] = []; for (const q of this.open) { const g = this.goal(q)!; if (g.k !== 'find' || (g.from && !this.at[q]!.loose && !down(g.from))) continue; g.at.forEach(([x, z, ry], n) => { if (!this.at[q]!.got.includes(n)) L.push({ quest: q, what: g.what, n, x, z, ry }); }); } return L; }
+  take(f: Find) { this.count(f.quest, f.n); }
+
+  // ------------------------------------------------------------------ the board
+  /** three jobs a day. Two from the same corner of the field would be dull */
+  post(day: number) { if (this.board?.day === day) return this.board; const r = rng(this.seed * 131 + day * 7717 + 5), pool = JOBS.map((_, i) => i), list: Notice[] = []; while (list.length < 3) { const [i] = pool.splice(Math.floor(r() * pool.length), 1); const k = JOBS[i!]!.job.k; if (list.filter((n) => JOBS[n.i]!.job.k === k).length >= (k === 'kind' || k === 'pack' ? 2 : 1)) continue; list.push({ i: i!, n: 0 }); } return (this.board = { day, list }); }
+  jobPay(i: number, day: number) { const j = JOBS[i]!, k = 1 + JOB_GROW * day; return { coins: Math.round(j.coins * k), xp: Math.round(j.xp * k) }; }
+  /** hand in what is finished. Returns the pay */
+  collect(n: number): { coins: number; xp: number } | null { const b = this.board?.list[n]; if (!b || b.paid || b.n < Story.most(JOBS[b.i]!.job)) return null; b.paid = true; return this.jobPay(b.i, this.board!.day); }
+  get due() { return this.board?.list.filter((b) => !b.paid && b.n >= Story.most(JOBS[b.i]!.job)).length ?? 0; }
+
+  // ------------------------------------------------------------------ people
+  /** where somebody is today, or null */
+  spot(who: FolkId): Spot | null { return FOLK[who].spots.find((s) => (!s.after || this.done.has(s.after)) && (!s.pick || this.picks[s.pick[0]] === s.pick[1])) ?? null; }
+  here(land: LandId): [FolkId, Spot][] { return FOLK_IDS.flatMap((w) => { const s = this.spot(w); return s?.land === land ? [[w, s] as [FolkId, Spot]] : []; }); }
+  /** a sign over somebody's head: they have something for you, or wait for you */
+  sign(who: FolkId): 'new' | 'back' | null { return this.back(who) ? 'back' : QUEST_IDS.some((q) => QUESTS[q].who === who && this.free(q)) ? 'new' : null; }
+
+  // ------------------------------------------------------------------ what it does for you
+  /** what a meal and Grete's draught add to your stats */
+  extra(lvl: number): [StatId, number][] { const L: [StatId, number][] = []; if (this.meal) { const [s, a, b] = MEALS[this.meal].gives; L.push([s, Math.round(a + b * (lvl - 1))]); } if (this.done.has('wax')) L.push(['flask', DRAUGHT]); return L; }
+  mealCost(m: MealId) { return this.picks.lute === 'berta' ? 0 : MEALS[m].cost; }
+  dawn() { this.meal = null; }
+}
+
+const list = <T extends string>(x: unknown, ok: readonly T[]): T[] => [...new Set((Array.isArray(x) ? x : []).filter((q): q is T => ok.includes(q as T)))];
+/** makes sense of what a file says. Anything unknown is left out, and the first quest is always there or done */
+export function checkTold(x: any): Told {
+  const f = FRESH(); if (!x || typeof x !== 'object') return f; const done = list(x.done, QUEST_IDS), at: Told['at'] = {};
+  for (const q of QUEST_IDS) { const s = x.at?.[q], G = QUESTS[q].goals; if (done.includes(q) || !s || !Number.isInteger(s.g) || s.g < 0 || s.g >= G.length) continue; const g = G[s.g]!, most = g.k === 'talk' ? 1 : g.k === 'find' ? g.at.length : g.k === 'packs' ? g.n : g.of.length, got = (Array.isArray(s.got) ? s.got : []).filter((n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < most) as number[]; at[q] = { g: s.g, n: g.k === 'find' || g.k === 'places' ? new Set(got).size : Math.max(0, Math.min(most - 1, Math.round(Number(s.n) || 0))), got: [...new Set(got)], ...(s.loose === true && g.k === 'find' ? { loose: true } : {}) }; }
+  if (!done.includes('wages') && !at.wages) at.wages = f.at.wages; const picks: Record<string, string> = {}; for (const [k, v] of Object.entries(x.picks ?? {})) if ((QUEST_IDS as string[]).includes(k) && typeof v === 'string') picks[k] = v; const b = x.board;
+  return { at, done, picks, heard: (Array.isArray(x.heard) ? x.heard : []).filter((h: unknown): h is string => typeof h === 'string').slice(0, 200), board: b && Number.isInteger(b.day) && Array.isArray(b.list) ? { day: b.day, list: b.list.filter((n: any) => Number.isInteger(n?.i) && JOBS[n.i]).slice(0, 3).map((n: any) => ({ i: n.i, n: Math.max(0, Math.min(Story.most(JOBS[n.i]!.job), Math.round(Number(n.n) || 0))), ...(n.paid === true ? { paid: true } : {}) })) } : null, meal: x.meal in MEALS ? x.meal : null, follow: at[x.follow as QuestId] ? x.follow : ((Object.keys(at)[0] as QuestId) ?? null) };
+}
