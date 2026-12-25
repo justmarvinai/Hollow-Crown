@@ -12,8 +12,8 @@ export type Doing = 'stand' | 'write' | 'cross' | 'hammer' | 'trunk' | 'fold' | 
 export type Spot = { land: LandId; x: number; z: number; face: number; doing: Doing; /** which way they look when you come, instead of turning round */ still?: boolean };
 /** where they are. The first spot whose condition holds counts; none = not in town. `after` = a quest that is done, `from` = one that has at least been taken */
 export const FOLK: Record<FolkId, { spots: (Spot & { after?: QuestId; pick?: [QuestId, string] })[]; /** only says a line in passing */ passing?: boolean }> = {
-  crewe: { spots: [{ land: 'cross', x: 24.55, z: -9.05, face: -0.12, doing: 'write' }] },
-  harm: { spots: [{ land: 'cross', x: 13.2, z: -13.25, face: 0.3, doing: 'hammer', after: 'hammer' }, { land: 'cross', x: 14.9, z: -11.3, face: 0.1, doing: 'cross' }] },
+  crewe: { spots: [{ land: 'cross', x: 24.5, z: -8.98, face: -0.12, doing: 'write' }] },
+  harm: { spots: [{ land: 'cross', x: 13.3, z: -13.15, face: 0.38, doing: 'hammer', after: 'hammer' }, { land: 'cross', x: 14.9, z: -11.3, face: 0.1, doing: 'cross' }] },
   nell: { spots: [{ land: 'cross', x: -21.7, z: 2.2, face: 0.5, doing: 'fold', after: 'cloth' }, { land: 'cross', x: -4.7, z: -29.9, face: 0.7, doing: 'trunk' }] },
   grete: { spots: [{ land: 'cross', x: -21.85, z: 10.8, face: 0.35, doing: 'grind' }] },
   jost: { spots: [{ land: 'cross', x: 6.95, z: 5.45, face: -0.3, doing: 'point' }] },
@@ -24,7 +24,7 @@ export const FOLK: Record<FolkId, { spots: (Spot & { after?: QuestId; pick?: [Qu
   rolf: { spots: [{ land: 'horse', x: -2.35, z: -3.45, face: 0.75, doing: 'lute', after: 'lute', pick: ['lute', 'rolf'] }, { land: 'horse', x: -2.35, z: -3.45, face: 0.75, doing: 'sit' }] },
   peck: { spots: [{ land: 'horse', x: 5.2, z: 0.96, face: -0.57, doing: 'drink' }] },
   clem: { spots: [{ land: 'cross', x: -5.6, z: 8.9, face: 0.6, doing: 'sweep' }], passing: true },
-  sib: { spots: [{ land: 'cross', x: -7.4, z: 21.4, face: 0.1, doing: 'wash' }], passing: true },
+  sib: { spots: [{ land: 'cross', x: -7.75, z: 20.55, face: 0.1, doing: 'wash' }], passing: true },
   edda: { spots: [{ land: 'cross', x: 12.3, z: 6.6, face: 1.0, doing: 'bucket' }], passing: true },
   tam: { spots: [{ land: 'horse', x: -0.7, z: 0.42, face: 1.77, doing: 'drink' }], passing: true },
 };

@@ -65,7 +65,7 @@ class Piece:
         v, f, _, _ = measure.marching_cubes(d, 0, spacing=(s.vox,) * 3); v = v + A(*[a[0] for a in ax])
         if getattr(s, 'solo', False):         # drop crumbs that came loose
             from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-            _, lab = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(len(v),) * 2), directed=False); big = np.bincount(lab)[lab[f[:, 0]]] > .03 * len(v); f = f[big]; u, f = np.unique(f, return_inverse=True); v, f = v[u], f.reshape(-1, 3)
+            _, lab = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(len(v),) * 2), directed=False); big = np.bincount(lab)[lab[f[:, 0]]] > (.03 if s.solo is True else s.solo) * len(v); f = f[big]; u, f = np.unique(f, return_inverse=True); v, f = v[u], f.reshape(-1, 3)
         if len(f) > s.tris: v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int32), 1 - s.tris / len(f), agg=5)
         v = v.astype(float)
         for _ in range(3): v -= s.grad(s.fn, v, s.vox * .5) * np.clip(s.fn(v), -s.vox, s.vox)[:, None]   # back onto the true surface
@@ -135,7 +135,9 @@ def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True,
     V, F, N, pid, o = [], [], [], [], 0
     for k, p in enumerate(pieces): V.append(p.v); F.append(p.f + o); N.append(p.n); pid.append(np.full(len(p.f), k)); o += len(p.v)
     V, F, N, pid = np.concatenate(V), np.concatenate(F), np.concatenate(N), np.concatenate(pid); Q = np.concatenate([p.q for p in pieces]); say(len(F), 'triangles sculpted')
-    g = dict(v=V, f=F, n=N); bake_ao(g, dist=.25, samples=24, ground=False); cull = np.array([p.cull for p in pieces])[pid]; keep = ~((g['ao'][F].max(1) < .012) & cull); F, pid = F[keep], pid[keep]; say(len(F), 'kept')
+    g = dict(v=V, f=F, n=N); bake_ao(g, dist=.25, samples=24, ground=False); gh = np.array([getattr(p, 'ghost', False) for p in pieces])[pid]
+    if gh.any(): g2 = dict(v=V, f=F[~gh], n=N); bake_ao(g2, dist=.25, samples=24, ground=False); own = np.zeros(len(V), bool); own[F[gh].ravel()] = True; g['ao'] = np.where(own, g['ao'], g2['ao'])  # somebody may go without these pieces, so what lies under them must be whole and lit
+    cull = np.array([p.cull for p in pieces])[pid]; keep = ~((g['ao'][F].max(1) < .012) & cull); F, pid = F[keep], pid[keep]; say(len(F), 'kept')
     dens = np.array([p.density for p in pieces]); vd = np.ones(len(V)); vd[F.ravel()] = np.repeat(dens[pid], 3)
     vm, idx, uv = [], [], []; at = xatlas.Atlas(); cnt = []
     for k in range(len(pieces)):
@@ -172,6 +174,8 @@ def forge(name, pieces, bones, out, size=1024, meta=None, ao_dist=.45, log=True,
     wt = wt[vm]; top = np.argsort(-wt, 1)[:, :4]; tw = np.take_along_axis(wt, top, 1); tw /= tw.sum(1, keepdims=True); tb = np.round(tw * 255).astype(int); tb[:, 0] += 255 - tb.sum(1)
     uv = mend(uv, idx, v, n, size)
     if origin is not None: v = v - origin
+    if any(getattr(p, 'group', None) for p in pieces):                  # pieces of one group stand together, so the game can leave a hat or an apron out
+        g = np.array([getattr(p, 'group', None) or 'main' for p in pieces])[fid]; at_ = np.r_[0, np.flatnonzero(g[1:] != g[:-1]) + 1, len(g)]; meta = dict(meta or {}, regions={str(g[a]): [int(a * 3), int((b - a) * 3)] for a, b in zip(at_, at_[1:])})
     pack(f'{out}/{name}.bin', dict(bones=[dict(n=b[0], p=ix.get(b[1], -1), t=[round(float(x), 5) for x in b[2]]) for b in bones], tris=len(idx), **(meta or {})),
          pos=v.astype(np.float32), nor=(np.clip(np.column_stack([n, 0 * n[:, 0]]), -1, 1) * 127).round().astype(np.int8), uv=(np.clip(uv, 0, 1) * 65535).round().astype(np.uint16), si=top.astype(np.uint8), sw=tb.astype(np.uint8), idx=idx.astype(np.uint16 if len(v) < 65536 else np.uint32))
     say('done', os.path.getsize(f'{out}/{name}.bin') // 1024, 'KB mesh,', sum(os.path.getsize(f'{out}/{name}_{k}.avif') for k in 'cnm') // 1024, 'KB textures')

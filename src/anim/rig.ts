@@ -17,7 +17,7 @@ export const NCH = 27;
 export type Pose = Float64Array;
 export type Foot = { p: V; yaw: number; pitch: number; toe: number };   // p = ankle projected to the sole; pitch + = heel up; toe = how much toes stay flat
 /** edge = direction of the cutting edge in the bind pose; edge2 = the same for a second weapon in the left hand. tip = how far the weapon reaches from the hand. shield = the left hand carries something that has a front. level = held flat like a crossbow: the edge always looks at the ground. butt = how far it reaches behind the hand */
-export type Hold = { edge: V; tip: number; shield: boolean; edge2?: V; level?: boolean; butt?: number };
+export type Hold = { edge: V; tip: number; shield: boolean; edge2?: V; level?: boolean; butt?: number; /** townspeople: how closed each hand is (right, left), and whether there is something in it */ close?: [number, number]; has?: [boolean, boolean] };
 
 const EL: V = [0.819, 0.573, 0], ZF: V = [0, 0, 1], DEG = Math.PI / 180;
 /** how far each finger bends at its three joints, in degrees, round a handle and at rest */
@@ -72,7 +72,7 @@ export class Skeleton {
     if (g > 0) { // both hands on one shaft. The second hand has to reach it, so the whole weapon comes closer when it can't
       const sL = this.point('chest', this.bind('armL')); for (let i = 0; i < 2; i++) { on = mad(gR, blade, c('gd') * this.size); const sd = norm(sub(on, sL)); hq2 = frame(ZF, [0.573, -0.819, 0], blade, lev ? perp([0, -1, 0], blade, ahead) : perp(sd, blade)); const w = sub(sub(on, rot(hq2, sub(this.bind('gripL'), this.bind('handL')))), sL), l = len(w), over = l - (this.arm1 + this.arm2) * 1.02; if (over <= 0) break; gR = mad(gR, w, (-over / l) * g); } on = mad(gR, blade, c('gd') * this.size); blade = this.clear(blade, root[1], gR); }
     let e0 = perp(this.edge, blade); const fore0 = norm(sub(gR, add(this.point('chest', this.bind('armR')), rot(F, [-0.1, -0.22, -0.05])))); const nat = perp(fore0, blade, e0); e0 = edgeHint ? perp(mix(nat, edgeHint, Math.min(1, len(edgeHint))), blade, e0) : nat; this.edge = perp(mix(this.edge, e0, 1 - Math.exp(-26 * dt)), blade, e0);
-    const hr = frame(ZF, this.hold.edge, blade, lev ? perp(down, blade, ahead) : this.edge); this.arm('R', gR, hr, c('rs'), F, dt, this.armed ? 1 : 0);
+    const hr = frame(ZF, this.hold.edge, blade, lev ? perp(down, blade, ahead) : this.edge); const has = this.hold.has; this.arm('R', gR, hr, c('rs'), F, dt, has ? +has[0] : this.armed ? 1 : 0);
     let gL = mad(piv, dirW(c('la'), c('le')), c('lr') * far), nl = dirW(c('na'), c('ne')); if (this.hold.edge2) nl = this.clear(nl, root[1], gL, 'L', yaw, dt); const up = perp(rot(xq, [Math.sin(c('nr')), Math.cos(c('nr')), 0]), nl, [0, 0, 1]); let hl = frame(EL, ZF, nl, up);
     if (this.hold.edge2) { // a second weapon: N is where it points, its edge leads the swing
       const f1 = norm(sub(gL, add(this.point('chest', this.bind('armL')), rot(F, [0.1, -0.22, -0.05])))), n1 = perp(f1, nl, this.edgeL), w = edgeHintL ? perp(mix(n1, edgeHintL, Math.min(1, len(edgeHintL))), nl, this.edgeL) : n1; this.edgeL = perp(mix(this.edgeL, w, 1 - Math.exp(-26 * dt)), nl, w); hl = frame(ZF, this.hold.edge2, nl, lev ? perp(down, nl, ahead) : this.edgeL); }
@@ -81,7 +81,7 @@ export class Skeleton {
       this.rest += ((this.armed ? 0 : 1) - this.rest) * (1 - Math.exp(-7 * dt)); const k = this.rest, w = k * k * (3 - 2 * k); if (k > 0.002) { const cq = this.rotOf('chest'); for (const s of ['R', 'L'] as const) {
         const sg = s === 'L' ? 1 : -1, sh = this.point('chest', this.bind('arm' + s)), dn = norm(rot(nlerp(F, cq, 0.35), [sg * 0.2, -1, 0.07])), a0 = norm(sub(this.bind('hand' + s), this.bind('arm' + s))), hq0 = qmul(frameTo(rot(F, a0), dn), F), g0 = add(mad(sh, dn, (this.arm1 + this.arm2) * 0.965), rot(hq0, sub(this.bind('grip' + s), this.bind('hand' + s)))); if (s === 'R') this.arm('R', mix(gR, g0, w), nlerp(hr, hq0, w), c('rs') * (1 - w), F, 0, 0); else { gL = mix(gL, g0, w); hl = nlerp(hl, hq0, w); } } }
     }
-    const both = this.armed ? (this.hold.shield || this.hold.edge2 ? 1 : g) : 0; this.arm('L', gL, hl, c('ls') * (1 - this.rest), F, dt, both); this.want = [this.armed ? 1 : 0, both]; this.hands(dt); this.leg('L', L, pq); this.leg('R', R, pq); Object.assign(this.bend, this.now);
+    const both = has ? Math.max(+has[1], g) : this.armed ? (this.hold.shield || this.hold.edge2 ? 1 : g) : 0; this.arm('L', gL, hl, c('ls') * (1 - this.rest), F, dt, both); this.want = this.hold.close ? [this.hold.close[0], Math.max(this.hold.close[1], g)] : [this.armed ? 1 : 0, both]; this.hands(dt); this.leg('L', L, pq); this.leg('R', R, pq); Object.assign(this.bend, this.now);
   }
   /** how far each hand has rolled round the handle, and how much of that it holds on to */
   private roll = { L: 0, R: 0 };

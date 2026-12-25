@@ -203,7 +203,7 @@ class Sculpt:
         m, b = unpack(path); names = [x['n'] for x in m['bones']]; use = np.unique(b['si'][b['sw'] > 0]) if not parts else np.arange(len(names)); m = {k: v for k, v in m.items() if k != 'buffers'}
         if not parts: lut = np.zeros(len(names), np.uint8); lut[use] = np.arange(len(use)); b['si'] = lut[b['si']] * (b['sw'] > 0); m['bones'] = [dict(n=names[i], p=-1, t=m['bones'][i]['t']) for i in use]
         else:
-            t = b['idx'].reshape(-1, 3); r = s.region(b['pos'].reshape(-1, 3)[t].mean(1).astype(float)); o = np.argsort(r, kind='stable'); b['idx'] = t[o].ravel(); n = np.bincount(r, minlength=len(REGIONS)); at = np.r_[0, np.cumsum(n)]; m['regions'] = {k: [int(at[i] * 3), int(n[i] * 3)] for i, k in enumerate(REGIONS)}; s.fitting(m)
+            t = b['idx'].reshape(-1, 3); r = s.region(b['pos'].reshape(-1, 3)[t].mean(1).astype(float)); leg = np.array([n.startswith(('thigh', 'pelvis', 'shin')) for n in names])[b['si'].reshape(-1, 4)[t[:, 0], 0]]; r[leg & np.isin(r, [REGIONS.index(k) for k in ('shoulder', 'upper', 'fore', 'wrist', 'palm', 'finger')])] = REGIONS.index('hips'); o = np.argsort(r, kind='stable'); b['idx'] = t[o].ravel(); n = np.bincount(r, minlength=len(REGIONS)); at = np.r_[0, np.cumsum(n)]; m['regions'] = {k: [int(at[i] * 3), int(n[i] * 3)] for i, k in enumerate(REGIONS)}; s.fitting(m)
         pack(path, dict(m, **meta), **b); return m
 
     def fitting(s, m):

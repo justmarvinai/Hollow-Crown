@@ -16,6 +16,7 @@ import type { Stage } from '../render/stage';
 import { react } from './events';
 import { Lively } from './lively';
 import type { Settings } from './settings';
+import { Villagers } from './villagers';
 import { BARE, LOOPS, TOUCH } from './touch';
 
 const D = Math.PI / 180, RED: Col = [1.0, 0.07, 0.025]; export const STEEL: Col = [0.86, 0.93, 1.05], GILT: Col = [1.15, 0.86, 0.42], TEAL: Col = [0.35, 0.95, 0.85], EMBER: Col = [1.25, 0.5, 0.2];
@@ -26,12 +27,12 @@ export type Label = { x: number; y: number; z: number; text: string; age: number
 const TIP: Record<FoeKind, [number, number]> = { harvester: [1.12, 0.45], levy: [1.45, 0.45], birdscarer: [0.5, 0.3], binder: [0.4, 0.2], thresher: [1.1, 0.5] };
 
 export class Show {
-  hero!: Actor; cls: Cls = 'warden'; /** the weapon type in the picture */ arm: ArmId = 'shield'; folk = new Map<number, Folk>(); fx: Effects; live: Lively; labels: Label[] = []; private trail = new Trail(STEEL, 1.2, 0.15); private trail2 = new Trail(STEEL, 1.2, 0.12); flash = 0; private glint = 0; time = 0; heat = 0; private pos = new THREE.Vector3(); private look = new THREE.Vector3(); private trauma = 0; private kick: V = [0, 0, 0]; zoomKick = 0; private zoom = 1; gust = 0; wind: V = [1.4, 0, 0.5]; heroP: V = [0, 0, 0]; slow = 0; private started = false; private stepGap = 0; /** a held blow was let go: which one was already heard */ private heard = -1; private hum: (() => void) | void = undefined; private beat = 0; private ease = 0; shock = -1; /** camera for the title and the creation page */ stageCam: { from: V; at: V; fov: number } | null = null;
-  constructor(readonly st: Stage, readonly snd: Sound, readonly set: Settings, public g: Fight) { this.fx = new Effects(st.shade); st.world.scene.add(this.fx.group); this.live = new Lively(this); this.dress(); }
+  hero!: Actor; cls: Cls = 'warden'; /** the weapon type in the picture */ arm: ArmId = 'shield'; folk = new Map<number, Folk>(); fx: Effects; live: Lively; /** the people of the town */ town: Villagers; labels: Label[] = []; private trail = new Trail(STEEL, 1.2, 0.15); private trail2 = new Trail(STEEL, 1.2, 0.12); flash = 0; private glint = 0; time = 0; heat = 0; private pos = new THREE.Vector3(); private look = new THREE.Vector3(); private trauma = 0; private kick: V = [0, 0, 0]; zoomKick = 0; private zoom = 1; gust = 0; wind: V = [1.4, 0, 0.5]; heroP: V = [0, 0, 0]; slow = 0; private started = false; private stepGap = 0; /** a held blow was let go: which one was already heard */ private heard = -1; private hum: (() => void) | void = undefined; private beat = 0; private ease = 0; shock = -1; /** camera for the title and the creation page */ stageCam: { from: V; at: V; fov: number } | null = null;
+  constructor(readonly st: Stage, readonly snd: Sound, readonly set: Settings, public g: Fight) { this.fx = new Effects(st.shade); st.world.scene.add(this.fx.group); this.live = new Lively(this); this.town = new Villagers(this); this.dress(); }
   /** a new hero stepped in, or the old one changed clothes */
   dress() { const L = this.st.hero.look; this.cls = L.cls; this.arm = this.st.hero.arm; this.hero = makeActor(L.cls, this.st.hero.crowd.rig, 0, TALL[L.tall] ?? 1, this.arm); this.hero.stepped = (_s, p, v) => this.footfall(p, v, true); this.trail.prev = this.trail2.prev = null; }
   /** forget everything about the last fight */
-  begin(g: Fight) { this.g = g; for (const q of this.folk.values()) this.fx.drop(q.trail); this.folk.clear(); this.fx.clear(); this.labels = []; this.live.reset(); this.started = false; this.heat = 0; this.dress(); }
+  begin(g: Fight) { this.g = g; for (const q of this.folk.values()) this.fx.drop(q.trail); this.folk.clear(); this.fx.clear(); this.labels = []; this.live.reset(); this.town.clear(); this.started = false; this.heat = 0; this.dress(); }
   ground = (x: number, z: number) => height(x, z);
   soft(x: number, z: number) { return wornD(x, z) > 1.5; }
   private footfall(p: V, v: number, hero: boolean) {
@@ -55,7 +56,7 @@ export class Show {
       const angry = f.mad > 0 ? 1 : f.state === 'attack' && !f.hitDone ? 0.7 : f.state === 'work' || f.state === 'dizzy' || f.state === 'sleep' ? 0 : 0.35, binds = f.move === 'bind' ? 0.8 : 0; C.fx.set([q.flash * this.set.flash, q.gone, Math.max(angry, binds), 1], r * 4);
       const p = q.a.hips, big = f.kind === 'thresher' ? 1.7 : 1; if (f.alive && f.state !== 'down') this.bend(w.x, w.z, f.vx, f.vz, 0.3 * big, dt); else if (p[1] - height(p[0], p[2]) < 0.5) { st.marks.press(p[0], p[2], 0.55 * big, 0.9, 0, 0, 0.12); if (f.fall && q.landed !== f.fall.id) { q.landed = f.fall.id; const g: V = [p[0], height(p[0], p[2]) + 0.08, p[2]]; this.snd.play('fall', { v: 0.55 * big, x: p[0], z: p[2], vary: 0.12 }); if (big > 1) this.shake(0.5); this.fx.dust(g, 5 * big, 0.5 * big, 1.7, [0, 0, 0], 0.32); if (this.soft(p[0], p[2])) this.fx.scraps(g, [0, 0.5, 0], 6, barley(p[0], p[2]) > 0.5 ? 'barley' : 'grass', 2, 1, 1.5); } } if (q.gone > 0 && q.gone < 0.9) this.unravel(q, dt); this.foeBlade(q, f, dt); this.telegraph(q, f); if (f.awake && Math.hypot(f.x - h.x, f.z - h.z) < 14) near += f.def.elite ? 4 : 1;
     }
-    for (const [id, q] of this.folk) if (!seen.has(id)) { this.fx.drop(q.trail); if (q.tele >= 0) this.fade(q); this.folk.delete(id); } for (const n of Object.keys(rows) as FoeKind[]) st.crowds[n]?.flush(rows[n]); this.heat = damp(this.heat, h.dead ? 0 : clamp(near / 3), near ? 1.4 : 0.35, dt); this.live.frame(dt, k); this.fx.update(dt, this.wind[0], this.wind[2]); for (const l of this.labels) l.age += dt; this.labels = this.labels.filter((l) => l.age < 0.95); this.snd.hx = v.x; this.snd.hz = v.z; this.snd.beds(this.heat, this.gust, pondD(v.x, v.z)); this.camera(dt, v, aim);
+    for (const [id, q] of this.folk) if (!seen.has(id)) { this.fx.drop(q.trail); if (q.tele >= 0) this.fade(q); this.folk.delete(id); } for (const n of Object.keys(rows) as FoeKind[]) st.crowds[n]?.flush(rows[n]); this.town.frame(dt, k, this.heroP, this.warming); this.heat = damp(this.heat, h.dead ? 0 : clamp(near / 3), near ? 1.4 : 0.35, dt); this.live.frame(dt, k); this.fx.update(dt, this.wind[0], this.wind[2]); for (const l of this.labels) l.age += dt; this.labels = this.labels.filter((l) => l.age < 0.95); this.snd.hx = v.x; this.snd.hz = v.z; this.snd.beds(this.heat, this.gust, pondD(v.x, v.z)); this.camera(dt, v, aim);
     const low = h.hp / h.max < 0.28 && !h.dead; st.post.hurt.value = this.stageCam ? 0 : damp(st.post.hurt.value, h.dead ? 0.5 : low ? 0.2 + 0.07 * Math.sin(this.time * 5) : 0, 3.2, dt);
   }
   private bend(x: number, z: number, vx: number, vz: number, r: number, dt: number) { void dt; const s = Math.hypot(vx, vz); this.st.marks.press(x, z, r, 0.62 + Math.min(0.3, s * 0.05), vx * 0.16, vz * 0.16); if (s > 1.2 && barley(x, z) > 0.4 && Math.random() < 0.25) this.fx.scraps([x, height(x, z) + 0.8, z], [vx * 0.08, 0, vz * 0.08], 1, 'barley', 1.5, 1, 1); }
@@ -121,14 +122,16 @@ export class Show {
     this.trauma = Math.max(0, this.trauma - dt * 2.1); const decay = Math.exp(-9 * dt); this.kick = [this.kick[0] * decay, this.kick[1] * decay, this.kick[2] * decay]; this.zoomKick *= Math.exp(-5 * dt); const load = this.holding() ? h.charge * 0.05 : 0; this.zoom = damp(this.zoom, this.set.zoom * (1 - load) * (elite ? 1.12 : 1) * (1 - 0.07 * calm), elite || calm ? 2 : 7, dt); const q = this.trauma ** 2, t = this.time * 31, n = (i: number) => Math.sin(t * (1 + i * 0.17) + i * 2.1) * 0.6 + Math.sin(t * 1.9 + i * 5.3) * 0.4; const k = this.zoom * (1 - this.zoomKick) * 15.4, up = (land.view ?? 52.5) * D; const off = new THREE.Vector3(0, Math.sin(up) * k, Math.cos(up) * k); this.pos.copy(this.look).add(off); st.cam.position.set(this.pos.x + this.kick[0] + n(0) * q * 0.3, this.pos.y + this.kick[1] + n(1) * q * 0.26, this.pos.z + this.kick[2] + n(2) * q * 0.26); st.cam.lookAt(this.look.x + this.kick[0] * 0.8, this.look.y + this.kick[1] * 0.5, this.look.z + this.kick[2] * 0.8); st.cam.rotateZ(n(3) * q * 0.02); st.post.flash.value = damp(st.post.flash.value, 0, 14, dt);
   }
   /** draw every kind of thing once behind the loading screen, so nothing stutters the first time it appears in a fight */
+  private warming = false;
   async warm() {
+    this.warming = true;
     const h = this.g.hero, p = this.at(h.x, h.z), o = { life: 9, prog: 0.5, alpha: 0.5, col: STEEL, id: -99 }, size = this.st.scale; this.st.world.warm(true); for (let n = 0; n < 3; n++) {
       this.st.scale = n === 1 ? 0.87 : size; // the way it is drawn when it has to be fast needs setting up as well
 
       this.frame(1 / 60, 1, [h.x + 2, 0, h.z + 2], false); (Object.keys(this.st.crowds) as FoeKind[]).forEach((k, i) => { const L = this.st.crowds[k], a = makeActor(k, this.st.rigs[k], 1); a.update(1 / 60, { x: h.x - 3 + i * 1.5, y: p[1] - 1, z: h.z - 2, vx: 0, vz: 0, face: 0, look: null, move: null, t: 0, seq: 0, frozen: false, fall: null }, this.ground, this.wind); a.sk.write(L.palette, 0); L.flush(1); }); this.live.warm(h.x, h.z);
       this.fx.scraps(p, [0, 1, 0], 3, 'straw', 1); this.fx.dust(p, 2, 0.5, 1); this.fx.sparks(p, [0, 1, 0], 3, 4); this.fx.star(p, 1, 1, STEEL, 0.2); this.fx.ring(p, 1, 1, STEEL, 0.2); for (let k = 0; k < 4; k++) this.fx.decals.arc(h.x, h.z, 0, 1, 2, { ...o, kind: k }); this.trail.prev = null; for (let i = 0; i < 4; i++) this.fx.track(this.trail, p, [p[0] + Math.sin(i), p[1], p[2] + Math.cos(i)], [p[0] + 2 * Math.sin(i), p[1], p[2] + 2 * Math.cos(i)], true, 1 / 60); this.fx.update(1 / 60, 0, 0);
       this.st.render(this.focus(), 1 / 60); await new Promise((r) => requestAnimationFrame(r));
-    } this.st.scale = size; this.st.world.warm(false); this.live.reset(); this.fx.clear(); this.trail.pts.length = 0; this.trail.prev = null;
+    } this.warming = false; this.st.scale = size; this.st.world.warm(false); this.live.reset(); this.fx.clear(); this.trail.pts.length = 0; this.trail.prev = null;
   }
   snapCamera() { this.started = false; }
   focus() { return new THREE.Vector3(this.heroP[0], this.heroP[1] + 0.9, this.heroP[2] - 1.5); }
