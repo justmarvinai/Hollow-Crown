@@ -3,7 +3,7 @@ import { CHARMS, KINDS, WEAPONS, type Rarity, type SetId } from '../content/item
 import type { Item } from '../sim/gear';
 import { sky } from './art';
 
-const SETS: SetId[] = ['warden', 'cantor', 'reaver', 'tithe', 'carter', 'gleaner'], PIECES = KINDS.filter((k) => k !== 'weapon' && k !== 'charm');
+const SETS: SetId[] = ['warden', 'cantor', 'reaver', 'harrier', 'tithe', 'carter', 'gleaner'], PIECES = KINDS.filter((k) => k !== 'weapon' && k !== 'charm');
 const ORDER = [...SETS.flatMap((s) => PIECES.map((p) => `${s}.${p}`)), ...Object.keys(WEAPONS), ...Object.keys(CHARMS), 'sack', 'coins'], AT = new Map(ORDER.map((n, i) => [n, i])), ROWS = Math.ceil(ORDER.length / 8);
 export const icon = (base: string) => { const i = AT.get(base) ?? 0, e = document.createElement('i'); e.className = 'icon'; e.style.cssText = `background-image:${sky('items')};background-size:800% ${ROWS * 100}%;background-position:${((i % 8) / 7) * 100}% ${(Math.floor(i / 8) / (ROWS - 1)) * 100}%`; return e; };
 export type Mark = 'up' | 'down' | 'lock' | 'junk' | 'new';

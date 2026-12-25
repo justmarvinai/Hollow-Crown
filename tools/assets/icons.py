@@ -1,14 +1,14 @@
 """Pictures of everything you can own, taken from the models the hero really wears.
 
 python icons.py [name …] [out=folder]   renders each one (all of them take about two minutes) and puts the sheet together: assets/ui/items.avif
-The order is the order in src/ui/icons.ts: six sets of five pieces, twenty-one weapons, eight charms, then the sealed sack and a handful of coins.
+The order is the order in src/ui/icons.ts: seven sets of five pieces, twenty-six weapons, eight charms, then the sealed sack and a handful of coins.
 """
 import os, re, sys, json, gzip, struct
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); PEOPLE = os.path.join(HERE, '../../assets/people'); WORLD = os.path.join(HERE, '../../assets/world')
-SETS, PIECES = ['warden', 'cantor', 'reaver', 'tithe', 'carter', 'gleaner'], ['helm', 'chest', 'hands', 'legs', 'boots']; CELL, COLS = 176, 8
+SETS, PIECES = ['warden', 'cantor', 'reaver', 'harrier', 'tithe', 'carter', 'gleaner'], ['helm', 'chest', 'hands', 'legs', 'boots']; CELL, COLS = 176, 8
 DT = dict(float32=np.float32, uint32=np.uint32, uint16=np.uint16, uint8=np.uint8, int8=np.int8)
 # weapons: (model, turn around the view, shift right, shift up, size). The first one lies at the back
 ARMS = dict(
@@ -16,10 +16,11 @@ ARMS = dict(
     staff=[('staff', 40, 0, 0, 1)], crook=[('crook', 40, 0, 0, 1)], lantern=[('lantern', 40, 0, 0, 1)],
     axes=[('axe2', -38, .04, 0, 1), ('axe', 38, -.04, 0, 1)], hooks=[('hookL', -24, .20, 0, 1), ('hookR', 24, -.20, 0, 1)], mauls=[('maulL', -38, .04, 0, 1), ('maulR', 38, -.04, 0, 1)],
     mace=[('mace', 40, 0, 0, 1)], star=[('star', 40, 0, 0, 1)], hammers=[('hamL', -38, .04, 0, 1), ('hamR', 38, -.04, 0, 1)], great=[('great', 42, 0, 0, 1)], pole=[('pole', 42, 0, 0, 1)], tome=[('tome', 14, .10, .02, 1.5), ('wand', 40, -.10, .02, 1)],
-    crossbow=[('crossbow', 40, 0, 0, 1)], short=[('short', 42, 0, 0, 1)], knives=[('dagL', -34, .06, 0, 1), ('dagR', 34, -.06, 0, 1)], greataxe=[('greataxe', 40, 0, 0, 1)], spear=[('spear', 42, 0, 0, 1)], bows=[('bowL', -24, .15, -.02, 1), ('bowR', 24, -.13, .02, 1)])
+    crossbow=[('crossbow', 40, 0, 0, 1)], short=[('short', 42, 0, 0, 1)], knives=[('dagL', -34, .06, 0, 1), ('dagR', 34, -.06, 0, 1)], greataxe=[('greataxe', 40, 0, 0, 1)], spear=[('spear', 42, 0, 0, 1)], bows=[('bowL', -24, .15, -.02, 1), ('bowR', 24, -.13, .02, 1)],
+    longbow=[('quiver', 4, .13, -.22, .82), ('longbow', 40, 0, 0, 1)], poacher=[('quiver', 4, .13, -.22, .82), ('poacher', 40, 0, 0, 1)], muster=[('quiver', 4, .13, -.22, .82), ('muster', 40, 0, 0, 1)], huntbow=[('quiver', 4, .12, -.20, .78), ('huntbow', 40, 0, 0, 1)], javelins=[('javelins', 34, .10, 0, 1), ('javelin', 46, -.12, 0, 1)])
 # how each model has to be turned first, so that it points up and shows its broad side
 LONG = [(-90, 0, 0)]; SPIN = {}; # what is long gets shorter and thicker, or nobody could make it out this small: (from this height down, length, thickness)
-SQUASH = dict(staff=(.55, .36, 1.35), crook=(.62, .36, 1.35), lantern=(.45, .36, 1.35), axe=(.45, .62, 1.12), axe2=(.45, .62, 1.12), maulR=(.40, .62, 1.12), maulL=(.40, .62, 1.12), sword=(9, .84, 1.35), share=(9, .84, 1.25), leaf=(9, .88, 1.25), mace=(.30, .62, 1.2), great=(9, .74, 1.45), pole=(9, .36, 1.7), spear=(1.0, .28, 1.5), greataxe=(.55, .50, 1.2), hamL=(.3, .7, 1.15), hamR=(.3, .7, 1.15), wand=(9, 1.0, 1.8), short=(9, .9, 1.25), dagL=(9, 1, 1.3), dagR=(9, 1, 1.3), star=(.62, .42, 1.12)); FLAT = [(0, 0, -34), (0, -90, 0)]; FACE = dict(shield=FLAT, lid=FLAT, fan=FLAT)
+SQUASH = dict(staff=(.55, .36, 1.35), crook=(.62, .36, 1.35), lantern=(.45, .36, 1.35), axe=(.45, .62, 1.12), axe2=(.45, .62, 1.12), maulR=(.40, .62, 1.12), maulL=(.40, .62, 1.12), sword=(9, .84, 1.35), share=(9, .84, 1.25), leaf=(9, .88, 1.25), mace=(.30, .62, 1.2), great=(9, .74, 1.45), pole=(9, .36, 1.7), spear=(1.0, .28, 1.5), greataxe=(.55, .50, 1.2), hamL=(.3, .7, 1.15), hamR=(.3, .7, 1.15), wand=(9, 1.0, 1.8), short=(9, .9, 1.25), dagL=(9, 1, 1.3), dagR=(9, 1, 1.3), star=(.62, .42, 1.12), longbow=(9, .56, 1.5), poacher=(9, .62, 1.5), muster=(9, .55, 1.5), huntbow=(9, .74, 1.4), javelin=(9, .8, 1.5), javelins=(9, .8, 1.5)); FLAT = [(0, 0, -34), (0, -90, 0)]; FACE = dict(shield=FLAT, lid=FLAT, fan=FLAT, quiver=[(0, 180, 0)])
 CHARMS = ['feather', 'dolly', 'brass', 'holed', 'key', 'whistle', 'bell', 'token']
 NAMES = [f'{s}.{p}' for s in SETS for p in PIECES] + list(ARMS) + CHARMS + ['sack', 'coins']
 VIEW = dict(helm=(26, 6), chest=(22, 8), hands=(40, 10), legs=(24, 4), boots=(38, 24))
@@ -43,7 +44,7 @@ def turn(p, rx, ry, rz):
 
 
 # pieces that show the hand or arm inside them borrow it from the man's body: these regions of it, and what colour a glove has in the game
-INSIDE = dict(cantor_hands=['palm', 'finger', 'wrist'], reaver_hands=['palm', 'finger', 'wrist'], gleaner_hands=['palm', 'finger', 'wrist'], reaver_chest=['shoulder', 'upper'])
+INSIDE = dict(cantor_hands=['palm', 'finger', 'wrist'], reaver_hands=['palm', 'finger', 'wrist'], harrier_hands=['palm', 'finger', 'wrist'], gleaner_hands=['palm', 'finger', 'wrist'], reaver_chest=['shoulder', 'upper'])
 GLOVE = dict(re.findall(r"(\w+_hands): '(#\w{6})'", open(os.path.join(HERE, '../../src/content/fit.ts')).read()))
 
 
@@ -80,7 +81,7 @@ def parts(name):
         if k == 'hands': add(f'{s}_{k}', lambda p, F: (p, half(p, F, True)))
         elif k == 'boots':
             add(f'{s}_{k}', lambda p, F: (p - (.055, 0, 0), half(p, F, True))); add(f'{s}_{k}', lambda p, F: (p + (.055, 0, -.0), half(p, F, False)))
-        else: add(f'{s}_{k}', lambda p, F: (p, F[np.abs(p[F][..., 0]).max(1) < .43] if k == 'chest' else F))
+        else: add(f'{s}_{k}', lambda p, F: (p, F[np.abs(p[F][..., 0]).max(1) < .43] if k == 'chest' and s != 'harrier' else F))
         if f'{s}_{k}' in INSIDE:
             m, b = read(f'{PEOPLE}/m_body.bin'); g[0] = (g[0][0], worn(read(f'{PEOPLE}/{s}_{k}.bin')[1], m['fit']), *g[0][2:]); q = fist(m, b) if k == 'hands' else b['pos'].reshape(-1, 3)
             for r in INSIDE[f'{s}_{k}']:

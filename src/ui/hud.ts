@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import type { Label } from '../app/show';
 import type { Settings } from '../app/settings';
 import type { Cls } from '../content/look';
-import { ABILITIES, BANNER, BLOOD, CHOIR, CUT, DARE, FEINT, HARVEST, LAST, OATH, REQUIEM, ROUND, SKILL_KEYS, TROPHY, type AbilityId } from '../content/abilities';
+import { ABILITIES, BANNER, BLOOD, CHOIR, CUT, DARE, FEINT, HARVEST, HAWK, LAST, OATH, QUIVER, REQUIEM, ROUND, SKILL_KEYS, STRAW, TROPHY, type AbilityId } from '../content/abilities';
 import { DIZZY, HEROES, MOMENTUM } from '../content/moves';
 import { LEVELS } from '../content/nodes';
 import { TEXT } from '../content/text';
@@ -17,6 +17,7 @@ import { JOBS, type QuestId } from '../content/town';
 import { height, type PlaceId } from '../sim/field';
 import type { Ev, Fight } from '../sim/fight';
 import type { Item } from '../sim/gear';
+import { inTime } from '../sim/harrier';
 import { Story, type Step } from '../sim/story';
 import { clamp } from '../sim/math';
 import { SKILLS } from '../sim/skills';
@@ -92,7 +93,7 @@ export class Hud {
 
   update(dt: number, G: Fight, cam: THREE.Camera, labels: Label[], held: { light: boolean; heavy: boolean; names: boolean }) {
     const h = G.hero, cls = this.cls; this.time += dt; if (!cls) return; if (this.root.classList.contains('on')) {
-      this.left.liquid(dt, clamp(h.hp / h.max), 'health', h.heal > 0 ? 1 : h.hp / h.max < 0.28 ? 0.5 + 0.5 * Math.sin(this.time * 6) : 0); if (cls === 'warden') this.right.liquid(dt, h.power / 100, 'guard', G.banner ? 0.6 : 0, (ABILITIES[h.keys.r].need ?? 0) / 100); else if (cls === 'reaver') this.right.fire(dt, h.power / h.limit, h.blood / this.redTime(G), MOMENTUM.cut / 100); else this.right.notes(dt, Array.from({ length: G.most }, (_, i) => G.notes[i]?.pitch ?? null), h.choir > 0 ? 1 : 0);
+      this.left.liquid(dt, clamp(h.hp / h.max), 'health', h.heal > 0 ? 1 : h.hp / h.max < 0.28 ? 0.5 + 0.5 * Math.sin(this.time * 6) : 0); if (cls === 'warden') this.right.liquid(dt, h.power / 100, 'guard', G.banner ? 0.6 : 0, (ABILITIES[h.keys.r].need ?? 0) / 100); else if (cls === 'reaver') this.right.fire(dt, h.power / h.limit, h.blood / this.redTime(G), MOMENTUM.cut / 100); else if (cls === 'harrier') { const load = h.move === h.arm.heavy || h.move === h.arm.loop?.move ? h.charge : 0; this.right.aim(dt, h.power / 100, (ABILITIES[h.keys.r].need ?? 0) / 100, load, load >= 1 && inTime(h)); } else this.right.notes(dt, Array.from({ length: G.most }, (_, i) => G.notes[i]?.pitch ?? null), h.choir > 0 ? 1 : 0);
       const n = `${Math.max(0, Math.ceil(h.hp))}|${cls === 'cantor' ? G.notes.length : Math.floor(h.power)}`; if (n !== this.hpN) { this.hpN = n; const [a, b] = n.split('|'); this.nums[0].textContent = a!; this.nums[1].textContent = b!; } this.keys(G, held); this.xp(G); this.top(dt, G);
       if ((this.slow -= dt) <= 0) { this.slow = 1 / 45; this.chart.round(this.round.getContext('2d')!, this.round.width, G, h.x, h.z, h.face, this.span, this.time); }
       const at = G.place ? TEXT.place[G.place as PlaceId][0] : TOWN_TEXT.land[G.at][0]; if (at !== this.place) { this.place = at; q(this.root, '#round .name').textContent = at; } const left = G.packs.filter((p) => p.state !== 'done').length, t = G.packs.length ? TEXT.left(left) : ''; if (t !== this.task) { this.task = t; q(this.root, '#round p').textContent = t; } const hr = Math.round(G.clock * 10); if (hr !== this.hour) { this.hour = hr; const e = q(this.root, '#round .hour'), night = dark(G.clock), f = night ? ((G.clock - TIME.dusk + 24) % 24) / (24 - TIME.dusk + TIME.dawn) : (G.clock - TIME.dawn) / (TIME.dusk - TIME.dawn); e.classList.toggle('moon', night); e.style.setProperty('--a', `${-78 + 156 * f}deg`); }
@@ -107,7 +108,7 @@ export class Hud {
   private redTime(G: Fight) { return BLOOD.time * (G.hero.m.powers.has('redder') ? POWERS.redder.v : 1); }
   /** how much is left of an ability that lasts, 0 to 1 */
   private lasting(G: Fight, a: AbilityId): number {
-    const h = G.hero; switch (a) { case 'banner': return G.banner ? G.banner.t / BANNER.time : 0; case 'dare': return h.dare / DARE.time; case 'oath': return h.oath / OATH.time; case 'last': return h.last / LAST.time; case 'gate': { const w = G.walls.at(-1); return w ? Math.max(0, 1 - w.t / w.max) : 0; } case 'choir': return h.choir / CHOIR.time; case 'round': return h.round / ROUND.time; case 'requiem': return h.vow / REQUIEM.vow; case 'blood': return h.blood / this.redTime(G); case 'feint': return h.feint / FEINT.time; case 'harvest': return h.harvest / HARVEST.time; case 'trophy': return h.mark ? h.markT / TROPHY.time : 0; case 'cut': return h.cuts > 0 ? h.cutT / CUT.again : 0; default: return 0; }
+    const h = G.hero; switch (a) { case 'banner': return G.banner ? G.banner.t / BANNER.time : 0; case 'dare': return h.dare / DARE.time; case 'oath': return h.oath / OATH.time; case 'last': return h.last / LAST.time; case 'gate': { const w = G.walls.at(-1); return w ? Math.max(0, 1 - w.t / w.max) : 0; } case 'choir': return h.choir / CHOIR.time; case 'round': return h.round / ROUND.time; case 'requiem': return h.vow / REQUIEM.vow; case 'blood': return h.blood / this.redTime(G); case 'feint': return h.feint / FEINT.time; case 'harvest': return h.harvest / HARVEST.time; case 'trophy': return h.mark ? h.markT / TROPHY.time : 0; case 'cut': return h.cuts > 0 ? h.cutT / CUT.again : 0; case 'hawk': return h.hawk / HAWK.time; case 'quiver': return h.quiver / QUIVER.time; case 'strawman': return G.decoy ? Math.min(1, G.decoy.time / STRAW.time) : 0; default: return 0; }
   }
   /** the right picture on every tile: the weapon in your hand, the abilities on your keys */
   private paint(G: Fight) { const h = G.hero, k = `${h.armId}|${h.keys.q}|${h.keys.e}|${h.keys.r}`; if (k === this.skin) return; const was = this.skin.split('|'); this.skin = k; const P: Record<Spot, TileName> = { light: `light.${h.armId}`, heavy: `heavy.${h.armId}`, q: h.keys.q, e: h.keys.e, r: h.keys.r, dash: 'dash', flask: 'flask' }, N = k.split('|'); for (const s of Object.keys(P) as Spot[]) { const e = this.tiles[s]; e.querySelector('u')!.setAttribute('style', tile(h.cls, P[s])); const n = s === 'light' || s === 'heavy' ? 0 : ['', 'q', 'e', 'r'].indexOf(s); if (was.length > 1 && n >= 0 && was[n] !== N[n]) this.flick(e, 'back'); } }
@@ -115,7 +116,7 @@ export class Hud {
     this.paint(G); const h = G.hero, C = h.cdFull, ct = h.cls === 'cantor';
     const put = (k: Spot, o: { left?: number; full?: number; ok?: boolean; ready?: boolean; down?: boolean; run?: number; n?: number }) => { const e = this.tiles[k], left = o.left ?? 0, s = `${Math.ceil(left * 12)}|${o.ok ?? true}|${!!o.ready}|${!!o.down}|${Math.round((o.run ?? 0) * 60)}|${o.n ?? ''}`; if (e.dataset.s === s) return; const was = e.classList.contains('wait'); e.dataset.s = s; e.style.setProperty('--cd', `${(left / (o.full ?? 1)) * 100}%`); e.style.setProperty('--run', `${(o.run ?? 0) * 100}%`); e.querySelector('em')!.textContent = left > 0.05 && k !== 'dash' ? (left < 1 ? left.toFixed(1) : String(Math.ceil(left))) : ''; e.classList.toggle('wait', left > 0); e.classList.toggle('no', o.ok === false && left <= 0); e.classList.toggle('ready', !!o.ready); e.classList.toggle('down', !!o.down); e.classList.toggle('run', (o.run ?? 0) > 0); if (was && left <= 0) this.flick(e, 'back'); if (o.n !== undefined) e.querySelectorAll('.pips a').forEach((a, i) => a.classList.toggle('f', i < o.n!)); };
     put('light', { down: held.light }); put('heavy', { down: held.heavy, ready: (h.move === h.arm.heavy && h.charge >= 1) || (ct && G.notes.length >= G.most) });
-    for (const k of SKILL_KEYS) { const a = h.keys[k], A = ABILITIES[a], run = clamp(this.lasting(G, a)); put(k, { left: h.cd[k], full: C[k], down: !!h.move && A.moves.includes(h.move), ok: (A.need === undefined || h.power >= A.need) && (SKILLS[a].ready?.(G, h) ?? true), run, ready: a === 'judgement' && h.power >= 95 && h.cd[k] <= 0 }); }
+    for (const k of SKILL_KEYS) { const a = h.keys[k], A = ABILITIES[a], run = clamp(this.lasting(G, a)); put(k, { left: h.cd[k], full: C[k], down: !!h.move && A.moves.includes(h.move), ok: (A.need === undefined || h.power >= A.need) && (SKILLS[a].ready?.(G, h) ?? true), run, ready: (a === 'judgement' || a === 'yard') && h.power >= 95 && h.cd[k] <= 0 }); }
     put('dash', { left: h.dashes ? 0 : h.st.dash.refill - h.refill, full: h.st.dash.refill, n: h.dashes, ready: h.cls === 'reaver' && h.power >= MOMENTUM.cut }); put('flask', { ok: h.flasks > 0, n: h.flasks, ready: h.flasks > 0 && h.hp / h.max < 0.3 }); void this.charges;
   }
   /** the strip under the bar: experience, level, and a nudge when points lie about unused */

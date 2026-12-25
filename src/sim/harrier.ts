@@ -39,9 +39,11 @@ export function shaken(g: Fight, by: Foe | null) { const h = g.hero; if (!h.has(
 /** boots with a dog in them: after a dash an arrow goes off at whoever is nearest */
 export function dog(g: Fight) { const h = g.hero, f = g.foes.filter((q) => q.awake && dist(q, h) < 10).sort((a, b) => dist(a, h) - dist(b, h))[0]; if (f) arrow(g, Math.atan2(f.x - h.x, f.z - h.z), { dmg: DOG * POWERS.dog.v, speed: 34, range: 11, move: 'dog', hit: noteHit(DOG, 20, 'light', 1.6, 0.02) }); }
 const DOG = 26;
+/** fully drawn, and still inside the moment in which letting go costs nothing */
+export const inTime = (h: Hero) => h.fullT <= (h.has('patience') ? V('patience') : AIM.beat);
 /** the string is let go. At the right moment it is a clean shot for nothing, later it costs Aim */
 export function aimed(g: Fight, h: Hero) {
-  if (h.charge < 1) return; const beat = h.fullT <= (h.has('patience') ? V('patience') : AIM.beat); if (!beat && h.power < AIM.cost && !g.power('thumb')) return; h.clean = true; if (beat) { gather(h, AIM.give + (h.has('onebreath') ? V('onebreath') : 0)); if (h.has('onebreath')) g.hasten(W('onebreath')); } else if (!g.power('thumb')) h.power -= AIM.cost; g.ev.push({ t: 'clean', beat });
+  if (h.charge < 1) return; const beat = inTime(h); if (!beat && h.power < AIM.cost && !g.power('thumb')) return; h.clean = true; if (beat) { gather(h, AIM.give + (h.has('onebreath') ? V('onebreath') : 0)); if (h.has('onebreath')) g.hasten(W('onebreath')); } else if (!g.power('thumb')) h.power -= AIM.cost; g.ev.push({ t: 'clean', beat });
 }
 
 // ------------------------------------------------------------------ Q, E and R

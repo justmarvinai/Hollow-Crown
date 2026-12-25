@@ -80,7 +80,7 @@ export class Menus {
   // ---------- title
   private title(): Kid[] {
     const c = this.saves.last, dock = (t: string, sign: Sign, f: () => void) => { const b = h('button', 'dock', h('span', 'win', glyph(sign)), h('span', 'band', t)) as HTMLButtonElement; b.type = 'button'; b.onclick = () => { voice.play('press'); f(); }; return b; }; const fresh = () => (this.saves.full ? this.open('roster') : this.make()), wide = !!document.fullscreenElement;
-    const card = h('button', 'front first', c ? portrait(c) : h('span', 'pic three', ...CLASSES.map(crest)), h('span', 'words', h('strong', '', c ? M.go : M.fresh), h('span', '', c ? M.who(nameIt(c), TEXT.classes[c.look.cls].name, levelOf(c)) : TEXT.create.title))) as HTMLButtonElement; card.type = 'button'; card.onclick = () => { voice.play('press'); if (c) this.on.play(c); else this.make(); };
+    const card = h('button', 'front first', c ? portrait(c) : h('span', 'pic four', ...CLASSES.map(crest)), h('span', 'words', h('strong', '', c ? M.go : M.fresh), h('span', '', c ? M.who(nameIt(c), TEXT.classes[c.look.cls].name, levelOf(c)) : TEXT.create.title))) as HTMLButtonElement; card.type = 'button'; card.onclick = () => { voice.play('press'); if (c) this.on.play(c); else this.make(); };
     return [h('div', 'home', h('div', 'logo'), h('div', 'lift', card)), h('div', 'docks', c && dock(M.fresh, 'plus', fresh), dock(M.roster, 'folk', () => this.open('roster')), dock(M.settings, 'gear', () => this.open('settings')), dock(M.controls, 'keys', () => this.open('controls')), dock(wide ? M.small : M.wide, 'screen', () => this.wide()))];
   }
   private wide() { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => voice.play('denied')); }
@@ -98,7 +98,7 @@ export class Menus {
   // ---------- creation
   /** the creation page shows the hero without armour. Only for looking, nothing remembers it */
   plain = false; private left!: HTMLElement; private right!: HTMLElement; private icons!: HTMLElement;
-  private make() { this.plain = false; this.part = 'body'; this.look = { ...surprise(CLASSES[Math.floor(Math.random() * 3)]!) }; const L = this.look; Object.assign(L, DEFAULT[L.cls], { name: this.anyName(DEFAULT[L.cls].body) }); this.named = false; this.on.create(true); this.on.look(L, true); this.open('create'); }
+  private make() { this.plain = false; this.part = 'body'; this.look = { ...surprise(CLASSES[Math.floor(Math.random() * CLASSES.length)]!) }; const L = this.look; Object.assign(L, DEFAULT[L.cls], { name: this.anyName(DEFAULT[L.cls].body) }); this.named = false; this.on.create(true); this.on.look(L, true); this.open('create'); }
   /** a name to begin with that suits the body and isn't taken yet */
   private anyName(body: number) { const used = new Set(this.saves.file.list.map((c) => c.look.name)), all = TEXT.names.filter((n) => TEXT.anyones.includes(n) || TEXT.hers.includes(n) === (body === 1)), free = all.filter((n) => !used.has(n)), from = free.length ? free : all; return from[Math.floor(Math.random() * from.length)]!; }
   private toPart(p: Part) { const face = (q: Part) => q === 'face' || q === 'hair' || q === 'beard'; if (face(p) !== face(this.part)) this.on.near(face(p) ? -9 : 9); this.part = p; voice.play('press', 0.3); const n = this.partTabs(); this.icons.replaceWith(n); this.icons = n; this.fillPart(true); }
@@ -112,7 +112,7 @@ export class Menus {
   private fillWho() {
     const T = TEXT.create, L = this.look, X = TEXT.classes, cls = CLASSES.map((c) => { const b = h('button', 'cls' + (L.cls === c ? ' on' : ''), crest(c), h('strong', '', X[c].name)) as HTMLButtonElement; b.type = 'button'; b.dataset.k = 'cls' + c; b.onclick = () => { if (L.cls === c) { this.on.look(L, true); return; } voice.play('press'); const keep = this.named ? L.name : this.anyName(DEFAULT[c].body); Object.assign(L, { ...DEFAULT[c], name: keep }); this.on.look(L, true); this.fillWho(); this.fillPart(false); }; return b; });
     const name = h('input', 'name') as HTMLInputElement; name.maxLength = 18; name.value = L.name; name.placeholder = T.name; name.spellcheck = false; name.oninput = () => { L.name = name.value.replace(/\s+/g, ' ').trimStart(); this.named = true; }; name.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') name.blur(); };
-    this.left.replaceChildren(h('h1', '', T.title), rule('vee'), heading(T.name), name, heading(T.cls), h('div', 'three', ...cls), h('div', 'inset', h('strong', '', X[L.cls].line), h('p', '', `${X[L.cls].gauge}: ${X[L.cls].gaugeText}`)));
+    this.left.replaceChildren(h('h1', '', T.title), rule('vee'), heading(T.name), name, heading(T.cls), h('div', 'four', ...cls), h('div', 'inset', h('strong', '', X[L.cls].line), h('p', '', `${X[L.cls].gauge}: ${X[L.cls].gaugeText}`)));
   }
   private fillPart(fresh: boolean) {
     const T = TEXT.create, L = this.look, k0 = (document.activeElement as HTMLElement | null)?.dataset?.k, P: Kid[] = [h('h2', '', PARTS.find((p) => p.id === this.part)!.t), rule('vee')];

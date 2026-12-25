@@ -1,11 +1,11 @@
-/** What fills the two stones beside the bar: health on the left; Guard, notes or Momentum on the right. Same cut facets as the rest of the interface. */
+/** What fills the two stones beside the bar: health on the left; Guard, notes, Momentum or Aim on the right. Same cut facets as the rest of the interface. */
 import type { Cls } from '../content/look';
 import { picture } from './art';
 type C3 = [number, number, number]; const rgb = (c: C3, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`, mix = (c: C3, k: number): C3 => c.map((v) => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))) as C3;
 /** the four pitches of a Cantor, low to high */
 export const TONES: C3[] = [[38, 224, 196], [96, 230, 110], [255, 216, 72], [255, 150, 58]];
 /** where each stone sits in orbs.avif */
-const STONE = { empty: 0, health: 1, guard: 2, verse: 3, fire: 4 } as const; const R = 58;
+const STONE = { empty: 0, health: 1, guard: 2, verse: 3, fire: 4, aim: 5 } as const; const R = 58;
 
 export class Vessel {
   private level = 1; private lag = 1; private wait = 0; private slosh = 0; private speed = 0; private t = Math.random() * 9; private glow = [0, 0, 0, 0]; private c: CanvasRenderingContext2D; private bits = Array.from({ length: 11 }, () => [Math.random(), Math.random(), Math.random()] as C3);
@@ -48,5 +48,14 @@ export class Vessel {
     }
     if (blood > 0) { const g = c.createRadialGradient(0, 0, 26, 0, 0, R); g.addColorStop(0, 'rgba(255,40,20,0)'); g.addColorStop(1, `rgba(255,50,24,${0.7 * Math.min(1, blood * 3) * (0.8 + 0.2 * Math.sin(t * 9))})`); c.fillStyle = g; c.fillRect(-64, -64, 128, 128); } this.mark(cut, hot); c.restore();
   }
-  show(cls: Cls) { this.level = cls === 'warden' || cls === 'reaver' ? 0 : 1; this.lag = this.level; }
+  /** the eye of a feather: it opens as Aim grows, and its middle turns to gold once there is enough for the shot on R. Four pointers close in while something is loaded */
+  aim(dt: number, want: number, need: number, load: number, clean: boolean) {
+    this.step(dt, want); this.begin(); const c = this.c, l = this.level, t = this.t, N = 12, a0 = 0.26 + this.slosh * 0.5, gold = need > 0 && l >= need, E = l < 0.004 ? 0 : 9 + 45 * l; this.stone('aim'); this.glow[0]! += ((gold ? 1 : 0) - this.glow[0]!) * (1 - Math.exp(-9 * dt)); const g = this.glow[0]!;
+    const at = (r: number, i: number): [number, number] => [Math.cos(a0 + (i / N) * 6.2832) * r, Math.sin(a0 + (i / N) * 6.2832) * r], face = (r0: number, r1: number, C: C3, k = 0) => { for (let i = 0; i < N; i++) { const q = a0 + ((i + 0.5) / N) * 6.2832; c.beginPath(); c.moveTo(...at(r0, i)); c.lineTo(...at(r0, i + 1)); c.lineTo(...at(r1, i + 1)); c.lineTo(...at(r1, i)); c.closePath(); c.fillStyle = rgb(mix(C, k + 0.3 * Math.cos(q + 2.2) + (i % 2 ? 0.05 : -0.05))); c.fill(); } };
+    if (E) { const q = c.createRadialGradient(0, 0, E * 0.7, 0, 0, E + 14); q.addColorStop(0, `rgba(214,160,255,${0.5 + 0.2 * g})`); q.addColorStop(1, 'rgba(214,160,255,0)'); c.fillStyle = q; c.fillRect(-64, -64, 128, 128); face(E, E * 0.9, [255, 206, 92]); face(E * 0.9, E * 0.64, [160, 88, 240]); face(E * 0.64, E * 0.38, [28, 186, 124]); const m: C3 = [38 + 217 * g, 108 + 96 * g, 236 - 176 * g].map(Math.round) as C3; face(E * 0.38, E * 0.16, m, 0.08); face(E * 0.16, 0, m, 0.42 + 0.12 * Math.sin(t * 4) * g); }
+    if (need > 0) { const r = 9 + 45 * need; for (let i = 0; i < 4; i++) { const q = 0.785 + i * 1.5708, x = Math.cos(q), y = Math.sin(q); c.beginPath(); c.moveTo(x * (r - 3), y * (r - 3)); c.lineTo(x * (r + 5) - y * 4.5, y * (r + 5) + x * 4.5); c.lineTo(x * (r + 5) + y * 4.5, y * (r + 5) - x * 4.5); c.closePath(); c.fillStyle = l >= need ? '#fff3b0' : '#c99a4a'; c.fill(); c.lineWidth = 1.3; c.strokeStyle = '#2a1238'; c.stroke(); } }
+    if (load > 0) { const r = 56 - 40 * Math.min(1, load), w = clean ? 7 : 5; for (let i = 0; i < 4; i++) { const q = i * 1.5708, x = Math.cos(q), y = Math.sin(q); c.beginPath(); c.moveTo(x * r, y * r); c.lineTo(x * (r + 17) - y * w, y * (r + 17) + x * w); c.lineTo(x * (r + 17) + y * w, y * (r + 17) - x * w); c.closePath(); c.fillStyle = clean ? '#fff6c8' : '#efe4ff'; c.fill(); c.lineWidth = 1.4; c.strokeStyle = '#2a1238'; c.stroke(); } if (clean) { c.fillStyle = 'rgba(255,240,180,.28)'; c.fillRect(-64, -64, 128, 128); } }
+    c.restore();
+  }
+  show(cls: Cls) { this.level = cls === 'cantor' ? 1 : 0; this.lag = this.level; }
 }
