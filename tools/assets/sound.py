@@ -12,6 +12,7 @@ nz = lambda d: rng.normal(size=int(d * SR))
 
 def bp(x, lo, hi, o=2): return sosfilt(butter(o, [max(lo, 15) / (SR / 2), min(hi, 20000) / (SR / 2)], 'band', output='sos'), x)
 def lp(x, f, o=2): return sosfilt(butter(o, min(f, 20000) / (SR / 2), output='sos'), x)
+def lp2(x, f): return np.stack([lp(x[:, c], f) for c in (0, 1)], 1)
 def hp(x, f, o=2): return sosfilt(butter(o, f / (SR / 2), 'high', output='sos'), x)
 def env(d, a, r, p=1.6): t = T(d); return np.clip(t / max(a, 1e-4), 0, 1) * np.exp(-np.maximum(t - a, 0) / r) ** p
 def hump(d, c, w): t = T(d); return np.exp(-((t - c) / w) ** 2)
@@ -189,7 +190,40 @@ def sounds():
     # ---- getting better at it
     glass = lambda d, f, r: norm(modes(d, f * np.array([1, 2.32, 4.25, 6.63]), r * np.array([1, .5, .3, .18]), np.array([1, .5, .3, .2]), .001)); S['level'] = air(mix(4.2, (thud(.8, 120, 36, .22), 1, 0), (bell(3.4, 293.7, 1.6), .6, 0), *[(horn(.9 if k < 3 else 1.7, f, .04), .42, .16 * k) for k, f in enumerate((293.7, 370, 440, 587.3))], *[(harp(1.8, f, .8), .28, .5 + .07 * k) for k, f in enumerate((587.3, 740, 880, 1174.7, 1480))], (voice(1.9, 293.7, (600, 1000, 2600), a=.15, r=1.2), .22, .48)), .42, 1.3)
     S['pane'] = air(mix(1.5, (glass(1.3, 1174.7, .32), .6, 0), (glass(1.1, 1760, .24), .3, .05), (tone(1.1, 587.3, .4), .3, .01), (crack(.02, 3000, 12000, .002), .3, 0)), .3); S['unpane'] = air(mix(.8, (glass(.6, 880, .14), .5, 0), (glass(.5, 660, .12), .35, .06)), .2); S['yawn'] = mix(.9, (breath(.85, (480, 860, 2300), False), .8, 0))
+    # ---- Harrow Cross
+    for i in range(2): S[f'sweep{i}'] = mix(.62, (norm(bp(nz(.6), 1500, 5600) * hump(.6, .24, .11) * (1 + .7 * lp(nz(.6), 70) * 9)), .7, 0), (norm(bp(nz(.6), 420, 1300) * hump(.6, .22, .10)), .35, 0), (straw(.5, 110, .16, .10, 2600, 9000), .3, .05))
+    for i in range(2): S[f'slap{i}'] = air(mix(.5, (norm(bp(nz(.2), 320, 2600 + 300 * i) * env(.2, .001, .022)), 1, 0), (thud(.2, 210 - 20 * i, 90, .035), .7, 0), (drops(.4, 26, 700, 2600), .32, .02)), .14)
+    for i in range(2): S[f'pestle{i}'] = mix(.5, (steel(.3, 1480 + 120 * i, .7, .05), .22, .02), (norm(bp(nz(.5), 900, 3400) * hump(.5, .2, .1) * (1 + .5 * np.sin(2 * np.pi * 31 * T(.5)))), .5, 0), (wood(.2, 330), .35, .02))
+    S['talk'] = mix(.16, (wood(.12, 410), .45, 0), (paper(.14, .05, .025), .3, .01))
+    S['quest'] = air(mix(1.9, (paper(.5, .12, .07), .5, 0), (paper(.3, .08, .04), .35, .16), (harp(1.4, 440, .5), .4, .12), (harp(1.3, 587.3, .5), .42, .26), (harp(1.3, 880, .55), .34, .40)), .3, .9)
+    S['onward'] = air(mix(1.3, (paper(.3, .07, .04), .4, 0), (harp(1.1, 659.3, .36), .36, .06), (harp(1., 880, .32), .3, .17)), .28, .8)
+    S['finish'] = air(mix(3.9, (thud(.7, 130, 40, .16), .9, 0), *[(harp(2.4, f, .8), g, .02 + .125 * k) for k, (f, g) in enumerate(((293.7, .4), (440, .4), (587.3, .42), (740, .4), (880, .42), (1174.7, .4)))], (horn(1.5, 293.7, .05), .24, .5), (horn(1.5, 440, .04), .2, .5), (horn(1.4, 587.3, .03), .17, .52), (bell(3., 587.3, 1.3), .3, .5), (bell(2.6, 1174.7, .9), .12, .52)), .38, 1.2)
+    S['door'] = air(mix(1.25, (steel(.2, 1250, .8, .04), .5, 0), (wood(.2, 260), .5, .015), (creak(.62, 170, 390, 24), .55, .10), (thud(.35, 120, 52, .07), 1, .78), (wood(.4, 130), .9, .78), (steel(.2, 1050, .8, .04), .35, .82)), .2)
+    blow = lambda q: mix(.8, (steel(.7, 910 * q, .97, .2), .7, 0), (steel(.7, 1365 * q, .95, .13), .3, .002), (thud(.25, 190, 70, .04), .8, 0), (crack(.05, 1200, 9000, .006), .7, 0))
+    S['forge'] = air(mix(2.6, (blow(1), .8, 0), (blow(1.03), .55, .21), (blow(1), 1, .42), (norm(hp(nz(1.4), 2400) * env(1.4, .05, .42)), .4, .78), (harp(1.2, 880, .4), .22, .84), (harp(1.2, 1318.5, .4), .2, .94)), .26)
+    S['apart'] = air(mix(1.0, (creak(.3, 300, 620, 60), .5, 0), (cloth(.35, .1, .05), .7, .02), (plate(.3, 610), .7, .2), (rattle(.6, 18, 1900), .55, .22), (wood(.3, 210), .5, .24)), .16)
+    S['eat'] = air(mix(1.1, (wood(.2, 430), .5, 0), (steel(.2, 2100, .6, .03), .16, .01), (norm(sum(np.sin(2 * np.pi * np.cumsum(170 + 220 * hump(1., c, .035)) / SR) * hump(1., c, .035) for c in (.2, .42, .66))), .5, 0), (wood(.3, 250), .8, .82), (thud(.2, 150, 70, .04), .5, .82)), .1)
+    def cock(d=1.7):                                                     # up, down a little, and long
+        t = T(d); f = np.interp(t, (0, .14, .2, .34, .42, .62, .8, 1.3, d), (520, 760, 610, 820, 700, 1040, 980, 820, 520)) * (1 + .012 * np.sin(2 * np.pi * 26 * t)); a = np.interp(t, (0, .03, .15, .19, .33, .38, .5, 1.25, d), (0, .8, .8, .1, .8, .15, 1, .7, 0)); ph = 2 * np.pi * np.cumsum(f) / SR
+        return norm(bp(np.tanh(3 * (np.sin(ph) + .5 * np.sin(2 * ph) + .3 * np.sin(3 * ph))) * (1 + .3 * lp(nz(d), 90) * 8), 700, 4200) * a)
+    S['morning'] = air(mix(4.4, *[(harp(2.2, f, .9), .26, .24 * k) for k, f in enumerate((587.3, 440, 370, 293.7))], (cock(), .55, 1.7), (cock() * .8, .2, 2.6)), .5, 1.6)
     return S
+
+
+def murmur(d, n, f0, seed, lo=.5):
+    """people talking on the other side of a square: syllables without words"""
+    r = np.random.default_rng(seed); o = np.zeros((int(d * SR), 2))
+    for k in range(n):
+        at, f, pan = r.uniform(0, 3), f0 * r.uniform(.75, 1.7), r.uniform(.15, .85)
+        while at < d - 2:
+            for _ in range(int(r.integers(4, 13))):
+                l = r.uniform(.09, .24); t = T(l); w = f * r.uniform(.88, 1.2) * (1 - .12 * t / l); ph = np.cumsum(w) / SR; src = lp((ph % 1) * 2 - 1, 2600); v = ((730, 1090), (530, 1840), (390, 1990), (570, 840), (440, 1020), (640, 1190))[int(r.integers(6))]; s = (bp(src, v[0] * .85, v[0] * 1.15) + .5 * bp(src, v[1] * .88, v[1] * 1.12)) * np.sin(np.pi * t / l) ** .7 * r.uniform(lo, 1)
+                i = int(at * SR); e = min(len(s), len(o) - i)
+                if e > 0: o[i:i + e, 0] += s[:e] * (1 - pan); o[i:i + e, 1] += s[:e] * pan
+                at += l * r.uniform(.85, 1.3)
+                if at > d - 1: break
+            at += r.uniform(.5, 3.4)
+    return o / np.abs(o).max()
 
 
 def loops():
@@ -224,6 +258,31 @@ def loops():
     w = []                                                               # the pond lapping at its bank, frogs left out on purpose
     for c in (0, 1): lap = sum(hump(L + tail, at, .5) for at in np.cumsum(rng.uniform(1.1, 2.3, 16))); w.append(norm(bp(rng.normal(size=n), 260, 1300) * (.18 + .5 * lap)) * .5 + norm(drops(L + tail, 210, 500, 1900)) * .42)
     O['water'] = (np.sqrt(fade) * np.stack(w)).T * .5, L
+    q = np.sqrt(fade)[:, None]; wet = lambda x, g, d: np.stack([air(x[:, c], g, d)[:len(x)] for c in (0, 1)], 1)
+    def lay(B, s, at, pan, g): i = int(at * SR); e = min(len(s), len(B) - i); B[i:i + e, 0] += s[:e] * (1 - pan) * 1.4 * g; B[i:i + e, 1] += s[:e] * pan * 1.4 * g
+    # the square: people, hens, somebody's cart, a hammer two streets away
+    B = lp2(murmur(L + tail, 7, 125, 3), 1700) * .5
+    for at, pan in ((2.1, .25), (2.5, .28), (3.2, .24), (8.8, .8), (9.1, .82), (14.4, .3), (14.7, .3), (15.3, .28), (19.6, .75)):
+        u = T(.16); f = 620 + 330 * np.sin(np.pi * u / .16); lay(B, norm(bp(np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) + .2 * nz(.16), 600, 2300) * np.sin(np.pi * u / .16) ** 1.5), at + rng.uniform(-.05, .05), pan, .055)
+    for at in (5.2, 5.75, 6.3, 6.85, 12.6, 13.15, 13.7): lay(B, lp(steel(.5, 980, .9, .1), 2600), at, .72, .05)
+    for k in range(9): lay(B, lp(wood(.2, 96 + 9 * (k % 3)), 900), 16.4 + k * .31 + rng.uniform(-.03, .03), .2 + .06 * k, .10 * np.sin(np.pi * (k + 1) / 10))
+    lay(B, bell(3., 523, 1.3), 10.4, .4, .045); O['town'] = wet(B, .3, 1.) * q, L
+    # the inn: a fire, mugs, the same people but closer
+    B = lp2(murmur(L + tail, 6, 118, 9), 2300) * .55; c = np.zeros(n)
+    for _ in range(330): i = int(rng.random() * (n - 3000)); k = int(rng.uniform(.001, .008) * SR); c[i:i + k] += rng.normal(size=k) * np.exp(-np.arange(k) / (k * .3)) * rng.uniform(.1, 1) ** 2
+    fire = norm(bp(c, 500, 6500)) * .34 + norm(lp(rng.normal(size=n), 210) * (.8 + .4 * lp(rng.normal(size=n), 3) * 60)) * .16; B[:, 0] += fire * .5; B[:, 1] += fire * .95
+    for at, pan in ((3.4, .3), (3.52, .32), (7.9, .7), (13.3, .6), (17.8, .35), (18.3, .36)): lay(B, mix(.3, (wood(.25, 380 + 60 * rng.random()), .8, 0), (steel(.2, 2300, .6, .03), .1, 0)), at, pan, .16)
+    O['inn'] = wet(B, .22, .5) * q, L
+    # Rolf's lute, when he has it back
+    H = {k: 440 * 2 ** (v / 12) for k, v in dict(A2=-24, C3=-21, D3=-19, F3=-16, G3=-14, A3=-12, B3=-10, C4=-9, D4=-7, E4=-5, F4=-4, G4=-2, A4=0, B4=2, C5=3, X5=4, D5=5, E5=7, F5=8).items()}; beat = 60 / 100; L3 = 12 * 3 * beat; m = int((L3 + 2.5) * SR); B = np.zeros((m, 2))
+    pluck = lambda f, d: norm(sum(np.sin(2 * np.pi * f * h * (1 + .00016 * h * h) * T(d)) * np.exp(-T(d) * (1.5 + h * .85) * (f / 330) ** .4) * abs(np.sin(np.pi * h * .17)) / h ** .85 for h in range(1, 14)) + .10 * bp(nz(d), 1200, 5000) * env(d, .0008, .008))
+    tune = ['A4 1 D5 1 C5 1', 'B4 1.5 A4 .5 G4 1', 'A4 1 F4 1 E4 .5 F4 .5', 'D4 3', 'D5 1.5 E5 .5 F5 1', 'E5 1 D5 .5 C5 .5 B4 1', 'C5 1 A4 1 B4 .5 X5 .5', 'D5 3', 'F5 1 E5 1 D5 1', 'E5 1.5 D5 .5 C5 1', 'A4 1 B4 .5 A4 .5 G4 .5 E4 .5', 'D4 3']
+    under = ['D3 A3 D4', 'G3 B3 D4', 'D3 A3 D4', 'D3 F3 A3', 'D3 A3 D4', 'C3 G3 C4', 'F3 A3 C4', 'D3 A3 D4', 'D3 A3 D4', 'C3 G3 C4', 'A2 E4 G3', 'D3 A3 D4']
+    for b in range(12):
+        at = b * 3 * beat; w = tune[b].split(); o = 0
+        for nm, l in zip(w[::2], w[1::2]): lay(B, pluck(H[nm], min(2.4, float(l) * beat + .9)), at + o * beat + rng.normal(0, .008) + .02, .55, .5 * rng.uniform(.85, 1)); o += float(l)
+        for k, nm in enumerate(under[b].split()): lay(B, pluck(H[nm], 1.7), at + k * beat + rng.normal(0, .008) + .02, .42, (.42, .2, .22)[k])
+    O['lute'] = wet(B, .3, .8), L3
     return O
 
 
@@ -232,7 +291,8 @@ if __name__ == '__main__':
     for k, s in sounds().items():
         if only and k not in only: continue
         s = np.tanh(s / max(1e-9, np.abs(s).max()) * 1.15) * .86; e = np.where(np.abs(s) > .0015)[0]; s = s[:e[-1] + 200]; s[-200:] *= np.linspace(1, 0, 200); sf.write(f'{out}/{k}.mp3', s, SR, format='MP3', subtype='MPEG_LAYER_III', bitrate_mode='VARIABLE', compression_level=.45); tot += os.path.getsize(f'{out}/{k}.mp3')
-    if not only or 'water' in only:
+    LOOP = {'wind', 'meadow', 'drums', 'water', 'town', 'inn', 'lute'}
+    if not only or LOOP & set(only):
         if only: info = json.load(open(f'{out}/loops.json'))
         for k, (s, L) in loops().items():
             if only and k not in only: continue
