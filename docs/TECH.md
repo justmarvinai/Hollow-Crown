@@ -40,7 +40,7 @@ src/
   ui/         HUD, menus, speed report
   audio/
   content/    data: moves, poses, enemies, items, text; later skills, zones
-  app/        game loop, input, settings, and show.ts, which turns fight events into picture and sound
+  app/        game loop, input, settings, and show.ts, which turns fight events into picture and sound (quarry.ts draws arrows and traps, hunt.ts what the Harrier's abilities look and sound like)
   dev/        lab hook for captures, never in the shipped build
 tools/        capture and checking scripts
 tools/assets/ Python asset builders
@@ -70,7 +70,7 @@ tests/        rules tests
 | Draw calls | 600. M1 with 16 enemies: about 110 |
 | Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
-| First load to title | 20 MB. **M5: 18.0 MB**, plus 2.7 MB of sound and 5.3 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
+| First load to title | 20 MB. **M5.2: 18.8 MB**, plus 3.2 MB of sound and 5.3 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
 | Each region | 18 MB, loaded in the background. **Harrow Cross: 19.4 MB**, a little over; its people share the heroes' bodies, so the next town costs less. The inn adds 14 MB |
 | Whole game | 150 MB |
 

@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M5 is finished, with a round of fixes after the first tester's feedback (M5.1). Next comes a fourth class for ranged weapons, then the rest of M6 (Company).**
+**Current state: M5 is finished, with fixes after the first tester's feedback (M5.1) and a fourth class for ranged weapons, the Harrier (M5.2). M6 (Company) is in work: its rules are in `sim/`, the companions stay out of the game until `COMING.on` in `content/town.ts`.**
 
 ## Read first
 
@@ -87,9 +87,10 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | Hair 1 to 8, beards | `python heads.py hair3 [folder]`, `python beards.py 2 [folder]`. Hair 9 and 10 come from `bodies.py` |
 | Portraits in the creation page | `tools/heads.mjs`, then `thumbs.py`, after any change to faces or hair |
 | People, armour, props | their own script, then `pack.py` on the folder, then `slim.py` **once** on the new textures |
-| Pictures of items | `python icons.py [name …]`, after any change to armour, weapons or charms |
+| Pictures of items | `python icons.py [name …] out=<folder>`, after any change to armour, weapons or charms. The sheet is put together from what is in the folder, so keep one that has all of them |
 | The twelve weapons of M4 | `python arsenal.py <name> <folder>`, then `pack.py`, then `slim.py` once |
-| Chest, bundles, the stand, lanterns in the country, Hob's yard (`yard.py`) | `python loot.py <folder>`, copy `loot.bin` to `assets/world/`, then `pack.py` it |
+| The Harrier's set, bows and javelins | `python harrier.py <name> <folder>`, then `pack.py`, then `slim.py` once. The measures of the bows are in `content/poses/arms/bow.ts` as well and must stay the same |
+| Chest, bundles, the stand, lanterns in the country, Hob's yard (`yard.py`), arrows, wire, straw man, hawk (`tricks.py`) | `python loot.py <folder>`, copy `loot.bin` to `assets/world/`, then `pack.py` it |
 | Sound | `python sound.py [folder] [names]` |
 
 Style lab (throwaway, not game code):
@@ -142,6 +143,10 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - Capture independent views in parallel, at low size and density while iterating.
 - To copy a frame off the game's canvas, draw it right after `HC.play` and wait for the next browser frame after that. The other way round you get the old picture several times.
 - A new weapon type is data in `content/arms.ts`, poses in `content/poses/arms/`, a look in `content/items.ts`, words in `content/text/`. `arsenal`, `poses` and `trials` tests then cover it by themselves.
+- A skirt gives way outwards only (`Cloth`, `closed`). Pushed away from the leg in the shortest way, it slips to the side and the leg comes out between two folds.
+- What rests against something in the A-pose but not in the game (a cape over the arms) gets `lit(piece)`, or the shade of the arm is baked into the cloth as a dark patch.
+- The hands of somebody at ease hang wider than you think: robes are 25 cm to each side. Look at every new `calm` pose with the Cantor's robe on.
+- `HC.near` wants three numbers for the eye. With one, the whole picture is black.
 - Moves that carry the body without a speed of its own (slides, vaults, charges) let feet jump unless `Actor` limits them by the distance really travelled. It does; keep it.
 - Long weapons can't pass through the ground, so `rig.ts` swings them round the outside. Poses that point a pole straight down near the ground get that detour.
 - Enemy strength grows faster than linearly (`harder` in `fight.ts`). After any change to gear, panes or levels, check with bots at several levels, holding the button as well as playing well.

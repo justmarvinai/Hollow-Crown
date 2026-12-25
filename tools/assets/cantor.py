@@ -27,16 +27,18 @@ def chest(b):
     for i in range(5):
         y = 1.09 + .055 * i; t = np.linspace(.05, .25, 400); q = np.column_stack([0 * t, 0 * t + y, t]); z = t[np.argmin(np.abs(ts(q) - .012))]; add(Piece(f'btn{i}', metal(base=GILT), b.trunk_skin(), lambda p, y=y, z=z: ell(p - A(0, y, z), (.0115, .0115, .008)), A(-.02, y - .02, z - .02), A(.02, y + .02, z + .02), .003, 180, density=1.5))
     # --- the mantle: three tiers like the steps of a bell ---
-    scallop = lambda n, d: (lambda u: d * (1 - np.abs(np.sin(u * n * np.pi)) ** .6)); sk = shoulders()
+    scallop = lambda n, d: (lambda u: d * (1 - np.abs(np.sin(u * n * np.pi)) ** .6)); sk0 = shoulders()
+    def flap(p):                                                          # the lowest tier lies on the upper arms, so its sides go where they go
+        w = ss(.13, .25, np.abs(p[:, 0])) * .8; a = ss(.23, .36, np.abs(p[:, 0])) * .62; l = p[:, 0] > 0; return ['chest', 'padL', 'padR', 'armL', 'armR'], np.stack([1 - w, w * (1 - a) * l, w * (1 - a) * ~l, w * a * l, w * a * ~l], 1)
     tiers = [(.175, .325, 1.452, 1.285, TL, 16, .055), (.140, .280, 1.500, 1.408, CR, 14, .06), (.105, .228, 1.540, 1.488, TL, 12, .07)]   # each tier clears the one below by a centimetre all the way round
     for i, (r0, r1, y0, y1, col, n, hd) in enumerate(tiers):
-        C_ = (r1 + .02) * 6.0; H_ = np.hypot(r1 - r0, y0 - y1); hem = scallop(n, hd / H_ * .45); prof = lambda v, r0=r0, r1=r1, y0=y0, y1=y1: (r0 + (r1 - r0) * np.sin(np.clip(v, 0, 1.2) * np.pi / 2 * .92) ** 1.1, y0 - (y0 - y1) * (1 - np.cos(np.clip(v, 0, 1.2) * np.pi / 2)) - .010 * v)
+        C_ = (r1 + .02) * 6.0; H_ = np.hypot(r1 - r0, y0 - y1); hem = scallop(n, hd / H_ * .45); sk = flap if i == 0 else sk0; prof = lambda v, r0=r0, r1=r1, y0=y0, y1=y1: (r0 + (r1 - r0) * np.sin(np.clip(v, 0, 1.2) * np.pi / 2 * .92) ** 1.1, y0 - (y0 - y1) * (1 - np.cos(np.clip(v, 0, 1.2) * np.pi / 2)) - .010 * v)
         def th(x, hem=hem, C_=C_, H_=H_, n=n): q = x['uv']; d = (1 - q[:, 1]) * H_ * (1 - hem(q[:, 0])); return np.maximum.reduce([line(d - .008, .0065), line(d - .024, .0016), scrolls(q[:, 0] * C_, d - .045, C_ / n / 2, .0024) * band(d, .027, .066, 1), line(d - .069, .0016)])
         rl = lambda q, p, th=th, C_=C_, H_=H_: weave(q[:, 0] * C_, q[:, 1] * H_, .0042, .0004) + .0018 * th(dict(uv=q))
-        add(hoop(f'tier{i}', fabric(col, thread=th, dye=col == TL, dirt=0, fade=0), sk, prof, 129, 16, ex=1.13, o=(0, -.012), thick=.010, relief=rl, hem=hem, folds=9 - i, amp=.004, density=1.2, side=(.088, .098, .110)[i]))
+        add((lambda q: lit(q, .3) if i == 0 else q)(hoop(f'tier{i}', fabric(col, thread=th, dye=col == TL, dirt=0, fade=0), sk, prof, 129, 16, ex=1.13 + .06 * (i == 0), o=(0, -.012), thick=.010, relief=rl, hem=hem, folds=9 - i, amp=.004, density=1.2, side=(.088, .098, .110)[i])))
         for k in range(n):                                              # a bell at every point of the lowest tier
             if i: continue
-            u = (k + .5) / n; r, y = prof(np.array([1. - hem(np.array([u]))[0]])); th_ = u * 2 * np.pi; o = A(np.sin(th_) * (r[0] + .002) * 1.13, y[0] - .002 + .088 * np.sin(th_) ** 2 * np.sin((1 - hem(np.array([u]))[0]) * 2.2), np.cos(th_) * (r[0] + .002) - .012); add(bell(f'tb{k}', sk, o, .0135, tris=420, density=2.6))
+            u = (k + .5) / n; r, y = prof(np.array([1. - hem(np.array([u]))[0]])); th_ = u * 2 * np.pi; o = A(np.sin(th_) * (r[0] + .002) * 1.19, y[0] - .002 + .088 * np.sin(th_) ** 2 * np.sin((1 - hem(np.array([u]))[0]) * 2.2), np.cos(th_) * (r[0] + .002) - .012); add(bell(f'tb{k}', sk, o, .0135, tris=420, density=2.6))
     # --- high collar, open at the throat ---
     cp = lambda v: (.098 + .055 * np.maximum(v, 0) ** 1.6, 1.500 + .118 * v); ch = lambda u: .55 * (np.abs(u - .5) * 2) ** 3
     cth = lambda x: (lambda q: np.maximum.reduce([line((1 - q[:, 1]) * .12 * (1 - ch(q[:, 0])) - .007, .0055), scrolls(q[:, 0] * .62, q[:, 1] * .118 * (1 - ch(q[:, 0])) - .052, .05, .0022) * band(q[:, 1], .2, .8, .12), line(np.minimum(q[:, 0], 1 - q[:, 0]) * .62 - .007, .0045)]))(x['uv'])
@@ -70,7 +72,7 @@ def legs(b):
     for i, (u0, u1, v1, tp) in enumerate(((.055, .285, 1.02, 0), (.715, .945, 1.02, 0), (.30, .495, 1.16, 1), (.505, .70, 1.16, 1))):
         w = (u1 - u0) * circ; H = .62 * v1; hem = lambda u, i=i: .10 * ((1 - u) if i % 2 == 0 else u) if i < 2 else .05 * np.abs(2 * u - 1)
         def th(x, w=w, H=H, hem=hem): q = x['uv']; d = (1 - q[:, 1]) * H * (1 - hem(q[:, 0])); e = np.minimum(q[:, 0], 1 - q[:, 0]) * w; m = np.minimum(d, e); return np.maximum.reduce([line(m - .009, .0068), line(m - .026, .0017), scrolls(q[:, 0] * w - w / 2, d - .055, .062, .0028) * (d > .031) * (d < .081) * (e > .030), line(d - .084, .0017) * (e > .027), scrolls((1 - q[:, 1]) * H, e - .047, .05, .0020) * 0])
-        add(panel(f'over{i}', b, fabric(TL, thread=th, dirt=.35), u0, u1, 0, v1, hem=hem, lift=.018, folds=2.5, amp=.015, res=(43, 26), thick=.010, relief=lambda q, p, th=th, w=w: .0018 * th(dict(uv=q)) + weave(q[:, 0] * w, q[:, 1] * .6, .0042, .0004), density=1.1))
+        add(panel(f'over{i}', b, fabric(TL, thread=th, dirt=.35), u0, u1, 0, v1, hem=hem, lift=.034, folds=2.5, amp=.012, res=(43, 26), thick=.010, relief=lambda q, p, th=th, w=w: .0018 * th(dict(uv=q)) + weave(q[:, 0] * w, q[:, 1] * .6, .0042, .0004), density=1.1))
     # stole: two cream bands down the front, weighted with bells
     for g in (1, -1):
         uc = .024 * g; w, H = .062, .62 * .98

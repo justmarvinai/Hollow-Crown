@@ -4,6 +4,18 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### M5.2: The Harrier
+- **A fourth class for ranged weapons.** The Harrier carries longbow, hunting bow, javelins, crossbow or two small crossbows. The Reaver now keeps to blades and axes, so abilities and weapons fit together again.
+- **If your Reaver was shooting**, the crossbows are in the bag and the axes back in hand. Only a Harrier can use them now. Put them in the box at The Spare Horse and your Harrier can fetch them.
+- **Aim** is what the Harrier collects. It opens like the eye of a peacock's feather in the right-hand stone. Hits fill it, more so from far away. The fuller it is, the harder you hit. Being hit costs you some.
+- **Let go at the right moment.** Hold the right button until the four pointers meet and turn gold, then release at once: the shot is stronger, always critical and goes through everybody.
+- **Nine abilities**, from a shower of arrows over a trip wire and a straw man to a hawk that comes down on whoever you shoot. 45 panes in a window of its own.
+- **The bow bends, the string follows the hand, and arrows stay stuck** in people and in the ground for a while.
+- **Peacock**, the Harrier's first set, which everybody can wear, and five new weapon looks with pictures.
+- **Skirts and coats** give way to legs properly, for all classes and all sets. No more knees or hips through the cloth.
+- **The Cantor's robe** has whole sleeves, a cape that lies on the shoulders, and no under-robe showing through.
+- **The Morning Star's ball swings on its chain** in the game too. It used to be stiff there.
+
 ### M5.1: What the first tester said
 - **Day and night.** A day takes twenty minutes, a night six. The sun travels from right to left, shadows with it. After dark there is a moon, lanterns and windows light up, a warm light goes with you, and there are fireflies, crickets and an owl. Night is only for the eye: nothing gets harder. When you have cleared the field, the sky hurries on to the next morning.
 - **Up to five quests** at the left, each with a number that you find again on both maps. `F` in the journal puts one on the list or takes it off.

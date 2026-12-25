@@ -50,13 +50,14 @@ Poppies are red too. They stay small, never glow and thin out where fights happe
 
 References in `visual_art_examples/armors/`. What they do well: **one motif per set, told three ways** (silhouette, ornament, material), so you can name a set from across the room. We use that principle with our own motifs. Not ours to use: stag, lion, fortress, dragon, shell, oak leaf, wolf, corsair, sun, raven, desert wanderer, star witch.
 
-**What the three classes start in** (M2). Each has one motif, told in outline, ornament and material:
+**What the four classes start in** (M2, the Harrier M5.2). Each has one motif, told in outline, ornament and material:
 
 | Class | Motif | From above you see | Colours |
 |---|---|---|---|
 | Warden | *Windhover*, the small falcon that hangs over the barley | Winged helmet, shoulder plates laid like flight feathers, long cloak | Steel, gilt, blue and cream |
 | Cantor | *Bells* | A gilt ring standing behind the head, stepped mantle, staff with a bell in its ring | Teal, cream, gilt |
 | Reaver | *Fox* | Fox pelt over one shoulder, one spiked plate on the other, trailing red scarf, two axes | Madder red, brown leather, dark iron |
+| Harrier | *Peacock* | A ring of tail feathers round the shoulders, a cap with long plumes, a quiver across the back, coat tails | Plum, emerald, navy, bronze |
 
 Every region has three sets, one per weight. All classes can wear all of them. Weight changes dash distance.
 

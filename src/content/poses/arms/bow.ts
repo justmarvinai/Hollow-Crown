@@ -28,7 +28,7 @@ export function loose(o: { dur: number; draw: number; shot: number; back: number
 
 // ---------------------------------------------------------------- the short one: held flat, drawn to the chest, never standing still
 const QB: Key = { t: 0, P: [0, -0.13, 0], Pr: [9, -30, 0], S: [14, 2, 0], H: [-6, 0, 0], ...NOCKED, L: [6, -20, 0.54], N: [-80, 30, 4], G: [1, 0.16] };
-const QC: Key = { t: 0, P: [0.028, -0.02, 0], Pr: [1, 8, -2.4], S: [3, -6, 3], H: [1, 0, 0], R: [-68, -63, 0.57], B: [-40, -60], Re: 0.05, L: [60, -60, 0.57], N: [14, 6, 60], Le: 0.06, G: [0, 0.16] };
+const QC: Key = { t: 0, P: [0.028, -0.02, 0], Pr: [1, 8, -2.4], S: [3, -6, 3], H: [1, 0, 0], R: [-80, -58, 0.57], B: [-40, -60], Re: 0.05, L: [66, -58, 0.58], N: [-16, 18, 60], Le: 0.08, G: [0, 0.16] };
 type Q = { cant: number; y?: number; x?: number; lean?: number; dip?: number };
 const quick = ({ cant, y = -4, x = 4, lean = 0, dip = 0 }: Q): ClipDef => {
   const A: Part = { P: [lean * 0.004, -0.15 - dip, 0.02], Pr: [9, -14, lean * 0.3], S: [13, -20, lean], H: [-4, 2, -lean * 0.6], L: [x, y, 0.7], N: [-86, cant, 0], Le: 0.12, R: [-96, -6, 0.36], B: [-110, 30], Re: 0.75 };
@@ -39,7 +39,7 @@ const kick: Part = { P: [0, -0.14, -0.08], Pr: [2, -18, 0], S: [2, -22, 2], H: [
 export const HUNTBOW: Style = {
   hold: bowHold(HUNT), left: 'bow', glow: [0.2, 0.56], base: QB, stance: { L: [0.17, 0.26, 12], R: [-0.19, -0.2, -50] },
   run: { t: 0, P: [0, -0.09, 0.05], Pr: [15, -8, 0], S: [15, 0, 0], H: [-14, 0, 0], R: [-84, -34, 0.5], B: [-60, 10], Re: 0.28, L: [34, -28, 0.52], N: [-70, 24, 20], Le: 0.25, G: [0, 0.16] },
-  calm: { base: QC, run: { t: 0, P: [0, -0.05, 0.02], Pr: [9, 0, 0], S: [9, 0, 0], H: [-4, 0, 0], R: [-82, -48, 0.54], B: [-70, -20], Re: 0.15, L: [74, -48, 0.55], N: [16, 4, 60], Le: 0.12, G: [0, 0.16] }, stance: { L: [0.16, 0.12, 18], R: [-0.14, -0.05, -26] } },
+  calm: { base: QC, run: { t: 0, P: [0, -0.05, 0.02], Pr: [9, 0, 0], S: [9, 0, 0], H: [-4, 0, 0], R: [-82, -48, 0.54], B: [-70, -20], Re: 0.15, L: [76, -48, 0.56], N: [-14, 12, 60], Le: 0.14, G: [0, 0.16] }, stance: { L: [0.16, 0.12, 18], R: [-0.14, -0.05, -26] } },
   clips: {
     hunt1: quick({ cant: 34 }), hunt2: quick({ cant: 14, y: -9, lean: -5, dip: 0.04 }), hunt3: quick({ cant: 56, y: 1, x: 2, lean: 3 }), hunt4: quick({ cant: 24, y: -6, x: 6, lean: 7, dip: 0.02 }),
     // three at once, flat, and a new handful

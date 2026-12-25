@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M5.1**, the answer to the first tester's feedback. Then the fourth class, then the rest of M6, which already has its GO.
+**Now: M5.2**, the fourth class. The rest of M6 is in work and already has its GO.
 
 ## Part one: make it feel right
 
@@ -74,7 +74,8 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 - [x] Day and night
 
 ### M5.2: The fourth class
-- [ ] A second damage class that fights with ranged weapons only; the Reaver keeps to blades and axes
+- [x] The Harrier, a second damage class that fights with ranged weapons only; the Reaver keeps to blades and axes
+- [x] Longbow, hunting bow and javelins, nine abilities, 45 panes, a first set of its own
 
 ### M6: Company
 - Companions: Hob and Maud, orders, gear, skills, swapping, first personal scenes

@@ -22,7 +22,7 @@ One blue for all classes. Your class shows in the right-hand stone and in the pe
 
 ## Ours alone
 
-The **broken crown** sits on the bar above your level, and on the title. Barley ears, the rose window, falcon, hare and fox. The right-hand stone shows your class: Guard fills it, Verse lights four notes, Momentum burns higher the longer you keep going.
+The **broken crown** sits on the bar above your level, and on the title. Barley ears, the rose window, falcon, hare and fox. The right-hand stone shows your class: Guard fills it, Verse lights four notes, Momentum burns higher the longer you keep going, Aim opens like the eye of a feather. Four small gold marks show how much Aim the ability on `R` needs; the middle turns gold when there is enough. While a shot loads, four pointers close in, and they are gold for as long as letting go costs nothing.
 
 ## Motion
 

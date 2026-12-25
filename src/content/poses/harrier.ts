@@ -5,7 +5,7 @@ import { HOME, loose, NOCKED } from './arms/bow';
 import { HARRIER_SKILLS } from './skills2';
 
 const HB: Key = { t: 0, P: [0, -0.07, 0], Pr: [4, -38, 0], S: [7, -4, 0], H: [2, 0, 0], ...NOCKED, L: [4, -26, 0.6], N: [-64, 44, 6] };
-const HC: Key = { t: 0, P: [-0.026, -0.012, 0], Pr: [-1, 8, 2.2], S: [1, -6, -3], H: [2, 0, 0], R: [-68, -64, 0.57], B: [-40, -60], Re: 0.05, L: [58, -62, 0.58], N: [12, 24, 60], Le: 0.06, G: [0, 0.17] };
+const HC: Key = { t: 0, P: [-0.026, -0.012, 0], Pr: [-1, 8, 2.2], S: [1, -6, -3], H: [2, 0, 0], R: [-80, -58, 0.57], B: [-40, -60], Re: 0.05, L: [68, -58, 0.58], N: [12, 24, 60], Le: 0.06, G: [0, 0.17] };
 const ST = { L: [0.13, 0.24, 6] as [number, number, number], R: [-0.17, -0.2, -58] as [number, number, number] };
 /** the bow out of the way while the body flies. k = 1 forward, -1 back */
 const away = (n: [number, number, number], l: [number, number, number]): Partial<Key> => ({ L: l, N: n, Le: 0.25, G: [0, 0.17] });
