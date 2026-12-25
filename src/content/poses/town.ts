@@ -7,20 +7,22 @@ import { sway } from './style';
 
 type P3 = [number, number, number];
 /** a pose with its hands at real places instead of angles from the chest */
-type At = Omit<Key, 't' | 'R' | 'L'> & { t?: number; r?: P3; l?: P3 };
+export type At = Omit<Key, 't' | 'R' | 'L'> & { t?: number; r?: P3; l?: P3 };
 export type ToolId = 'quill' | 'hammer' | 'broom' | 'bat' | 'linen' | 'bucket' | 'mug' | 'rag' | 'spear' | 'pestle' | 'mortar' | 'chart' | 'cloth' | 'lute';
 export type Held = { tool: ToolId; bone: 'gripR' | 'gripL' | 'spine2'; /** hung a little beside the bone */ at?: P3 };
 /** beats = the moments in the work that make a noise */
 export type Job = { set: MoveSet; hold: Hold; held: Held[]; /** they stay as they sit, only the head turns */ still?: boolean; beats?: number[] };
 
 /** the two bodies: hips, how far the shoulders are above them, how long an arm is against the drawn one */
-const BODY = { m: { hip: 0.999, up: 0.431, far: 0.973 }, f: { hip: 0.965, up: 0.372, far: 0.924 } }, DEG = Math.PI / 180;
+const BODY = { m: { hip: 0.999, up: 0.431, far: 0.973 }, f: { hip: 0.965, up: 0.372, far: 0.924 }, /** a hero may be either: between the two */ n: { hip: 0.982, up: 0.402, far: 0.948 } }, DEG = Math.PI / 180;
 type Who = keyof typeof BODY;
 const key = (w: Who) => (a: At, base: At = {}): Key => {
   const { r, l, t, ...k } = { ...base, ...a }, b = BODY[w], P = k.P ?? [0, 0, 0], lean = ((k.Pr?.[0] ?? 0) + (k.S?.[0] ?? 0) * 0.72) * DEG, tip = ((k.Pr?.[2] ?? 0) + (k.S?.[2] ?? 0) * 0.6) * DEG, c: P3 = [P[0] - b.up * Math.sin(tip), P[1] + b.hip + b.up * Math.cos(lean), P[2] + b.up * Math.sin(lean)];
   const to = (p: P3): P3 => { const d = [p[0] - c[0], p[1] - c[1], p[2] - c[2]], m = Math.hypot(...d); return [Math.atan2(d[0]!, d[2]!) / DEG, Math.asin(d[1]! / m) / DEG, m / b.far]; };
   return { ...k, t: t ?? 0, ...(r ? { R: to(r) } : {}), ...(l ? { L: to(l) } : {}) };
 };
+/** the same for others who write poses with real places in them */
+export const poser = key;
 /** a loop through these poses; what a pose leaves out stays as in the base */
 const loop = (w: Who, base: At, dur: number, keys: (At & { t: number })[]): ClipDef => { const K = key(w), L = keys.map((k) => K(k, base)); if (L[0]!.t > 0) L.unshift(K({ t: 0 }, base)); if (L[L.length - 1]!.t < dur) L.push({ ...L[0]!, t: dur }); return { dur, keys: L }; };
 const GAIT: MoveSet['gait'] = { cadence: [1.7, 0.34], stance: [0.62, 0.5], lift: 0.07, heel: 0.5, bob: 0.02, sway: 0.03, twist: 0.1, lean: 0.03, width: 0.1, arm: 0.35, crouch: 0.02 };

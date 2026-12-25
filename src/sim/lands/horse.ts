@@ -16,6 +16,6 @@ put('mugs', -4.9, 1.2, 1, 1, 0, 0.78); put('bowl', 4.6, 1.9, 0, 1, 0, 0.78); put
 put('stashbox', -7.1, 3.4, Math.PI / 2, 1); bar(-7.1, 2.9, -7.1, 3.9, 0.42); put('sacks', -7.3, -4.7, 0.4, 0.8, 0.5); put('barrels', 7.2, -4.9, 0.2, 0.9, 0.7);
 export const HORSE: Land = {
   id: 'horse', peace: true, inside: true, bounds: { x0: -ROOM.x + 0.35, x1: ROOM.x - 0.35, z0: -ROOM.z + 0.4, z1: ROOM.z - 0.1 }, map: { x0: -9.5, x1: 9.5, z0: -7.2, z1: 7.2 }, start: [-5.6, 4.6, Math.PI], fine: [-10, 10, -8, 8], far: { at: [0, 0], r: [50, 90] }, castle: null,
-  places: {}, chests: [], things: [], props: PROPS, solids: SOLIDS, height: () => 0, wornD: () => 0, stoneD: () => 0, barley: () => 0, wort: () => 0, pondD: () => 99, water: -9, pond: null, drifts: [], view: 47, lamps: [[0, 0.8, -4.5, 10, '#ff8a3c', 26], [4.9, 2.5, -3.2, 7, '#ffbe72', 11], [0.4, 1.3, 0.2, 4.5, '#ffb866', 5], [-1.6, 1.3, 3.5, 4.5, '#ffb866', 5], [-7, 2.4, 1.6, 6, '#ffbe72', 8]],
+  places: {}, chests: [], things: [], props: PROPS, solids: SOLIDS, height: () => 0, wornD: () => 0, stoneD: () => 0, barley: () => 0, wort: () => 0, pondD: () => 99, water: -9, pond: null, drifts: [], nooks: [{ id: 'cat', k: 'pet', who: 'cat', x: 1.05, z: -4.05, ry: 2.9, r: 1.0 }], view: 47, lamps: [[0, 0.8, -4.5, 10, '#ff8a3c', 26], [4.9, 2.5, -3.2, 7, '#ffbe72', 11], [0.4, 1.3, 0.2, 4.5, '#ffb866', 5], [-1.6, 1.3, 3.5, 4.5, '#ffb866', 5], [-7, 2.4, 1.6, 6, '#ffbe72', 8]],
   gates: [{ id: 'door', to: 'cross', at: 'inn', x: -5.6, z: 5.6, r: 0.8, out: [0, 1], spawn: [-5.6, 4.2, Math.PI] }],
 };

@@ -14,8 +14,11 @@ export const HEROES: Record<Cls, HeroStats> = {
   reaver: { hp: 220, speed: 5.7, accel: 56, brake: 50, turn: 18, r: 0.4, dash: { dist: 5.2, time: 0.23, safe: 0.2, charges: 3, refill: 1.6 }, flask: FLASK },
 };
 
+/** what hands do when they aren't fighting. Nothing but a dash or a step gets you out of it (sim/wild.ts) */
+const BUSY: Record<string, HeroMove> = { mine: mv(0.98, 9, 0.16, 0, [0, 0, 0], 0), fell: mv(1.02, 9, 0.16, 0, [0, 0, 0], 0), snip: mv(0.95, 9, 0.16, 0, [0, 0, 0], 0), search: mv(1.25, 9, 0.2, 0, [0, 0, 0], 0), shake: mv(0.8, 9, 0.5, 0, [0, 0, 0], 0), stoop: mv(0.85, 9, 0.5, 0, [0, 0, 0], 0), touch: mv(0.95, 9, 0.55, 0, [0, 0, 0], 0), tug: mv(1.35, 9, 0.9, 0, [0, 0, 0], 0), sip: mv(1.35, 9, 1, 0, [0, 0, 0], 0), toss: mv(0.9, 9, 0.5, 0, [0, 0, 0], 0), pet: mv(1.9, 9, 0.7, 0, [0, 0, 0], 0), dig: mv(2.1, 9, 0.2, 0, [0, 0, 0], 0), cast: mv(1.4, 9, 0, 0, [0, 0, 0], 0), angle: mv(999, 999, 0, 0, [0, 0, 0], 0), haul: mv(999, 999, 0, 0, [0, 0, 0], 0), show: mv(1.9, 9, 0, 0, [0, 0, 0], 0), eat: mv(1.25, 1.05, 0, 0, [0, 0, 0], 0, [], { stroll: 0.55 }) };
+export const HANDS = new Set(Object.keys(BUSY));
 /** everything a hero can be busy with */
-export const MOVES: Record<string, HeroMove> = { ...ARM_MOVES, ...ABILITY_MOVES, drink: mv(0.9, 0.7, 0, 0.9, [0, 0, 0], 0), rest: mv(1.5, 1.3, 1.3, 0, [0, 0, 0], 0), /** getting somebody up */ help: mv(1.35, 1.1, 1.15, 0, [0, 0, 0], 0), stagger: mv(0.52, 0.4, 0.38, 0, [0, 0, 0], 0) };
+export const MOVES: Record<string, HeroMove> = { ...ARM_MOVES, ...ABILITY_MOVES, drink: mv(0.9, 0.7, 0, 0.9, [0, 0, 0], 0), rest: mv(1.5, 1.3, 1.3, 0, [0, 0, 0], 0), /** getting somebody up */ help: mv(1.35, 1.1, 1.15, 0, [0, 0, 0], 0), stagger: mv(0.52, 0.4, 0.38, 0, [0, 0, 0], 0), ...BUSY };
 
 // ---------------------------------------------------------------- what each class makes of any weapon
 /** Warden */
@@ -32,6 +35,8 @@ export const MOMENTUM = { max: 100, hit: 7, heavy: 13, hold: 1.6, fall: 42, dmg:
 /** Harrier. hit = what a shot from close by gives, twice that from `far` metres on. A whole load let go within `beat` seconds is a clean shot: through everybody, always critical, `sharp` stronger. Later than that it costs Aim */
 export const AIM = { max: 100, hit: 5, near: 2, far: 8, hurt: 25, hold: 6, fall: 12, dmg: 0.3, crit: 0.2, beat: 0.24, cost: 35, give: 12, sharp: 1.3 };
 /** what follows a held heavy that was wound up completely is worth this much */
+/** When a blow lands, the rules hold whoever strikes for a moment. In the picture they only slow down to this share of their speed: a full stop, several times in a row, looked like a game that stutters */
+export const BITE = 0.2;
 export const WIND = { dmg: 1.9, knock: 1.25, range: 0.4, stop: 0.03 };
 /** the shortsword's riposte and the knives' step behind somebody */
 export const SLIP = { reach: 4.6, bare: 2.6, t0: 0.03, t1: 0.17, safe: 0.24 };

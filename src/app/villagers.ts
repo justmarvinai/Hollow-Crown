@@ -11,7 +11,7 @@ import { ahead } from '../render/assets';
 import { Townsfolk, type Dressed } from '../render/townsfolk';
 import { height, land, type LandId } from '../sim/field';
 import type { Villager } from '../sim/bodies';
-import { lerp, wrap } from '../sim/math';
+import { hyp, lerp, wrap } from '../sim/math';
 import type { Show } from './show';
 
 type Person = { d: Dressed; a: Actor; /** the clock of their work */ t: number; /** what they are doing with their hands while they speak */ say: { n: string; t: number } | null; seq: number; last: string; resting: boolean; next: number; drawn: boolean; body: Villager | null };
@@ -34,7 +34,7 @@ export class Villagers {
   frame(dt: number, k: number, hero: V, all = false) {
     const g = this.w.g, cam = this.w.st.cam; cam.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const seen = new Set<string>(); if (!all) for (const p of this.people.values()) if (!p.d.crowd.prime()) break;
     for (const v of g.folk) {
-      const id = `${v.who}.${v.doing}`, p = this.people.get(id); if (!p) continue; seen.add(id); const y = height(v.x, v.z); this.ball.center.set(v.x, y + 1, v.z); this.ball.radius = 2.6; const near = all || (Math.hypot(v.x - hero[0], v.z - hero[2]) < 34 && this.view.intersectsSphere(this.ball));
+      const id = `${v.who}.${v.doing}`, p = this.people.get(id); if (!p) continue; seen.add(id); const y = height(v.x, v.z); this.ball.center.set(v.x, y + 1, v.z); this.ball.radius = 2.6; const near = all || (hyp(v.x - hero[0], v.z - hero[2]) < 34 && this.view.intersectsSphere(this.ball));
       if (p.body !== v || (near && !p.drawn && p.t > 0 && !p.body)) { p.body = v; p.a = this.actor(p.d, id); p.say = null; }
       const J = p.d.job, on = g.talking === v.who, face = v.pf + wrap(v.face - v.pf) * k, heed = lerp(v.ph, v.heed, k); if (p.say && (p.say.t += dt) >= (J.set.clips[p.say.n]?.dur ?? 1)) p.say = null;
       const rest = on || !!p.say || Math.abs(wrap(v.face - v.home)) > 0.03, was = p.t; if (rest !== p.resting) { p.resting = rest; p.t = 0; } if (!rest) p.t += dt; const work = J.set.clips.work!; if (p.t >= work.dur) p.t -= work.dur;
@@ -47,7 +47,7 @@ export class Villagers {
   }
   /** the sound of somebody at work, and what flies off it */
   private beat(v: Villager, p: Person) {
-    const { fx, snd } = this.w, o = { x: v.x, z: v.z, vary: 0.05 }, sk = p.a.sk; if (Math.hypot(v.x - this.w.heroP[0], v.z - this.w.heroP[2]) > 26) return;
+    const { fx, snd } = this.w, o = { x: v.x, z: v.z, vary: 0.05 }, sk = p.a.sk; if (hyp(v.x - this.w.heroP[0], v.z - this.w.heroP[2]) > 26) return;
     if (v.doing === 'hammer') { const s = p.drawn ? sk.point('gripR', [0, 0, 0]) : null; snd.play('anvil', { ...o, v: 0.55 }); if (s) { const q: V = [v.x + Math.sin(v.face) * 0.86, height(v.x, v.z) + 0.84, v.z + Math.cos(v.face) * 0.86]; fx.sparks(q, [Math.sin(v.face), 1.1, Math.cos(v.face)], 9, 3.4); fx.star(q, 0.25, 1.1, [1.4, 0.8, 0.35], 0.09); } }
     if (v.doing === 'sweep') { snd.play('sweep', { ...o, v: 0.3 }); if (p.drawn) fx.dust([v.x + Math.sin(v.face + 0.5) * 0.7, height(v.x, v.z) + 0.05, v.z + Math.cos(v.face + 0.5) * 0.7], 1, 0.22, 0.6, [0.3, 0.1, 0], 0.16); }
     if (v.doing === 'wash') { snd.play('slap', { ...o, v: 0.4 }); if (p.drawn) fx.dust([v.x + Math.sin(v.face) * 0.62, height(v.x, v.z) + 0.42, v.z + Math.cos(v.face) * 0.62], 4, 0.1, 1.3, [0, 1.2, 0], 0.5, [0.86, 0.94, 1]); }

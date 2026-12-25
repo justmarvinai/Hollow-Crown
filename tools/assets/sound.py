@@ -256,22 +256,6 @@ def sounds():
     return S
 
 
-def murmur(d, n, f0, seed, lo=.5):
-    """people talking on the other side of a square: syllables without words"""
-    r = np.random.default_rng(seed); o = np.zeros((int(d * SR), 2))
-    for k in range(n):
-        at, f, pan = r.uniform(0, 3), f0 * r.uniform(.75, 1.7), r.uniform(.15, .85)
-        while at < d - 2:
-            for _ in range(int(r.integers(4, 13))):
-                l = r.uniform(.09, .24); t = T(l); w = f * r.uniform(.88, 1.2) * (1 - .12 * t / l); ph = np.cumsum(w) / SR; src = lp((ph % 1) * 2 - 1, 2600); v = ((730, 1090), (530, 1840), (390, 1990), (570, 840), (440, 1020), (640, 1190))[int(r.integers(6))]; s = (bp(src, v[0] * .85, v[0] * 1.15) + .5 * bp(src, v[1] * .88, v[1] * 1.12)) * np.sin(np.pi * t / l) ** .7 * r.uniform(lo, 1)
-                i = int(at * SR); e = min(len(s), len(o) - i)
-                if e > 0: o[i:i + e, 0] += s[:e] * (1 - pan); o[i:i + e, 1] += s[:e] * pan
-                at += l * r.uniform(.85, 1.3)
-                if at > d - 1: break
-            at += r.uniform(.5, 3.4)
-    return o / np.abs(o).max()
-
-
 def loops():
     """long stereo beds. Each has a tail beyond its loop length, so copies overlap cleanly."""
     L, tail = 22., 3.; n = int((L + tail) * SR); t = np.arange(n) / SR; fade = np.clip(t / tail, 0, 1) * np.clip((L + tail - t) / tail, 0, 1); O = {}
@@ -306,18 +290,12 @@ def loops():
     O['water'] = (np.sqrt(fade) * np.stack(w)).T * .5, L
     q = np.sqrt(fade)[:, None]; wet = lambda x, g, d: np.stack([air(x[:, c], g, d)[:len(x)] for c in (0, 1)], 1)
     def lay(B, s, at, pan, g): i = int(at * SR); e = min(len(s), len(B) - i); B[i:i + e, 0] += s[:e] * (1 - pan) * 1.4 * g; B[i:i + e, 1] += s[:e] * pan * 1.4 * g
-    # the square: people, hens, somebody's cart, a hammer two streets away
-    B = lp2(murmur(L + tail, 7, 125, 3), 1700) * .5
-    for at, pan in ((2.1, .25), (2.5, .28), (3.2, .24), (8.8, .8), (9.1, .82), (14.4, .3), (14.7, .3), (15.3, .28), (19.6, .75)):
-        u = T(.16); f = 620 + 330 * np.sin(np.pi * u / .16); lay(B, norm(bp(np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) + .2 * nz(.16), 600, 2300) * np.sin(np.pi * u / .16) ** 1.5), at + rng.uniform(-.05, .05), pan, .055)
-    for at in (5.2, 5.75, 6.3, 6.85, 12.6, 13.15, 13.7): lay(B, lp(steel(.5, 980, .9, .1), 2600), at, .72, .05)
-    for k in range(9): lay(B, lp(wood(.2, 96 + 9 * (k % 3)), 900), 16.4 + k * .31 + rng.uniform(-.03, .03), .2 + .06 * k, .10 * np.sin(np.pi * (k + 1) / 10))
-    lay(B, bell(3., 523, 1.3), 10.4, .4, .045); O['town'] = wet(B, .3, 1.) * q, L
-    # the inn: a fire, mugs, the same people but closer
-    B = lp2(murmur(L + tail, 6, 118, 9), 2300) * .55; c = np.zeros(n)
-    for _ in range(330): i = int(rng.random() * (n - 3000)); k = int(rng.uniform(.001, .008) * SR); c[i:i + k] += rng.normal(size=k) * np.exp(-np.arange(k) / (k * .3)) * rng.uniform(.1, 1) ** 2
-    fire = norm(bp(c, 500, 6500)) * .34 + norm(lp(rng.normal(size=n), 210) * (.8 + .4 * lp(rng.normal(size=n), 3) * 60)) * .16; B[:, 0] += fire * .5; B[:, 1] += fire * .95
+    # the inn: a fire, a pot over it, mugs and chairs. No voices: nobody can listen to those for an hour
+    B = np.zeros((n, 2)); c = np.zeros(n)
+    for _ in range(420): i = int(rng.random() * (n - 3000)); k = int(rng.uniform(.001, .008) * SR); c[i:i + k] += rng.normal(size=k) * np.exp(-np.arange(k) / (k * .3)) * rng.uniform(.1, 1) ** 2
+    fire = norm(bp(c, 500, 6500)) * .42 + norm(lp(rng.normal(size=n), 210) * (.8 + .4 * lp(rng.normal(size=n), 3) * 60)) * .22; B[:, 0] += fire * .5; B[:, 1] += fire * .95; pot = norm(lp(drops(L + tail, 420, 160, 620, .05), 900)) * .10; B[:, 0] += pot * .3; B[:, 1] += pot * .8
     for at, pan in ((3.4, .3), (3.52, .32), (7.9, .7), (13.3, .6), (17.8, .35), (18.3, .36)): lay(B, mix(.3, (wood(.25, 380 + 60 * rng.random()), .8, 0), (steel(.2, 2300, .6, .03), .1, 0)), at, pan, .16)
+    for at, pan, f in ((5.6, .25, 240), (11.2, .75, 200), (20.1, .4, 260)): lay(B, lp(creak(.5, f, f * 1.3, 30), 1800), at, pan, .06)
     O['inn'] = wet(B, .22, .5) * q, L
     # Rolf's lute, when he has it back
     H = {k: 440 * 2 ** (v / 12) for k, v in dict(A2=-24, C3=-21, D3=-19, F3=-16, G3=-14, A3=-12, B3=-10, C4=-9, D4=-7, E4=-5, F4=-4, G4=-2, A4=0, B4=2, C5=3, X5=4, D5=5, E5=7, F5=8).items()}; beat = 60 / 100; L3 = 12 * 3 * beat; m = int((L3 + 2.5) * SR); B = np.zeros((m, 2))
@@ -351,7 +329,7 @@ if __name__ == '__main__':
     for k, s in sounds().items():
         if only and k not in only: continue
         s = np.tanh(s / max(1e-9, np.abs(s).max()) * 1.15) * .86; e = np.where(np.abs(s) > .0015)[0]; s = s[:e[-1] + 200]; s[-200:] *= np.linspace(1, 0, 200); sf.write(f'{out}/{k}.mp3', s, SR, format='MP3', subtype='MPEG_LAYER_III', bitrate_mode='VARIABLE', compression_level=.45); tot += os.path.getsize(f'{out}/{k}.mp3')
-    LOOP = {'wind', 'meadow', 'drums', 'water', 'town', 'inn', 'lute', 'night'}
+    LOOP = {'wind', 'meadow', 'drums', 'water', 'inn', 'lute', 'night'}
     if not only or LOOP & set(only):
         if only: info = json.load(open(f'{out}/loops.json'))
         for k, (s, L) in loops().items():

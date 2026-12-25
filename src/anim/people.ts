@@ -17,6 +17,7 @@ import { REAVER } from '../content/poses/reaver';
 import { REEVE_SET } from '../content/poses/reeve';
 import { SLEEP } from '../content/poses/skills';
 import { adapt, sway, type Left, type Style } from '../content/poses/style';
+import { HAND_CLIPS } from '../content/poses/trades';
 import { WARDEN } from '../content/poses/warden';
 import { Actor, type MoveSet } from './actor';
 import { BOW_BONES } from './bow';
@@ -31,7 +32,7 @@ const KIND: Record<FoeKind, { set: MoveSet; hold: Hold }> = {
 };
 /** the weapon every class was drawn with, and what the left hand does in those drawings */
 const OWN: Record<Cls, { arm: ArmId; left: Left; set: MoveSet }> = { warden: { arm: 'shield', left: 'shield', set: WARDEN }, cantor: { arm: 'staff', left: 'shaft', set: CANTOR }, reaver: { arm: 'axes', left: 'blade', set: REAVER }, harrier: { arm: 'longbow', left: 'bow', set: HARRIER } };
-for (const o of Object.values(OWN)) o.set.clips.help ??= help(o.left, 0.4);
+for (const o of Object.values(OWN)) { o.set.clips.help ??= help(o.left, 0.4); Object.assign(o.set.clips, HAND_CLIPS); }
 /** who holds their side and who rubs their knee */
 const DOWN = (c: Cls) => (c === 'cantor' || c === 'harrier' ? 'maud' as const : 'hob' as const);
 for (const c of Object.keys(OWN) as Cls[]) OWN[c].set = duelSet(OWN[c].set, OWN[c].left, 0.4, DOWN(c));
@@ -44,7 +45,7 @@ export const gripOf = (a: ArmId): Grip => GRIP[a]!;
 const sets = new Map<string, MoveSet>();
 /** everything one class can do with one weapon: the weapon's own moves, and the class's moves as that weapon allows them */
 export function setOf(cls: Cls, arm: ArmId): MoveSet {
-  const own = OWN[cls]; if (own.arm === arm) return own.set; const id = `${cls}.${arm}`, old = sets.get(id); if (old) return old; const st = STYLE[arm]!, clips: MoveSet['clips'] = {}; for (const [k, d] of Object.entries(own.set.clips)) if (!(k in ARM_OF)) clips[k] = adapt(d, own.left, st); clips.help = help(st.left, st.gd);
+  const own = OWN[cls]; if (own.arm === arm) return own.set; const id = `${cls}.${arm}`, old = sets.get(id); if (old) return old; const st = STYLE[arm]!, clips: MoveSet['clips'] = {}; for (const [k, d] of Object.entries(own.set.clips)) if (!(k in ARM_OF)) clips[k] = adapt(d, own.left, st); clips.help = help(st.left, st.gd); Object.assign(clips, HAND_CLIPS);
   const base = { ...st.base, ...st.tone?.[cls] }, quick = cls === 'reaver' ? 1.5 : cls === 'harrier' ? 1.2 : 1, set: MoveSet = { base, run: st.run, idle: sway(base, 6.4 / quick, quick * 0.8), stance: st.stance, gait: own.set.gait, clips: { ...clips, ...st.clips }, calm: { base: st.calm.base, run: st.calm.run, idle: sway(st.calm.base, 7.4, 0.9), stance: st.calm.stance } }, all = duelSet(set, st.left, st.gd, DOWN(cls)); sets.set(id, all); return all;
 }
 /** the same for somebody who comes along, with what only they do on top */

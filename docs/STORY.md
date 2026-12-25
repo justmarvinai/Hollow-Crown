@@ -56,6 +56,10 @@ A small market town, about half of it lived in. The wall was only ever finished 
 
 *All In*, the quest: Lady Corrant answers Crewe's letter in one afternoon and wants the Reeve stopped. Afterwards she asks whether the thing is warm. Hob and Maud have something to say on the way back, Harm and Ansel in town, and Berta wants it told in The Spare Horse.
 
+**The trades** (M7.2) come from people who can't or won't go out there any more: Harm needs iron because Dunstan dug it for him, and Dunstan is the carter who stopped to say good morning to a man with a scythe while you slept. Hob needs an axle. Grete left her sickle at the edge of the barley and doesn't dare. Ansel misses his evenings on the jetty. Each of them lets you keep the tool, and means it differently.
+
+**The eight papers** in Kingsacre were written by people who lived there, from before May to the week it happened. Lists, a complaint about a fence, orders. Nobody in them knows what is coming, and none of them says so. Their words are in `src/content/text/wild.ts`.
+
 Peck's window and Crewe's last letter from the Reeve are the first two hints at what happened at Crownhold. Nobody points them out.
 
 Some of these people go hollow at the turn (M10). Which ones is decided then, and it should hurt.

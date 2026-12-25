@@ -1,14 +1,15 @@
 /** Finding a way round things. A grid over the region, filled in only where somebody asks, and a search across it. For companions: enemies feel their way along walls instead. */
+import { hyp } from './math';
 import { BOUNDS, land, resolve, type Land } from './field';
 
 const CELL = 0.7, R = 0.44;
 type Grid = { w: number; h: number; x0: number; z0: number; /** 0 = nobody has looked yet, 1 = free, 2 = something stands there */ is: Uint8Array };
 const grids = new Map<Land, Grid>();
 function grid(): Grid { let g = grids.get(land); if (!g) { const w = Math.ceil((BOUNDS.x1 - BOUNDS.x0) / CELL) + 1, h = Math.ceil((BOUNDS.z1 - BOUNDS.z0) / CELL) + 1; g = { w, h, x0: BOUNDS.x0, z0: BOUNDS.z0, is: new Uint8Array(w * h) }; grids.set(land, g); } return g; }
-const free = (g: Grid, i: number, j: number) => { if (i < 0 || j < 0 || i >= g.w || j >= g.h) return false; const n = j * g.w + i; if (!g.is[n]) { const x = g.x0 + i * CELL, z = g.z0 + j * CELL, p = { x, z }; resolve(p, R); g.is[n] = Math.hypot(p.x - x, p.z - z) > 0.22 ? 2 : 1; } return g.is[n] === 1; };
+const free = (g: Grid, i: number, j: number) => { if (i < 0 || j < 0 || i >= g.w || j >= g.h) return false; const n = j * g.w + i; if (!g.is[n]) { const x = g.x0 + i * CELL, z = g.z0 + j * CELL, p = { x, z }; resolve(p, R); g.is[n] = hyp(p.x - x, p.z - z) > 0.22 ? 2 : 1; } return g.is[n] === 1; };
 type P = { x: number; z: number };
 /** can somebody walk straight from a to b? */
-export function clear(a: P, b: P): boolean { const g = grid(), l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(l / 0.35); for (let k = 1; k < n; k++) { const u = k / n; if (!free(g, Math.round((a.x + (b.x - a.x) * u - g.x0) / CELL), Math.round((a.z + (b.z - a.z) * u - g.z0) / CELL))) return false; } return true; }
+export function clear(a: P, b: P): boolean { const g = grid(), l = hyp(b.x - a.x, b.z - a.z), n = Math.ceil(l / 0.35); for (let k = 1; k < n; k++) { const u = k / n; if (!free(g, Math.round((a.x + (b.x - a.x) * u - g.x0) / CELL), Math.round((a.z + (b.z - a.z) * u - g.z0) / CELL))) return false; } return true; }
 const NEAR = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]] as const;
 /** the nearest free square to a point */
 function snap(g: Grid, p: P): [number, number] | null { const i = Math.round((p.x - g.x0) / CELL), j = Math.round((p.z - g.z0) / CELL); for (let r = 0; r < 5; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r && free(g, i + a, j + b)) return [i + a, j + b]; return null; }

@@ -42,7 +42,8 @@ export class Stage {
     this.post = makePost(r, S, this.cam, this.q, this.U.night as any); this.resize(); await this.world.flora!.ready(START[0], START[1]);
   }
   /** everything a region needs before you can go there */
-  async fetch(id: LandId) { if (id === 'kingsacre') return; if (id === 'acre') { await (this.acre ??= loadOfficer(this.shade, this.world).then((o) => { this.officer = o; this.rigs.reeve = o.body.rig; this.crowds.reeve = o.body; }, (e) => { this.acre = null; throw e; })); return; } await (this.town ??= new Loader(() => {}).pack('world/town.bin').then((p) => this.world.more(p), (e) => { this.town = null; throw e; })); }
+  /** what belongs to the trades and the livelier country */ private wild: Promise<void> | null = null; country() { return (this.wild ??= new Loader(() => {}).pack('world/wild.bin').then((p) => this.world.loose.join(p), (e) => { this.wild = null; throw e; })); }
+  async fetch(id: LandId) { if (id !== 'acre') await this.country(); if (id === 'kingsacre') return; if (id === 'acre') { await (this.acre ??= loadOfficer(this.shade, this.world).then((o) => { this.officer = o; this.rigs.reeve = o.body.rig; this.crowds.reeve = o.body; }, (e) => { this.acre = null; throw e; })); return; } await (this.town ??= new Loader(() => {}).pack('world/town.bin').then((p) => this.world.more(p), (e) => { this.town = null; throw e; })); }
   /** go to a region: the ground, what grows on it, what lies in the grass */
   visit(id: LandId, x?: number, z?: number) { visit(id); this.marks.visit(id); this.U.markRect.value.copy(this.marks.rect); this.world.visit(x ?? START[0], z ?? START[1]); }
   /** everyone you can fight. Not needed for the title, so nobody waits for them there */
@@ -53,7 +54,7 @@ export class Stage {
   resize() { this.grown = true; this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); }
   render(focus: THREE.Vector3, dt: number) {
     if (this.grown) { this.grown = false; this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * Math.min(1, this.q.dpr)); this.renderer.setSize(innerWidth, innerHeight, false); }
-    this.timer.begin(); this.world.follow(focus); this.world.sky.position.copy(this.cam.position); this.marks.update(dt); this.cam.updateMatrixWorld(); this.world.flora?.update(this.cam); this.U.hero.value.copy(focus); this.post.render(this.scale); this.timer.end();
+    this.timer.begin(); this.world.follow(focus); this.world.sky.position.copy(this.cam.position); this.marks.update(dt); this.cam.updateMatrixWorld(); this.world.loose.trim(this.cam); this.world.flora?.update(this.cam); this.U.hero.value.copy(focus); this.post.render(this.scale); this.timer.end();
   }
 }
 export const ground = (x: number, z: number) => new THREE.Vector3(x, height(x, z), z);

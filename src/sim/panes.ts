@@ -7,10 +7,10 @@ import type { Foe, Hero } from './bodies';
 import type { Fight } from './fight';
 import { noteHit } from './air';
 import { raised } from './heavy';
-import { clamp } from './math';
+import { hyp, clamp } from './math';
 
 export const V = (id: string) => NODES[id]!.v, W = (id: string) => NODES[id]!.w;
-const far = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const far = (a: { x: number; z: number }, b: { x: number; z: number }) => hyp(a.x - b.x, a.z - b.z);
 const gone = (h: Hero, id: string) => (h.rest[id] ?? 0) <= 0;
 /** people standing close to the hero */
 export const crowd = (g: Fight, r: number) => g.foes.filter((f) => f.alive && f.state !== 'work' && far(f, g.hero) < r + f.r).length;
@@ -60,5 +60,5 @@ export function tick(g: Fight, h: Hero, dt: number, moving: boolean) {
   // notes that walk towards people, threads that cut, notes that hold
   if (g.notes.length) { if (h.has('drift')) for (const n of g.notes) { let b: Foe | null = null, bd = W('drift'); for (const f of g.foes) if (f.awake) { const d = far(f, n); if (d < bd) { bd = d; b = f; } } if (b && bd > 0.5) { const p = { x: n.x + ((b.x - n.x) / bd) * V('drift') * dt, z: n.z + ((b.z - n.z) / bd) * V('drift') * dt }; if (!g.solid(p, 0.2)) { n.x = p.x; n.z = p.z; } } }
     if (h.has('hangs')) for (const f of g.foes) if (f.awake && g.notes.some((n) => far(n, f) < W('hangs'))) g.slow(f, V('hangs'), 0.2);
-    if (h.has('threads') && g.notes.length > 1 && gone(h, 'threads')) { h.rest.threads = 0.5; g.order = 0; const N = g.notes, /* once each, however many lines meet there */ met = new Set<number>(); N.forEach((a, i) => { const b = N[(i + 1) % N.length]!; if (N.length === 2 && i) return; const lx = b.x - a.x, lz = b.z - a.z, l2 = lx * lx + lz * lz || 1, l = Math.sqrt(l2); for (const f of g.foes) if (f.awake && !met.has(f.id)) { const u = clamp(((f.x - a.x) * lx + (f.z - a.z) * lz) / l2); if (Math.hypot(f.x - a.x - lx * u, f.z - a.z - lz * u) < f.r + 0.25) { met.add(f.id); g.strike(f, V('threads'), noteHit(V('threads'), 8, 'light', 0.3), lx / l, lz / l, 'thread', 0.3, 0); g.ev.push({ t: 'spark', x: f.x, z: f.z }); } } }); } }
+    if (h.has('threads') && g.notes.length > 1 && gone(h, 'threads')) { h.rest.threads = 0.5; g.order = 0; const N = g.notes, /* once each, however many lines meet there */ met = new Set<number>(); N.forEach((a, i) => { const b = N[(i + 1) % N.length]!; if (N.length === 2 && i) return; const lx = b.x - a.x, lz = b.z - a.z, l2 = lx * lx + lz * lz || 1, l = Math.sqrt(l2); for (const f of g.foes) if (f.awake && !met.has(f.id)) { const u = clamp(((f.x - a.x) * lx + (f.z - a.z) * lz) / l2); if (hyp(f.x - a.x - lx * u, f.z - a.z - lz * u) < f.r + 0.25) { met.add(f.id); g.strike(f, V('threads'), noteHit(V('threads'), 8, 'light', 0.3), lx / l, lz / l, 'thread', 0.3, 0); g.ev.push({ t: 'spark', x: f.x, z: f.z }); } } }); } }
 }

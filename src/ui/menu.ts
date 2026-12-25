@@ -21,14 +21,18 @@ import { PIN, PINS, type Chart, type Pin } from './chart';
 import { BEARD_ORDER, dots, FACE_ORDER, HAIR_ORDER, heads } from './looks';
 import { SpeakPage, type SpeakOn } from './speak';
 import { TownPage, type TownOn } from './town';
+import { KitchenPage } from './kitchen';
+import { paper } from './papers';
+import { WILD_TEXT } from '../content/text/wild';
+import { DOLLS, DRAWINGS, HIDES, PAGES } from '../content/wild';
 import { LANDS, type LandId } from '../sim/field';
 import type { Talking } from '../sim/talk';
 import { beside, button, cap, choice, glide, h, heading, rule, slider, swap, tabs, toggle, voice, type Kid } from './kit';
 import { glyph, type Sign } from './signs';
 import { veil } from './veil';
 
-const OWN: OwnPage[] = ['bag', 'char', 'skills', 'journal', 'stall', 'forge', 'stash', 'dye', 'rack'];
-export type Page = 'none' | 'title' | 'roster' | 'create' | 'how' | 'pause' | 'settings' | 'controls' | 'dead' | 'map' | 'talk' | 'board' | 'table' | OwnPage;
+const OWN: OwnPage[] = ['bag', 'char', 'skills', 'trades', 'journal', 'stall', 'forge', 'stash', 'dye', 'rack'];
+export type Page = 'none' | 'title' | 'roster' | 'create' | 'how' | 'pause' | 'settings' | 'controls' | 'dead' | 'map' | 'talk' | 'board' | 'table' | 'pan' | 'paper' | OwnPage;
 type Plain = Exclude<Page, 'none' | OwnPage>;
 export type Hooks = { /** what is in the hero's hands, and on the keys */ hands: () => { arm: ArmId; keys: Keys }; play: (c: Character) => void; resume: () => void; /** in a duel: how to walk away from it */ duel: () => (() => void) | null; leave: () => void; up: () => void; change: (k: keyof Settings) => void; sound: (n: string, v?: number, r?: number) => void; look: (l: Look, fresh: boolean) => void; turn: (dx: number) => void; near: (d: number) => void; create: (on: boolean) => void; mark: (u: number, v: number) => void; cls: () => Cls; home: () => HomeId; /** a picture of the new character, taken as they stand there */ pose: (id: string) => void; own: Own; map: Chart; speak: SpeakOn; town: TownOn };
 const M = TEXT.menu, S = TEXT.set;
@@ -46,9 +50,9 @@ const SET_PAGES: { id: SetPage; t: string }[] = (Object.keys(S.pages) as SetPage
 const PARTS: { id: Part; t: string; sign: Sign }[] = [{ id: 'body', t: TEXT.create.body, sign: 'body' }, { id: 'face', t: TEXT.create.face, sign: 'face' }, { id: 'hair', t: TEXT.create.hair, sign: 'hair' }, { id: 'beard', t: TEXT.create.beard, sign: 'beard' }, { id: 'colours', t: TEXT.create.colours, sign: 'dye' }];
 
 export class Menus {
-  private el = h('div'); private shade = h('div', 'shade'); private back0 = veil(); private leaf: HTMLElement | null = null; page: Page = 'none'; private from: Page = 'pause'; private look: Look = { ...DEFAULT.warden }; private named = false; private hero: Character | null = null; chart: HTMLCanvasElement | null = null; private news = ''; readonly own: Bag; readonly speak: SpeakPage; private town: TownPage; private talk: Talking | null = null; private setPage: SetPage = 'picture'; private part: Part = 'body'; private chosen = ''; private sure = false;
+  private el = h('div'); private shade = h('div', 'shade'); private back0 = veil(); private leaf: HTMLElement | null = null; page: Page = 'none'; private from: Page = 'pause'; private look: Look = { ...DEFAULT.warden }; private named = false; private hero: Character | null = null; chart: HTMLCanvasElement | null = null; private news = ''; readonly own: Bag; readonly speak: SpeakPage; private town: TownPage; private pan: KitchenPage; private read = ''; private talk: Talking | null = null; private setPage: SetPage = 'picture'; private part: Part = 'body'; private chosen = ''; private sure = false;
   constructor(private set: Settings, private saves: Saves, private on: Hooks) {
-    voice.play = on.sound; this.own = new Bag(on.own); this.speak = new SpeakPage(on.speak); this.town = new TownPage(on.town); this.el.id = 'page'; this.el.append(this.shade, this.back0); document.body.append(this.el); this.el.addEventListener('pointerover', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && !b.contains(e.relatedTarget as Node) && !b.classList.contains('cell')) on.sound('tick', 0.22); });
+    voice.play = on.sound; this.own = new Bag(on.own); this.speak = new SpeakPage(on.speak); this.town = new TownPage(on.town); this.pan = new KitchenPage(on.town); this.el.id = 'page'; this.el.append(this.shade, this.back0); document.body.append(this.el); this.el.addEventListener('pointerover', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && !b.contains(e.relatedTarget as Node) && !b.classList.contains('cell')) on.sound('tick', 0.22); });
     const free = (e: Event) => (this.page === 'create' && !(e.target as HTMLElement).closest('.panel, button, nav')) || !!(e.target as HTMLElement).closest('.view'); let drag = false; this.el.addEventListener('pointerdown', (e) => { if (free(e)) { drag = true; this.el.setPointerCapture(e.pointerId); } }); this.el.addEventListener('pointermove', (e) => { if (drag) on.turn(e.movementX); }); for (const n of ['pointerup', 'pointercancel']) this.el.addEventListener(n, () => (drag = false)); this.el.addEventListener('wheel', (e) => { if (free(e)) on.near(Math.sign(e.deltaY)); }, { passive: true });
     document.addEventListener('fullscreenchange', () => { if (this.page === 'title' || this.page === 'settings') this.again(); });
   }
@@ -56,7 +60,7 @@ export class Menus {
   get covers() { return FULL.includes(this.page); }
   /** puts a page on the screen. The old one leaves while the new one comes in */
   private show(p: Page, kids: Node[], still = false) {
-    const old = this.leaf, box = h('div', `leaf ${p}${still ? ' still' : ''}`, ...kids); this.el.className = `on ${p}`; this.shade.className = `shade ${p === 'pause' || p === 'dead' || p === 'how' ? p : p === 'board' || p === 'table' ? 'how' : ''}`; this.back0.classList.toggle('on', FULL.includes(p)); if (old) { if (still) old.remove(); else { old.classList.add('bye'); setTimeout(() => old.remove(), 170); } } this.leaf = box; this.el.append(box); return box;
+    const old = this.leaf, box = h('div', `leaf ${p}${still ? ' still' : ''}`, ...kids); this.el.className = `on ${p}`; this.shade.className = `shade ${p === 'pause' || p === 'dead' || p === 'how' ? p : p === 'board' || p === 'table' || p === 'pan' || p === 'paper' ? 'how' : ''}`; this.back0.classList.toggle('on', FULL.includes(p)); if (old) { if (still) old.remove(); else { old.classList.add('bye'); setTimeout(() => old.remove(), 170); } } this.leaf = box; this.el.append(box); return box;
   }
   open(p: Page) {
     if (SIDE.includes(p) && (this.page === 'title' || this.page === 'pause')) this.from = this.page; const was = this.mine; this.page = p; if (was && !this.mine) this.own.shut(); this.chart = null; this.sure = false; if (p === 'controls') { this.setPage = 'controls'; p = this.page = 'settings'; }
@@ -64,7 +68,10 @@ export class Menus {
     if (p === 'none') { this.el.className = ''; this.shade.className = 'shade'; this.back0.classList.remove('on'); const old = this.leaf; this.leaf = null; if (old) { old.classList.add('bye'); setTimeout(() => old.remove(), 170); } return; }
     const e = this.show(p, this.kids(p as Plain)); (e.querySelector('.first') as HTMLElement | null)?.focus({ preventScroll: true });
   }
-  private kids(p: Plain): Node[] { return ({ title: () => this.title(), roster: () => this.roster(), create: () => this.create(), how: () => this.how(), pause: () => this.pause(), settings: () => this.settings(), controls: () => this.settings(), dead: () => this.dead(), map: () => this.map(), talk: () => this.speak.open(this.talk!), board: () => this.town.open('board'), table: () => this.town.open('table') }[p]().filter(Boolean)) as Node[]; }
+  private kids(p: Plain): Node[] { return ({ title: () => this.title(), roster: () => this.roster(), create: () => this.create(), how: () => this.how(), pause: () => this.pause(), settings: () => this.settings(), controls: () => this.settings(), dead: () => this.dead(), map: () => this.map(), talk: () => this.speak.open(this.talk!), board: () => this.town.open('board'), table: () => this.town.open('table'), pan: () => this.pan.open(), paper: () => this.sheet() }[p]().filter(Boolean)) as Node[]; }
+  /** something with writing on it */
+  show1(id: string) { this.read = id; this.open('paper'); }
+  private sheet(): Kid[] { return [h('div', 'held', paper(this.read), button(WILD_TEXT.papers.close, this.on.resume, { key: TEXT.keys.use, cls: 'first' }))]; }
   /** a conversation begins */
   say(t: Talking) { this.talk = t; this.open('talk'); }
   /** the same page with something changed: no entrance, and the focus stays where it was */
@@ -74,9 +81,9 @@ export class Menus {
   /** these pages are 184 rem wide and shrink as a whole on narrow screens */
   private fitOwn(o: HTMLElement) { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); o.style.zoom = String(Math.min(1, innerWidth / rem / 188, innerHeight / rem / 106)); }
   /** Esc: one step back, never a dead end */
-  back(): boolean { const p = this.page; if (p === 'settings' || p === 'roster' || (p === 'how' && !this.hero)) { voice.play('press'); this.open(this.from); return true; } if (p === 'pause' || p === 'map' || p === 'board' || p === 'table') { this.on.resume(); return true; } if (p === 'create') { this.on.create(false); this.open('title'); return true; } return p !== 'none'; }
+  back(): boolean { const p = this.page; if (p === 'settings' || p === 'roster' || (p === 'how' && !this.hero)) { voice.play('press'); this.open(this.from); return true; } if (p === 'pause' || p === 'map' || p === 'board' || p === 'table' || p === 'pan' || p === 'paper') { this.on.resume(); return true; } if (p === 'create') { this.on.create(false); this.open('title'); return true; } return p !== 'none'; }
   /** Q and E turn the pages */
-  key(c: string): boolean { if (this.page === 'talk') return this.speak.key(c); if (this.page === 'board' || this.page === 'table') return this.town.key(c); const d = c === 'KeyQ' ? -1 : c === 'KeyE' ? 1 : 0; if (!d) return false; if (this.page === 'settings') { this.setPage = beside(SET_PAGES, this.setPage, d); voice.play('press', 0.3); this.turnSet(); return true; } if (this.page === 'create') { this.toPart(beside(PARTS, this.part, d)); return true; } if (this.page === 'map') { const L = this.lands; if (L.length > 1) { voice.play('press', 0.3); this.toLand(beside(L.map((id) => ({ id })), this.on.map.view, d)); } return true; } return false; }
+  key(c: string, again = false): boolean { if (this.page === 'talk') return this.speak.key(c); if (this.page === 'pan') return this.pan.key(c, again); if (this.page === 'paper') { if ((c === 'KeyF' || c === 'Space') && !again) { this.on.resume(); return true; } return false; } if (this.page === 'board' || this.page === 'table') return this.town.key(c); const d = c === 'KeyQ' ? -1 : c === 'KeyE' ? 1 : 0; if (!d) return false; if (this.page === 'settings') { this.setPage = beside(SET_PAGES, this.setPage, d); voice.play('press', 0.3); this.turnSet(); return true; } if (this.page === 'create') { this.toPart(beside(PARTS, this.part, d)); return true; } if (this.page === 'map') { const L = this.lands; if (L.length > 1) { voice.play('press', 0.3); this.toLand(beside(L.map((id) => ({ id })), this.on.map.view, d)); } return true; } return false; }
 
   // ---------- title
   private title(): Kid[] {
@@ -135,8 +142,11 @@ export class Menus {
   private toLand(l: LandId) { this.on.map.view = l; this.again(); this.chart = this.leaf!.querySelector('canvas'); }
   private map(): Kid[] {
     const T = TEXT.chart, C = this.on.map, L = this.lands, at = C.view, cv = h('canvas') as HTMLCanvasElement; this.chart = cv; cv.style.aspectRatio = String(C.aspect); cv.onclick = (e) => { const r = cv.getBoundingClientRect(); voice.play('press'); this.on.mark((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }; const pins: Pin[] = LANDS[at].peace ? ['you', 'new', 'back', 'way', 'board', 'smith', 'trade', 'inn', 'mark'] : ['you', 'back', 'folk', 'elite', 'quiet', 'rest', 'chest', 'way', 'mark'];
-    requestAnimationFrame(() => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }); return [L.length > 1 && tabs(L.map((id) => ({ id, t: TOWN_TEXT.land[id][0] })), at, (l) => this.toLand(l)), h('div', 'chart', h('div', 'board', cv), h('div', 'legend', h('h1', '', TOWN_TEXT.land[at][0]), h('p', 'gilt', TOWN_TEXT.land[at][1]), rule('vee'), h('div', 'key', ...pins.flatMap((p) => { const e = h('i'); e.style.backgroundPosition = `${(PIN[p] / (PINS - 1)) * 100}% 0`; return [e, h('span', '', T[p])]; })), h('p', 'gilt', T.hint), button(T.close, this.on.resume, { key: 'Esc', cls: 'first' })))];
+    requestAnimationFrame(() => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }); return [L.length > 1 && tabs(L.map((id) => ({ id, t: TOWN_TEXT.land[id][0] })), at, (l) => this.toLand(l)), h('div', 'chart', h('div', 'board', cv), h('div', 'legend', h('h1', '', TOWN_TEXT.land[at][0]), h('p', 'gilt', TOWN_TEXT.land[at][1]), rule('vee'), h('div', 'key', ...pins.flatMap((p) => { const e = h('i'); e.style.backgroundPosition = `${(PIN[p] / (PINS - 1)) * 100}% 0`; return [e, h('span', '', T[p])]; })), at === 'kingsacre' && this.secrets(), h('p', 'gilt', T.hint), button(T.close, this.on.resume, { key: 'Esc', cls: 'first' })))];
   }
+
+  /** what there is to find in a region, and how much of it you have */
+  private secrets() { const C = this.on.town.fight().craft, X = WILD_TEXT.secrets, k = (n: string) => `kingsacre:${n}`, row = (t: string, n: number, of: number) => h('div', n >= of ? 'all' : '', h('span', '', t), h('b', '', `${n} / ${of}`)); return h('div', 'secrets', h('h3', '', h('span', '', X.title)), row(X.doll, C.tally(k('doll')), DOLLS.all), row(X.page, C.tally(k('page')), PAGES), row(X.draw, C.tally(k('dig')), DRAWINGS), row(X.hide, HIDES.filter((n) => C.found.has(k(n))).length, HIDES.length), h('p', 'soft', X.line)); }
 
   // ---------- settings
   private setBox!: HTMLElement; private help!: HTMLElement; private setTabs!: HTMLElement;

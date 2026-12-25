@@ -76,7 +76,7 @@ export const POWER_DUEL: Record<PowerId, Gifts> = {
   ringing: { brk: 0.25 }, ram: { cheap: 'rush' }, standard: { more: ['banner', 0.35] }, verdict: { more: ['judgement', 0.25] }, sixth: { push: 5 }, encore: { cheap: 'refrain' }, skipping: { more: ['bright', 0.6] }, descant: { heal: 0.25 },
   banked: { less: 0.12 }, undertow: { more: ['pull', 0.5] }, twice: { more: ['headsman', 0.25] }, redder: { more: ['blood', 0.5] }, tenor: { push: 6 }, longer: { hit: 0.12 }, boy: { brk: 0.25 }, closing: { low: 0.3 }, manners: { guard: 0.3 }, forty: { art: 0.15 },
   rabbits: { crit: 12 }, after: { parry: 1 }, nobody: { quick: 0.08 }, timber: { low: 0.35 }, straight: { hit: 0.12 }, birds: { crit: 12 }, mile: { back: 0.2 }, pocketful: { hit: 0.12 }, posts: { push: 6 }, thumb: { crit: 14 }, april: { more: ['weather', 0.5] }, dog: { quick: 0.08 },
-  bees: { all: 0.06 }, cooper: { start: 2 }, third: { quick: 0.06 }, notyet: { save: 1 },
+  bees: { all: 0.06 }, cooper: { start: 2 }, third: { quick: 0.06 }, stile: { less: 0.08 }, notyet: { save: 1 },
 };
 export const TRAIT_DUEL: Record<TraitId, Gifts> = {
   opener: { open: 0.5 }, finisher: { low: 0.2 }, steady: { less: 0.08 }, clear: { quick: 0.05 }, padded: { guard: 0.2 }, mending: { own: 0.03 }, busy: { start: 1 }, grip: { art: 0.1 }, rooted: { less: 0.08 }, stride: { quick: 0.05 }, spring: { parry: 0.6 }, slip: { less: 0.06 }, dregs: { flask: 0.3 }, crumbs: { start: 1 },

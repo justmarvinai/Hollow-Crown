@@ -5,7 +5,7 @@ import { ARM_OF, ROLE } from '../content/arms';
 import { BARREL, FOES, MOVES } from '../content/moves';
 import { barley, height, land as region, LANDS } from '../sim/field';
 import type { Ev } from '../sim/fight';
-import { clamp } from '../sim/math';
+import { hyp, clamp } from '../sim/math';
 import type { Col } from '../render/fx';
 import { GLEAM } from './finds';
 import { hunt } from './hunt';
@@ -21,6 +21,7 @@ export function react(w: Show, e: Ev) {
   const g = w.g, h = g.hero, fx = w.fx, S = w.snd, M = w.st.marks, C = LIGHT[w.cls], here = w.at(h.x, h.z);
   if (w.band.react(e) || (w.cls === 'harrier' && hunt(w, e))) return;
   switch (e.t) {
+    case 'stroke': case 'timed': case 'gather': case 'nook': case 'apple': case 'litter': case 'tolled': case 'goose': case 'line': case 'ate': w.live.country.react(e); break;
     case 'swing': { const m = e.move, o = { x: h.x, z: h.z }, T = TOUCH[h.armId], B = BEGIN[m], d = MOVES[m], L = loadAt(m, h.armId); if (m === 'pull2' || m === 'swing2') { S.play(m === 'pull2' ? 'whirl' : 'wide', { ...o, v: 0.7, r: 1.25 }); break; } if (B) S.play(B[0], { ...o, v: B[1], r: B[2] * h.rate, delay: B[3] });
       else if (ARM_OF[m] && !(m in LOOPS)) { // the loudest part of the sound falls on the blow, however long the weapon takes
         if (BARE.test(m)) S.play('shove', { ...o, v: 0.6 }); else if (L) { S.play('shove', { ...o, v: 0.25, r: 1 / T.weight ** 0.4 }); if (h.armId === 'crossbow') w.hold('crank', { v: 0.5, r: 0.9 / L.full, delay: 0.14 }); else if (h.armId === 'longbow' || h.armId === 'huntbow') w.hold('creak', { v: 0.55, r: 1.1 / L.full }); else w.hold('charge', { v: 0.2, delay: L.at * 0.7, r: 0.8 / L.full }); } else { const n = h.arm.chain.indexOf(m), hits = d?.hits ?? [], big = ROLE[m] !== 'chain' && hits[0]?.force === 'heavy', [snd, v, r] = T.swing; for (const x of hits.length ? hits : [null]) S.play(big && T.weight >= 1 && snd !== 'great' && snd !== 'flail' ? 'heavy' : snd, { ...o, v: v * (big ? 1.15 : 1), r: r * h.rate * (big ? 0.95 : 1 + ((n * 0.37) % 1) * 0.12 - 0.04), delay: x ? Math.max(0, x.t0 / h.rate - T.peak) : 0 }); } }
@@ -134,7 +135,7 @@ const at = (p: V) => ({ x: p[0], y: p[1], z: p[2] });
 export const step = (n: number) => [1, 1.125, 1.333, 1.5, 1.6875, 2][n % 6]!;
 
 /** a line of light from here to there, for somebody who was here a moment ago */
-function streak(w: Show, x: number, z: number, tx: number, tz: number, c: Col, n: number) { const dx = tx - x, dz = tz - z, l = Math.hypot(dx, dz) || 1; for (let i = 0; i < n; i++) { const u = Math.random(), k = (Math.random() - 0.5) * 0.9, p = w.at(x + dx * u - (dz / l) * k, z + dz * u + (dx / l) * k, 0.4 + Math.random() * 1.2); w.fx.glows.add({ x: p[0], y: p[1], z: p[2], vx: (dx / l) * 9, vz: (dz / l) * 9, vy: 0, size: 0.03 + Math.random() * 0.025, len: 14, c, a: 1.1, g: 0, drag: 5, life: 0.2 + Math.random() * 0.14, shape: 10 }); } if (w.soft(x + dx / 2, z + dz / 2)) for (let i = 1; i < 6; i++) w.fx.scraps(w.at(x + (dx * i) / 6, z + (dz * i) / 6, 0.25), [dx / l, 0.5, dz / l], 3, barley(x + (dx * i) / 6, z + (dz * i) / 6) > 0.5 ? 'barley' : 'grass', 3.2, 0.5, 1.6); }
+function streak(w: Show, x: number, z: number, tx: number, tz: number, c: Col, n: number) { const dx = tx - x, dz = tz - z, l = hyp(dx, dz) || 1; for (let i = 0; i < n; i++) { const u = Math.random(), k = (Math.random() - 0.5) * 0.9, p = w.at(x + dx * u - (dz / l) * k, z + dz * u + (dx / l) * k, 0.4 + Math.random() * 1.2); w.fx.glows.add({ x: p[0], y: p[1], z: p[2], vx: (dx / l) * 9, vz: (dz / l) * 9, vy: 0, size: 0.03 + Math.random() * 0.025, len: 14, c, a: 1.1, g: 0, drag: 5, life: 0.2 + Math.random() * 0.14, shape: 10 }); } if (w.soft(x + dx / 2, z + dz / 2)) for (let i = 1; i < 6; i++) w.fx.scraps(w.at(x + (dx * i) / 6, z + (dz * i) / 6, 0.25), [dx / l, 0.5, dz / l], 3, barley(x + (dx * i) / 6, z + (dz * i) / 6) > 0.5 ? 'barley' : 'grass', 3.2, 0.5, 1.6); }
 /** the shout, the stamp, the throw */
 function cast(w: Show, e: Extract<Ev, { t: 'cast' }>) {
   const g = w.g, h = g.hero, fx = w.fx, S = w.snd, M = w.st.marks, here = w.at(h.x, h.z), rise = (n: number, c: Col, r: number, vy = 2.2) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, q = r * Math.sqrt(Math.random()); fx.glow([h.x + Math.sin(a) * q, here[1] - 1, h.z + Math.cos(a) * q], 0.12 + Math.random() * 0.1, 1.3, c, 0.6 + Math.random() * 0.7, vy * (0.5 + Math.random())); } };

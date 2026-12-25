@@ -6,9 +6,12 @@ import { RESTS } from '../content/packs';
 import { FOLK_IDS, SPOTS } from '../content/town';
 import type { Mark } from '../app/save';
 import { TEXT } from '../content/text';
-import { noise, ss } from '../sim/math';
+import { hyp, noise, ss } from '../sim/math';
 import { picture } from './art';
 import { badge } from './party';
+import { goodAt, type Good } from './icons';
+import { TOOL } from '../content/trades';
+import { Wild } from '../sim/wild';
 
 const CELL = 4, SEE = 22, VK = 4;
 const read = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!;
@@ -16,8 +19,10 @@ const canvas = (w: number, h: number) => { const c = document.createElement('can
 export type Pin = 'you' | 'rest' | 'folk' | 'elite' | 'quiet' | 'mark' | 'chest' | 'new' | 'back' | 'way' | 'board' | 'smith' | 'trade' | 'inn'; export const PIN: Record<Pin, number> = { you: 0, rest: 1, folk: 2, elite: 3, quiet: 4, mark: 5, chest: 6, new: 7, back: 8, way: 9, board: 10, smith: 11, trade: 12, inn: 13 }; export const PINS = Object.keys(PIN).length;
 export function pin(c: CanvasRenderingContext2D, p: Pin, x: number, y: number, s: number, turn = 0) { const i = picture('pins'); c.save(); c.translate(x, y); if (turn) c.rotate(turn); c.drawImage(i, PIN[p] * 88, 0, 88, 88, -s / 2, -s / 2, s, s); c.restore(); }
 
-/** a cut golden stone with a number, the same as on the list of quests */
-function stone(c: CanvasRenderingContext2D, n: string, x: number, y: number, s: number) {
+/** a cut golden stone with a number, the same as on the list of quests. Cut once, then only stamped: soft shadows are dear, and the map is drawn all the time */
+const cut = new Map<string, HTMLCanvasElement>();
+function stone(c: CanvasRenderingContext2D, n: string, x: number, y: number, s: number) { const S = s > 48 ? 128 : 64; let p = cut.get(n + S); if (!p) { p = canvas(S * 1.5, S * 1.5); carve(p.getContext('2d')!, n, S * 0.75, S * 0.75, S); if (document.fonts.check("800 20px 'Grenze'")) cut.set(n + S, p); } c.drawImage(p, x - s * 0.75, y - s * 0.75, s * 1.5, s * 1.5); }
+function carve(c: CanvasRenderingContext2D, n: string, x: number, y: number, s: number) {
   const r = s / 2, d = (k: number) => { c.beginPath(); c.moveTo(x, y - r * k); c.lineTo(x + r * k, y); c.lineTo(x, y + r * k); c.lineTo(x - r * k, y); c.closePath(); }; c.save(); c.shadowColor = '#050d1ccc'; c.shadowBlur = s * 0.2; d(1.16); c.fillStyle = '#0a1428'; c.fill(); c.shadowBlur = 0; d(1); const g = c.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, '#fff0bd'); g.addColorStop(0.45, '#f1b63c'); g.addColorStop(1, '#a8641a'); c.fillStyle = g; c.fill(); d(0.72); c.fillStyle = '#ffd873'; c.fill();
   c.fillStyle = '#3a1c08'; c.font = `800 ${s * 0.6}px 'Grenze'`; c.textAlign = 'center'; c.fillText(n, x, y + s * 0.19); c.restore();
 }
@@ -64,26 +69,30 @@ export class Chart {
   private under(c: CanvasRenderingContext2D, S: Sheet, x: number, z: number, w: number, h: number) { c.fillStyle = '#10274a'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); if (S.land.inside) return; const p = picture(S.land.id === 'kingsacre' ? 'chart' : `chart_${S.land.id}`), k = p.width / S.w; if (k > 0) c.drawImage(p, x * k, z * k, w * k, h * k, 0, 0, c.canvas.width, c.canvas.height); }
   /** everything worth marking in one region. The people and groups of a region you are not in are not known to anybody */
   private pins(c: CanvasRenderingContext2D, G: Fight, S: Sheet, at: (x: number, z: number) => [number, number], s: number, all: boolean) {
-    const L = S.land, here = L.id === G.at, sure = G.story.done.has('map'); for (const g of L.gates) if (S.known(g.x, g.z)) pin(c, LANDS[g.to].inside ? 'inn' : 'way', ...at(g.x, g.z), s * 0.86, LANDS[g.to].inside ? 0 : Math.atan2(g.out[0], -g.out[1])); for (const r of RESTS) if (r.land === L.id && (all ? S.known(r.x, r.z) : true)) pin(c, 'rest', ...at(r.x, r.z), s * 0.9); for (const q of SPOTS) if (q.land === L.id && q.id === 'board' && S.known(q.x, q.z)) pin(c, G.story.due ? 'back' : 'board', ...at(q.x, q.z), s * 0.86);
+    const L = S.land, here = L.id === G.at, sure = G.story.done.has('map'); if (here) this.goods(c, G, S, at, s * (all ? 0.7 : 0.72)); for (const g of L.gates) if (S.known(g.x, g.z)) pin(c, LANDS[g.to].inside ? 'inn' : 'way', ...at(g.x, g.z), s * 0.86, LANDS[g.to].inside ? 0 : Math.atan2(g.out[0], -g.out[1])); for (const r of RESTS) if (r.land === L.id && (all ? S.known(r.x, r.z) : true)) pin(c, 'rest', ...at(r.x, r.z), s * 0.9); for (const q of SPOTS) if (q.land === L.id && q.id === 'board' && S.known(q.x, q.z)) pin(c, G.story.due ? 'back' : 'board', ...at(q.x, q.z), s * 0.86);
     if (here) for (const p of G.packs) { if (!S.known(p.x, p.z)) continue; const e = G.foes.some((f) => f.pack === p.id && f.def.elite && f.alive); pin(c, p.state === 'done' ? 'quiet' : e ? 'elite' : 'folk', ...at(p.x, p.z), s * (e ? 1 : 0.86)); }
     // chests you have walked past and not opened today (all of them once Jost has been told), and the things worth going back for
     for (const b of L.chests) if (!G.spoils.opened.has(b.id) && (sure || S.cells.has(S.cell(b.x, b.z)))) pin(c, 'chest', ...at(b.x, b.z), s * 0.86);
     for (const w of FOLK_IDS) { const p = G.story.spot(w); if (p?.land !== L.id || !S.known(p.x, p.z)) continue; const g = G.story.sign(w), k: Pin | null = g ?? (w === 'harm' && G.story.done.has('hammer') ? 'smith' : w === 'gerrit' ? 'trade' : null); if (k) pin(c, k, ...at(p.x, p.z), s * (g ? 1 : 0.86)); }
     if (here) for (const d of G.spoils.lying) if (d.item && d.item.rare >= 3) { const [x, y] = at(d.x, d.z), r = s * (d.item.rare === 4 ? 0.34 : 0.26); c.beginPath(); c.moveTo(x, y - r * 1.25); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r, y); c.closePath(); c.lineWidth = r * 0.5; c.strokeStyle = '#0a1428'; c.stroke(); c.fillStyle = TONE[d.item.rare]; c.fill(); }
   }
+  /** ore, herbs, trees and water you have the tool for, as long as there is something left today */
+  private goods(c: CanvasRenderingContext2D, G: Fight, S: Sheet, at: (x: number, z: number) => [number, number], s: number) {
+    const T = G.story.tools, W = c.canvas.width, H = c.canvas.height, i = picture('goods'), z = i.width / 8; if (!T.size || !z) return; for (const n of G.wild.nodes) { const t = Wild.trade(n); if (!T.has(TOOL[t]) || !G.wild.ready(n) || !S.known(n.x, n.z)) continue; const [x, y] = at(n.x, n.z); if (x < -s || y < -s || x > W + s || y > H + s) continue; const [a, b] = goodAt(n.k === 'water' ? 'gudgeon' : (n.k as Good)); c.beginPath(); c.arc(x, y, s * 0.5, 0, 6.3); c.fillStyle = '#0a1c33'; c.fill(); c.beginPath(); c.arc(x, y, s * 0.44, 0, 6.3); c.fillStyle = '#2f6fa8'; c.fill(); c.drawImage(i, a * z, b * z, z, z, x - s * 0.46, y - s * 0.46, s * 0.92, s * 0.92); }
+  }
   /** where the quests on your list go on, each with its number from the list. Those that lead to the same place stand side by side */
   private goals(L: { n: number; x: number; z: number }[], at: (x: number, z: number) => [number, number], c: CanvasRenderingContext2D, s: number, rim = 0) {
-    const taken: [number, number][] = []; for (const g of L) { let [a, b] = at(g.x, g.z); if (!rim) b -= s * 0.75; const full = () => taken.some(([x, y]) => Math.hypot(x - a, y - b) < s * 0.8); if (rim && full()) { const m = rim / 2, d = Math.hypot(a - m, b - m); if (d > m * 0.6) { const w = Math.atan2(b - m, a - m); for (let i = 1; i < 12 && full(); i++) { const q = w + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * ((s * 0.9) / d); a = m + Math.cos(q) * d; b = m + Math.sin(q) * d; } } } while (full()) a += s * 0.86; taken.push([a, b]); stone(c, String(g.n), a, b, s); }
+    const taken: [number, number][] = []; for (const g of L) { let [a, b] = at(g.x, g.z); if (!rim) b -= s * 0.75; const full = () => taken.some(([x, y]) => hyp(x - a, y - b) < s * 0.8); if (rim && full()) { const m = rim / 2, d = hyp(a - m, b - m); if (d > m * 0.6) { const w = Math.atan2(b - m, a - m); for (let i = 1; i < 12 && full(); i++) { const q = w + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * ((s * 0.9) / d); a = m + Math.cos(q) * d; b = m + Math.sin(q) * d; } } } while (full()) a += s * 0.86; taken.push([a, b]); stone(c, String(g.n), a, b, s); }
   }
   /** the round map: the hero stays in the middle. span = metres from the middle to the rim */
   round(c: CanvasRenderingContext2D, size: number, G: Fight, x: number, z: number, face: number, span: number, time: number) {
     const S = this.sheet(this.at), M = S.land.map; if (S.land.inside) span = Math.min(span, 12); const k = size / 2 / span, at = (a: number, b: number): [number, number] => [size / 2 + (a - x) * k, size / 2 + (b - z) * k]; c.save(); c.clearRect(0, 0, size, size); c.beginPath(); c.arc(size / 2, size / 2, size / 2, 0, 6.3); c.clip(); c.imageSmoothingQuality = 'medium'; this.under(c, S, x - span - M.x0, z - span - M.z0, span * 2, span * 2);
     const SK = S.sk, sx = (x - span - M.x0) * SK, sy = (z - span - M.z0) * SK, sw = span * 2 * SK; c.drawImage(S.shown, sx, sy, sw, sw, 0, 0, size, size); const u = size / 188; this.pins(c, G, S, at, 22 * u, false);
-    for (const f of G.foes) { if (!f.alive || Math.hypot(f.x - x, f.z - z) > span || (!f.awake && Math.hypot(f.x - x, f.z - z) > 19)) continue; const [a, b] = at(f.x, f.z), r = (f.def.elite ? 4.6 : 2.9) * u; c.beginPath(); c.arc(a, b, r + 1.1 * u, 0, 6.3); c.fillStyle = '#0a1428'; c.fill(); c.beginPath(); c.arc(a, b, r, 0, 6.3); c.fillStyle = f.awake ? '#ff3a34' : '#ffc24a'; c.fill(); }
+    for (const f of G.foes) { if (!f.alive || hyp(f.x - x, f.z - z) > span || (!f.awake && hyp(f.x - x, f.z - z) > 19)) continue; const [a, b] = at(f.x, f.z), r = (f.def.elite ? 4.6 : 2.9) * u; c.beginPath(); c.arc(a, b, r + 1.1 * u, 0, 6.3); c.fillStyle = '#0a1428'; c.fill(); c.beginPath(); c.arc(a, b, r, 0, 6.3); c.fillStyle = f.awake ? '#ff3a34' : '#ffc24a'; c.fill(); }
     if (G.banner) { const [a, b] = at(G.banner.x, G.banner.z); c.beginPath(); c.arc(a, b, 4.8 * k, 0, 6.3); c.strokeStyle = '#2f6be0'; c.lineWidth = 1.8 * u; c.stroke(); }
     // what you follow and your own mark stay on the rim when they are further away
-    const edge = (p: Pin, x1: number, z1: number, s: number, m = 11) => { let [a, b] = at(x1, z1); const d = Math.hypot(a - size / 2, b - size / 2), r = size / 2 - m * u; if (d > r) { a = size / 2 + ((a - size / 2) / d) * r; b = size / 2 + ((b - size / 2) / d) * r; } pin(c, p, a, b, s * u); }, beat = Math.sin(time * 4) * 1.5; if (this.mark?.land === this.at) edge('mark', ...this.mark.at, 21 + beat); this.goals(G.goalsIn(this.at), (x1, z1) => { let [a, b] = at(x1, z1); const d = Math.hypot(a - size / 2, b - size / 2), r = size / 2 - 12 * u; if (d > r) { a = size / 2 + ((a - size / 2) / d) * r; b = size / 2 + ((b - size / 2) / d) * r; } return [a, b]; }, c, (21 + beat * 0.6) * u, size);
-    for (const m of G.mates) { const [a, b] = at(m.x, m.z); if (Math.hypot(a - size / 2, b - size / 2) < size / 2 - 6 * u) badge(c, m.who, a, b, 12.5 * u, m.state === 'down'); } pin(c, 'you', size / 2, size / 2, 25 * u, Math.PI - face); c.restore();
+    const edge = (p: Pin, x1: number, z1: number, s: number, m = 11) => { let [a, b] = at(x1, z1); const d = hyp(a - size / 2, b - size / 2), r = size / 2 - m * u; if (d > r) { a = size / 2 + ((a - size / 2) / d) * r; b = size / 2 + ((b - size / 2) / d) * r; } pin(c, p, a, b, s * u); }, beat = Math.sin(time * 4) * 1.5; if (this.mark?.land === this.at) edge('mark', ...this.mark.at, 21 + beat); this.goals(G.goalsIn(this.at), (x1, z1) => { let [a, b] = at(x1, z1); const d = hyp(a - size / 2, b - size / 2), r = size / 2 - 12 * u; if (d > r) { a = size / 2 + ((a - size / 2) / d) * r; b = size / 2 + ((b - size / 2) / d) * r; } return [a, b]; }, c, (21 + beat * 0.6) * u, size);
+    for (const m of G.mates) { const [a, b] = at(m.x, m.z); if (hyp(a - size / 2, b - size / 2) < size / 2 - 6 * u) badge(c, m.who, a, b, 12.5 * u, m.state === 'down'); } pin(c, 'you', size / 2, size / 2, 25 * u, Math.PI - face); c.restore();
   }
   /** the large map, filling the canvas */
   large(cv: HTMLCanvasElement, G: Fight, seen: Set<PlaceId>, time: number) {
@@ -94,5 +103,5 @@ export class Chart {
   }
   private big: HTMLCanvasElement | null = null; private bigV = '';
   /** a click on the large map, 0 to 1 in both directions */
-  click(u: number, v: number) { const S = this.sheet(this.view), M = S.land.map, x = M.x0 + u * S.w, z = M.z0 + v * S.h, m = this.mark; this.mark = m && m.land === this.view && Math.hypot(m.at[0] - x, m.at[1] - z) < 4 ? null : { land: this.view, at: [Math.round(x * 10) / 10, Math.round(z * 10) / 10] }; }
+  click(u: number, v: number) { const S = this.sheet(this.view), M = S.land.map, x = M.x0 + u * S.w, z = M.z0 + v * S.h, m = this.mark; this.mark = m && m.land === this.view && hyp(m.at[0] - x, m.at[1] - z) < 4 ? null : { land: this.view, at: [Math.round(x * 10) / 10, Math.round(z * 10) / 10] }; }
 }

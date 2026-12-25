@@ -1,3 +1,4 @@
+import { hyp } from '../sim/math';
 /** Knows how high roofs and crowns are, so that a building only opens when it really stands between you and the camera. */
 const CELL = 0.25;
 /** the highest point over every quarter of a metre. Seen from above, a house is solid from its roof down */
@@ -16,7 +17,7 @@ export class Cover {
   private cell(x: number, z: number) { const i = Math.floor((x - this.x0) / CELL), j = Math.floor((z - this.z0) / CELL); return i < 0 || j < 0 || i >= this.w || j >= this.h ? -1 : j * this.w + i; }
   /** is there anything on the way from here to there? Either the line runs into a wall, or it comes out through a roof. Passing below the eaves does not count */
   between(x: number, y: number, z: number, ex: number, ey: number, ez: number) {
-    if (!this.w) return false; const dx = ex - x, dy = ey - y, dz = ez - z, n = Math.ceil(Math.hypot(dx, dz) / (CELL * 0.8)); let under = false;
+    if (!this.w) return false; const dx = ex - x, dy = ey - y, dz = ez - z, n = Math.ceil(hyp(dx, dz) / (CELL * 0.8)); let under = false;
     for (let i = 2; i < n; i++) { const t = i / n, h = y + dy * t; if (h > 14) return false; const k = this.cell(x + dx * t, z + dz * t), top = k < 0 ? -99 : this.top[k]!; if (top > h && this.low[k]! < h) return true; if (under && top <= h && top > h - 0.7) return true; under = top > h; } return false;
   }
 }

@@ -7,7 +7,7 @@ import type { Foe, Hero, Input, Shot } from './bodies';
 import type { Fight } from './fight';
 import * as harrier from './harrier';
 import { chord } from './kits';
-import { clamp, ss, turn, wrap } from './math';
+import { hyp, clamp, ss, turn, wrap } from './math';
 import { heal, raise } from './mate';
 import { gather, V, W } from './panes';
 
@@ -20,7 +20,7 @@ export type Skill = {
   /** its blow has just come down */ land?(g: Fight, h: Hero): void;
   /** may a dash cut it short? */ dash?(h: Hero, m: string): boolean;
 };
-const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z), S = Math.sin, C = Math.cos;
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => hyp(a.x - b.x, a.z - b.z), S = Math.sin, C = Math.cos;
 const near = (g: Fight, r: number, p: { x: number; z: number } = g.hero) => g.foes.filter((f) => f.alive && dist(f, p) < r + f.r);
 const cast = (g: Fight, what: AbilityId, r = 0, p: { x: number; z: number } = g.hero) => g.ev.push({ t: 'cast', what, x: p.x, z: p.z, r });
 const held = (h: Hero, i: Input) => !!i.held?.[ABILITIES[SKILL_OF[h.move!]!].key];
@@ -34,11 +34,11 @@ export const SKILLS: Record<AbilityId, Skill> = {
     own(g, h, i, dt) {
       if (h.move !== 'rush') return false; h.mt += dt; h.aimT = 0; h.face = turn(h.face, h.aim, (h.mt < RUSH.gather ? 20 : 2.4) * dt); if (h.mt < RUSH.gather) return true; h.ownT += dt; const v = RUSH.speed * ss(-0.03, 0.06, h.ownT), fx = S(h.face), fz = C(h.face), time = RUSH.time * (h.has('downhill') ? V('downhill') : 1); h.vx = fx * v; h.vz = fz * v; h.x += h.vx * dt; h.z += h.vz * dt; let wall = g.solid(h, h.r);
       for (const f of g.foes) if (f.alive && f.state !== 'down') {
-        const dx = f.x - h.x, dz = f.z - h.z, l = Math.hypot(dx, dz);
+        const dx = f.x - h.x, dz = f.z - h.z, l = hyp(dx, dz);
         if (l < RUSH.reach + f.r - 0.4 && dx * fx + dz * fz > -0.2) { if (!f.carried) { g.ev.push({ t: 'hit', id: f.id, x: f.x, z: f.z, dx: fx, dz: fz, force: 'medium', dmg: Math.round(12 * h.m.hit), back: false, move: 'rush', kill: false, order: 0, side: 0 }); f.hp = Math.max(1, f.hp - 12 * h.m.hit); g.wake(f, true); if (h.has('downhill')) gather(h, W('downhill')); if (f.def.elite || f.straw) { wall = true; f.poise -= 60; if (f.poise <= 0) g.stagger(f); } else { g.stagger(f); f.carried = true; } h.stop = 0.02 * g.feel; } }
         if (f.carried) { const side = (f.x - h.x) * fz - (f.z - h.z) * fx, k = clamp(side, -0.7, 0.7); const x = h.x + fx * 1.05 + fz * k, z = h.z + fz * 1.05 - fx * k; f.x += (x - f.x) * 0.3; f.z += (z - f.z) * 0.3; f.mt = Math.min(f.mt, 0.16); const c = { x: f.x, z: f.z }; if (g.solid(c, f.r)) { f.x = c.x; f.z = c.z; f.carried = false; g.slam(f, fx, fz, RUSH.slam); wall = true; if (g.power('ram') && h.cd.q > 0.3) { h.cd.q = 0; g.ev.push({ t: 'again', key: 'q' }); } } }
       }
-      for (const b of g.things) if (b.state === 'rest' && Math.hypot(b.x - h.x, b.z - h.z) < 1.1) g.kick(b, fx, fz, 13, true);
+      for (const b of g.things) if (b.state === 'rest' && hyp(b.x - h.x, b.z - h.z) < 1.1) g.kick(b, fx, fz, 13, true);
       if (h.ownT >= time || (wall && h.ownT > 0.06) || (h.ownT > 0.12 && g.wants('light'))) { if (g.wants('light')) g.forget(); h.vx *= 0.2; h.vz *= 0.2; for (const f of g.foes) f.carried = false; g.start('rushEnd', i); } return true;
     },
     land(g, h) { if (h.has('doorstep')) { g.ev.push({ t: 'shock', x: h.x, z: h.z, r: 2.3 * V('doorstep') }); h.done.clear(); g.sweep({ ...MOVES.rushEnd!.hits[0]!, from: -180, to: 180, range: 2.3 * V('doorstep') }, 'rushEnd'); } },
@@ -52,7 +52,7 @@ export const SKILLS: Record<AbilityId, Skill> = {
     go(g, h, i) { g.start('lowwall', i); h.face = h.aim; h.ownT = 0; h.ownHit = 0; cast(g, 'lowwall'); },
     own(g, h, i, dt) {
       if (h.move !== 'lowwall') return false; h.mt += dt; h.ownT += dt; h.aimT = 0; h.face = turn(h.face, h.aim, 5 * dt); g.walk(i, dt, LOWWALL.speed / h.st.speed); const fx = S(h.face), fz = C(h.face), beat = (h.ownHit -= dt) <= 0; if (beat) h.ownHit = LOWWALL.every; g.order = 0;
-      for (const f of near(g, LOWWALL.reach)) { const dx = f.x - h.x, dz = f.z - h.z, l = Math.hypot(dx, dz) || 1; if (Math.abs(wrap(Math.atan2(dx, dz) - h.face)) > 1.2 || f.state === 'down') continue; const p = LOWWALL.reach + f.r - l; if (p > 0 && !f.def.elite && !f.straw) { f.x += fx * p * 0.5; f.z += fz * p * 0.5; g.solid(f, f.r); } if (beat) { g.strike(f, LOWWALL.dmg, noteHit(LOWWALL.dmg, 26, 'light', 2), fx, fz, 'lowwall', 2, 0); gather(h, 2); } } for (const b of g.things) if (b.state === 'rest' && Math.hypot(b.x - h.x, b.z - h.z) < 1.3) g.kick(b, fx, fz, 8, true);
+      for (const f of near(g, LOWWALL.reach)) { const dx = f.x - h.x, dz = f.z - h.z, l = hyp(dx, dz) || 1; if (Math.abs(wrap(Math.atan2(dx, dz) - h.face)) > 1.2 || f.state === 'down') continue; const p = LOWWALL.reach + f.r - l; if (p > 0 && !f.def.elite && !f.straw) { f.x += fx * p * 0.5; f.z += fz * p * 0.5; g.solid(f, f.r); } if (beat) { g.strike(f, LOWWALL.dmg, noteHit(LOWWALL.dmg, 26, 'light', 2), fx, fz, 'lowwall', 2, 0); gather(h, 2); } } for (const b of g.things) if (b.state === 'rest' && hyp(b.x - h.x, b.z - h.z) < 1.3) g.kick(b, fx, fz, 8, true);
       const most = LOWWALL.time + (h.has('longwall') ? V('longwall') : 0); if (h.ownT > most || (h.ownT > 0.45 && !held(h, i)) || (h.ownT > 0.2 && g.wants('light'))) { if (g.wants('light')) g.forget(); g.start('shove', i); } return true;
     },
     land(g, h) { if (h.has('longwall')) { h.done.clear(); g.sweep({ ...MOVES.shove!.hits[0]!, force: 'heavy', lift: 2.4, dmg: 20 }, 'shove'); } },
@@ -84,7 +84,7 @@ export const SKILLS: Record<AbilityId, Skill> = {
   },
   refrain: { ready: (_g, h) => h.lastChord > 0, go(g, _h, i) { g.start('refrain', i); }, cast(g, h) { const L = g.foes.filter((f) => f.alive && f.state !== 'work' && dist(f, h) < REFRAIN.reach).sort((a, b) => dist(a, h) - dist(b, h)), n = h.has('heart') ? Math.max(V('heart'), h.lastChord) : h.lastChord; g.play(Array.from({ length: n }, (_, k) => { const f = L[k % Math.max(1, L.length)], a = k * 1.6; return f ? { x: f.x, z: f.z } : { x: h.x + S(a) * 2, z: h.z + C(a) * 2 }; }), 0.35, g.power('encore') ? [[POWERS.encore.v, 0.6]] : [], h.has('sweet') ? V('sweet') : 0); } },
   lullaby: simple('lullaby', { cast(g, h, i) {
-    const d = Math.min(LULLABY.reach, Math.hypot(i.ax - h.x, i.az - h.z)), p = { x: h.x + S(h.aim) * d, z: h.z + C(h.aim) * d }; g.naps.push({ x: p.x, z: p.z, t: h.has('verse2') ? V('verse2') : 0.15, r: LULLABY.r }); cast(g, 'lullaby', LULLABY.r, p);
+    const d = Math.min(LULLABY.reach, hyp(i.ax - h.x, i.az - h.z)), p = { x: h.x + S(h.aim) * d, z: h.z + C(h.aim) * d }; g.naps.push({ x: p.x, z: p.z, t: h.has('verse2') ? V('verse2') : 0.15, r: LULLABY.r }); cast(g, 'lullaby', LULLABY.r, p);
   } }),
   round: simple('round', { cast(g, h) { h.round = h.has('whole') ? W('whole') : ROUND.time; cast(g, 'round'); } }),
   choir: { go(g, h, i) { g.start('choir', i); h.safe = 0.55; }, cast(g, h) { h.choir = CHOIR.time; g.ev.push({ t: 'choir', on: true }); }, dash: (h) => h.mt > 0.6 },
@@ -93,11 +93,11 @@ export const SKILLS: Record<AbilityId, Skill> = {
   // ------------------------------------------------------------------ Reaver
   pull: {
     go(g, h, i) { const r = h.has('arms2') ? V('arms2') : PULL.radius; g.start('pull', i); for (const f of g.foes) f.pulled = f.alive && dist(f, h) < r && !f.def.elite && !f.straw; g.ev.push({ t: 'pull' }); },
-    during(g, h) { if (h.mt > PULL.t0 && h.mt < PULL.t1) for (const f of g.foes) if (f.pulled && f.alive) { const dx = h.x - f.x, dz = h.z - f.z, d = Math.hypot(dx, dz) || 1; if (f.state !== 'stagger' && f.state !== 'down') { g.wake(f, true); g.stagger(f); f.pulled = true; } f.mt = Math.min(f.mt, 0.12); f.st = Math.min(f.st, 0.1); const v = Math.max(0, d - PULL.to - f.r) * Math.min(1, g.dt * 15); f.x += (dx / d) * v; f.z += (dz / d) * v; g.solid(f, f.r); } return false; },
+    during(g, h) { if (h.mt > PULL.t0 && h.mt < PULL.t1) for (const f of g.foes) if (f.pulled && f.alive) { const dx = h.x - f.x, dz = h.z - f.z, d = hyp(dx, dz) || 1; if (f.state !== 'stagger' && f.state !== 'down') { g.wake(f, true); g.stagger(f); f.pulled = true; } f.mt = Math.min(f.mt, 0.12); f.st = Math.min(f.st, 0.1); const v = Math.max(0, d - PULL.to - f.r) * Math.min(1, g.dt * 15); f.x += (dx / d) * v; f.z += (dz / d) * v; g.solid(f, f.r); } return false; },
     land(g, h) { if (h.has('twice2')) g.later(0.16, () => { h.done.clear(); g.order = 0; const x = MOVES.pull!.hits[0]!; g.sweep({ ...x, dmg: x.dmg * V('twice2') }, 'pull'); g.ev.push({ t: 'swing', move: 'pull2', charge: 0 }); }); },
   },
   cut: {
-    go(g, h, i) { const n = CUT.n + (h.has('fourth') ? V('fourth') : 0); if (h.cuts <= 0) h.cuts = n; h.cuts--; h.cutT = CUT.again; const k = n - h.cuts, wish = Math.hypot(i.mx, i.mz) > 0.1 && Math.hypot(i.ax - h.x, i.az - h.z) < 0.6 ? Math.atan2(i.mx, i.mz) : h.aim; g.start(k % 2 ? (h.cuts ? 'cut1' : 'cut3') : h.cuts ? 'cut2' : 'cut3', i); h.face = wish; h.dir = [S(wish), C(wish)]; h.safe = Math.max(h.safe, CUT.time + 0.06); h.sprung = CUT.time + 0.8; g.ev.push({ t: 'cutdash', x: h.x, z: h.z, tx: h.x + h.dir[0] * CUT.dist, tz: h.z + h.dir[1] * CUT.dist, n: k }); },
+    go(g, h, i) { const n = CUT.n + (h.has('fourth') ? V('fourth') : 0); if (h.cuts <= 0) h.cuts = n; h.cuts--; h.cutT = CUT.again; const k = n - h.cuts, wish = hyp(i.mx, i.mz) > 0.1 && hyp(i.ax - h.x, i.az - h.z) < 0.6 ? Math.atan2(i.mx, i.mz) : h.aim; g.start(k % 2 ? (h.cuts ? 'cut1' : 'cut3') : h.cuts ? 'cut2' : 'cut3', i); h.face = wish; h.dir = [S(wish), C(wish)]; h.safe = Math.max(h.safe, CUT.time + 0.06); h.sprung = CUT.time + 0.8; g.ev.push({ t: 'cutdash', x: h.x, z: h.z, tx: h.x + h.dir[0] * CUT.dist, tz: h.z + h.dir[1] * CUT.dist, n: k }); },
     during(g, h, _i, dt) { if (h.mt > CUT.time) return false; const u = (q: number) => 1 - (1 - clamp(q / CUT.time)) ** 1.8, a = (u(h.mt + dt) - u(h.mt)) * CUT.dist; h.x += h.dir[0] * a; h.z += h.dir[1] * a; g.solid(h, h.r); const last = h.cuts === 0 && h.has('clean') ? V('clean') : 1; for (const f of g.foes) if (f.alive && !h.done.has(f.id) && dist(f, h) < CUT.wide + f.r) { h.done.add(f.id); g.last = f; const d = g.strike(f, CUT.dmg * last, noteHit(CUT.dmg, 40, last > 1 ? 'heavy' : 'medium', 2, 0.04), h.dir[0], h.dir[1], 'cut', 2, h.move === 'cut2' ? -0.6 : 0.6); g.dealt('cut', 1, d); h.stop = Math.max(h.stop, 0.03 * g.feel); } return false; },
     dash: (h) => h.mt > CUT.time,
   },
@@ -106,7 +106,7 @@ export const SKILLS: Record<AbilityId, Skill> = {
   feint: simple('feint', { cast(g, h) { h.feint = FEINT.time; cast(g, 'feint'); } }),
   trophy: { ready: (g) => !!g.pick(TROPHY.reach, 1.2), go(g, h, i) { const p = g.pick(TROPHY.reach, 0.5) ?? g.pick(TROPHY.reach, 1.2)!; h.goalId = p.id; g.start('trophy', i); }, cast(g, h) { const f = g.foes.find((q) => q.id === h.goalId && q.alive); if (f) mark(g, f); } },
   headsman: {
-    go(g, h, i) { const R = h.has('sun') ? V('sun') : HEAD.reach, p = g.pick(R, 0.8), d = p ? dist(p, h) : 0; h.aimT = 0; g.start('headsman', i); if (p) { const k = Math.max(0, d - 1.15 - (p.r - 0.4)) / (d || 1); h.goal = [h.x + (p.x - h.x) * k, h.z + (p.z - h.z) * k]; h.aim = h.face = Math.atan2(p.x - h.x, p.z - h.z); } else { const l = Math.min(4.5, Math.hypot(i.ax - h.x, i.az - h.z)); h.goal = [h.x + S(h.aim) * l, h.z + C(h.aim) * l]; h.face = h.aim; } h.from = [h.x, h.z]; h.safe = HEAD.t1 + 0.1; g.ev.push({ t: 'leap', x: h.x, z: h.z, tx: h.goal[0], tz: h.goal[1] }); },
+    go(g, h, i) { const R = h.has('sun') ? V('sun') : HEAD.reach, p = g.pick(R, 0.8), d = p ? dist(p, h) : 0; h.aimT = 0; g.start('headsman', i); if (p) { const k = Math.max(0, d - 1.15 - (p.r - 0.4)) / (d || 1); h.goal = [h.x + (p.x - h.x) * k, h.z + (p.z - h.z) * k]; h.aim = h.face = Math.atan2(p.x - h.x, p.z - h.z); } else { const l = Math.min(4.5, hyp(i.ax - h.x, i.az - h.z)); h.goal = [h.x + S(h.aim) * l, h.z + C(h.aim) * l]; h.face = h.aim; } h.from = [h.x, h.z]; h.safe = HEAD.t1 + 0.1; g.ev.push({ t: 'leap', x: h.x, z: h.z, tx: h.goal[0], tz: h.goal[1] }); },
     during(_g, h, _i, dt) { const u = (t: number) => ss(-0.12, 1, clamp((t - HEAD.t0) / (HEAD.t1 - HEAD.t0))), a = u(h.mt), b = u(h.mt + dt); if (h.mt < HEAD.t1 && h.mt + dt > HEAD.t0) { h.x += ((h.goal[0] - h.x) * (b - a)) / Math.max(1e-4, 1 - a); h.z += ((h.goal[1] - h.z) * (b - a)) / Math.max(1e-4, 1 - a); } return false; },
     land(g, h) { if (h.has('sun')) { g.sweep({ ...MOVES.headsman!.hits[0]!, range: W('sun'), dmg: 40 }, 'headsman'); } if (g.power('twice')) h.second = 0.34; },
     dash: (h) => h.mt > 0.62,
@@ -145,8 +145,8 @@ export function field(g: Fight, dt: number) {
   for (const w of g.walls.slice()) { w.t += dt; if (w.t >= w.max) { g.walls.splice(g.walls.indexOf(w), 1); g.ev.push({ t: 'gate', on: false, x: w.x, z: w.z, a: w.a }); if (h.has('topple')) { const r = W('topple'), x = w.x + S(w.a) * r * 0.5, z = w.z + C(w.a) * r * 0.5; g.ev.push({ t: 'blast', what: 'topple', x, z, r }); g.order = 0; for (const f of near(g, 5, w)) { const dx = f.x - w.x, dz = f.z - w.z, fw = dx * S(w.a) + dz * C(w.a), sd = dx * C(w.a) - dz * S(w.a); if (fw > -0.6 && fw < r + f.r && Math.abs(sd) < w.w + f.r) g.strike(f, V('topple'), noteHit(V('topple'), 120, 'heavy', 4), S(w.a), C(w.a), 'topple', 4, 0, w); } } } }
   for (const f of g.foes) { if (f.slow > 0) f.slow -= dt; if (f.open > 0) f.open -= dt; if (f.held > 0) f.held -= dt; if (f.dared > 0) f.dared -= dt; if (f.flung > 0) f.flung -= dt; if (f.mad > 0 && f.alive && (f.mad -= dt) <= 0) { f.token = false; if (f.state === 'press' || f.state === 'attack') { g.free_(f); f.state = 'stalk'; f.begin(null); f.rest = 0.6; } if (h.has('lastarg')) { g.order = 0; g.strike(f, V('lastarg'), noteHit(V('lastarg'), 90, 'medium', 1), 0, 1, 'discord', 1, 0); } }
     if (f.state === 'sleep' && h.has('dreams')) { f.hp -= f.max * V('dreams') * dt; if (f.hp <= 0) g.kill(f, [0, 0.8, 0], false, 'dreams'); }
-    if (f.tow > 0 && f.alive) { f.tow -= dt; const dx = h.x - f.x, dz = h.z - f.z, d = Math.hypot(dx, dz) || 1; f.st = Math.min(f.st, 0.12); f.mt = Math.min(f.mt, 0.14); if (d < HOOK.to + f.r) f.tow = 0; else { const v = Math.min(HOOK.tow * dt, d - HOOK.to); f.x += (dx / d) * v; f.z += (dz / d) * v; if (g.solid(f, f.r)) f.tow = Math.min(f.tow, 0.1); } }
-    if (f.flung > 0 && f.state === 'down') for (const o of g.foes) if (o !== f && o.awake && o.state !== 'down' && !o.def.elite && dist(o, f) < 0.95 && Math.hypot(f.kx, f.kz) > 1.6) { const v = Math.hypot(f.kx, f.kz); f.flung = 0; g.order = 0; g.strike(o, V('skittles'), noteHit(V('skittles'), 90, 'heavy', v * 0.7), f.kx / v, f.kz / v, 'skittles', v * 0.7, 0, f); break; }
+    if (f.tow > 0 && f.alive) { f.tow -= dt; const dx = h.x - f.x, dz = h.z - f.z, d = hyp(dx, dz) || 1; f.st = Math.min(f.st, 0.12); f.mt = Math.min(f.mt, 0.14); if (d < HOOK.to + f.r) f.tow = 0; else { const v = Math.min(HOOK.tow * dt, d - HOOK.to); f.x += (dx / d) * v; f.z += (dz / d) * v; if (g.solid(f, f.r)) f.tow = Math.min(f.tow, 0.1); } }
+    if (f.flung > 0 && f.state === 'down') for (const o of g.foes) if (o !== f && o.awake && o.state !== 'down' && !o.def.elite && dist(o, f) < 0.95 && hyp(f.kx, f.kz) > 1.6) { const v = hyp(f.kx, f.kz); f.flung = 0; g.order = 0; g.strike(o, V('skittles'), noteHit(V('skittles'), 90, 'heavy', v * 0.7), f.kx / v, f.kz / v, 'skittles', v * 0.7, 0, f); break; }
   }
   if (h.has('mud') && g.banner) for (const f of near(g, BANNER.radius, g.banner)) g.slow(f, V('mud'), 0.2);
 }

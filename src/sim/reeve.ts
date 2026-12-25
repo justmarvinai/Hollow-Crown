@@ -1,4 +1,5 @@
 /** The Reeve of Kingsacre: what he does with his turns, when he changes and how it ends. Numbers in content/duel.ts (REEVE), poses in content/poses/reeve.ts, his words in content/text/duel.ts */
+import { hyp } from './math';
 import { REEVE, type Kind, type ReeveMove } from '../content/duel';
 import { FOES } from '../content/moves';
 import { Foe } from './bodies';
@@ -67,7 +68,7 @@ export class Reeve implements Officer {
     yield* d.walk(d.boss, { x: HIM[0], z: HIM[1] }, 1.7); d.ev.push({ t: 'cue', k: 'plant' }); yield* d.pose(d.boss, 'plant', 1.5); d.ev.push({ t: 'scene', k: 'enter', on: false }); d.mode = 'act';
   }
   *change(): Go {
-    const d = this.d, B = d.boss, b = B.b; for (const f of d.standing) if (Math.hypot(f.b.x - f.spot.x, f.b.z - f.spot.z) > 0.3) d.home(f); if (Math.hypot(b.x - B.spot.x, b.z - B.spot.z) > 0.3) yield* d.stand(); this.phase++; this.at = -1; b.face = d.toward(B, { x: US[0], z: US[1] });
+    const d = this.d, B = d.boss, b = B.b; for (const f of d.standing) if (hyp(f.b.x - f.spot.x, f.b.z - f.spot.z) > 0.3) d.home(f); if (hyp(b.x - B.spot.x, b.z - B.spot.z) > 0.3) yield* d.stand(); this.phase++; this.at = -1; b.face = d.toward(B, { x: US[0], z: US[1] });
     if (this.phase === 1) { d.ev.push({ t: 'scene', k: 'mow', on: true }, { t: 'line', k: 'mow', who: B.id }); if (this.straw) { this.straw = false; d.later(0.9, () => d.ev.push({ t: 'cue', k: 'strawOff' })); } d.sheaves.forEach((s) => d.ev.push({ t: 'sheaf', id: s.id, x: s.x, z: s.z, how: 'cut' })); d.sheaves = []; yield* d.play(B, 'mowall', [[1.45, () => { d.ev.push({ t: 'cue', k: 'mow' }); d.stop(0.1); }], [1.95, () => this.hire()]], { end: 3.3 }); d.ev.push({ t: 'phase', n: 1 }); yield* d.wait(0.5); d.ev.push({ t: 'scene', k: 'mow', on: false }); }
     else { d.ev.push({ t: 'scene', k: 'shard', on: true }, { t: 'line', k: 'shard', who: B.id }); for (const h of d.hands) if (h.up) { h.out = true; d.later(1.7, () => { (h.b as Foe).state = 'dead'; h.b.hp = 0; h.b.fall = { push: [0, 0.4, 0], height: 0.4, spin: 0, id: d.id() }; (h.b as Foe).atkName = 'gone'; d.g.ev.push({ t: 'burst', id: h.id, x: h.b.x, z: h.b.z, dx: 0, dz: 0, big: false }); d.later(1.1, () => { d.g.foes = d.g.foes.filter((q) => q !== h.b); }); }); } yield* d.play(B, 'shard', [[1.6, () => { d.ev.push({ t: 'cue', k: 'shard' }); d.stop(0.12); for (const f of d.us) f.last = ''; }]], { end: 3.9 }); d.hands = []; d.ev.push({ t: 'phase', n: 2 }); yield* d.wait(0.6); d.ev.push({ t: 'scene', k: 'shard', on: false }); }
     b.begin(null);

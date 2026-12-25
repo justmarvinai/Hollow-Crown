@@ -4,6 +4,29 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### M7.2: Trades
+Older characters come along. What you had worked over at Harm's counts twice as many steps now, so nothing is lost.
+- **Four trades**, each starts with a small quest and the tool is yours afterwards.
+  - **Mining**: Harm Akers, once you've brought back his hammer.
+  - **Felling**: Hob, once his orchard is clear.
+  - **Herbs**: Grete Moss, after her bogbean.
+  - **Fishing**: Ansel Rook at the north gate, right away.
+- **Press again just as the tool lands** and the stroke counts twice. Do that every time and there is one more piece in it.
+- **Fishing** has nibbles that aren't meant, one bite that is, and then a fight: hold to pull, let go when it runs. There is one old carp in Goose Pond that is worth the trouble.
+- **Harm tempers gear up to +20.** Every step makes the piece and all its stats better, it never fails, and it can all be moved to a better piece later. Weapons need wood as well as ore. From +10 on you see it on the metal.
+- **Gems raise a piece to the next rarity**, all the way to legendary, and you choose the trait and the power yourself. Peck's quest opens it. Gems come out of rocks, chests and elites.
+- **Cooking**: nine dishes, on Berta's stove or any campfire. Take the pan off at the right moment and you get two. They work for 3 to 20 minutes. `2` eats.
+- **`T` opens the new page**: your levels, what you've gathered, what you can eat and what works right now. The map shows what you can gather today.
+- **Harm swaps** four of one thing for one of the next better.
+
+### M7.1: What the M6 playtest said
+- **Kingsacre answers when you touch it.** Go through haycocks, shake apple trees, fill a flask at a basin, light the candles along the road, ring the harvest bell (they come running), throw a penny in the well in town, smash crates, pots and sacks.
+- **Secrets**: twelve straw dolls, eight papers people left behind, four drawings with a red cross to dig at, four hiding places that need one of the new tools. The map counts what you found and doesn't say where the rest is.
+- **Animals**: sheep, hares, hens, crows, geese, a dog, and a cat at The Spare Horse. One goose carries a purse.
+- **Fights in the open run evenly.** Three things felt like stutter: memory that had to be cleaned up in the middle of a fight, your character stopping dead with every hit, and the resolution changing while you fought. The first is mostly gone, hits now slow you down instead of stopping you, and the resolution stays put until the fight is over. The slowest pictures cost the processor about a quarter less.
+- **The journal** keeps *To do*, *Done* and *Papers* apart, with how far each quest is and a green tick on what's finished.
+- **The background chatter in Harrow Cross is gone.** You hear hens, pigeons, sparrows, a cart, the church bell on the hour, Harm at his anvil and other work instead.
+
 ### M7: The Duel
 Do the first two quests for Tilman Crewe in Harrow Cross (your wages and the count), then talk to him again. The gate is the Old Tollgate at the north end of the road. A character around level 8 is about right. Older characters come along.
 - **The first turn-based duel.** You, Hob and Maud against the Reeve of Kingsacre, on his last field. You decide for all three. Nobody moves until you have.

@@ -1,4 +1,6 @@
 export const TAU = Math.PI * 2;
+/** length. Math.hypot is several times slower and leaves rubbish behind for the browser to clear away */
+export const hyp = (a: number, b: number, c = 0, d = 0) => Math.sqrt(a * a + b * b + c * c + d * d);
 export const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** smoothstep that is well defined for reversed edges */

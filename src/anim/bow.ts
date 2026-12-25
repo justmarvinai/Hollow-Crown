@@ -1,4 +1,5 @@
 /** A bow that bends: the string never gets longer, so pulling it back brings the ends of the bow along. */
+import { hyp } from '../sim/math';
 import { add, between, cross, dot, len, mix, mul, norm, qmul, rot, sub, type Q, type V } from './v3';
 
 /** measures in metres, seen from the side: half its length, where the nock lies, how far behind the hand the string rests, and the two joints of a limb (along, forward) */
@@ -23,7 +24,7 @@ export class Bowstring {
     const n = Math.max(1, Math.ceil(dt / 0.002)), h = Math.min(dt, 0.05) / n; for (let i = 0; i < n; i++) { this.v += (-(this.back - b.rest) * 26000 - this.v * 62) * h; this.back += this.v * h; if (this.back < b.rest - 0.035) { this.back = b.rest - 0.035; this.v *= -0.4; } } this.at = [this.at[0] * Math.exp(-90 * dt), this.at[1] * Math.exp(-90 * dt), -this.back];
   }
   /** how much each limb gives until its half of the string reaches the fingers */
-  private give(s: 1 | -1): number { const b = this.bow, L = Math.hypot(b.half, b.nock + b.rest), y = this.at[1] * s, z = this.at[2], miss = (a: number) => { const { tip } = tipAt(b, a); return Math.hypot(this.at[0], tip[0] - y, tip[1] - z) - L; }; let lo = -0.12, hi = 0.75; if (miss(hi) > 0) return hi; if (miss(lo) < 0) return lo; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (miss(m) > 0) lo = m; else hi = m; } return (lo + hi) / 2; }
+  private give(s: 1 | -1): number { const b = this.bow, L = hyp(b.half, b.nock + b.rest), y = this.at[1] * s, z = this.at[2], miss = (a: number) => { const { tip } = tipAt(b, a); return hyp(this.at[0], tip[0] - y, tip[1] - z) - L; }; let lo = -0.12, hi = 0.75; if (miss(hi) > 0) return hi; if (miss(lo) < 0) return lo; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (miss(m) > 0) lo = m; else hi = m; } return (lo + hi) / 2; }
   /** writes the six joints. p, q = the hand; X, Y, Z = the bow's axes in the bind pose, bind = the hand's place there */
   write(set: (i: number, p: V, q: Q) => void, p: V, q: Q, X: V, Y: V, Z: V, size: number) {
     const b = this.bow, loc = (x: number, y: number, z: number): V => mul(add(add(mul(X, x), mul(Y, y)), mul(Z, z)), size), N = loc(...this.at);

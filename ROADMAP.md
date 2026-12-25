@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M7 is finished and waits for your test.** Next is M8, after your GO.
+**Now: M7, M7.1 and M7.2 are finished and wait for your test.** Next is M8, after your GO.
 
 ## Part one: make it feel right
 
@@ -94,6 +94,21 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 
 **Done when** you lose to him, know why, and want to go again at once.
 
+### M7.1: What the M6 playtest said
+- [x] Things to use and find in Kingsacre: hay, apples, water, candles, the bell, hiding places, buried things, papers, straw dolls
+- [x] Animals that live there and get out of your way
+- [x] Fights in the open without stutter
+- [x] The journal keeps what is left to do apart from what is done
+- [x] No more chatter in Harrow Cross; hens, pigeons, a cart, the church bell and work instead
+
+### M7.2: Trades
+- [x] Mining, herbs, fishing and felling, each with a tool from a quest and ten levels
+- [x] Tempering to +20, stones that raise rarity, moving it all to a better piece
+- [x] Cooking: nine dishes that work for 3 to 20 minutes
+- [x] A page for it all (`T`), what you can gather today on the map
+
+**Done when** you leave the road because of a rock.
+
 ### M8: Kingsacre
 *The quality bar for everything after.*
 - The whole first region: prologue, story, side areas, dungeon, secrets, elites, events
@@ -103,7 +118,7 @@ Sixteen milestones. Each one adds something big enough to look forward to and en
 
 ## Part three: the kingdom
 
-Each region brings its own enemies, elites, dungeon, field work, officer, companion, three armour sets and music.
+Each region brings its own enemies, elites, dungeon, field work, officer, companion, three armour sets, music, and its own things to mine, cut, catch and find.
 
 | | Region | Officer | Joins you | Also new |
 |---|---|---|---|---|
@@ -118,7 +133,7 @@ Each region brings its own enemies, elites, dungeon, field work, officer, compan
 ## Part four: the long game
 
 ### M14: Legends
-- All Legendary powers and Mythical items, crafting, every companion's personal quest
+- All Legendary powers and Mythical items, moving a power from one piece to another, every companion's personal quest
 
 ### M15: After the Crown
 - Crown Tiers, The Long Table, one-life mode

@@ -9,7 +9,7 @@ export function picture(n: string): HTMLImageElement { let i = held.get(n); if (
 export async function fetchArt() { await Promise.all(Object.keys(ART).map((n) => picture(n).decode().catch(() => {}))); }
 export const sky = (n: string) => `url(${ART[n]})`;
 /** places on the bar */
-export type Spot = 'light' | 'heavy' | 'q' | 'e' | 'r' | 'dash' | 'flask';
+export type Spot = 'light' | 'heavy' | 'q' | 'e' | 'r' | 'dash' | 'flask' | 'eat';
 export type TileName = `light.${ArmId}` | `heavy.${ArmId}` | AbilityId | 'dash' | 'flask';
 /** the sheet of a class: its weapons from left to right, then the nine, then dash and flask. The same order as SHEET in tools/assets/ui.py */
 export const sheetOf = (cls: Cls): TileName[] => [...ARM_IDS.filter((a) => ARMS[a].cls.includes(cls)).flatMap((a) => [`light.${a}`, `heavy.${a}`] as TileName[]), ...SKILL_KEYS.flatMap((k) => choices(cls, k)), 'dash', 'flask'];

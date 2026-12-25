@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { pave } from './pave';
 import { barley, height, land, pondD, PROPS, terrain as soil, WATER, wornD, type LandId } from '../sim/field';
-import { ss } from '../sim/math';
+import { hyp, ss } from '../sim/math';
 import { attr, type Pack } from './assets';
 import { Cover } from './cover';
 import { Flora, SHADE } from './flora';
@@ -23,8 +23,8 @@ function terrain(sh: Shade, mats: Mats['ground']) {
     const nx = Math.round((x1 - x0) / step) + 1, nz = Math.round((z1 - z0) / step) + 1, w = nx + 2, H = new Float32Array(w * (nz + 2)); for (let j = -1; j <= nz; j++) for (let i = -1; i <= nx; i++) H[(j + 1) * w + i + 1] = soil(x0 + i * step, z0 + j * step);
     const P = new Float32Array(nx * nz * 3), G = new Float32Array(nx * nz * 4), N = new Float32Array(nx * nz * 3), tiles = new Map<number, number[]>(), inner = step < 1;
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const k = j * nx + i, x = x0 + i * step, z = z0 + j * step, q = (j + 1) * w + i + 1, a = H[q - 1]! - H[q + 1]!, b = H[q - w]! - H[q + w]!, l = Math.hypot(a, 2 * step, b); const corn = land.sea ? ss(land.sea[0], land.sea[1], Math.hypot(x - fx, z - fz)) * barley(x, z) : 0; P.set([x, H[q]! + corn * 0.8, z], k * 3); N.set([a / l, (2 * step) / l, b / l], k * 3); let worn = wornD(x, z); if (inner && W && x > W[0] - 2 && x < W[1] + 4 && z > W[2] - 3 && z < W[3] + 4) { const d = pondD(x, z); if (d < 1.4) worn = Math.min(worn, 0.35 + Math.max(0, d) * 0.9); }
-      G.set([0, worn, (inner || land.sea ? barley(x, z) : 0) + corn, ss(f0, f1, Math.hypot(x - fx, (z - fz) * 1.1))], k * 4);
+      const k = j * nx + i, x = x0 + i * step, z = z0 + j * step, q = (j + 1) * w + i + 1, a = H[q - 1]! - H[q + 1]!, b = H[q - w]! - H[q + w]!, l = hyp(a, 2 * step, b); const corn = land.sea ? ss(land.sea[0], land.sea[1], hyp(x - fx, z - fz)) * barley(x, z) : 0; P.set([x, H[q]! + corn * 0.8, z], k * 3); N.set([a / l, (2 * step) / l, b / l], k * 3); let worn = wornD(x, z); if (inner && W && x > W[0] - 2 && x < W[1] + 4 && z > W[2] - 3 && z < W[3] + 4) { const d = pondD(x, z); if (d < 1.4) worn = Math.min(worn, 0.35 + Math.max(0, d) * 0.9); }
+      G.set([0, worn, (inner || land.sea ? barley(x, z) : 0) + corn, ss(f0, f1, hyp(x - fx, (z - fz) * 1.1))], k * 4);
       if (i < nx - 1 && j < nz - 1) { const cx = x + step / 2, cz = z + step / 2; if (!hole || cx < hole[0] || cx > hole[1] || cz < hole[2] || cz > hole[3]) { const t = Math.floor((cx - x0) / tile) * 1000 + Math.floor((cz - z0) / tile); let I = tiles.get(t); if (!I) tiles.set(t, (I = [])); I.push(k, k + nx, k + 1, k + 1, k + nx, k + nx + 1); } }
     }
     const ap = attr(P, 3), an = attr(N, 3), ag = attr(G, 4); for (const I of tiles.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', ap); g.setAttribute('normal', an); g.setAttribute('aG', ag); g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); const b = new THREE.Box3(), v = new THREE.Vector3(); let worn = 99, soil = 0, away = 0; for (const i of I) { b.expandByPoint(v.fromArray(P, i * 3)); worn = Math.min(worn, G[i * 4 + 1]!); soil = Math.max(soil, G[i * 4 + 2]!); away = Math.max(away, G[i * 4 + 3]!); } g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, mat(worn < 3.3, soil > 0.001, away > 0.001)); m.receiveShadow = true; m.renderOrder = 2; /* after everything that stands on it, so covered ground is never worked out */ if (!inner) m.position.y = -0.02; out.add(m); }
@@ -61,14 +61,34 @@ function props(M: Mats, pack: Pack) {
 
 /** things that move, open or get picked up. The ribbons of finds (…_tie) take a colour of their own */
 const LOOSE = { barrel: 32, hive: 12, goose: 6, chest: 6, chest_lid: 6, bundle: 40, bundle_tie: 40, parcel: 24, parcel_tie: 24, pouch: 24, pouch_tie: 24, coins: 30, dummy: 4, rack: 1, gate: 4, waybill: 1, hammer: 1, comb: 3, bogbean: 3, bale: 1, lute: 1, hat: 1, tag: 3, arrow: 230, thick: 4, jav: 60, strawman: 1, hawk: 2, hawk_l: 2, hawk_r: 2, wire: 5, limepot: 3 };
-export type LooseKind = keyof typeof LOOSE;
+/** what belongs to the trades and to the livelier country. It comes in a file of its own, behind the title (Loose.join) */
+const WILD = {
+  vein_iron: 5, vein_copper: 4, vein_silver: 3, vein_star: 2, vein_rest: 6, tree_ash: 4, tree_ash_leaf: 4, stump_ash: 6, tree_oak: 3, tree_oak_leaf: 3, stump_oak: 5, tree_yew: 3, tree_yew_leaf: 3, stump_yew: 3, tree_thorn: 3, tree_thorn_leaf: 3, stump_thorn: 3, sorrel: 8, garlic: 8, borage: 6, saffron: 5, cutherb: 10,
+  bramble: 1, bramble_leaf: 1, boulder: 1, rubble: 2, log: 1, log_rest: 1, cock: 5, cock_rest: 5, font: 2, post: 3, toll: 1, toll_bell: 1, dolly: 2, camp: 2, paper: 3, mound: 2, hole: 2, crate: 14, pot: 14, sack: 10, dog: 1, dog_head: 1, dog_tail: 1, cat: 1, cat_head: 1, cat_tail: 1, hare: 6, sheep: 9, sheep_head: 9, hen: 16, crow: 10, crow_wing: 20, goose_wing: 4, purse: 2,
+  pick: 1, axe: 1, sickle: 1, rod: 1, cane: 10, pasty: 1, bob: 1, pail: 4, pan: 1, find_pick: 1, find_sickle: 1, find_rod: 1, fish_gudgeon: 3, fish_perch: 3, fish_tench: 1, fish_eel: 1, fish_pike: 1, fish_miller: 1, fruit_tie: 60, sprig_tie: 16, billet_tie: 24, lump_tie: 48, jewel_tie: 12,
+};
+export type WildKind = keyof typeof WILD;
+export type LooseKind = keyof typeof LOOSE | WildKind;
 export class Loose {
   readonly group = new THREE.Group(); private sets = new Map<string, THREE.InstancedMesh>(); private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ'); private q2 = new THREE.Quaternion(); private e2 = new THREE.Euler(); private p = new THREE.Vector3(); private s = new THREE.Vector3(); private c = new THREE.Color();
-  constructor(sh: Shade, props: Pack, loot: Pack) { const mat = sh.kit(), silk = sh.kit(); for (const [k, n] of Object.entries(LOOSE)) { const tie = k.endsWith('_tie'), im = new THREE.InstancedMesh(propGeo(k in loot.meta.props ? loot : props, k), tie ? silk : mat, n); if (tie) for (let i = 0; i < n; i++) im.setColorAt(i, this.c.set('#ffffff')); im.instanceMatrix.setUsage(THREE.StreamDrawUsage); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.count = 0; this.sets.set(k, im); this.group.add(im); } }
+  private mat: THREE.Material; private silk: THREE.Material; /** the second file has come */ full = false;
+  constructor(sh: Shade, props: Pack, loot: Pack, private leaf: THREE.Material) { this.mat = sh.kit(); this.silk = sh.kit(); for (const [k, n] of Object.entries(LOOSE)) this.add(k, k in loot.meta.props ? loot : props, n); }
+  join(p: Pack) { if (this.full) return; for (const [k, n] of Object.entries(WILD)) this.add(k, p, n); this.full = true; }
+  private add(k: string, from: Pack, n: number) { const tie = k.endsWith('_tie'), name = tie && !(k in from.meta.props) ? k.slice(0, -4) : k, im = new THREE.InstancedMesh(propGeo(from, name), k.endsWith('_leaf') ? this.leaf : tie ? this.silk : this.mat, n); if (tie) for (let i = 0; i < n; i++) im.setColorAt(i, this.c.set('#ffffff')); im.instanceMatrix.setUsage(THREE.StreamDrawUsage); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.count = 0; this.sets.set(k, im); this.group.add(im); }
   begin() { for (const s of this.sets.values()) s.count = 0; }
-  put(k: LooseKind, x: number, y: number, z: number, ry: number, rx = 0, rz = 0, s = 1, tone?: string, /** leaning over from its foot, towards +z and +x */ lean?: [number, number]) { const im = this.sets.get(k)!; if (im.count >= im.instanceMatrix.count) return; if (tone && im.instanceColor) { im.setColorAt(im.count, this.c.set(tone)); im.instanceColor.needsUpdate = true; } im.setMatrixAt(im.count++, this.m.compose(this.p.set(x, y, z), lean ? this.q.setFromEuler(this.e2.set(lean[0], 0, lean[1])).multiply(this.q2.setFromEuler(this.e.set(rx, ry, rz))) : this.q.setFromEuler(this.e.set(rx, ry, rz)), this.s.setScalar(s))); }
-  end() { for (const s of this.sets.values()) { s.visible = s.count > 0; s.instanceMatrix.needsUpdate = true; } }
-  static readonly kinds = Object.keys(LOOSE) as LooseKind[];
+  put(k: LooseKind, x: number, y: number, z: number, ry: number, rx = 0, rz = 0, s = 1, tone?: string, /** leaning over from its foot, towards +z and +x */ lean?: [number, number]) { const im = this.sets.get(k); if (!im || im.count >= im.instanceMatrix.count) return; if (tone && im.instanceColor) { im.setColorAt(im.count, this.c.set(tone)); im.instanceColor.needsUpdate = true; } im.setMatrixAt(im.count++, this.m.compose(this.p.set(x, y, z), lean ? this.q.setFromEuler(this.e2.set(lean[0], 0, lean[1])).multiply(this.q2.setFromEuler(this.e.set(rx, ry, rz))) : this.q.setFromEuler(this.e.set(rx, ry, rz)), this.s.setScalar(s))); }
+  /** the same with a turn that somebody else has worked out: things in a hand, things that fall */
+  hold(k: LooseKind, p: ArrayLike<number>, q: ArrayLike<number>, s: number | [number, number, number] = 1, tone?: string) { const im = this.sets.get(k); if (!im || im.count >= im.instanceMatrix.count) return; if (tone && im.instanceColor) { im.setColorAt(im.count, this.c.set(tone)); im.instanceColor.needsUpdate = true; } im.setMatrixAt(im.count++, this.m.compose(this.p.set(p[0]!, p[1]!, p[2]!), this.q.set(q[0]!, q[1]!, q[2]!, q[3]!), typeof s === 'number' ? this.s.setScalar(s) : this.s.set(s[0], s[1], s[2]))); }
+  end() { this.fresh = true; for (const s of this.sets.values()) { s.visible = s.count > 0; s.instanceMatrix.needsUpdate = true; } }
+  private view = new THREE.Frustum(); /** for pictures from a camera of one's own: leave everything in */ whole = false; private fresh = false;
+  /** Takes out what stands outside the picture. Right before drawing, when the camera has its final place, or things would be missing for a moment after a cut. A few metres are left on, because shadows reach in from the side */
+  trim(cam: THREE.PerspectiveCamera) {
+    if (this.whole || !this.fresh) return; this.fresh = false; const F = this.view.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).planes;
+    for (const [k, s] of this.sets) { if (!s.count) continue; const M = s.instanceMatrix.array as Float32Array, C = s.instanceColor?.array as Float32Array | undefined, r = k.startsWith('tree') ? 14 : 5; let n = 0;
+      for (let i = 0; i < s.count; i++) { const o = i * 16; let on = true; for (let j = 0; on && j < 4; j++) { const q = F[j]!, d = q.normal; on = d.x * M[o + 12]! + d.y * M[o + 13]! + d.z * M[o + 14]! + q.constant > -r; } if (!on) continue; if (n !== i) { M.copyWithin(n * 16, o, o + 16); if (C) { C.copyWithin(n * 3, i * 3, i * 3 + 3); s.instanceColor!.needsUpdate = true; } } n++; }
+      s.count = n; s.visible = n > 0; }
+  }
+  static readonly kinds = [...Object.keys(LOOSE), ...Object.keys(WILD)] as LooseKind[];
 }
 
 /** The sun's shadow map is made here and not by the renderer, so that plants can look things up in it too. */
@@ -87,7 +107,7 @@ export function buildWorld(sh: Shade, P: { flora: Pack; props: Pack; loot: Pack 
   const scene = new THREE.Scene(); const sun = new THREE.DirectionalLight('#ffd49a', 5.2), hemi = new THREE.HemisphereLight('#a9cbff', '#8f8c4e', 1.15), fill = new THREE.DirectionalLight('#dfe8ff', 0.95); fill.position.set(3, 14, 12);
   /* lamps by the road are the same as in town, but the town's file comes later */ for (const k of ['lamp', 'brazier']) { all.meta.props[k] = P.loot.meta.props[k]; from[k] = P.loot; }
   sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); const c = sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 110; c.layers.enable(SHADE); /* what only throws a shadow and is never seen itself */ sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.2; (sun.shadow as any).filterNode = softEdge(q.shadow); shadowFor(sh, sun, q.shadow); scene.add(sun, sun.target, hemi, fill);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), sh.sky()); sky.frustumCulled = false; sky.renderOrder = 3; /* last: from above you hardly ever see it */ const loose = new Loose(sh, P.props, P.loot), mats: Mats = { kit: sh.kit(), house: sh.kit(false, true), room: sh.kit(false, false, true), flag: sh.kit(true), leaf: sh.leaf(), water: sh.water(), ground: new Map() }, lands = new Map<LandId, Built>(); let now!: Built; scene.add(sky, loose.group);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), sh.sky()); sky.frustumCulled = false; sky.renderOrder = 3; /* last: from above you hardly ever see it */ const mats: Mats = { kit: sh.kit(), house: sh.kit(false, true), room: sh.kit(false, false, true), flag: sh.kit(true), leaf: sh.leaf(), water: sh.water(), ground: new Map() }, lands = new Map<LandId, Built>(), loose = new Loose(sh, P.props, P.loot, mats.leaf); let now!: Built; scene.add(sky, loose.group);
   /** show the region the rules are in. The first time it is built, which takes a moment: do it behind a dark screen */
   const visit = (x: number, z: number) => {
     let b = lands.get(land.id); if (!b) { const group = new THREE.Group(), out = land.inside, flora = out ? null : new Flora(sh, P.flora, land.id, q.density, x, z, q.fine), { still, roofs, crowns } = props(mats, all), ground = out ? null : terrain(sh, mats.ground), pond = land.pond ? water(mats.water, land.pond) : null; for (const o of [ground, pond, flora?.group, still]) if (o) group.add(o); for (const o of [...pave(mats.kit).children]) still.add(o); scene.add(group); lands.set(land.id, (b = { id: land.id, group, flora, still, roofs, crowns, land: ground, pond, fresh: true })); }
@@ -113,7 +133,7 @@ export function buildWorld(sh: Shade, P: { flora: Pack; props: Pack; loot: Pack 
   const mood = (m: Mood) => { feel = m; if (m === 'noon') light(PAGE, PAGE, 0, land.sun ?? NOON); else if (m === 'evening') light(TITLE, TITLE, 0, EVE); else { clock(hour); return; } sh.U.burn.value = 0; };
   /** After dark: a small warm light goes with the hero, and the nearest lamps shine on what is around them. Each fades before another takes its place */
   const glows = (x: number, y: number, z: number) => {
-    if (feel !== 'out' || sh.U.burn.value < 0.004) return; const all = (land.lamps ?? []).map((l) => [l, Math.hypot(l[0] - x, l[2] - z)] as const).sort((p, q) => p[1] - q[1]), n = LAMPS - 1, last = all[n]?.[1] ?? 1e9; NIGHTS.length = much.length = 0; NIGHTS.push([x, y + 2.2, z, 10, '#ffc384', 7]); much.push(1); for (const [l, d] of all.slice(0, n)) { NIGHTS.push(l); much.push(Math.min(1, Math.max(0, (last - d) / 3))); } sh.setLamps(NIGHTS, much);
+    if (feel !== 'out' || sh.U.burn.value < 0.004) return; const all = (land.lamps ?? []).map((l) => [l, hyp(l[0] - x, l[2] - z)] as const).sort((p, q) => p[1] - q[1]), n = LAMPS - 1, last = all[n]?.[1] ?? 1e9; NIGHTS.length = much.length = 0; NIGHTS.push([x, y + 2.2, z, 10, '#ffc384', 7]); much.push(1); for (const [l, d] of all.slice(0, n)) { NIGHTS.push(l); much.push(Math.min(1, Math.max(0, (last - d) / 3))); } sh.setLamps(NIGHTS, much);
   };
   /** keep the shadow window on the action, snapped to whole texels so edges never crawl */
   const follow = (p: THREE.Vector3) => { t.copy(p); const a = Math.round(t.dot(R) / tex) * tex, b = Math.round(t.dot(Up) / tex) * tex, d = t.dot(SUN_DIR); t.set(0, 0, 0).addScaledVector(R, a).addScaledVector(Up, b).addScaledVector(SUN_DIR, d); sun.target.position.copy(t); sun.position.copy(t).addScaledVector(SUN_DIR, 55); };

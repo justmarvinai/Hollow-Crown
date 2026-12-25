@@ -18,19 +18,19 @@ import type { Fellow } from '../sim/company';
 import type { Ev } from '../sim/fight';
 import type { Worn } from '../sim/gear';
 import type { Mate } from '../sim/mate';
-import { clamp, damp, TAU } from '../sim/math';
-import type { Show } from './show';
+import { hyp, clamp, damp, TAU } from '../sim/math';
+import { noBite, type Bite, type Show } from './show';
 import { BARE, TOUCH, wayOf } from './touch';
 
 const PALE: Col = [1, 0.96, 0.86], LINEN: Col = [0.86, 0.93, 1.08], SONG: Col = [0.72, 1.12, 0.86], CRACK: Col = [0.09, 0.065, 0.04];
 /** the edge of a swing: old iron for him, something paler for her */
 const EDGE: Record<MateId, Col> = { hob: [0.98, 0.9, 0.8], maud: [0.9, 0.96, 1.02] };
-type One = { who: MateId; body: HeroBody; a: Actor | null; /** what they wear in the picture, and what they are about to */ on: string; want: string; made: string; trails: [Trail, Trail]; flash: number; drawn: boolean; /** the ring on the ground under her apron */ ring: number; at: V; /** what they hold when they are at home, not in a fight */ things: THREE.Mesh[] };
+type One = { who: MateId; body: HeroBody; a: Actor | null; /** what they wear in the picture, and what they are about to */ on: string; want: string; made: string; trails: [Trail, Trail]; flash: number; bite: Bite; drawn: boolean; /** the ring on the ground under her apron */ ring: number; at: V; /** what they hold when they are at home, not in a fight */ things: THREE.Mesh[] };
 
 export class Band {
   private all = new Map<MateId, One>(); private ball = new THREE.Sphere(); private view = new THREE.Frustum(); private m = new THREE.Matrix4();
   constructor(private w: Show) {}
-  private one(who: MateId): One { let o = this.all.get(who); if (!o) { const { st } = this.w; o = { who, body: new HeroBody(st.wardrobe, st.world.scene), a: null, on: '', want: '', made: '', trails: [new Trail(EDGE[who], 0.7, 0.13), new Trail(EDGE[who], 0.7, 0.12)], flash: 0, drawn: false, ring: -1, at: [0, 0, 0], things: [] }; this.all.set(who, o); } return o; }
+  private one(who: MateId): One { let o = this.all.get(who); if (!o) { const { st } = this.w; o = { who, body: new HeroBody(st.wardrobe, st.world.scene), a: null, on: '', want: '', made: '', trails: [new Trail(EDGE[who], 0.7, 0.13), new Trail(EDGE[who], 0.7, 0.12)], flash: 0, bite: noBite(), drawn: false, ring: -1, at: [0, 0, 0], things: [] }; this.all.set(who, o); } return o; }
   /** Their own clothes aren't dyed, and that takes a program the hero never needs. One piece like it is drawn behind the loading screen and hidden afterwards, so the picture doesn't stop when somebody joins */
   private spare: Crowd | null = null;
   async warm() { if (this.spare) return; const { st } = this.w, M = await st.wardrobe.model(`${BODIES[st.hero.look.body]!}_body`); this.spare = new Crowd(st.wardrobe.sh, withTools(M.rig), 1, [], fitOf(M)); st.world.scene.add(this.spare.add(M, undefined, makeTint(false, '#6b4a30', '#c99272'))); }
@@ -61,7 +61,7 @@ export class Band {
     const w = this.w, g = w.g, st = w.st, h = g.hero, on = new Set<MateId>(); if (!g.mates.length) { for (const o of this.all.values()) if (o.drawn) this.away(o); return; } const cam = st.cam; this.view.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (const m of g.mates) {
       const o = this.one(m.who), key = this.key(m.own); if (key !== o.want) void this.dress(m.own); if (!o.on) continue; on.add(m.who); const id = `${m.armId} ${o.body.look.own} ${m.id}`; if (o.body.arm !== m.armId) continue; if (id !== o.made || !o.a) { o.made = id; o.a = makeActor(MATES[m.who].body, o.body.crowd.rig, m.n * 3.1 + 1.7, TALL[o.body.look.tall] ?? 1, m.armId, o.body.look.own, m.who); o.a.stepped = (_s, p, v) => w.footfall(p, v, false); for (const t of o.trails) t.prev = null; }
-      const fighting = g.foes.some((f) => f.awake && Math.hypot(f.x - m.x, f.z - m.z) < 15), idle = m.up && !m.move && !fighting, eye: V = [w.heroP[0], w.heroP[1] + 1.5, w.heroP[2]], v = w.view(m, k, !m.up || m.move === 'lift' ? null : m.prey ? [m.prey.x, height(m.prey.x, m.prey.z) + 1.3, m.prey.z] : idle && (m.st % 9 < 5 || g.talking) && Math.hypot(h.x - m.x, h.z - m.z) < 5 && Math.hypot(m.vx, m.vz) < 0.3 ? eye : null); v.calm = fighting || m.move || m.hurtT < 2.5 ? 0 : 1; if (v.move === 'downed') v.t = Math.min(v.t, 59); if (Math.hypot(v.vx, v.vz) < 0.05) v.vx = v.vz = 0; o.at = [v.x, v.y, v.z];
+      const fighting = g.foes.some((f) => f.awake && hyp(f.x - m.x, f.z - m.z) < 15), idle = m.up && !m.move && !fighting, eye: V = [w.heroP[0], w.heroP[1] + 1.5, w.heroP[2]], v = w.view(m, k, !m.up || m.move === 'lift' ? null : m.prey ? [m.prey.x, height(m.prey.x, m.prey.z) + 1.3, m.prey.z] : idle && (m.st % 9 < 5 || g.talking) && hyp(h.x - m.x, h.z - m.z) < 5 && hyp(m.vx, m.vz) < 0.3 ? eye : null); w.soften(v, o.bite, dt); v.calm = fighting || m.move || m.hurtT < 2.5 ? 0 : 1; if (v.move === 'downed') v.t = Math.min(v.t, 59); if (hyp(v.vx, v.vz) < 0.05) v.vx = v.vz = 0; o.at = [v.x, v.y, v.z];
       this.ball.center.set(v.x, v.y + 1, v.z); this.ball.radius = 2.6; if (!all && !o.drawn && !o.body.crowd.prime()) continue; if (!all && !this.view.intersectsSphere(this.ball)) { if (o.drawn) this.away(o); continue; }
       const C = o.body.crowd; o.a.skirt = C.skirt; o.a.update(dt, v, w.ground, w.wind); C.put(o.a.sk); o.flash = damp(o.flash, 0, 17, dt); C.fx.set([o.flash * w.set.flash, 0, 0, 1.3], 0); C.flush(1); if (o.body.bare) o.body.arms(true); for (const t of o.things) t.visible = false; o.drawn = true; if (m.state === 'down') st.marks.press(v.x, v.z, 0.5, 0.85, 0, 0, 0.06); else w.bend(v.x, v.z, m.vx, m.vz, 0.3, dt); this.blade(o, m, dt); this.shelter(o, m);
     }
@@ -107,7 +107,7 @@ export class Band {
         else if (e.what === 'apron') { w.roll(e.x, e.z, e.r * 1.1, 0.4, 0.8, LINEN); M.blow(e.x, e.z, e.r, 0.6, 1.4); fx.ring(w.at(e.x, e.z, 1), 2.4, 0.5, LINEN, 0.3); }
         else if (e.what === 'bell') { S.play('bell', { ...at, v: 0.5, r: 1.6, vary: 0 }); w.roll(e.x, e.z, e.r, 0.35, 0.7, LINEN); fx.ring(mouth, 1.6, 0.6, LINEN, 0.25); }
         else if (e.tx !== undefined && e.tz !== undefined) { // four bars, and they arrive
-          const p = w.at(e.tx, e.tz, 1), far = Math.hypot(e.tx - mouth[0], e.tz - mouth[2]), T = 0.18 + far * 0.03; if (e.what === 'floor') S.play('hum', { ...at, v: 0.7, r: 0.84, vary: 0 }); if (far > 0.8) for (let i = 0; i < 12; i++) { const u = T * (0.8 + Math.random() * 0.45), y = Math.random() * 0.6 - 0.2; fx.glows.add({ x: mouth[0], y: mouth[1] - 0.05, z: mouth[2], vx: (p[0] - mouth[0] + (Math.random() - 0.5) * 0.6) / u, vy: (p[1] + y - mouth[1]) / u + 0.9, vz: (p[2] - mouth[2] + (Math.random() - 0.5) * 0.6) / u, size: 0.1 + Math.random() * 0.06, a: 1.3, c: i % 3 ? SONG : PALE, g: 1.8 / u, drag: 0, spin: 0, life: u, shape: 0 }); }
+          const p = w.at(e.tx, e.tz, 1), far = hyp(e.tx - mouth[0], e.tz - mouth[2]), T = 0.18 + far * 0.03; if (e.what === 'floor') S.play('hum', { ...at, v: 0.7, r: 0.84, vary: 0 }); if (far > 0.8) for (let i = 0; i < 12; i++) { const u = T * (0.8 + Math.random() * 0.45), y = Math.random() * 0.6 - 0.2; fx.glows.add({ x: mouth[0], y: mouth[1] - 0.05, z: mouth[2], vx: (p[0] - mouth[0] + (Math.random() - 0.5) * 0.6) / u, vy: (p[1] + y - mouth[1]) / u + 0.9, vz: (p[2] - mouth[2] + (Math.random() - 0.5) * 0.6) / u, size: 0.1 + Math.random() * 0.06, a: 1.3, c: i % 3 ? SONG : PALE, g: 1.8 / u, drag: 0, spin: 0, life: u, shape: 0 }); }
           fx.ring(p, 1.7, 0.45, SONG, 0.5); for (let i = 0; i < 9; i++) fx.glow([p[0] + (Math.random() - 0.5) * 0.7, p[1] - 0.8 + Math.random() * 0.8, p[2] + (Math.random() - 0.5) * 0.7], 0.12, 1.1, i % 3 ? SONG : PALE, 0.55 + Math.random() * 0.4, 1 + Math.random() * 0.8); if (e.to) S.play('heal', { x: e.tx, z: e.tz, v: 0.35, r: 1.12, vary: 0 });
         } return true;
       }

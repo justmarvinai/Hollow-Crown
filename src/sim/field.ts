@@ -1,4 +1,5 @@
 /** The region you are in right now. Everything else asks here how high the ground is, what is solid and where the water starts, and gets the answer for that region. */
+import { hyp } from './math';
 import type { Land, LandId, PlaceId, Prop, Solid, Thing, Way } from './land';
 import { ACRE } from './lands/acre';
 import { CROSS } from './lands/cross';
@@ -28,7 +29,7 @@ export const pondD = (x: number, z: number) => land.pondD(x, z);
 
 /** push a circle out of everything solid; returns true when it touched something */
 export function resolve(p: { x: number; z: number }, r: number) {
-  let hit = false; const W = land.pond; if (W && p.x > W[0] && p.x < W[1] && p.z > W[2] && p.z < W[3]) { const e = 0.2, d = pondD(p.x, p.z) - r * 0.6; if (d < 0) { const gx = pondD(p.x + e, p.z) - pondD(p.x - e, p.z), gz = pondD(p.x, p.z + e) - pondD(p.x, p.z - e), l = Math.hypot(gx, gz) || 1; p.x -= (gx / l) * d; p.z -= (gz / l) * d; hit = true; } }
+  let hit = false; const W = land.pond; if (W && p.x > W[0] && p.x < W[1] && p.z > W[2] && p.z < W[3]) { const e = 0.2, d = pondD(p.x, p.z) - r * 0.6; if (d < 0) { const gx = pondD(p.x + e, p.z) - pondD(p.x - e, p.z), gz = pondD(p.x, p.z + e) - pondD(p.x, p.z - e), l = hyp(gx, gz) || 1; p.x -= (gx / l) * d; p.z -= (gz / l) * d; hit = true; } }
   for (let it = 0; it < 2; it++) for (const s of SOLIDS) {
     let cx = s.x, cz = s.z; if (s.x2 === undefined ? Math.abs(p.x - cx) > s.r + 3 : p.x < Math.min(s.x, s.x2) - s.r - 3 || p.x > Math.max(s.x, s.x2) + s.r + 3 || p.z < Math.min(s.z, s.z2!) - s.r - 3 || p.z > Math.max(s.z, s.z2!) + s.r + 3) continue;
     if (s.x2 !== undefined) { const dx = s.x2 - s.x, dz = s.z2! - s.z, t = Math.max(0, Math.min(1, ((p.x - s.x) * dx + (p.z - s.z) * dz) / (dx * dx + dz * dz))); cx += dx * t; cz += dz * t; }

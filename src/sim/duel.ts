@@ -11,7 +11,7 @@ import { Foe } from './bodies';
 import { harder, STEP, type Fight } from './fight';
 import type { Might } from './gear';
 import { HIM, US } from './lands/acre';
-import { clamp, rng, ss, turn, wrap, type Rng } from './math';
+import { hyp, clamp, rng, ss, turn, wrap, type Rng } from './math';
 import { moveOf, type Mate } from './mate';
 import { arts, strike, type Blow } from './arts';
 import { Reeve } from './reeve';
@@ -87,12 +87,12 @@ export class Duel {
   behind(f: Fighter) { return f.row === 1 && this.standing.some((o) => o.row === 0); }
   get foes() { return [this.boss, ...this.hands.filter((f) => f.up)]; }
   toward(a: Fighter | { x: number; z: number }, b: Fighter | { x: number; z: number }) { const p = a instanceof Fighter ? a.b : a, q = b instanceof Fighter ? b.b : b; return Math.atan2(q.x - p.x, q.z - p.z); }
-  far(a: Fighter, b: Fighter) { return Math.hypot(a.b.x - b.b.x, a.b.z - b.b.z); }
+  far(a: Fighter, b: Fighter) { return hyp(a.b.x - b.b.x, a.b.z - b.b.z); }
   dice() { return this.rnd(); }
   id() { return ++this.ids; }
   /** everybody's place, by row. now = they are already there */
   array(now = false) {
-    const ux = HIM[0] - US[0], uz = HIM[1] - US[1], l = Math.hypot(ux, uz), u = [ux / l, uz / l] as const, c = [-u[1], u[0]] as const; for (const r of [0, 1] as const) { const L = this.us.filter((f) => f.row === r), other = this.us.length - L.length; L.forEach((f, i) => { const s = (i - (L.length - 1) / 2) * (L.length > 3 ? 1.45 : 1.75) + (r && other && L.length === other ? 0.8 : r && other === 1 && L.length === 1 ? 0.95 : 0), back = r * 1.75 + Math.abs(s) * 0.16; f.spot = { x: US[0] + c[0] * s - u[0] * back, z: US[1] + c[1] * s - u[1] * back }; if (now) { f.b.x = f.spot.x; f.b.z = f.spot.z; } }); }
+    const ux = HIM[0] - US[0], uz = HIM[1] - US[1], l = hyp(ux, uz), u = [ux / l, uz / l] as const, c = [-u[1], u[0]] as const; for (const r of [0, 1] as const) { const L = this.us.filter((f) => f.row === r), other = this.us.length - L.length; L.forEach((f, i) => { const s = (i - (L.length - 1) / 2) * (L.length > 3 ? 1.45 : 1.75) + (r && other && L.length === other ? 0.8 : r && other === 1 && L.length === 1 ? 0.95 : 0), back = r * 1.75 + Math.abs(s) * 0.16; f.spot = { x: US[0] + c[0] * s - u[0] * back, z: US[1] + c[1] * s - u[1] * back }; if (now) { f.b.x = f.spot.x; f.b.z = f.spot.z; } }); }
   }
   // ------------------------------------------------------------------ turns
   /** the next n turns, as things stand. With a command: as they would stand after it */
@@ -183,9 +183,9 @@ export class Duel {
     return n;
   }
   /** strikes at the sheaves */
-  fell(n: number, by: Fighter | null) { const L = [...this.sheaves].sort((a, b) => (by ? Math.hypot(a.x - by.b.x, a.z - by.b.z) - Math.hypot(b.x - by.b.x, b.z - by.b.z) : 0)).slice(0, n); for (const s of L) { this.sheaves.splice(this.sheaves.indexOf(s), 1); this.ev.push({ t: 'sheaf', id: s.id, x: s.x, z: s.z, how: 'cut' }); } return L.length; }
+  fell(n: number, by: Fighter | null) { const L = [...this.sheaves].sort((a, b) => (by ? hyp(a.x - by.b.x, a.z - by.b.z) - hyp(b.x - by.b.x, b.z - by.b.z) : 0)).slice(0, n); for (const s of L) { this.sheaves.splice(this.sheaves.indexOf(s), 1); this.ev.push({ t: 'sheaf', id: s.id, x: s.x, z: s.z, how: 'cut' }); } return L.length; }
   private *cut(f: Fighter): Go {
-    const s = [...this.sheaves].sort((a, b) => Math.hypot(a.x - f.b.x, a.z - f.b.z) - Math.hypot(b.x - f.b.x, b.z - f.b.z))[0]!, a = this.toward(f, s), A = ARM_DUEL[f.arm!], m = A.moves[0]!, d = moveOf(m)!, t0 = d.hits[0]?.t0 ?? d.shots?.[0]?.t ?? d.cast ?? 0.2; if (A.far) { f.b.face = a; const q = this.beat(this.clock + 0.1 + t0 + 0.2, true, f); void q; yield* this.wait(0.1); this.when(q, () => { this.fell(2, f); this.stop(0.05); }); yield* this.play(f, m, [[t0, () => this.loose(f, 'arrow', s, 0.2, () => {})]]); }
+    const s = [...this.sheaves].sort((a, b) => hyp(a.x - f.b.x, a.z - f.b.z) - hyp(b.x - f.b.x, b.z - f.b.z))[0]!, a = this.toward(f, s), A = ARM_DUEL[f.arm!], m = A.moves[0]!, d = moveOf(m)!, t0 = d.hits[0]?.t0 ?? d.shots?.[0]?.t ?? d.cast ?? 0.2; if (A.far) { f.b.face = a; const q = this.beat(this.clock + 0.1 + t0 + 0.2, true, f); void q; yield* this.wait(0.1); this.when(q, () => { this.fell(2, f); this.stop(0.05); }); yield* this.play(f, m, [[t0, () => this.loose(f, 'arrow', s, 0.2, () => {})]]); }
     else { const q = this.beat(this.clock + DASH + t0, true, f); yield* this.dash(f, { x: s.x - Math.sin(a) * 1.5, z: s.z - Math.cos(a) * 1.5 }); f.b.face = a; this.when(q, () => { this.fell(2, f); this.stop(0.06); }); yield* this.play(f, m, [[t0, () => this.landed(f, m, 0)]]); } this.home(f);
   }
   // ------------------------------------------------------------------ his blows
@@ -247,10 +247,10 @@ export class Duel {
   run(f: Fighter, s: Go) { f.busy = s; }
   /** is it his script that is running, and is he in the middle of a move? */
   acting(f: Fighter) { return this.actor === f && this.mode === 'act'; }
-  private air() { const g = this.g; for (const q of [...this.flies]) { q.t += STEP; const u = clamp(q.t / q.dur), s = q.s, dx = q.x1 - q.x0, dz = q.z1 - q.z0, k = Math.sin(u * Math.PI) * q.bend; s.t = q.t; s.x = q.x0 + dx * u + dz * k; s.z = q.z0 + dz * u - dx * k; s.flown = Math.hypot(dx, dz) * u; if (u < 1) continue; this.flies.splice(this.flies.indexOf(q), 1); g.shots.splice(g.shots.indexOf(s), 1); q.done(); } }
+  private air() { const g = this.g; for (const q of [...this.flies]) { q.t += STEP; const u = clamp(q.t / q.dur), s = q.s, dx = q.x1 - q.x0, dz = q.z1 - q.z0, k = Math.sin(u * Math.PI) * q.bend; s.t = q.t; s.x = q.x0 + dx * u + dz * k; s.z = q.z0 + dz * u - dx * k; s.flown = hyp(dx, dz) * u; if (u < 1) continue; this.flies.splice(this.flies.indexOf(q), 1); g.shots.splice(g.shots.indexOf(s), 1); q.done(); } }
   /** something flies from somebody to a place and is there after `dur` seconds */
   loose(f: Fighter, kind: ShotKind, to: Fighter | { x: number; z: number }, dur: number, done: () => void, o: { hand?: 'L' | 'R'; bend?: number; from?: { x: number; z: number }; pitch?: number; wide?: number; off?: number } = {}): Shot {
-    const g = this.g, p = to instanceof Fighter ? to.b : to, a = Math.atan2(p.x - f.b.x, p.z - f.b.z), side = o.off ?? 0, from = o.from ?? { x: f.b.x + Math.sin(a) * 0.75, z: f.b.z + Math.cos(a) * 0.75 }, x1 = p.x + Math.cos(a) * side - Math.sin(a) * 0.45, z1 = p.z - Math.sin(a) * side - Math.cos(a) * 0.45, l = Math.hypot(x1 - from.x, z1 - from.z) || 1, v = l / dur;
+    const g = this.g, p = to instanceof Fighter ? to.b : to, a = Math.atan2(p.x - f.b.x, p.z - f.b.z), side = o.off ?? 0, from = o.from ?? { x: f.b.x + Math.sin(a) * 0.75, z: f.b.z + Math.cos(a) * 0.75 }, x1 = p.x + Math.cos(a) * side - Math.sin(a) * 0.45, z1 = p.z - Math.sin(a) * side - Math.cos(a) * 0.45, l = hyp(x1 - from.x, z1 - from.z) || 1, v = l / dur;
     const s: Shot = { id: g.id(), kind, x: from.x, z: from.z, px: from.x, pz: from.z, vx: ((x1 - from.x) / l) * v, vz: ((z1 - from.z) / l) * v, t: 0, life: dur + 1, mine: true, by: 0, dmg: 0, hits: new Set(), left: 1, aim: to instanceof Fighter ? to.id : 0, pitch: o.pitch ?? 0, flown: 0, wide: o.wide, move: f.b.move ?? undefined }; g.shots.push(s); if (kind === 'note') g.ev.push({ t: 'note', id: s.id, x: s.x, z: s.z, dx: Math.sin(a), dz: Math.cos(a), pitch: s.pitch }); else if (kind !== 'hook' && kind !== 'bright') g.ev.push({ t: 'shot', id: s.id, kind, x: s.x, z: s.z, dx: Math.sin(a), dz: Math.cos(a), hand: o.hand ?? 'R' }); this.flies.push({ s, x0: from.x, z0: from.z, x1, z1, t: 0, dur, done, bend: o.bend ?? 0 }); return s;
   }
   // ------------------------------------------------------------------ bodies
@@ -263,19 +263,19 @@ export class Duel {
   *pose(f: Fighter, m: string, secs: number): Go { f.b.begin(m); for (let t = 0; t < secs; t += STEP) { f.b.mt += STEP; yield; } f.b.begin(null); }
   /** in one leap to somewhere else, face forwards or backwards */
   *dash(f: Fighter, to: { x: number; z: number }, secs = DASH, look?: number): Go {
-    const b = f.b, x0 = b.x, z0 = b.z, dx = to.x - x0, dz = to.z - z0, l = Math.hypot(dx, dz); if (l < 0.25) return; const a = Math.atan2(dx, dz), face = look ?? a, rel = wrap(a - face), m = Math.abs(rel) > 2.25 ? 'dashB' : Math.abs(rel) < 0.8 ? 'dashF' : rel > 0 ? 'dashL' : 'dashR'; b.face = face; b.begin(m); if (f.who === 'you') this.g.ev.push({ t: 'dash', x: x0, z: z0, dx: dx / l, dz: dz / l, cut: false }); else if (f.us) this.g.ev.push({ t: 'mateHop', id: f.id, x: x0, z: z0, dx: dx / l, dz: dz / l });
+    const b = f.b, x0 = b.x, z0 = b.z, dx = to.x - x0, dz = to.z - z0, l = hyp(dx, dz); if (l < 0.25) return; const a = Math.atan2(dx, dz), face = look ?? a, rel = wrap(a - face), m = Math.abs(rel) > 2.25 ? 'dashB' : Math.abs(rel) < 0.8 ? 'dashF' : rel > 0 ? 'dashL' : 'dashR'; b.face = face; b.begin(m); if (f.who === 'you') this.g.ev.push({ t: 'dash', x: x0, z: z0, dx: dx / l, dz: dz / l, cut: false }); else if (f.us) this.g.ev.push({ t: 'mateHop', id: f.id, x: x0, z: z0, dx: dx / l, dz: dz / l });
     for (let t = 0; t < secs; ) { t += STEP; const u = clamp(t / secs), k = 1 - (1 - u) ** 1.6; b.x = x0 + dx * k; b.z = z0 + dz * k; b.vx = (dx / secs) * 1.2 * (1 - u); b.vz = (dz / secs) * 1.2 * (1 - u); b.mt = Math.min(0.26, t * (0.24 / secs)); yield; } b.begin(null);
   }
   /** on foot, at so many metres a second */
-  *walk(f: Fighter, to: { x: number; z: number }, v: number, look?: () => number): Go { const b = f.b; for (let s = 0; s < 6; s += STEP) { const dx = to.x - b.x, dz = to.z - b.z, l = Math.hypot(dx, dz); if (l < 0.04) break; const q = Math.min(v * clamp(s / 0.18 + 0.2), Math.max(0.5, l * 5)), k = Math.min(1, (q * STEP) / l); b.vx = (dx / l) * q; b.vz = (dz / l) * q; b.x += dx * k; b.z += dz * k; b.face = turn(b.face, look ? look() : Math.atan2(dx, dz), 7 * STEP); yield; } b.vx = b.vz = 0; }
+  *walk(f: Fighter, to: { x: number; z: number }, v: number, look?: () => number): Go { const b = f.b; for (let s = 0; s < 6; s += STEP) { const dx = to.x - b.x, dz = to.z - b.z, l = hyp(dx, dz); if (l < 0.04) break; const q = Math.min(v * clamp(s / 0.18 + 0.2), Math.max(0.5, l * 5)), k = Math.min(1, (q * STEP) / l); b.vx = (dx / l) * q; b.vz = (dz / l) * q; b.x += dx * k; b.z += dz * k; b.face = turn(b.face, look ? look() : Math.atan2(dx, dz), 7 * STEP); yield; } b.vx = b.vz = 0; }
   /** back to your own place, facing him. Goes on by itself while the next one has their turn */
   home(f: Fighter) { if (f.up) this.run(f, this.back(f)); }
   *back(f: Fighter): Go {
-    const b = f.b, d = Math.hypot(f.spot.x - b.x, f.spot.z - b.z), a = Math.atan2(HIM[0] - f.spot.x, HIM[1] - f.spot.z); if (b.move && !b.move.startsWith('dash')) { const m = moveOf(b.move); if (m && b.mt < m.next + 0.02 && d > 0.6) while (b.mt < Math.min(m.dur, m.next)) { b.mt += STEP; yield; } } if (d > 1.1) yield* this.dash(f, f.spot, 0.2 + d * 0.022, a); else if (d > 0.12) { if (b.move) { const m = moveOf(b.move); while (m && b.mt < m.dur) { b.mt += STEP; b.x += (f.spot.x - b.x) * 5 * STEP; b.z += (f.spot.z - b.z) * 5 * STEP; yield; } } if (b.move) b.begin(null); yield* this.walk(f, f.spot, 2.6, () => a); } else if (b.move) { const m = moveOf(b.move); while (m && b.mt < m.dur) { b.mt += STEP; yield; } } if (b.move) b.begin(null); for (let t = 0; t < 0.3 && Math.abs(wrap(b.face - a)) > 0.02; t += STEP) { b.face = turn(b.face, a, 9 * STEP); yield; }
+    const b = f.b, d = hyp(f.spot.x - b.x, f.spot.z - b.z), a = Math.atan2(HIM[0] - f.spot.x, HIM[1] - f.spot.z); if (b.move && !b.move.startsWith('dash')) { const m = moveOf(b.move); if (m && b.mt < m.next + 0.02 && d > 0.6) while (b.mt < Math.min(m.dur, m.next)) { b.mt += STEP; yield; } } if (d > 1.1) yield* this.dash(f, f.spot, 0.2 + d * 0.022, a); else if (d > 0.12) { if (b.move) { const m = moveOf(b.move); while (m && b.mt < m.dur) { b.mt += STEP; b.x += (f.spot.x - b.x) * 5 * STEP; b.z += (f.spot.z - b.z) * 5 * STEP; yield; } } if (b.move) b.begin(null); yield* this.walk(f, f.spot, 2.6, () => a); } else if (b.move) { const m = moveOf(b.move); while (m && b.mt < m.dur) { b.mt += STEP; yield; } } if (b.move) b.begin(null); for (let t = 0; t < 0.3 && Math.abs(wrap(b.face - a)) > 0.02; t += STEP) { b.face = turn(b.face, a, 9 * STEP); yield; }
   }
   private *flinch(f: Fighter, m: string, secs: number): Go { const b = f.b; b.begin(m); for (let t = 0; t < secs; t += STEP) { b.mt += STEP; yield; } if (b.move === m) b.begin(null); if (f === this.boss) { yield* this.stand(); } }
   /** he goes back to where he belongs, a step at a time */
-  *stand(): Go { const B = this.boss; if (Math.hypot(B.b.x - B.spot.x, B.b.z - B.spot.z) > 0.25) yield* this.walk(B, B.spot, 3.1, () => this.toward(B.spot, { x: US[0], z: US[1] })); }
+  *stand(): Go { const B = this.boss; if (hyp(B.b.x - B.spot.x, B.b.z - B.spot.z) > 0.25) yield* this.walk(B, B.spot, 3.1, () => this.toward(B.spot, { x: US[0], z: US[1] })); }
   private *knocked(f: Fighter, dx: number, dz: number, far: number, soft: boolean): Go { const b = f.b, x0 = b.x, z0 = b.z; b.face = Math.atan2(-dx, -dz); b.begin('stagger'); const T = soft ? 0.34 : 0.5; for (let t = 0; t < T; ) { t += STEP; const k = 1 - (1 - clamp(t / 0.3)) ** 2; b.x = x0 + dx * far * k; b.z = z0 + dz * far * k; b.mt = t; yield; } b.begin(null); yield* this.back(f); }
   private *sidestep(f: Fighter): Go { const a = this.toward(this.boss, f) + Math.PI / 2; yield* this.dash(f, { x: f.b.x + Math.sin(a) * 1.5, z: f.b.z + Math.cos(a) * 1.5 }, 0.2, this.toward(f, this.boss)); yield* this.wait(0.1); yield* this.back(f); }
   /** a blow of yours comes down, for whoever draws and plays it */

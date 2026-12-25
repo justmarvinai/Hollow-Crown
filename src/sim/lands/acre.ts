@@ -1,5 +1,5 @@
 /** The Long Acre: the last field that has not been brought in. He stands in the middle of it. Nobody walks about here, so everything is laid out for one camera: low down behind your left shoulder, looking north-east past you at him. */
-import { fbm, noise, ss } from '../math';
+import { hyp, fbm, noise, ss } from '../math';
 import { builder, lampsOf, type Land } from '../land';
 
 const CASTLE: [number, number] = [139, -199];
@@ -8,15 +8,15 @@ export const US: [number, number] = [-2.75, 1.55], HIM: [number, number] = [3.05
 /** how far he has cut before you come */
 export const CLEAR = 7.6;
 const road = (x: number, z: number) => Math.abs(x + 13.5 - 1.6 * Math.sin(z * 0.09));
-const barley = (x: number, z: number) => ss(1.5, 2.6, road(x, z) + (noise(x * 0.7, z * 0.7) - 0.5) * 0.8) * (1 - ss(60, 66, Math.hypot(x, z * 0.9))) * (1 - ss(0.4, 0, Math.hypot(x - 12.4, z + 4.4) - 3.6));
+const barley = (x: number, z: number) => ss(1.5, 2.6, road(x, z) + (noise(x * 0.7, z * 0.7) - 0.5) * 0.8) * (1 - ss(60, 66, hyp(x, z * 0.9))) * (1 - ss(0.4, 0, hyp(x - 12.4, z + 4.4) - 3.6));
 const rough = (x: number, z: number) => (fbm(x * 0.045 + 11, z * 0.045 + 70, 3) - 0.5) * 1.9 + (fbm(x * 0.22 + 9, z * 0.22 + 9, 2) - 0.5) * 0.2;
 function height(x: number, z: number) {
-  const r = Math.hypot(x, z), flat = ss(20, 9, r); let h = rough(x, z) * (1 - flat) + (fbm(x * 0.4 + 3, z * 0.4, 2) - 0.5) * 0.09 * flat; h -= 0.1 * (1 - ss(0.6, 1.7, road(x, z)));
+  const r = hyp(x, z), flat = ss(20, 9, r); let h = rough(x, z) * (1 - flat) + (fbm(x * 0.4 + 3, z * 0.4, 2) - 0.5) * 0.09 * flat; h -= 0.1 * (1 - ss(0.6, 1.7, road(x, z)));
   h += ss(24, 70, -z) * 2.2 * (0.6 + 0.4 * Math.sin(x * 0.05)); const far = ss(72, 200, r); h += far * (fbm(x * 0.011 + 40, z * 0.011 + 90, 3) - 0.42) * 34;
-  const hill = ss(100, 24, Math.hypot((x - CASTLE[0]) * 0.85, z - CASTLE[1])); return h * (1 - hill) + 34 * hill;
+  const hill = ss(100, 24, hyp((x - CASTLE[0]) * 0.85, z - CASTLE[1])); return h * (1 - hill) + 34 * hill;
 }
 /** crownwort: a few plants round him from the start, all over the place at the end (the picture adds those) */
-const wort = (x: number, z: number) => ss(4.2, 1.2, Math.hypot(x - 5.4, (z + 4.6) * 1.2) + (noise(x, z) - 0.5) * 2);
+const wort = (x: number, z: number) => ss(4.2, 1.2, hyp(x - 5.4, (z + 4.6) * 1.2) + (noise(x, z) - 0.5) * 2);
 
 const { PROPS, SOLIDS, put } = builder();
 put('wain', 12.4, -4.4, 0.9, 1); put('rick', 9.5, -18.5, 0.8, 1.15); put('rick', 15.5, -17, 2.1, 0.95); put('cart', 11.8, 6.4, -2.3, 1.15);

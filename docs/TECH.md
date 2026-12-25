@@ -69,7 +69,7 @@ tests/        rules tests
 | Draw calls | 600. M1 with 16 enemies: about 110 |
 | Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
-| First load to title | 20 MB. **M6: 18.8 MB**, plus 3.2 MB of sound and 5.3 MB of enemies that load behind the title. Armour and weapons you don't wear are fetched when you pick them up |
+| First load to title | 20 MB. **M7.2: 19.1 MB**, plus 3.8 MB of sound and 5.3 MB of enemies that load behind the title, and 2.2 MB for trades and the livelier country. Armour and weapons you don't wear are fetched when you pick them up |
 | Each region | 18 MB, loaded in the background. **Harrow Cross: 19.4 MB**, a little over; its people share the heroes' bodies, so the next town costs less. The inn adds 14 MB |
 | Whole game | 150 MB |
 
@@ -129,6 +129,15 @@ Ambient occlusion works out surface directions from depth alone. Nothing has to 
 - **Talking** needs no code per person: `src/sim/talk.ts` walks through the lines in `content/text/town.ts` and hands back deeds such as `['next', 'wax']` or `['open', 'smith']`, which `Fight.deed` carries out.
 - Something out of focus (`post.ts`) costs one extra pass, and only while somebody talks to you.
 
+## Trades and things in the open
+
+- **Rules**: `sim/craft.ts` is what you own (levels, food, dish, what was found and used, saved with the character), `sim/wild.ts` what stands in the field today: nodes, nooks, strokes, the line, the bell, the goose. Numbers in `content/trades.ts` and `content/wild.ts`, words in `content/text/trades.ts` and `content/text/wild.ts`.
+- **Where things stand** is a list per region in `sim/lands/` (`NODES`, `NOOKS`). A test walks round all of them and says if one can't be reached.
+- **Which nodes have something today** comes from the day and the character's seed, so it is the same after a reload.
+- **Picture**: `app/country.ts` draws nodes, nooks, tools, fires and the line. `app/beasts.ts` moves the animals; they are picture only and the rules know nothing of them (except the goose with the purse). All models are in one packed file, `assets/world/wild.bin`, which loads quietly behind the title and doesn't count towards the first download.
+- **Screens**: `ui/handy.ts` (strokes, line, clocks), `ui/trades.ts`, `ui/kitchen.ts`, `ui/papers.ts`, all in `ui/trades.css`.
+- **A new region** needs its own two lists, and new materials if it has any: an entry in `MATS`, a picture in `goods.py`, a model in `wild.py`.
+
 ## Company
 
 - **Rules**: `sim/company.ts` knows who has joined, what they wear and what they have learned, and is saved with the character. `sim/mate.ts` is somebody in the field: whom to go for, when to get out of the way, their own moves. `sim/path.ts` finds the way round walls on a grid, and only when the straight line is blocked. Numbers in `content/mates.ts`, words in `content/text/mates.ts`.
@@ -154,10 +163,13 @@ Ambient occlusion works out surface directions from depth alone. Nothing has to 
 Rebuilt before M5, after your note about black flashes and an uneven picture.
 
 - **The canvas is resized only right before a picture is drawn** (`Stage.render`). Resizing wipes it, and doing that after drawing was the black flash.
-- **Rhythm before numbers** (`src/app/pace.ts`). The game measures the monitor's refresh rate, the graphics card (`src/render/timer.ts`) and its own code, and draws on every refresh, every second or every third, always the same. If sixty isn't possible that way, the world is drawn at 87, 77, 67 or 59% and scaled up sharply (FSR 1). It gets worse after about a second and better only after several calm seconds. All of it is plain arithmetic and tested on made-up computers (`tests/pace.test.ts`).
+- **Rhythm before numbers** (`src/app/pace.ts`). The game measures the monitor's refresh rate, the graphics card (`src/render/timer.ts`) and its own code, and draws on every refresh, every second or every third, always the same. If sixty isn't possible that way, the world is drawn at 87, 77, 67 or 59% and scaled up sharply (FSR 1). It gets worse after about a second and better only after several calm seconds without a fight. All of it is plain arithmetic and tested on made-up computers (`tests/pace.test.ts`).
 - **Plants** are lit at their corners instead of per pixel, including the sun's shadow, and come in three levels of detail made by `flora.py`. Barley throws its shadow with a simpler stand-in on a layer only the sun sees.
 - **Memory traffic.** Each square of plants is sent once when it comes into view. Marks in the grass and skeletons send only what changed (`src/render/upload.ts`). About 0.2 MB per picture, down from 2.4.
 - **Order.** People and walls first, plants next, ground after that, sky last, so hidden pixels cost nothing. Land is cut into squares that only pay for the surfaces they have.
+- **The slow pictures decide, and never in a fight.** Since M7.1 the rhythm looks at the slowest pictures of the last few seconds, because one in twenty that comes late is what people see as stutter. It goes down when it has to and goes up again only when nobody is fighting, since every change costs one long picture.
+- **Nothing is thrown away per person and step.** Lists, points and small helpers in `sim/` and `anim/` are kept and used again. What the browser has to clean up in the middle of a fight is a stutter, however fast everything else is. About 1 MB per picture is left, nearly all of it from the engine.
+- **Loose things outside the picture aren't drawn** (`Loose.trim`), with a few metres to spare for their shadows. It happens right before drawing, when the camera has its final place.
 - **Nothing is set up during play.** `Show.warm` draws one of everything behind the loading screen, including the scaled-down path.
 
 `npm run lab && node tools/perf.mjs 4` prints code per picture, draw calls, triangles, megabytes sent and programs built while playing. The last number must be 0. Triangles went from 6 to 12.5 million per picture to about 3.5. `AT=cross` measures the town (3.6 million, 148 draw calls), `AT=horse` the inn.
@@ -168,7 +180,7 @@ Rebuilt before M5, after your note about black flashes and an uneven picture.
 |---|---|---|
 | Logic | Damage, loot odds, skills, duel rules, save migration | Every commit |
 | Simulated fights | Bots play each class against each pack; results must stay inside set ranges | Every balance change |
-| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, every button of the bar at the top on its middle and its edges, cart, save files, every menu, a reload and back into the field. Six parts, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack), `PART=town` (gate, quests, board, forge, inn, box), `PART=company` (both join, orders, helping up, their pages, the inn) and `PART=duel` (sent there, rows, pause, lose, again, win, treasure, home, told at the inn), one to two minutes each; `CLASS=0` to `3` picks who plays it | Every push |
+| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, every button of the bar at the top on its middle and its edges, cart, save files, every menu, a reload and back into the field. Seven parts, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack), `PART=town` (gate, quests, board, forge, inn, box), `PART=company` (both join, orders, helping up, their pages, the inn) `PART=trades` (three tools from quests, mining, herbs, a fish, forge, pan, food, a paper) and `PART=duel` (sent there, rows, pause, lose, again, win, treasure, home, told at the inn), one to two minutes each; `CLASS=0` to `3` picks who plays it | Every push |
 | Screenshots | Fixed views per region, compared by eye | Every visual change |
 | Jumps | `tools/jumps.mjs` plays a wild half minute per class with every weapon type and ability, and lists every hand, foot or blade that moves too far in one frame. `WATCH=footR@riposte@.3` prints the frames of one suspect | Every new move |
 | Weapons inside bodies | `tools/clear.mjs` measures for every class, weapon and set of armour how deep a held weapon goes into its owner, standing, walking and ready. Above 5 cm is a fault | Every new weapon, pose or armour |

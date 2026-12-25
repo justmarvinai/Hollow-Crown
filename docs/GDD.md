@@ -286,12 +286,40 @@ Clem, Sib, Edda and Tam only mutter as you pass.
 - **Talking**: two or three lines, then you play. Services come first in the list, questions after them. A gold `!` over somebody's head means there is something to do, a `?` that they are waiting for you.
 - **Quests** say where to go. The play screen lists up to five at once, numbered, and the same numbers stand on both maps. The journal has all of them. What you are sent for stands in pale gold light and is picked up with `F`.
 - **The board** has three small jobs every day: eight harvesters, three chests, a certain group, an elite. 15 to 34 pence, a fifth more each time the field has started over.
-- **The forge** has three jobs. *Work over*: 5% better armour or damage and stats, up to five times. *Change a stat*: pick one, choose between two new ones or keep the old; after that only this one can be changed again, dearer each time. *Take apart*: 1, 2, 4, 9 or 22 scrap by rarity, plus half of what went into it. Moving legendary powers comes in M14.
+- **The forge** has five jobs. *Temper* and *set stones* are described under Trades. *Change a stat*: pick one, choose between two new ones or keep the old; after that only this one can be changed again, dearer each time. *Take apart*: 1, 2, 4, 9 or 22 scrap by rarity, plus half of what went into it. *Swap*: four of one grade for one of the next. Moving legendary powers comes in M14.
 - **Meals** last until dawn, one at a time: soup for Vitality, beef for critical damage, tart for better finds. 8 to 12 pence.
 - **A bed** costs 4 pence. You wake at seven and the field starts over.
 - **Your box** in the inn holds 48 things and belongs to all your characters.
 
 **What one round through Kingsacre is worth**, rounds one to five, everybody down and every chest open: 200 to 470 pence on the ground, plus 220 to 410 if you sell all you found, or about 60 scrap if you take it apart. One pass at the forge costs 5 to 200 pence, a new stat about twice that. You can't have everything at once, and that's the point. Two passes on everything plus a meal win a careless player about one fight in ten more.
+
+### What answers you in the open
+
+Asked for after the M6 playtest: the field should feel lived in, and walking off the road should pay. Everything here is data in `src/content/wild.ts` and stands in `src/sim/lands/`, the rules are in `src/sim/wild.ts`.
+
+| Every day again | What it does |
+|---|---|
+| Haycocks | Go through one: coins, a hen, a herb, sometimes somebody who was asleep in it |
+| Apple trees | Push one or hit it, three or four apples fall, each gives back some health |
+| Stone basins with clean water | Fill one flask |
+| Candles in boxes on posts, five along the road | Light one and it does you good for four minutes: faster feet, shorter cooldowns, and so on. All five in one day leave a thing behind |
+| The harvest bell | Three waves come running, pay after the last |
+| Wishing well in town | A penny for slightly better finds until the evening |
+| Two campfires | Cook there |
+| A goose with a purse round its neck | On most days. Catch it or lose it |
+| Crates, pots, sacks | Break them. Every other one has something in it |
+| The inn's cat and a dog at the cart | Say hello |
+
+| Once | |
+|---|---|
+| Twelve straw dolls | Small, off the paths. The 4th, 8th and 12th bring something good, the last one a legendary piece |
+| Eight papers | Letters and lists of people who lived here. They open at once and stay in the journal |
+| Four drawings | A corner of the painted map with a red cross. No arrow: find the place and dig |
+| Four hiding places | Behind brambles (sickle), a boulder (pickaxe) and a trunk (axe), and a chest under water (rod) |
+
+- The page of the map counts dolls, papers, drawings and hiding places. It says how many, never where.
+- **Animals** are there to be seen: sheep that make room, hens, hares, crows that fly up, geese. None of them can be hurt.
+- Not while enemies are after you: whatever takes time waits until it is quiet.
 
 ### Day and night
 
@@ -318,7 +346,7 @@ A day takes 26 real minutes: twenty light ones from six to half past eight, six 
 - **Characteristics**: weight (heavy, medium, light) changes armour and dash distance, and two pieces of one set give a small bonus. Resistances wait until something in the world burns, freezes or shines (M9).
 - **You wear what you find.** Eighteen regional armour sets with their own theme, listed in [ART.md](ART.md), freely mixed. Rarity shows in the metal of a piece (see ART.md). Weapons are always their real model. You can swap armour and weapons but not take them off; a helmet can be hidden, charms can stay empty.
 - **Sources**: enemies, elites, chests, secrets, traders, quests, officers. Beams of light mark Epic and up, with a different sound for each tier.
-- **Smith**: work over, change one stat, take apart (see Harrow Cross). Moving a legendary power to another item comes in M14.
+- **Smith**: temper, set stones, change one stat, take apart, swap (see Harrow Cross and Trades). Moving a legendary power to another item comes in M14.
 - **Protection against bad luck**: long dry spells quietly raise the chance of an Epic or better.
 
 ### What M3 has of it
@@ -349,6 +377,50 @@ All numbers live in `src/content/items.ts`, the arithmetic in `src/sim/gear.ts`,
 - **Hob's cart** buys everything and sells four things a day at five times what he pays, plus sealed sacks. Gerrit in Harrow Cross has six others. What you sold can be had back for the same money until you leave the game. He is away and has left a note; you meet him in M6.
 - **Damage and toughness** on every item card are the real thing: average damage of a plain blow with speed and critical hits counted in, and how much it takes to put you down. The green arrow means that the two together go up.
 
+## Trades
+
+Four trades, each with a tool that somebody in the story gives you. All of it ends in two places: Harm's forge makes gear better for good, a pan makes you better for a while. Numbers in `src/content/trades.ts`, what stands in the field in `src/sim/wild.ts`, what you own in `src/sim/craft.ts`.
+
+| Trade | Tool from | Brings | Good for |
+|---|---|---|---|
+| **Mining** | Harm Akers, *Five Lumps* | Bog iron, copper, silver, star iron; now and then a gem | Tempering; gems raise rarity |
+| **Felling** | Hob Tanner, *It Has to Be Ash* | Ash, oak, yew, blackthorn | Tempering weapons |
+| **Herbs** | Grete Moss, *A Blue Rag* | Sorrel, wild garlic, borage, saffron | Cooking |
+| **Fishing** | Ansel Rook, *Rain in June* | Gudgeon, perch, tench, pike, eels after dark, and the Miller | Cooking |
+
+*A Green One* (Peck) opens stone setting, *Butter First* (Berta) opens cooking.
+
+- **Working**: `F` starts, the strokes go on by themselves, walking or dashing stops it. Half a rock stays half a rock. **Press again just as the tool lands** and that stroke counts twice; do it every time and there is one more piece in it. So it is short, it has a rhythm, and holding a button is never the best way.
+- **Levels 1 to 10** in each trade. Grades open at 1, 3, 6 and 9. Every level adds 4.5% to the chance of one more.
+- **About six in ten places have something** on any one day, picked anew at dawn. Those you have the tool for are on the map. A worked rock, stump or bed stays empty until the next morning, so going round matters more than standing still.
+- **Fishing** is its own small game: cast, wait, ignore the nibbles, press when the float goes under. Then hold to pull and let go when it runs, so that the mark stays in the green. Four fish a day in one place. Sizes are measured and your best of each kind is kept. The Miller is one old carp in the two deep places, for somebody who is good at it.
+
+### Tempering
+
+Any piece, up to **+20**, at Harm's. A step makes armour or damage and all its stats 2% better, every fifth step 4%, so +20 is 48% on the piece. It never fails and nothing ever breaks: that would only punish people for playing.
+
+- Steps 1 to 5 take bog iron, 6 to 10 copper, 11 to 15 silver, 16 to 20 star iron. Weapons need ash, oak, yew or blackthorn as well. Scrap and pence come on top.
+- Before Harm has his own iron he goes to +5, with twice the scrap.
+- **Found something better?** Everything can be moved across to the new piece for 30% of the coins. So tempering early is never a mistake.
+- From +10 the metal has a cold glint, at +20 it is easy to see.
+- One weapon to +10 is one or two days of work, a whole set to +20 is something for the entire game.
+
+### Setting stones
+
+Lifts a piece to the next rarity and keeps everything it has: two peridots make it uncommon, two sapphires rare, two amethysts epic, one amber legendary. Each step adds what the new rarity has more of. On the way to epic **you choose** one of two traits, on the way to legendary one of two powers. So a piece you like can come with you to the end. Stones come from veins, 45% of the chests, elites (always the first time, then 60%), buried things, and four to one from Harm.
+
+### Cooking
+
+At Berta's fire or on any campfire. Nine dishes, from fried gudgeon (three minutes, Vitality) to the Miller's supper (twenty minutes, four stats at once). Rarer ones do more and last longer. Take the pan off in the bright part and you get two portions.
+
+- `2` eats the one you have put on that key, also in a fight if you can spare the second it takes. Eating gives back 15% health.
+- One dish works at a time. A meal at the inn and a candle count on top of it. The clocks stand above the bar.
+- What it gives grows with your level, so an old recipe stays worth cooking.
+
+### What it does to the balance
+
+Measured with bots at level 9, everybody else at the same level: +20 on everything makes a fight in the field about a quarter to a third shorter. Against the Reeve somebody who never presses in time still loses half of their duels or more at +20 with three of the four classes, and somebody who does wins sooner rather than more often. Gear helps, and it doesn't play for you.
+
 ## Progression
 
 - Level cap 40; the story ends around 36. Every level gives a skill point, 2 of your main stat and 3 Vitality. It also heals you, fills your flasks and throws people within 4.5 m off balance.
@@ -376,10 +448,11 @@ Story, Normal, Hard and Crown, changeable at any time in town. Dying in the fiel
 | Q / E / R | Abilities | M | Map |
 | Space | Dash | Tab (hold) | Companion orders |
 | F | Pick up, open, rest, help up | Alt (hold) | Show the names of everything on the ground |
-| 1 / 2 | Flask, item | Esc | Menu |
+| 1 / 2 | Flask, food | Esc | Menu |
+| T | Trades | | |
 | Wheel | Zoom | Z | Minimap size |
 
-`2` is free until there is something to put on it. In menus, `Q` and `E` turn pages and `F` does the main thing.
+In menus, `Q` and `E` turn pages and `F` does the main thing.
 
 ## Interface
 

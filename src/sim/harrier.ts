@@ -8,15 +8,15 @@ import { Decoy, type Foe, type Hero, type Input, type Rain } from './bodies';
 import type { Fight } from './fight';
 import { mine } from './heavy';
 import type { Kit } from './kits';
-import { clamp, ss, turn } from './math';
+import { hyp, clamp, ss, turn } from './math';
 import { gather, V, W } from './panes';
 import type { Skill } from './skills';
 
-const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z), S = Math.sin, C = Math.cos;
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => hyp(a.x - b.x, a.z - b.z), S = Math.sin, C = Math.cos;
 const near = (g: Fight, r: number, p: { x: number; z: number }) => g.foes.filter((f) => f.alive && dist(f, p) < r + f.r);
 const cast = (g: Fight, what: 'weather' | 'nail' | 'lime' | 'ground' | 'wire' | 'strawman' | 'yard' | 'hawk' | 'quiver', r = 0, p: { x: number; z: number } = g.hero) => g.ev.push({ t: 'cast', what, x: p.x, z: p.z, r });
 /** the spot under the cursor, but not further than this */
-const spot = (h: Hero, i: Input, reach: number, least = 0) => { const d = clamp(Math.hypot(i.ax - h.x, i.az - h.z), least, reach); return { x: h.x + S(h.aim) * d, z: h.z + C(h.aim) * d }; };
+const spot = (h: Hero, i: Input, reach: number, least = 0) => { const d = clamp(hyp(i.ax - h.x, i.az - h.z), least, reach); return { x: h.x + S(h.aim) * d, z: h.z + C(h.aim) * d }; };
 const simple = (go: string, act: (g: Fight, h: Hero, i: Input) => void, more: Partial<Skill> = {}): Skill => ({ go(g, _h, i) { g.start(go, i); }, cast: act, ...more });
 /** traps and the straw man in the hands of a gamekeeper */
 const keeper = (h: Hero) => (h.has('keeper') ? V('keeper') : 1);
@@ -33,7 +33,7 @@ export const harrier: Kit = {
   },
 };
 /** what Aim and a few panes make of a shot */
-export const weight = (h: Hero, m: string) => (1 + (h.power / 100) * AIM.dmg) * (h.quiver > 0 && h.has('borrowed') ? 0.85 : 1) * (h.has('moving') && Math.hypot(h.vx, h.vz) > 1.5 ? 1 + V('moving') : 1) * (h.has('onearrow') && ROLE[m] ? (ROLE[m] === 'heavy' ? 1 + V('onearrow') : ROLE[m] === 'chain' || ROLE[m] === 'last' ? 1 - W('onearrow') : 1) : 1);
+export const weight = (h: Hero, m: string) => (1 + (h.power / 100) * AIM.dmg) * (h.quiver > 0 && h.has('borrowed') ? 0.85 : 1) * (h.has('moving') && hyp(h.vx, h.vz) > 1.5 ? 1 + V('moving') : 1) * (h.has('onearrow') && ROLE[m] ? (ROLE[m] === 'heavy' ? 1 + V('onearrow') : ROLE[m] === 'chain' || ROLE[m] === 'last' ? 1 - W('onearrow') : 1) : 1);
 /** a blow got through, and the hands are no longer quite as steady */
 export function shaken(g: Fight, by: Foe | null) { const h = g.hero; if (!h.has('steadyhand')) h.power = Math.max(0, h.power - AIM.hurt); if (by?.alive && h.has('snag')) g.slow(by, V('snag'), W('snag')); }
 /** boots with a dog in them: after a dash an arrow goes off at whoever is nearest */
@@ -57,7 +57,7 @@ export const HARRIER: Record<'weather' | 'nail' | 'lime' | 'ground' | 'wire' | '
   }),
   ground: {
     go(g, h, i) {
-      const wish = Math.hypot(i.mx, i.mz) > 0.1, a = wish ? Math.atan2(i.mx, i.mz) : h.aim + Math.PI; g.start('ground', i); h.dir = [S(a), C(a)]; h.face = h.aim; h.safe = Math.max(h.safe, GROUND.t1); h.vx = h.vz = 0; if (h.has('parting')) wire(g, h.x, h.z, h.aim, true); g.ev.push({ t: 'back2', x: h.x, z: h.z, dx: h.dir[0], dz: h.dir[1] });
+      const wish = hyp(i.mx, i.mz) > 0.1, a = wish ? Math.atan2(i.mx, i.mz) : h.aim + Math.PI; g.start('ground', i); h.dir = [S(a), C(a)]; h.face = h.aim; h.safe = Math.max(h.safe, GROUND.t1); h.vx = h.vz = 0; if (h.has('parting')) wire(g, h.x, h.z, h.aim, true); g.ev.push({ t: 'back2', x: h.x, z: h.z, dx: h.dir[0], dz: h.dir[1] });
       if (h.has('twosteps')) { if (h.stepT > 0) h.stepT = 0; else { h.stepT = V('twosteps'); h.cd.e = 0; } }
     },
     during(g, h, _i, dt) { const u = (t: number) => 1 - (1 - clamp((t - GROUND.t0) / (GROUND.t1 - GROUND.t0))) ** 1.7, a = (u(h.mt + dt) - u(h.mt)) * GROUND.dist; if (a > 0) { h.x += h.dir[0] * a; h.z += h.dir[1] * a; g.solid(h, h.r); } h.face = turn(h.face, h.aim, 16 * dt); return false; },
@@ -115,7 +115,7 @@ export function field(g: Fight, dt: number) {
   }
   if (g.clouds.length) g.clouds = g.clouds.filter((c) => c.t < c.time);
   for (const w of g.wires.slice()) {
-    w.t += dt; const s = S(w.a), c = C(w.a); for (const f of g.foes) if (f.awake && !w.hits.has(f.id) && f.state !== 'down' && f.state !== 'rise' && w.trips > 0) { const dx = f.x - w.x, dz = f.z - w.z; if (Math.abs(dx * s + dz * c) > 0.3 || Math.abs(dx * c - dz * s) > w.half + 0.15) continue; const v = Math.hypot(f.vx, f.vz), kx = v > 0.2 ? f.vx / v : -s, kz = v > 0.2 ? f.vz / v : -c, dmg = (WIRE.dmg + (h.has('barbs') ? V('barbs') : 0)) * keeper(h);
+    w.t += dt; const s = S(w.a), c = C(w.a); for (const f of g.foes) if (f.awake && !w.hits.has(f.id) && f.state !== 'down' && f.state !== 'rise' && w.trips > 0) { const dx = f.x - w.x, dz = f.z - w.z; if (Math.abs(dx * s + dz * c) > 0.3 || Math.abs(dx * c - dz * s) > w.half + 0.15) continue; const v = hyp(f.vx, f.vz), kx = v > 0.2 ? f.vx / v : -s, kz = v > 0.2 ? f.vz / v : -c, dmg = (WIRE.dmg + (h.has('barbs') ? V('barbs') : 0)) * keeper(h);
       w.hits.add(f.id); w.trips--; g.order = 0; f.tripped = 3; g.strike(f, dmg, { ...noteHit(dmg, 60, 'heavy', 1.8, 0.03), lift: 0.7 }, kx, kz, 'wire', 1.8, 0, w); f.open = Math.max(f.open, WIRE.secs); f.openBy = Math.max(f.openBy, WIRE.open); if (f.def.elite) g.slow(f, 0.8, 2); g.ev.push({ t: 'trip', id: w.id, x: f.x, z: f.z }); }
     if (w.trips <= 0 || w.t > w.time) { g.wires.splice(g.wires.indexOf(w), 1); g.ev.push({ t: 'wire', id: w.id, on: false, x: w.x, z: w.z, a: w.a, half: w.half }); }
   }

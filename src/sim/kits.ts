@@ -1,4 +1,5 @@
 /** What a class makes of whatever weapon it holds: Guard, notes, Momentum. Aim is in harrier.ts */
+import { hyp } from './math';
 import { BLOOD, CHOIR } from '../content/abilities';
 import { ROLE } from '../content/arms';
 import { POWERS } from '../content/items';
@@ -13,7 +14,7 @@ import { gather, V } from './panes';
 
 export type Kit = { /** every step, before anything else */ tick(g: Fight, h: Hero, dt: number): void; /** a swing or a shot connected with n people */ dealt(g: Fight, h: Hero, m: string, n: number, dmg: number): void };
 const warden: Kit = {
-  tick(g, h, dt) { if (g.banner && Math.hypot(h.x - g.banner.x, h.z - g.banner.z) < BANNER.radius) gather(h, GUARD.banner * dt); },
+  tick(g, h, dt) { if (g.banner && hyp(h.x - g.banner.x, h.z - g.banner.z) < BANNER.radius) gather(h, GUARD.banner * dt); },
   dealt(_g, h, m, n) { gather(h, GUARD.dealt * n * (mine(h, m) ? h.arm.gain : 1) + (ROLE[m] === 'last' && h.has('count') ? V('count') * n : 0)); },
 };
 const cantor: Kit = {

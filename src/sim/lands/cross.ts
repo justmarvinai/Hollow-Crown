@@ -1,13 +1,20 @@
 /** Harrow Cross: a market square, an inn, a smithy, and the leat behind the gardens. The houses that matter stand along the north side, so you always see their fronts; the south stays low. */
-import { fbm, noise, ss } from '../math';
-import { builder, lampsOf, trackMap, type Land, type Thing } from '../land';
+import { hyp, fbm, noise, ss } from '../math';
+import { builder, lampsOf, solidsOf, trackMap, type Land, type Thing } from '../land';
+import type { NodeSpot } from '../../content/trades';
+import type { Nook } from '../../content/wild';
 
 const CASTLE: [number, number] = [34, -330];
+/** what bites in the leat and grows along it, and what else answers when you touch it */
+const bankAt = (id: string, x: number, side: number, deep = false): NodeSpot => ({ id, k: 'water', x, z: leatZ(x) + side * 2.7, to: [x + 0.8, leatZ(x) + side * 0.2], ...(deep ? { deep } : {}) });
+const NODES = (): NodeSpot[] => [{ id: 'bridge', k: 'water', x: BRIDGE.x - 1.2, z: BRIDGE.z + 0.6, to: [BRIDGE.x - 5.4, leatZ(BRIDGE.x - 5.4)], deep: true }, bankAt('willow', -14.2, 1), bankAt('upper', -20.4, -1), bankAt('lower', 15.6, -1), ...([['garlic', -28.6, 27.6], ['sorrel', -21.6, 27.8], ['sorrel', 9.8, 29.4], ['garlic', 29.8, 28], ['borage', 32.6, 21.4]] as const).map(([k, x, z], i) => ({ id: `${k}${i + 1}`, k, x, z, ry: x }))];
+const NOOKS: Nook[] = [{ id: 'penny1', k: 'penny', x: 13.6, z: 5.8, r: 2 }, { id: 'dog', k: 'pet', who: 'dog', x: 10.4, z: 9.1, ry: 2.4 }];
+
 const { PROPS, SOLIDS, put, run, bar } = builder();
 const THINGS: Thing[] = [];
 /** the square is a wide oval; the lanes run off it to the four sides */
 const SQ = { x: 0.5, z: 0.5, a: 19, b: 9.6 };
-const squareD = (x: number, z: number) => (Math.hypot((x - SQ.x) / SQ.a, (z - SQ.z) / SQ.b) - 1) * SQ.b * (0.85 + 0.15 * Math.min(1, Math.abs(z - SQ.z) / SQ.b));
+const squareD = (x: number, z: number) => (hyp((x - SQ.x) / SQ.a, (z - SQ.z) / SQ.b) - 1) * SQ.b * (0.85 + 0.15 * Math.min(1, Math.abs(z - SQ.z) / SQ.b));
 const LANES: [number, number][][] = [[[-0.8, -46], [-0.6, -34], [0.9, -22], [0.2, -9]], [[0.6, 9], [1.8, 16], [2.2, 24], [1.4, 32], [2.4, 46]], [[-16, 2], [-25, 4.6], [-34, 3.8], [-48, 6]], [[17, 2], [26, 5.4], [35, 4.2], [48, 6.4]], [[-9, 7], [-14, 11.4], [-19.4, 13.6]], [[-13, -9.6], [-13, -7]], [[13.4, -10], [13, -6]], [[25.6, -8.6], [22, -3]]];
 const laneD = trackMap(LANES, { x0: -60, z0: -56, w: 240, h: 224, s: 0.5 });
 /** the leat: a mill stream along the south, crossed by one bridge */
@@ -16,14 +23,14 @@ BRIDGE.z = leatZ(BRIDGE.x);
 const pondD = (x: number, z: number) => { const d = Math.abs(z - leatZ(x)) - 1.75 + (noise(x * 0.4 + 3, z * 0.4) - 0.5) * 0.7; return Math.abs(x - BRIDGE.x) < BRIDGE.w ? Math.max(d, 1) : d; };
 const leat = (x: number, z: number) => Math.abs(z - leatZ(x)) - 1.75 + (noise(x * 0.4 + 3, z * 0.4) - 0.5) * 0.7;
 /** the smithy's floor is trodden bare */
-const floorD = (x: number, z: number) => Math.hypot(Math.max(0, Math.abs(x - 13.8) - 3.4), Math.max(0, Math.abs(z + 14.6) - 2.9)) - 0.6;
+const floorD = (x: number, z: number) => hyp(Math.max(0, Math.abs(x - 13.8) - 3.4), Math.max(0, Math.abs(z + 14.6) - 2.9)) - 0.6;
 const wornD = (x: number, z: number) => Math.min(squareD(x, z), laneD(x, z) - 0.3, floorD(x, z));
 /** how likely a cobble lies here: the square is whole, its edge frays, the lanes have gaps */
-const paved = (x: number, z: number) => { const s = ss(0.5, -1.7, squareD(x, z)), l = ss(1.75, 0.7, laneD(x, z)) * (0.35 + 0.75 * noise(x * 0.45 + 7, z * 0.45)); return Math.abs(z - leatZ(x)) < 4.6 || Math.hypot(x - 0.4, z - 0.2) < 1.8 ? 0 : Math.max(s * (0.93 + 0.1 * noise(x * 0.6, z * 0.6)), l); };
+const paved = (x: number, z: number) => { const s = ss(0.5, -1.7, squareD(x, z)), l = ss(1.75, 0.7, laneD(x, z)) * (0.35 + 0.75 * noise(x * 0.45 + 7, z * 0.45)); return Math.abs(z - leatZ(x)) < 4.6 || hyp(x - 0.4, z - 0.2) < 1.8 ? 0 : Math.max(s * (0.93 + 0.1 * noise(x * 0.6, z * 0.6)), l); };
 const terrain = (x: number, z: number) => {
-  const r = Math.hypot(x, z), w = wornD(x, z); let h = ((fbm(x * 0.05 + 11, z * 0.05 + 23, 3) - 0.5) * 1.5 + (fbm(x * 0.24 + 5, z * 0.24 + 5, 2) - 0.5) * 0.2) * ss(1, 16, squareD(x, z)); h -= 0.09 * (1 - ss(0.5, 1.8, w)) * ss(0, 3, squareD(x, z));
+  const r = hyp(x, z), w = wornD(x, z); let h = ((fbm(x * 0.05 + 11, z * 0.05 + 23, 3) - 0.5) * 1.5 + (fbm(x * 0.24 + 5, z * 0.24 + 5, 2) - 0.5) * 0.2) * ss(1, 16, squareD(x, z)); h -= 0.09 * (1 - ss(0.5, 1.8, w)) * ss(0, 3, squareD(x, z));
   const l = leat(x, z); if (l < 3.4) h += (Math.min(h, WATER - 0.2 * Math.max(0, Math.min(3.4, -l * 1.6)) + 0.26 * Math.max(0, l)) - h) * ss(3.4, 0.2, l);
-  h += ss(56, 200, r) * (fbm(x * 0.011 + 31, z * 0.011 + 57, 3) - 0.42) * 32; const hill = ss(100, 24, Math.hypot((x - CASTLE[0]) * 0.85, z - CASTLE[1])); return h * (1 - hill) + 32 * hill;
+  h += ss(56, 200, r) * (fbm(x * 0.011 + 31, z * 0.011 + 57, 3) - 0.42) * 32; const hill = ss(100, 24, hyp((x - CASTLE[0]) * 0.85, z - CASTLE[1])); return h * (1 - hill) + 32 * hill;
 };
 /** the bridge is a low hump of planks */
 const height = (x: number, z: number) => { const g = terrain(x, z), dx = Math.abs(x - BRIDGE.x), dz = Math.abs(z - BRIDGE.z); if (dx > 2.2 || dz > 4.2) return g; const deck = 0.34 - 0.34 * (dz / 4) ** 2; return dx < 1.75 ? Math.max(g, deck) : g + (Math.max(g, deck) - g) * ss(2.2, 1.75, dx); };
@@ -58,10 +65,11 @@ const W = ['wallA', 'wallB'], F = ['fenceA', 'fenceB', 'fenceA', 'fenceC'], H = 
   put('cottage', -56, 4, 1.4, 1.1); put('cottage', 58, 8, -1.3, 1.1); put('windmill', -64, -96, 0.4, 1.3); put('rick', 50, 30, 0.4, 1); put('castle', CASTLE[0], CASTLE[1], 0, 1.6);
 }
 /** the green behind the houses, the banks of the leat, and lavender-blue along Grete's fence */
-const bank = (x: number, z: number) => ss(7, 1.2, Math.abs(z - leatZ(x)) - 1.75), herb = (x: number, z: number) => ss(12, 6, Math.hypot(x + 22, z - 15));
-const DRIFTS: Land['drifts'] = [['daisy', 7, 0.13, 80, 0.44, 0.6, 1.2, 1.4], ['butter', 5, 0.16, 97, 0.44, 0.6, 1.2, 1.45], ['butter', 7, 0.2, 297, 0.38, 0.52, 1.0, 1.5, bank], ['parsley', 1.5, 0.12, 120, 0.46, 0.62, 2.0, 1.0], ['corn', 5, 0.12, 60, 0.5, 0.62, 1.4, 1.4, (x) => ss(-8, 14, x)], ['clary', 6, 0.18, 340, 0.36, 0.5, 1.3, 1.35, herb], ['clary', 2.2, 0.12, 140, 0.54, 0.66, 1.8, 1.35], ['poppy', 4, 0.16, 160, 0.5, 0.62, 1.5, 1.4, (x, z) => ss(20, 34, Math.hypot(x, z))]];
+const bank = (x: number, z: number) => ss(7, 1.2, Math.abs(z - leatZ(x)) - 1.75), herb = (x: number, z: number) => ss(12, 6, hyp(x + 22, z - 15));
+const DRIFTS: Land['drifts'] = [['daisy', 7, 0.13, 80, 0.44, 0.6, 1.2, 1.4], ['butter', 5, 0.16, 97, 0.44, 0.6, 1.2, 1.45], ['butter', 7, 0.2, 297, 0.38, 0.52, 1.0, 1.5, bank], ['parsley', 1.5, 0.12, 120, 0.46, 0.62, 2.0, 1.0], ['corn', 5, 0.12, 60, 0.5, 0.62, 1.4, 1.4, (x) => ss(-8, 14, x)], ['clary', 6, 0.18, 340, 0.36, 0.5, 1.3, 1.35, herb], ['clary', 2.2, 0.12, 140, 0.54, 0.66, 1.8, 1.35], ['poppy', 4, 0.16, 160, 0.5, 0.62, 1.5, 1.4, (x, z) => ss(20, 34, hyp(x, z))]];
+SOLIDS.push(...solidsOf(NODES(), NOOKS));
 export const CROSS: Land = {
   id: 'cross', peace: true, inside: false, bounds: { x0: -35, x1: 37.4, z0: -34.6, z1: 32 }, map: { x0: -42, x1: 44, z0: -40.5, z1: 38 }, start: [-0.6, -31.6, 0], fine: [-64, 66, -60, 56], far: { at: [0, 0], r: [52, 84] }, castle: CASTLE,
-  places: { square: { x: 0.5, z: 0, r: 15 }, northgate: { x: -0.7, z: -32, r: 6 }, garden: { x: -21, z: 15, r: 7 }, leat: { x: 2, z: 26, r: 7 } }, chests: [], things: THINGS, props: PROPS, solids: SOLIDS, height, terrain, wornD, stoneD: squareD, paved, lamps: lampsOf(PROPS, height), sun: [-0.52, 0.8, 0.42], view: 42, barley: () => 0, wort: () => 0, pondD, water: WATER, pond: [-40, 42, 17, 31], drifts: DRIFTS,
+  places: { square: { x: 0.5, z: 0, r: 15 }, northgate: { x: -0.7, z: -32, r: 6 }, garden: { x: -21, z: 15, r: 7 }, leat: { x: 2, z: 26, r: 7 } }, chests: [], things: THINGS, props: PROPS, solids: SOLIDS, height, terrain, wornD, stoneD: squareD, paved, lamps: lampsOf(PROPS, height), sun: [-0.52, 0.8, 0.42], view: 42, barley: () => 0, wort: () => 0, pondD, water: WATER, pond: [-40, 42, 17, 31], drifts: DRIFTS, nodes: NODES(), nooks: NOOKS, herds: { hens: [[-27.5, 17, 4], [-19, 18.4, 3], [-31, -8.6, 2], [29, 9.4, 3]] },
   gates: [{ id: 'north', to: 'kingsacre', at: 'south', x: -0.7, z: -34.6, r: 1.7, out: [0, -1], spawn: [-0.6, -31.4, 0] }, { id: 'inn', to: 'horse', at: 'door', x: -13, z: -11.4, r: 0.85, out: [0, -1], spawn: [-13, -9.4, 0] }],
 };

@@ -3,12 +3,13 @@ import type { FoeKind } from './moves';
 import type { StatId } from './items';
 import type { MateId } from './mates';
 import type { OfficerId } from './duel';
+import type { DishId, FishId, MatId, ToolId } from './trades';
 import type { LandId, PlaceId } from '../sim/land';
 import { roadX } from '../sim/lands/kingsacre';
 
 export type FolkId = 'crewe' | 'harm' | 'nell' | 'grete' | 'jost' | 'gerrit' | 'alys' | 'ansel' | 'berta' | 'rolf' | 'peck' | 'clem' | 'sib' | 'edda' | 'tam' | MateId;
-export type QuestId = 'wages' | 'count' | 'hammer' | 'wax' | 'cloth' | 'map' | 'lute' | 'marsh' | 'apples' | 'tags' | 'slate' | 'ledger' | 'reeve';
-export const QUEST_IDS: QuestId[] = ['wages', 'count', 'reeve', 'apples', 'tags', 'slate', 'ledger', 'hammer', 'cloth', 'wax', 'marsh', 'map', 'lute'];
+export type QuestId = 'wages' | 'count' | 'hammer' | 'wax' | 'cloth' | 'map' | 'lute' | 'marsh' | 'apples' | 'tags' | 'slate' | 'ledger' | 'reeve' | 'ore' | 'stone' | 'sickle' | 'rod' | 'pan' | 'axle';
+export const QUEST_IDS: QuestId[] = ['wages', 'count', 'reeve', 'apples', 'tags', 'slate', 'ledger', 'hammer', 'cloth', 'wax', 'marsh', 'map', 'lute', 'ore', 'stone', 'axle', 'sickle', 'rod', 'pan'];
 
 /** what somebody does with their hands. The clips are in poses/town.ts */
 export type Doing = 'stand' | 'write' | 'cross' | 'hammer' | 'trunk' | 'fold' | 'grind' | 'point' | 'wait' | 'guard' | 'wipe' | 'sit' | 'lute' | 'drink' | 'sweep' | 'wash' | 'bucket' | 'peg' | 'pick' | 'lean' | 'rest' | 'sew';
@@ -46,16 +47,17 @@ export const SEATED: ReadonlySet<Doing> = new Set(['trunk', 'sit', 'lute', 'drin
 export const SPOTS: { id: 'board' | 'stash'; land: LandId; x: number; z: number; r: number }[] = [{ id: 'board', land: 'cross', x: 5.4, z: -8, r: 1.9 }, { id: 'stash', land: 'horse', x: -6.5, z: 3.4, r: 1.5 }];
 
 // ------------------------------------------------------------------ what people ask of you
-export type FindId = 'waybill' | 'hammer' | 'comb' | 'bogbean' | 'bale' | 'lute' | 'hat' | 'tag';
+export type FindId = 'waybill' | 'hammer' | 'comb' | 'bogbean' | 'bale' | 'lute' | 'hat' | 'tag' | 'pick' | 'sickle' | 'rod';
 export type Goal =
   | { k: 'talk'; who: FolkId; /** or somebody else who would take it */ or?: FolkId }
   | { k: 'find'; what: FindId; at: [number, number, number][]; /** only there once this group is down */ from?: string; place: PlaceId }
   | { k: 'packs'; n: number }
   | { k: 'pack'; id: string; place: PlaceId }
   | { k: 'places'; of: PlaceId[] }
+  | { /** have so much of it in the pouch. Whoever asked takes it when you talk to them next */ k: 'gather'; mats: [MatId | 'fish', number][] }
   | { /** win the duel with this officer */ k: 'duel'; id: OfficerId };
-export type Pay = { coins?: number; xp: number; /** one thing for your class */ item?: { rare: 2 | 3; kind?: 'weapon' | 'charm' } };
-export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through the story */ main?: boolean; after?: QuestId; /** only once you have put down this many groups together */ along?: [MateId, number]; goals: Goal[]; pay: Pay }> = {
+export type Pay = { coins?: number; xp: number; /** one thing for your class */ item?: { rare: 2 | 3; kind?: 'weapon' | 'charm' }; /** something hot */ food?: [DishId, number] };
+export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through the story */ main?: boolean; after?: QuestId | QuestId[]; /** only once you have put down this many groups together */ along?: [MateId, number]; goals: Goal[]; pay: Pay }> = {
   wages: { who: 'crewe', main: true, goals: [{ k: 'talk', who: 'crewe' }, { k: 'find', what: 'waybill', at: [[-43.6, 4.6, 0.6]], place: 'orchard' }, { k: 'talk', who: 'crewe' }], pay: { coins: 66, xp: 90 } },
   count: { who: 'crewe', main: true, after: 'wages', goals: [{ k: 'packs', n: 5 }, { k: 'talk', who: 'crewe' }], pay: { coins: 60, xp: 160, item: { rare: 3 } } },
   reeve: { who: 'crewe', main: true, after: 'count', goals: [{ k: 'duel', id: 'reeve' }, { k: 'talk', who: 'crewe' }], pay: { coins: 120, xp: 260 } },
@@ -69,7 +71,18 @@ export const QUESTS: Record<QuestId, { who: FolkId; /** the main road through th
   marsh: { who: 'alys', goals: [{ k: 'find', what: 'hat', at: [[32.6, 11.4, 0.4]], from: 'barley', place: 'barley' }, { k: 'talk', who: 'alys' }], pay: { xp: 110, item: { rare: 2, kind: 'weapon' } } },
   map: { who: 'jost', goals: [{ k: 'places', of: ['gate', 'floor', 'barley', 'orchard', 'pond', 'candles'] }, { k: 'talk', who: 'jost' }], pay: { coins: 40, xp: 100 } },
   lute: { who: 'rolf', goals: [{ k: 'find', what: 'lute', at: [[-40.4, -30.6, 0.9]], place: 'candles' }, { k: 'talk', who: 'rolf', or: 'berta' }], pay: { xp: 90 } },
+  // the four trades: a tool, and somebody who has a use for what it brings in
+  ore: { who: 'harm', after: 'hammer', goals: [{ k: 'find', what: 'pick', at: [[12.7, -8.9, 0.5]], place: 'floor' }, { k: 'gather', mats: [['iron', 5]] }, { k: 'talk', who: 'harm' }], pay: { coins: 20, xp: 120 } },
+  stone: { who: 'peck', after: 'ore', goals: [{ k: 'gather', mats: [['peridot', 1]] }, { k: 'talk', who: 'peck' }], pay: { coins: 40, xp: 120 } },
+  axle: { who: 'hob', after: 'apples', goals: [{ k: 'gather', mats: [['ash', 4]] }, { k: 'talk', who: 'hob' }], pay: { coins: 10, xp: 90 } },
+  sickle: { who: 'grete', after: 'wax', goals: [{ k: 'find', what: 'sickle', at: [[22.9, 6.6, 0.9]], place: 'barley' }, { k: 'gather', mats: [['sorrel', 5]] }, { k: 'talk', who: 'grete' }], pay: { coins: 20, xp: 100 } },
+  rod: { who: 'ansel', goals: [{ k: 'find', what: 'rod', at: [[-15.7, 31.62, 1.2]], place: 'pond' }, { k: 'gather', mats: [['fish', 3]] }, { k: 'talk', who: 'ansel' }], pay: { coins: 20, xp: 100 } },
+  pan: { who: 'berta', after: ['rod', 'sickle'], goals: [{ k: 'gather', mats: [['gudgeon', 2], ['sorrel', 1]] }, { k: 'talk', who: 'berta' }], pay: { xp: 90, food: ['gudgeons', 2] } },
 };
+/** whose tool is yours from which goal of which quest on */
+export const TOOLS: Record<ToolId, [QuestId, number]> = { pick: ['ore', 1], axe: ['axle', 0], sickle: ['sickle', 1], rod: ['rod', 1] };
+/** the cheapest ones go first when somebody just wants a fish */
+export const ANY_FISH: FishId[] = ['gudgeon', 'perch', 'tench', 'eel', 'pike'];
 /** the way to an officer: a place in the open country where you go through, and where you stand when you come back */
 export const LAIRS: Record<OfficerId, { land: LandId; to: LandId; x: number; z: number; r: number; back: [number, number, number] }> = { reeve: { land: 'kingsacre', to: 'acre', x: roadX(-44), z: -44, r: 2.6, back: [roadX(-42.4), -42.4, 0] } };
 /** what a finished quest does for good. Grete's draught heals more, Jost marks the chests, Rolf's whistle is a charm of its own */
@@ -93,8 +106,8 @@ export const MEALS: Record<MealId, { cost: number; gives: [StatId, number, numbe
 export const BED = 4, DYE = 12;
 
 // ------------------------------------------------------------------ Harm's forge
-/** up = most times a piece can be worked over. step = how much better it and its stats get each time. scrap = what a piece of each rarity leaves behind */
-export const FORGE = { up: 5, step: 0.05, scrap: [1, 2, 4, 9, 22], upScrap: [2, 4, 7, 11, 16], upCoins: 0.9, turnScrap: 4, turnCoins: 1.6, turnGrow: 0.45, turns: 2 };
+/** what Harm changes and takes apart. Tempering and setting stones are in trades.ts. scrap = what a piece of each rarity leaves behind */
+export const FORGE = { scrap: [1, 2, 4, 9, 22], turnScrap: 4, turnCoins: 1.6, turnGrow: 0.45, turns: 2 };
 /** traders. goods = how many things, best = the rarity of the first one, price = times what they would pay you */
 export const TRADERS = { hob: { goods: 4, sacks: true }, gerrit: { goods: 6, sacks: false } } as const;
 export type TraderId = keyof typeof TRADERS;

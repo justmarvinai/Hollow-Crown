@@ -5,12 +5,13 @@ import { BOX } from '../content/items';
 import { LAND_IDS, PLACE_IDS, type LandId, type PlaceId } from '../sim/field';
 import { checkItem, checkOwned, type Item, type Owned } from '../sim/gear';
 import { checkKept, type Kept } from '../sim/company';
+import { checkCraft, FRESH_CRAFT, type Crafted } from '../sim/craft';
 import { checkGrown, type Grown } from '../sim/growth';
 import { checkTold, FRESH, TRACK, type Told } from '../sim/story';
 import { TIME } from '../content/time';
 
-export const VERSION = 8, SLOTS = 6;
-export type Character = { id: string; look: Look; /** mornings since the start, how often the field has started over, and the hour */ day: number; round: number; clock: number; home: HomeId; seen: PlaceId[]; /** squares of the map already walked, one line for each region */ walked: Partial<Record<LandId, string>>; mark: Mark | null; /** what they have been asked to do and what they did */ told: Told; /** what they wear and carry */ gear: Owned; /** level, experience, panes and which ability sits on which key */ grown: Grown; /** who has joined, what they wear and know, and who of them comes along */ company: Kept; /** chests already opened today */ opened: PlaceId[]; secs: number; at: number };
+export const VERSION = 9, SLOTS = 6;
+export type Character = { id: string; look: Look; /** mornings since the start, how often the field has started over, and the hour */ day: number; round: number; clock: number; home: HomeId; seen: PlaceId[]; /** squares of the map already walked, one line for each region */ walked: Partial<Record<LandId, string>>; mark: Mark | null; /** what they have been asked to do and what they did */ told: Told; /** what they wear and carry */ gear: Owned; /** level, experience, panes and which ability sits on which key */ grown: Grown; /** who has joined, what they wear and know, and who of them comes along */ company: Kept; /** the four trades, what they have cooked, found and used up today */ craft: Crafted; /** chests already opened today */ opened: PlaceId[]; secs: number; at: number };
 /** a pin on the map */
 export type Mark = { land: LandId; at: [number, number] };
 export type SaveFile = { v: number; last: string | null; list: Character[]; /** the box in the inn. It belongs to everybody */ box: Item[] };
@@ -33,13 +34,15 @@ export const MOVE: Record<number, (s: any) => any> = {
   6: (s) => ({ ...s, v: 7, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => { if (!c || typeof c !== 'object') return c; const g = c.gear, w = g?.worn?.weapon, off = c.look?.cls === 'reaver' && w?.base === 'bows'; return { ...c, company: { own: {}, out: [] }, ...(off ? { gear: { ...g, worn: { ...g.worn, weapon: { id: 1, base: 'axes', rare: 0, lvl: 1, q: 50, stats: [] } }, bag: [...(Array.isArray(g.bag) ? g.bag : []), w] } } : {}) }; }) }),
   // before the first officer could be fought: nobody had won a duel
   7: (s) => ({ ...s, v: 8, list: (Array.isArray(s.list) ? s.list : []).map((c: any) => (c?.told && typeof c.told === 'object' ? { ...c, told: { ...c.told, beaten: {} } } : c)) }),
+  // before the trades: a piece could be worked over five times. Now it goes to twenty in smaller steps, so the old ones count double
+  8: (s) => { const up = (i: any) => (i && typeof i === 'object' && i.up > 0 ? { ...i, up: Math.min(10, i.up * 2) } : i), all = (L: any) => (Array.isArray(L) ? L.map(up) : L), worn = (w: any) => (w && typeof w === 'object' ? Object.fromEntries(Object.entries(w).map(([k, i]) => [k, up(i)])) : w); return { ...s, v: 9, box: all(s.box), list: (Array.isArray(s.list) ? s.list : []).map((c: any) => { if (!c || typeof c !== 'object') return c; const own = c.company?.own; return { ...c, craft: null, ...(c.gear && typeof c.gear === 'object' ? { gear: { ...c.gear, bag: all(c.gear.bag), worn: worn(c.gear.worn), pouch: {} } } : {}), ...(own && typeof own === 'object' ? { company: { ...c.company, own: Object.fromEntries(Object.entries(own).map(([k, m]: [string, any]) => [k, m && typeof m === 'object' && m.worn ? { ...m, worn: worn(m.worn) } : m])) } } : {}) }; }) }; },
 };
 const places = (x: unknown): PlaceId[] => (Array.isArray(x) ? x : []).filter((p) => PLACE_IDS.includes(p));
 const num = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 export function read(raw: string | null): SaveFile {
   const none: SaveFile = { v: VERSION, last: null, list: [], box: [] }; if (!raw) return none; let s: any; try { s = JSON.parse(raw); } catch { return none; } if (!s || typeof s !== 'object') return none;
   let v = num(s.v, 0); if (v > VERSION) return none; while (v < VERSION) { s = MOVE[v]!(s); v++; }
-  const list: Character[] = []; for (const c of Array.isArray(s.list) ? s.list.slice(0, SLOTS) : []) { const look = checkLook(c?.look); if (!look) continue; const m = c.mark, grown = checkGrown(look.cls, c.grown); list.push({ id: String(c.id ?? list.length), look, day: Math.max(0, Math.floor(num(c.day, 0))), round: Math.max(0, Math.floor(num(c.round, 0))), clock: Math.max(0, Math.min(23.99, num(c.clock, TIME.first))), home: HOMES.includes(c.home) ? c.home : 'cart', seen: places(c.seen), walked: Object.fromEntries(LAND_IDS.flatMap((l) => (typeof c.walked?.[l] === 'string' ? [[l, c.walked[l]]] : []))), mark: LAND_IDS.includes(m?.land) && Array.isArray(m.at) && m.at.length === 2 && m.at.every((q: any) => Number.isFinite(q)) ? { land: m.land, at: [m.at[0], m.at[1]] } : null, told: checkTold(c.told), gear: checkOwned(look.cls, c.gear), grown, company: checkKept(c.company, look.cls, grown.lvl), opened: places(c.opened), secs: num(c.secs, 0), at: num(c.at, 0) }); }
+  const list: Character[] = []; for (const c of Array.isArray(s.list) ? s.list.slice(0, SLOTS) : []) { const look = checkLook(c?.look); if (!look) continue; const m = c.mark, grown = checkGrown(look.cls, c.grown); list.push({ id: String(c.id ?? list.length), look, day: Math.max(0, Math.floor(num(c.day, 0))), round: Math.max(0, Math.floor(num(c.round, 0))), clock: Math.max(0, Math.min(23.99, num(c.clock, TIME.first))), home: HOMES.includes(c.home) ? c.home : 'cart', seen: places(c.seen), walked: Object.fromEntries(LAND_IDS.flatMap((l) => (typeof c.walked?.[l] === 'string' ? [[l, c.walked[l]]] : []))), mark: LAND_IDS.includes(m?.land) && Array.isArray(m.at) && m.at.length === 2 && m.at.every((q: any) => Number.isFinite(q)) ? { land: m.land, at: [m.at[0], m.at[1]] } : null, told: checkTold(c.told), gear: checkOwned(look.cls, c.gear), grown, craft: checkCraft(c.craft), company: checkKept(c.company, look.cls, grown.lvl), opened: places(c.opened), secs: num(c.secs, 0), at: num(c.at, 0) }); }
   return { v: VERSION, last: list.some((c) => c.id === s.last) ? s.last : list[0]?.id ?? null, list, box: (Array.isArray(s.box) ? s.box : []).slice(0, BOX).map(checkItem).filter((i: Item | null): i is Item => !!i).map((i: Item, n: number) => ({ ...i, id: n + 1 })) };
 }
 const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
@@ -51,10 +54,13 @@ export class Saves {
   constructor(private box: Pick<Storage, 'getItem' | 'setItem'> | null = typeof localStorage === 'undefined' ? null : localStorage) { let raw: string | null = null; try { raw = this.box?.getItem(KEY) ?? null; } catch { /* storage switched off */ } this.file = read(raw); }
   get last() { return this.file.list.find((c) => c.id === this.file.last) ?? null; }
   get full() { return this.file.list.length >= SLOTS; }
-  add(look: Look): Character { const c: Character = { id: newId(), look, day: 0, round: 0, clock: TIME.first, home: 'cart', seen: [], walked: {}, mark: null, told: FRESH(), gear: checkOwned(look.cls, null), grown: checkGrown(look.cls, null), company: { own: {}, out: [] }, opened: [], secs: 0, at: Date.now() }; this.file.list.unshift(c); this.file.last = c.id; this.write(); return c; }
+  add(look: Look): Character { const c: Character = { id: newId(), look, day: 0, round: 0, clock: TIME.first, home: 'cart', seen: [], walked: {}, mark: null, told: FRESH(), gear: checkOwned(look.cls, null), grown: checkGrown(look.cls, null), company: { own: {}, out: [] }, craft: FRESH_CRAFT(), opened: [], secs: 0, at: Date.now() }; this.file.list.unshift(c); this.file.last = c.id; this.write(); return c; }
   /** a character from a file. It moves in next to the others, even if it once came from here */
   take(c: Character): Character | null { if (this.full) return null; const n = { ...c, id: newId(), at: Date.now() }; this.file.list.unshift(n); this.file.last = n.id; this.write(); return n; }
   use(id: string) { this.file.last = id; this.write(); }
   drop(id: string) { this.file.list = this.file.list.filter((c) => c.id !== id); if (this.file.last === id) this.file.last = this.file.list[0]?.id ?? null; this.write(); }
-  write() { try { this.box?.setItem(KEY, JSON.stringify(this.file)); } catch { /* private window: play on without saving */ } }
+  private soon = 0;
+  /** write it down in a quiet moment instead of in the middle of a fight */
+  later() { if (this.soon) return; if (typeof requestIdleCallback !== 'function') { this.write(); return; } this.soon = requestIdleCallback(() => this.write(), { timeout: 2000 }); }
+  write() { if (this.soon) { cancelIdleCallback(this.soon); this.soon = 0; } try { this.box?.setItem(KEY, JSON.stringify(this.file)); } catch { /* private window: play on without saving */ } }
 }

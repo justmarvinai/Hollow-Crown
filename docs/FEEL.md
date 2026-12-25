@@ -57,7 +57,7 @@ An enemy's reaction depends on the blow, not on a random pick.
 | Heavy | Thrown, tumbles, gets up |
 | Killing | Falls in the direction of the hit, with that hit's strength. Straw, petals and splinters. No blood, ever. |
 
-- Hit-stop applies to the two people involved, never to the whole game.
+- Hit-stop applies to the two people involved, never to the whole game. Whoever is hit stands still for a moment. Whoever strikes only slows down, to a fifth of their speed: a full stop several times in a row looked like a game that stutters.
 - Blocked, resisted and broken-guard hits each have their own spark, sound and recoil.
 - Several enemies hit by one swing are hit one after another along the arc, a few milliseconds apart.
 - The dead stay a moment, then come apart into straw and petals that the wind takes.
@@ -65,6 +65,8 @@ An enemy's reaction depends on the blow, not on a random pick.
 ## What every character can do
 
 **Player and companions**: idle with weight shifts and small habits; walk and run in eight directions with the upper body aiming on its own; start, stop, quick turn; dash in four directions; hit from four sides; knocked down and up; block and parry; flask on the move; pick up, open, talk; downed and helped up; a reaction to rain, cold water and long grass.
+
+**Work**: mining, felling, cutting herbs, casting and pulling in a line, eating. A stroke follows the same steps as a blow, only slower: the tool goes up, waits, falls fast, and bites. What it hits answers in the same moment: the rock jolts, the tree shakes and drops leaves, the last stroke breaks it. The instant it lands is also the instant to press again, so picture, sound and ring have to agree to the hundredth.
 
 **Weapons**: 15 types share five body styles (one-handed with shield, two-handed, paired, long shaft, caster and crossbow). Each type has its own chain, heavy, dash attack, idle and way of being carried.
 

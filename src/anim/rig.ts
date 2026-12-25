@@ -1,5 +1,5 @@
 /** Turns a compact pose description into a full skeleton. Knows nothing about time or about the renderer. */
-import { TAU, wrap } from '../sim/math';
+import { hyp, TAU, wrap } from '../sim/math';
 import { BOW_BONES, Bowstring, swing, type Bow } from './bow';
 import { add, cross, euler, frame, mad, mix, mul, nlerp, norm, perp, qmul, qx, qy, reach, rot, sph, sub, len, dot, type Q, type V } from './v3';
 
@@ -54,10 +54,12 @@ export class Skeleton {
   rotOf(n: string) { return this.q[this.I[n]!]!; }
   /** put every joint back at the end of its parent, keeping all turns: lengths stay true after a blend */
   chain() { for (let i = 1; i < this.n; i++) { const j = this.def.parent[i]!; this.p[i] = add(this.p[j]!, rot(this.q[j]!, sub(this.b[i]!, this.b[j]!))); } this.slack(0); }
-  /** the bow after somebody else moved the hand: nobody is pulling */ slack(dt: number) { if (this.string && this.I.bowU0 !== undefined) this.bend_(dt, 0); }
+  /** the bow after somebody else moved the hand: nobody is pulling */ slack(dt: number) { if (this.string && this.hold.bow && this.I.bowU0 !== undefined) this.bend_(dt, 0); }
   private child(n: string, par: string, q?: Q) { const i = this.I[n]!, j = this.I[par]!; this.p[i] = add(this.p[j]!, rot(this.q[j]!, sub(this.b[i]!, this.b[j]!))); this.q[i] = q ?? this.q[j]!; return i; }
   /** a point given in the bind pose, carried by a bone */
   point(bone: string, bindPos: V): V { const i = this.I[bone]!; return add(this.p[i]!, rot(this.q[i]!, sub(bindPos, this.b[i]!))); }
+
+  /** the same, written into o */ pointTo(o: V, i: number, b: V) { const q = this.q[i]!, p = this.p[i]!, c = this.b[i]!, X = b[0] - c[0], Y = b[1] - c[1], Z = b[2] - c[2], x = q[0], y = q[1], z = q[2], w = q[3], tx = 2 * (y * Z - z * Y), ty = 2 * (z * X - x * Z), tz = 2 * (x * Y - y * X); o[0] = p[0] + X + w * tx + y * tz - z * ty; o[1] = p[1] + Y + w * ty + z * tx - x * tz; o[2] = p[2] + Z + w * tz + x * ty - y * tx; }
 
   /** root = ground point, yaw = facing, feet in world space. extra = recoil added on top (bend, twist, side) */
   solve(P: Pose, root: V, yaw: number, L: Foot, R: Foot, dt: number, extra: V = [0, 0, 0], edgeHint: V | null = null, edgeHintL: V | null = null) {
@@ -84,7 +86,7 @@ export class Skeleton {
       this.rest += ((this.armed ? 0 : 1) - this.rest) * (1 - Math.exp(-7 * dt)); const k = this.rest, w = k * k * (3 - 2 * k); if (k > 0.002) { const cq = this.rotOf('chest'); for (const s of ['R', 'L'] as const) {
         const sg = s === 'L' ? 1 : -1, sh = this.point('chest', this.bind('arm' + s)), dn = norm(rot(nlerp(F, cq, 0.35), [sg * 0.2, -1, 0.07])), a0 = norm(sub(this.bind('hand' + s), this.bind('arm' + s))), hq0 = qmul(frameTo(rot(F, a0), dn), F), g0 = add(mad(sh, dn, (this.arm1 + this.arm2) * 0.965), rot(hq0, sub(this.bind('grip' + s), this.bind('hand' + s)))); if (s === 'R') this.arm('R', mix(gR, g0, w), nlerp(hr, hq0, w), c('rs') * (1 - w), F, 0, 0); else { gL = mix(gL, g0, w); hl = nlerp(hl, hq0, w); } } }
     }
-    const both = has ? Math.max(+has[1], g) : this.armed ? (this.hold.shield || this.hold.edge2 ? 1 : g) : 0; this.arm('L', gL, hl, c('ls') * (1 - this.rest), F, dt, both); this.want = bow ? [this.armed ? 0.45 + 0.45 * pull : 0, both] : this.hold.close ? [this.hold.close[0], Math.max(this.hold.close[1], g)] : [this.armed ? 1 : 0, both]; this.hands(dt); this.leg('L', L, pq); this.leg('R', R, pq); Object.assign(this.bend, this.now); if (this.string && I.bowU0 !== undefined) this.bend_(dt, pull);
+    const both = has ? Math.max(+has[1], g) : this.armed ? (this.hold.shield || this.hold.edge2 ? 1 : g) : 0; this.arm('L', gL, hl, c('ls') * (1 - this.rest), F, dt, both); this.want = bow ? [this.armed ? 0.45 + 0.45 * pull : 0, both] : this.hold.close ? [this.hold.close[0], Math.max(this.hold.close[1], g)] : [this.armed ? 1 : 0, both]; this.hands(dt); this.leg('L', L, pq); this.leg('R', R, pq); Object.assign(this.bend, this.now); if (this.string && bow && I.bowU0 !== undefined) this.bend_(dt, pull);
   }
   /** the string goes where the fingers are, and the bow gives way. All of it hangs on the left hand */
   private bend_(dt: number, pull: number) {
@@ -96,7 +98,7 @@ export class Skeleton {
   /** Real wrists don't fold back on themselves. A hand round a handle can take hold from any side, so it rolls round it until it lines up with the forearm; what it holds stays where the pose wants it. An empty hand simply bends less. */
   private wrist(s: 'L' | 'R', grip: V, hq: Q, swivel: number, F: Q, dt: number, held: number): Q {
     const a = this.fing![s].along, z = rot(hq, [0, 0, 1]), al = rot(hq, a), ap = norm(sub(al, mul(z, dot(al, z)))), side = cross(z, ap); const turned = () => { const k = this.roll[s] / 2; return qmul([z[0] * Math.sin(k), z[1] * Math.sin(k), z[2] * Math.sin(k), Math.cos(k)], hq); };
-    if (held > 0) { this.place(s, grip, turned(), swivel, F); const f = norm(sub(this.at('hand' + s), this.at('fore' + s))), x = dot(f, ap), y = dot(f, side), flat = Math.min(1, Math.hypot(x, y)), off = Math.atan2(y, x), free = 0.45, at = s === 'L' ? -Skeleton.STOCK : Skeleton.STOCK, by = off - at - Math.PI * 2 * Math.round((off - at) / (Math.PI * 2)), want = this.hold.level ? held * (at + Math.max(-0.3, Math.min(0.3, by * 0.3))) : held * Math.sign(off) * Math.max(0, Math.abs(off) - free); let d = want - this.roll[s]; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); this.roll[s] += d * (1 - Math.exp(-42 * (this.hold.level ? 0.5 : flat) * dt)); this.roll[s] -= Math.PI * 2 * Math.round(this.roll[s] / (Math.PI * 2)); }
+    if (held > 0) { this.place(s, grip, turned(), swivel, F); const f = norm(sub(this.at('hand' + s), this.at('fore' + s))), x = dot(f, ap), y = dot(f, side), flat = Math.min(1, hyp(x, y)), off = Math.atan2(y, x), free = 0.45, at = s === 'L' ? -Skeleton.STOCK : Skeleton.STOCK, by = off - at - Math.PI * 2 * Math.round((off - at) / (Math.PI * 2)), want = this.hold.level ? held * (at + Math.max(-0.3, Math.min(0.3, by * 0.3))) : held * Math.sign(off) * Math.max(0, Math.abs(off) - free); let d = want - this.roll[s]; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); this.roll[s] += d * (1 - Math.exp(-42 * (this.hold.level ? 0.5 : flat) * dt)); this.roll[s] -= Math.PI * 2 * Math.round(this.roll[s] / (Math.PI * 2)); }
     let h = turned(); this.place(s, grip, h, swivel, F); const f = norm(sub(this.at('hand' + s), this.at('fore' + s))), v = rot(h, a), t = Math.acos(Math.max(-1, Math.min(1, dot(f, v)))), more = Math.max(0, t - 0.7), give = more * (1 - held) + held * 0.5 * (1 - Math.exp(-more / 0.5)); // a handle may lie across the palm by up to half a radian
     if (give > 0) h = qmul(nlerp([0, 0, 0, 1], frameTo(v, f), give / t), h);
     return h;
@@ -129,7 +131,7 @@ export class Skeleton {
   /** a weapon that would go deep into the ground is held a little flatter instead. Six centimetres are fine: that is where it struck */
   private side = { R: { a: 0, way: 0 }, L: { a: 0, way: 0 } };
   private clear(b: V, ground: number, hand: V, s: 'R' | 'L' | null = null, yaw = 0, dt = 0): V {
-    const L = this.hold.tip * this.size, B = (this.hold.butt ?? 0) * this.size, low = ground - 0.06; let y = b[1]; if (hand[1] + y * L < low) y = Math.max(-1, (low - hand[1]) / L); else if (B > 0 && hand[1] - y * B < low) y = Math.min(1, (hand[1] - low) / B); const h = Math.hypot(b[0], b[2]), k = Math.sqrt(Math.max(0, 1 - y * y));
+    const L = this.hold.tip * this.size, B = (this.hold.butt ?? 0) * this.size, low = ground - 0.06; let y = b[1]; if (hand[1] + y * L < low) y = Math.max(-1, (low - hand[1]) / L); else if (B > 0 && hand[1] - y * B < low) y = Math.min(1, (hand[1] - low) / B); const h = hyp(b[0], b[2]), k = Math.sqrt(Math.max(0, 1 - y * y));
     if (s) { // straight down is where the ground stops it, and just past that it would point the other way. It swings round the outside of the body instead of jumping there
       const w = this.side[s], to = Math.atan2(b[0], b[2]), d = wrap(to - w.a); if (!w.way && y !== b[1] && h < 0.8 && Math.abs(d) > 1) w.way = Math.abs(d) < 2 || Math.sin(w.a + d / 2 - yaw) > 0 === (s === 'L') ? Math.sign(d) : -Math.sign(d);
       if (w.way) { const left = (((to - w.a) * w.way) % TAU + TAU) % TAU, step = 24 * dt; if (left > step && left < TAU - 0.7) { w.a = wrap(w.a + step * w.way); return [Math.sin(w.a) * k, y, Math.cos(w.a) * k]; } w.way = 0; } if (h > 0.05) w.a = to;
@@ -140,12 +142,12 @@ export class Skeleton {
   write(out: Float32Array, o: number, fit: Float32Array | null = null) {
     const S = this.size, n = fit ? fit.length / 12 : this.n;
     for (let i = 0; i < n; i++, o += 12) {
-      const [x, y, z, w] = this.q[i]!, p = this.p[i]!, b = this.b[i]!; const a = 1 - 2 * (y * y + z * z), c = 2 * (x * y - z * w), d = 2 * (x * z + y * w), e = 2 * (x * y + z * w), f = 1 - 2 * (x * x + z * z), g = 2 * (y * z - x * w), h = 2 * (x * z - y * w), j = 2 * (y * z + x * w), k = 1 - 2 * (x * x + y * y);
-      const R = [a, c, d, e, f, g, h, j, k]; for (let r = 0; r < 3; r++) {
-        const u = R[r * 3]!, v = R[r * 3 + 1]!, q = R[r * 3 + 2]!, t = p[r]! - (u * b[0] + v * b[1] + q * b[2]), O = o + r * 4;
+      const Q = this.q[i]!, x = Q[0], y = Q[1], z = Q[2], w = Q[3], p = this.p[i]!, b = this.b[i]!;
+      for (let r = 0; r < 3; r++) {
+        const u = r === 0 ? 1 - 2 * (y * y + z * z) : r === 1 ? 2 * (x * y + z * w) : 2 * (x * z - y * w), v = r === 0 ? 2 * (x * y - z * w) : r === 1 ? 1 - 2 * (x * x + z * z) : 2 * (y * z + x * w), q = r === 0 ? 2 * (x * z + y * w) : r === 1 ? 2 * (y * z - x * w) : 1 - 2 * (x * x + y * y), t = p[r]! - (u * b[0] + v * b[1] + q * b[2]), O = o + r * 4;
         if (!fit) { out[O] = u * S; out[O + 1] = v * S; out[O + 2] = q * S; out[O + 3] = t; } else for (let m = 0; m < 4; m++) out[O + m] = S * (u * fit[i * 12 + m]! + v * fit[i * 12 + 4 + m]! + q * fit[i * 12 + 8 + m]!) + (m === 3 ? t : 0);
       }
     }
   }
 }
-const frameTo = (a: V, b: V): Q => { const c = cross(a, b), k = 1 + dot(a, b); return k < 1e-3 ? [0, 0, 0, 1] : (() => { const l = Math.hypot(c[0], c[1], c[2], k); return [c[0] / l, c[1] / l, c[2] / l, k / l] as Q; })(); };
+const frameTo = (a: V, b: V): Q => { const c = cross(a, b), k = 1 + dot(a, b); return k < 1e-3 ? [0, 0, 0, 1] : (() => { const l = hyp(c[0], c[1], c[2], k); return [c[0] / l, c[1] / l, c[2] / l, k / l] as Q; })(); };

@@ -10,10 +10,14 @@ import type { MateId, Stance, Trick } from '../content/mates';
 import type { Step } from './story';
 import type { OfficerId } from '../content/duel';
 import type { Keys } from './growth';
+import type { DishId, FishId, MatId, TradeId } from '../content/trades';
+import type { NookKind } from '../content/wild';
+import type { ThingKind } from './land';
+import type { Can, LineStep } from './wild';
 import { armOf, might, starter, type Item, type Might } from './gear';
 
-export type Key = 'q' | 'e' | 'r' | 'flask' | 'dash' | 'heavy';
-export type Input = { mx: number; mz: number; ax: number; az: number; light: boolean; heavy: boolean; press: Partial<Record<'light' | 'heavy' | 'dash' | 'q' | 'e' | 'r' | 'flask' | 'use', boolean>>; /** ability keys that are still down */ held?: Partial<Record<'q' | 'e' | 'r', boolean>> };
+export type Key = 'q' | 'e' | 'r' | 'flask' | 'dash' | 'heavy' | 'eat';
+export type Input = { mx: number; mz: number; ax: number; az: number; light: boolean; heavy: boolean; press: Partial<Record<'light' | 'heavy' | 'dash' | 'q' | 'e' | 'r' | 'flask' | 'use' | 'eat', boolean>>; /** ability keys that are still down */ held?: Partial<Record<'q' | 'e' | 'r' | 'use', boolean>> };
 export type Fall = { push: [number, number, number]; height: number; spin: number; id: number };
 export type Ev =
   | { t: 'swing'; move: string; charge: number } | { t: 'hit'; id: number; x: number; z: number; dx: number; dz: number; force: Force; dmg: number; back: boolean; crit?: boolean; move: string; kill: boolean; order: number; side: number; /** one of your companions did it */ by?: number } | { t: 'land'; move: string; x: number; z: number; charge: number; part: number }
@@ -37,6 +41,9 @@ export type Ev =
   | { t: 'drop'; id: number; x: number; z: number; /** -1 = coins */ rare: number } | { t: 'took'; id: number; x: number; z: number; item: Item | null; coins: number } | { t: 'chest'; id: PlaceId; x: number; z: number } | { t: 'full' } | { t: 'watched' } | /** nothing to rest for: straight to what Hob left */ { t: 'shop' }
   // other regions and the people in them. way = you are walking out through here, arrive = you are there
   | { t: 'way'; to: LandId; at: string } | { t: 'arrive'; id: LandId } | { t: 'talk'; who: FolkId } | { t: 'use'; what: 'board' | 'stash' } | { t: 'find'; quest: QuestId; what: FindId; x: number; z: number } | { t: 'quest'; step: Step } | { t: 'paid'; quest: QuestId | 'board'; coins: number; xp: number; item: Item | null } | { t: 'open'; what: string } | { t: 'bed' } | { /** you stand where an officer can be found, or somebody wants to hear about it */ t: 'lair'; id: OfficerId; told: boolean } | { /** an officer is down */ t: 'beat'; id: OfficerId; told: boolean }
+  // the trades, and everything that answers when you touch it. timed = pressed at the right moment, cannot = no tool for it, or not good enough yet
+  | { t: 'stroke'; k: 'mine' | 'wood' | 'herb'; id: string; x: number; z: number; clean: boolean; last: boolean; late: boolean } | { t: 'timed'; x: number; z: number } | { t: 'gather'; mat: MatId; n: number; x: number; z: number; first: boolean } | { t: 'trade'; trade: TradeId; lvl: number } | { t: 'cannot'; why: Can; id: string } | { t: 'line'; s: LineStep; x: number; z: number; fish?: FishId | 'chest'; mm?: number; best?: boolean }
+  | { /** what = what came of it */ t: 'nook'; k: NookKind; id: string; x: number; z: number; what: string } | { t: 'apple'; x: number; z: number; eaten: boolean } | { t: 'litter'; kind: 'crate' | 'pot' | 'sack'; x: number; z: number } | { /** n = which wave, 0 = all of them are down */ t: 'tolled'; n: number; of: number; x: number; z: number } | { t: 'goose'; s: 'run' | 'got' | 'away'; x: number; z: number } | { t: 'ate'; dish: DishId } | { t: 'worn' }
   // whoever came along
   | { t: 'mateMove'; id: number; move: string; x: number; z: number } | { t: 'mateLand'; id: number; move: string; x: number; z: number; face: number } | { t: 'mateHop'; id: number; x: number; z: number; dx: number; dz: number } | { t: 'mateCast'; id: number; what: Trick | 'bell' | 'floor'; x: number; z: number; r: number; to?: number; tx?: number; tz?: number } | { t: 'mateHurt'; id: number; x: number; z: number; dx: number; dz: number; heavy: boolean; held: boolean; dmg: number }
   | { t: 'mateDown'; id: number; who: MateId; x: number; z: number } | { t: 'mateUp'; id: number; who: MateId; by: 'hero' | 'mate' | 'self'; x: number; z: number } | { t: 'joined'; who: MateId } | { t: 'company'; who: MateId; on: boolean } | { t: 'order'; who: MateId[]; k: 'foe' | 'place' | Stance; id: number; x: number; z: number } | { t: 'say'; who: MateId; k: string }
@@ -91,7 +98,7 @@ export type Wire = { id: number; x: number; z: number; a: number; half: number; 
 export type Sleepy = { x: number; z: number; t: number; r: number };
 export type Note = { id: number; x: number; z: number; t: number; pitch: number };
 /** a barrel, a hive */
-export type Thing = { id: number; kind: 'barrel' | 'hive'; x: number; z: number; px: number; pz: number; vx: number; vz: number; face: number; roll: number; state: 'rest' | 'gone'; hits: Set<number>; left: number; mine: boolean; hx: number; hz: number };
+export type Thing = { id: number; kind: ThingKind; x: number; z: number; px: number; pz: number; vx: number; vz: number; face: number; roll: number; state: 'rest' | 'gone'; hits: Set<number>; left: number; mine: boolean; hx: number; hz: number };
 export type Swarm = { id: number; x: number; z: number; px: number; pz: number; t: number; next: number };
 export type Remains = { x: number; z: number; t: number; kind: FoeKind; pack: string; id: number; hx: number; hz: number; hf: number; lvl: number };
 export type Pack = { id: string; x: number; z: number; state: 'idle' | 'fight' | 'done'; away: number };

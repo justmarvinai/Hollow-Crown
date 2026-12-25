@@ -7,7 +7,7 @@ import { LEVELS, LIGHTS, NODES, OPENS } from '../content/nodes';
 import { TEXT } from '../content/text';
 import { ABILITY_TEXT, LIGHT_TEXT, PANE_TEXT, TREE_TEXT as T } from '../content/text/skills';
 import type { Fight } from '../sim/fight';
-import { clamp } from '../sim/math';
+import { hyp, clamp } from '../sim/math';
 import { picture, tile, tileAt } from './art';
 import { button, cap, h, rule, swap, type Kid, inDuel } from './kit';
 import { BAND, HUB, LIGHT_AT, RIM, SIDE, windowOf, type Boss, type Pane, type Pt } from './rose';
@@ -33,7 +33,7 @@ export class SkillPage {
   /** as many points as the picture has on the screen, so the lead stays sharp */
   private size() { const r = this.cv.getBoundingClientRect(), n = Math.round(clamp(r.width * Math.min(2, devicePixelRatio), 400, 1840)); this.cv.width = this.cv.height = this.base.width = this.base.height = n; this.paint(); }
   private under(e: PointerEvent): What {
-    const r = this.cv.getBoundingClientRect(), k = SIDE / r.width, x = (e.clientX - r.left) * k - SIDE / 2, y = (e.clientY - r.top) * k - SIDE / 2; for (const b of this.w.bosses) if (Math.hypot(b.at[0] - x, b.at[1] - y) < b.r + 3) return { skill: b.id };
+    const r = this.cv.getBoundingClientRect(), k = SIDE / r.width, x = (e.clientX - r.left) * k - SIDE / 2, y = (e.clientY - r.top) * k - SIDE / 2; for (const b of this.w.bosses) if (hyp(b.at[0] - x, b.at[1] - y) < b.r + 3) return { skill: b.id };
     for (const p of this.w.panes) { let c = false; for (let i = 0, j = p.edge.length - 1; i < p.edge.length; j = i++) { const [a, b] = p.edge[i]!, [q, d] = p.edge[j]!; if (b > y !== d > y && x < ((q - a) * (y - b)) / (d - b) + a) c = !c; } if (c) return { pane: p.id }; } return null;
   }
 

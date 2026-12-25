@@ -1,4 +1,5 @@
 /** Many people sharing one model. Each has their own full skeleton, written into one palette texture per frame. */
+import { hyp } from '../sim/math';
 import * as THREE from 'three/webgpu';
 import { attr, type Loader, type Pack } from './assets';
 import type { Shade, Tint } from './shade';
@@ -69,7 +70,7 @@ export class Crowd {
     let nor = P.get('nor') as Int8Array;
     if (how === 'hair' && this.fit) { // onto this skull: from the mannequin's, or from the other body's
       const S = P.meta.seat as [number[], number[]] | undefined, F = this.fit, H = F.hair, k = [0, 1, 2].map((j) => (S ? F.seat[1][j]! / S[1][j]! : H[j * 5]!)), o = [0, 1, 2].map((j) => (S ? F.seat[0][j]! - k[j]! * S[0][j]! : H[j * 4 + 3]!)); pos = Float32Array.from(pos, (v, i) => v * k[i % 3]! + o[i % 3]!);
-      nor = Int8Array.from(nor); for (let i = 0; i < n; i++) { const x = nor[i * 4]! / k[0]!, y = nor[i * 4 + 1]! / k[1]!, z = nor[i * 4 + 2]! / k[2]!, l = 127 / (Math.hypot(x, y, z) || 1); nor[i * 4] = x * l; nor[i * 4 + 1] = y * l; nor[i * 4 + 2] = z * l; }
+      nor = Int8Array.from(nor); for (let i = 0; i < n; i++) { const x = nor[i * 4]! / k[0]!, y = nor[i * 4 + 1]! / k[1]!, z = nor[i * 4 + 2]! / k[2]!, l = 127 / (hyp(x, y, z) || 1); nor[i * 4] = x * l; nor[i * 4 + 1] = y * l; nor[i * 4 + 2] = z * l; }
     }
     if (at) { const c = Math.cos(at.ry), d = Math.sin(at.ry), t = bind(this.rig.index[bone!]!), o = m.pack.get('pos') as Float32Array, N = Int8Array.from(nor); for (let i = 0; i < n; i++) { const x = o[i * 3]!, z = o[i * 3 + 2]!, u = nor[i * 4]!, v = nor[i * 4 + 2]!; pos[i * 3] = t[0] + at.t[0] + c * x + d * z; pos[i * 3 + 1] = t[1] + at.t[1] + o[i * 3 + 1]!; pos[i * 3 + 2] = t[2] + at.t[2] - d * x + c * z; N[i * 4] = Math.round(c * u + d * v); N[i * 4 + 2] = Math.round(-d * u + c * v); } nor = N; }
     g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: n * 3 }, (_, i) => nor[Math.floor(i / 3) * 4 + (i % 3)]! / 127), 3)); g.setAttribute('uv', attr(P.get('uv'), 2, true)); g.setAttribute('si', attr(si, 4)); g.setAttribute('sw', attr(sw, 4, true)); g.setIndex(attr(P.get('idx'), 1)); g.setAttribute('iFx', this.fxA); g.instanceCount = this.count;
@@ -93,7 +94,7 @@ export class Crowd {
     const P = m.pack.get('pos') as Float32Array, b = (n: string) => this.rig.bind.slice(this.rig.index[n]! * 3, this.rig.index[n]! * 3 + 3), dot3 = (p: ArrayLike<number>, o: ArrayLike<number>, d: number[]) => (p[0]! - o[0]!) * d[0]! + (p[1]! - o[1]!) * d[1]! + (p[2]! - o[2]!) * d[2]!, dir = (a: ArrayLike<number>, c: ArrayLike<number>) => { const d = [0, 1, 2].map((k) => c[k]! - a[k]!), l = Math.hypot(...d); return d.map((x) => x / l); };
     const S = ['R', 'L'].map((s) => ({ hand: b('hand' + s), arm: dir(b('fore' + s), b('hand' + s)), along: dir(b('hand' + s), b('middle0' + s)), rods: ([['thumb', 1, 0.004], ['index', 0, 0.026], ['middle', 0, 0.026], ['ring', 0, 0.025], ['little', 0, 0.022]] as const).map(([f, k, cut]) => ({ o: b(f + k + s), d: dir(b(f + k + s), b(f + (k + 1) + s)), cut })) }));
     const out = new Float32Array((P.length / 3) * 2); for (let i = 0; i < P.length / 3; i++) {
-      const p = P.subarray(i * 3, i * 3 + 3), h = S[p[0]! > 0 ? 1 : 0]!; let near = 9, v = 0; for (const r of h.rods) { const t = dot3(p, r.o, r.d), c = Math.max(-0.03, Math.min(0.09, t)), e = Math.hypot(p[0]! - r.o[0]! - r.d[0]! * c, p[1]! - r.o[1]! - r.d[1]! * c, p[2]! - r.o[2]! - r.d[2]! * c); if (e < near) { near = e; v = r.cut - t; } }
+      const p = P.subarray(i * 3, i * 3 + 3), h = S[p[0]! > 0 ? 1 : 0]!; let near = 9, v = 0; for (const r of h.rods) { const t = dot3(p, r.o, r.d), c = Math.max(-0.03, Math.min(0.09, t)), e = hyp(p[0]! - r.o[0]! - r.d[0]! * c, p[1]! - r.o[1]! - r.d[1]! * c, p[2]! - r.o[2]! - r.d[2]! * c); if (e < near) { near = e; v = r.cut - t; } }
       out[i * 2] = Math.min(v, dot3(p, h.hand, h.arm) + 0.04) * 1000; out[i * 2 + 1] = dot3(p, h.hand, h.along) * 1000 + p[2]! * 260; }
     mesh.geometry.setAttribute('hem', attr(out, 2));
   }

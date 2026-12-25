@@ -76,6 +76,7 @@ export const ITEMS = {
     bees: { name: "The Beekeeper's Hat", does: 'Bees leave you alone and sting everyone else twice as hard.', line: 'They know the hat.' },
     cooper: { name: "Cooper's Grudge", does: 'Barrels burst twice as hard and further.', line: 'Thirty years of making barrels.' },
     third: { name: 'Late for Supper', does: 'You have one more dash.', line: 'Worn through at the toes. The heels are like new.' },
+    stile: { name: 'Over the Stile', does: 'Dashing through somebody sends them sprawling.', line: 'There was a gate ten yards further on.' },
     notyet: { name: 'The Other Half', does: 'A blow that would put you down leaves you standing. Once, until you rest.', line: 'Five shillings and sixpence. You mean to collect it.' },
   } as Record<PowerId, { name: string; does: string; line: string }>,
 };

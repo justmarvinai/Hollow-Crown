@@ -1,4 +1,5 @@
 /** Draws what plant.ts decides. Every plant of the field lies ready in memory; the graphics card only gets the squares that come into view, one by one. */
+import { hyp } from '../sim/math';
 import * as THREE from 'three/webgpu';
 import { attr, type Pack } from './assets';
 import type { LandId } from '../sim/field';
@@ -44,7 +45,7 @@ export class Flora {
     this.worker = new Worker(new URL('./plant.worker.ts', import.meta.url), { type: 'module' }); this.worker.onmessage = (e) => { const { c, p } = e.data as { c: number; p: Planted }; if (c < 0) { this.done = true; this.worker.terminate(); this.waiting?.ok(); return; } const [a, b] = chunkMin(c); this.squares.set(c, { p, x: a + CH / 2, z: b + CH / 2, lod: -1, held: [], box: new THREE.Box3(new THREE.Vector3(a - 0.4, -2.5, b - 0.4), new THREE.Vector3(a + CH + 0.4, 5, b + CH + 0.4)) }); this.seen = ''; const w = this.waiting; if (w) { w.near.delete(c); if (!w.near.size) { w.ok(); this.waiting = null; } } }; this.worker.postMessage({ id, x, z, density });
   }
   /** resolves once everything within r metres of a point is grown */
-  ready(x: number, z: number, r = 40): Promise<void> { const near = new Set(chunksFrom(x, z).filter((c) => { const [a, b] = chunkMin(c); return !this.squares.has(c) && Math.hypot(a + CH / 2 - x, b + CH / 2 - z) < r; })); if (!near.size || this.done) return Promise.resolve(); return new Promise((ok) => { this.waiting = { near, ok }; }); }
+  ready(x: number, z: number, r = 40): Promise<void> { const near = new Set(chunksFrom(x, z).filter((c) => { const [a, b] = chunkMin(c); return !this.squares.has(c) && hyp(a + CH / 2 - x, b + CH / 2 - z) < r; })); if (!near.size || this.done) return Promise.resolve(); return new Promise((ok) => { this.waiting = { near, ok }; }); }
   static stuff(sh: Shade, kind: Kind) { return (Flora.mats[kind] ||= sh.flora(kind)); }
   static shape(P: Pack, id: string) { let g = Flora.shapes.get(id);
     if (!g) { const nor = P.get(id + '.nor'); g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P.get(id + '.pos'), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: (nor.length / 4) * 3 }, (_, i) => nor[Math.floor(i / 3) * 4 + (i % 3)]! / 127), 3)); g.setAttribute('aCol', attr(P.get(id + '.col'), 4, true)); g.setIndex(attr(P.get(id + '.idx'), 1)); Flora.shapes.set(id, g); } return g; }
@@ -56,7 +57,7 @@ export class Flora {
   update(cam: THREE.PerspectiveCamera, far = 46) {
     const p = cam.position, key = `${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)},${cam.quaternion.x.toFixed(2)},${cam.quaternion.y.toFixed(2)},${cam.fov.toFixed(1)},${cam.aspect.toFixed(2)}`; if (key === this.seen) return; this.seen = key; this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.pm); let any = false; const a = 9 * this.fine, b = 18.5 * this.fine, y = p.y;
     for (const s of this.squares.values()) {
-      const d = Math.hypot(s.x - p.x, y, s.z - p.z), on = s.lod >= 0; let want = -1; if (d < far + (on ? 6 : 4) && this.fr.intersectsBox(on ? this.soon.copy(s.box).expandByScalar(1.5) : s.box)) { const q = s.lod, slack = 1.2; want = d < a + (q === 0 ? slack : 0) ? 0 : d < b + (q === 0 || q === 1 ? slack : 0) ? 1 : 2; }
+      const d = hyp(s.x - p.x, y, s.z - p.z), on = s.lod >= 0; let want = -1; if (d < far + (on ? 6 : 4) && this.fr.intersectsBox(on ? this.soon.copy(s.box).expandByScalar(1.5) : s.box)) { const q = s.lod, slack = 1.2; want = d < a + (q === 0 ? slack : 0) ? 0 : d < b + (q === 0 || q === 1 ? slack : 0) ? 1 : 2; }
       if (want !== s.lod) { this.show(s, want); any = true; }
     }
     if (any) for (const b of this.beds.values()) b.flush();

@@ -4,14 +4,14 @@ import { FOLK_TEXT } from '../content/text/town';
 import type { V } from '../anim/v3';
 import type { Fight } from '../sim/fight';
 import type { Villager } from '../sim/bodies';
-import { clamp } from '../sim/math';
+import { hyp, clamp } from '../sim/math';
 import { pin } from './chart';
 
 type Said = { who: FolkId; text: string; t: number; most: number };
 export class People {
   /** where a head is in the picture. Set by the game */ head: (v: Villager) => V = (v) => [v.x, 1.7, v.z]; private near = new Map<FolkId, number>(); private said: Said | null = null; private quiet = 3; private last = new Map<FolkId, number>(); private time = 0;
   draw(c: CanvasRenderingContext2D, dt: number, G: Fight, at: (x: number, y: number, z: number) => readonly [number, number], k: number, /** something is being announced in the upper middle: names there step back */ busy = false) {
-    const h = G.hero; this.time += dt; this.quiet -= dt; if (this.said && ((this.said.t += dt) > this.said.most || !G.folk.some((v) => v.who === this.said!.who))) { this.said = null; this.quiet = 5 + Math.random() * 5; } const far = (v: Villager) => Math.hypot(v.x - h.x, v.z - h.z);
+    const h = G.hero; this.time += dt; this.quiet -= dt; if (this.said && ((this.said.t += dt) > this.said.most || !G.folk.some((v) => v.who === this.said!.who))) { this.said = null; this.quiet = 5 + Math.random() * 5; } const far = (v: Villager) => hyp(v.x - h.x, v.z - h.z);
     // somebody says something, one at a time, and not the same thing twice in a row
     if (!this.said && this.quiet <= 0 && !G.talking) { const L = G.folk.filter((v) => FOLK_TEXT[v.who].barks && far(v) < TALK.bark && far(v) > (v.passing ? 0 : 2.6)), v = L[Math.floor(Math.random() * L.length)]; if (v) { const B = FOLK_TEXT[v.who].barks!, n = ((this.last.get(v.who) ?? Math.floor(Math.random() * B.length)) + 1) % B.length; this.last.set(v.who, n); this.said = { who: v.who, text: B[n]!, t: 0, most: 2.2 + B[n]!.length * 0.045 }; } else this.quiet = 0.5; }
     c.textAlign = 'center'; c.lineJoin = 'round';
@@ -22,7 +22,10 @@ export class People {
     }
   }
 }
-/** what somebody says, on a plate that points at them. It never leaves the picture */
-export function plate(c: CanvasRenderingContext2D, s: { text: string; t: number; most: number }, x0: number, y0: number, k: number) {
-  const z = 20 * k, a = Math.min(1, s.t * 7, (s.most - s.t) * 5), pop = 1 - 0.12 * (1 - Math.min(1, s.t * 7)) ** 2; c.save(); c.globalAlpha = Math.max(0, a); c.font = `600 ${z}px 'Grenze'`; const w = c.measureText(s.text).width / 2 + z * 0.8, h = z * 1.7, n = z * 0.32, x = clamp(x0, w + 14, innerWidth - w - 14), y = clamp(y0, h + 14, innerHeight - 40), tip = clamp(x0 - x, -w + n * 2, w - n * 2); c.translate(x, y); c.scale(pop, pop); c.beginPath(); c.moveTo(-w + n, -h); c.lineTo(w - n, -h); c.lineTo(w, -h + n); c.lineTo(w, -n); c.lineTo(w - n, 0); c.lineTo(tip + n, 0); c.lineTo(tip, z * 0.42); c.lineTo(tip - n, 0); c.lineTo(-w + n, 0); c.lineTo(-w, -n); c.lineTo(-w, -h + n); c.closePath(); c.fillStyle = '#0a1a33ee'; c.fill(); c.strokeStyle = '#c9964a'; c.lineWidth = 1.5 * k; c.stroke(); c.fillStyle = '#f3f8ff'; c.fillText(s.text, 0, -h * 0.33); c.restore();
+/** what somebody says, on a plate that points at them. It never leaves the picture. Written once and then only moved: letters that grow a little in every picture would be drawn anew every time */
+type Words = { text: string; t: number; most: number }; const written = new WeakMap<Words, { tip: number; k: number; w: number; p: HTMLCanvasElement }>();
+export function plate(c: CanvasRenderingContext2D, s: Words, x0: number, y0: number, k: number) {
+  const z = 20 * k, h = z * 1.7, n = z * 0.32, m = Math.ceil(3 * k), a = Math.min(1, s.t * 7, (s.most - s.t) * 5), pop = 1 - 0.12 * (1 - Math.min(1, s.t * 7)) ** 2; let S = written.get(s); if (!S || S.k !== k) { c.save(); c.font = `600 ${z}px 'Grenze'`; S = { tip: NaN, k, w: c.measureText(s.text).width / 2 + z * 0.8, p: document.createElement('canvas') }; c.restore(); written.set(s, S); }
+  const w = S.w, x = clamp(x0, w + 14, innerWidth - w - 14), y = clamp(y0, h + 14, innerHeight - 40), tip = clamp(x0 - x, -w + n * 2, w - n * 2); if (!(Math.abs(tip - S.tip) < 1.5)) { S.tip = tip; const p = S.p; p.width = Math.ceil(w * 2) + m * 2; p.height = Math.ceil(h + z * 0.42) + m * 2; const d = p.getContext('2d')!; d.translate(p.width / 2, h + m); d.lineJoin = 'round'; d.textAlign = 'center'; d.font = `600 ${z}px 'Grenze'`; d.beginPath(); d.moveTo(-w + n, -h); d.lineTo(w - n, -h); d.lineTo(w, -h + n); d.lineTo(w, -n); d.lineTo(w - n, 0); d.lineTo(tip + n, 0); d.lineTo(tip, z * 0.42); d.lineTo(tip - n, 0); d.lineTo(-w + n, 0); d.lineTo(-w, -n); d.lineTo(-w, -h + n); d.closePath(); d.fillStyle = '#0a1a33ee'; d.fill(); d.strokeStyle = '#c9964a'; d.lineWidth = 1.5 * k; d.stroke(); d.fillStyle = '#f3f8ff'; d.fillText(s.text, 0, -h * 0.33); }
+  c.save(); c.globalAlpha = Math.max(0, a); c.translate(pop === 1 ? Math.round(x) : x, pop === 1 ? Math.round(y) : y); c.scale(pop, pop); c.drawImage(S.p, -S.p.width / 2, -h - m); c.restore();
 }

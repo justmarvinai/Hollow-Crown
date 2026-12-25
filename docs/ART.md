@@ -125,6 +125,20 @@ One man and one woman, modelled as closely as possible after the two sheets in `
 - Duel: low and wide, around 2 m off the ground, party at the front left, boss right of centre, landmark behind. Whoever acts stands nearest, so their commands lie beside them. The camera changes place only between moves, never inside one: over the shoulder while you choose, closer for a blow, low and in front of him for a signature move. Entrances, changes of phase and his end are cut like scenes and can be skipped.
 - Trees between camera and player fade out.
 
+- Trees people walk under need `ao` measured from their own outline. Measured from a ball round the middle, a slim yew came out black.
+- Small pictures of plants need more leaf than the real plant has. A tied bunch of sorrel read as a chilli until its seed heads were cut down to three.
+
+## What grows, stands and lies about
+
+`tools/assets/wild.py` makes all of it, `goods.py` photographs it for the interface.
+
+- **Ore is told apart by colour from the usual camera**: bog iron rust red, copper green with pink breaks, silver pale and shining, star iron dark with blue. The rock around it is the grey of the walls.
+- **Trees you can fell stand alone** and look different from the ones you can't: ash pale and airy, oak broad, yew a dark cone with red berries, blackthorn low and tangled with blue ones.
+- **Herbs** stand in small clumps with one clear colour each: red stalks, white stars, blue stars, violet cups.
+- **A tool is in your hands only while you work.** The weapon goes away and comes back.
+- **Fire** is long glows that lick upwards, a warm shine on the ground at night, sparks and thin smoke. It is small and orange-yellow, never the vermilion of an attack.
+- **Animals** have few parts (body, head, tail, wings) and move by formula, not by bones. What sells them is timing: they look up first, then they go.
+
 ## Regions
 
 | Region | Dominant | Support | Accent | Time |

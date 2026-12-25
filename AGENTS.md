@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M7 (The Duel: the Reeve) is finished and waits for the user's test. M8 (Kingsacre, the whole region) starts after their GO.**
+**Current state: M7 (The Duel: the Reeve), M7.1 (what the M6 playtest said) and M7.2 (Trades) are finished and wait for the user's test. M8 (Kingsacre, the whole region) starts after their GO.**
 
 ## Read first
 
@@ -61,7 +61,7 @@ Does a held weapon run through its owner, for every class, weapon and armour set
 npm run lab && node tools/shoot.mjs tools/clear.mjs 320 180 q=low
 ```
 
-A film strip of a move without a browser, in about a second:
+A film strip of a move without a browser, in about a second (work with a tool: `mine`, `fell`, `snip`, `cast`, `haul`, `eat`):
 
 ```bash
 node tools/film.mjs warden star whirl,flingEnd /tmp/star.png 8 .05
@@ -80,10 +80,10 @@ npm run lab && AT=duel node tools/perf.mjs 45 1720 720
 ```
 
 
-The whole game with real clicks and keys, from creating a character to continuing after a reload. Six parts, one to three minutes each when they don't draw pictures (leave out the folder), two at the same time. `CLASS=0` to `3` picks who plays, `SIZE=1720x720` the window, `STACK=1` prints where an error came from:
+The whole game with real clicks and keys, from creating a character to continuing after a reload. Seven parts, one to three minutes each when they don't draw pictures (leave out the folder), two at the same time. `CLASS=0` to `3` picks who plays, `SIZE=1720x720` the window, `STACK=1` prints where an error came from:
 
 ```bash
-npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & PART=town node tools/tour.mjs & wait; PART=company node tools/tour.mjs & PART=duel node tools/tour.mjs & wait)
+npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & PART=town node tools/tour.mjs & wait; PART=company node tools/tour.mjs & PART=duel node tools/tour.mjs & wait; PART=trades node tools/tour.mjs)
 ```
 
 Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow scikit-image fast-simplification soundfile`. Each script in `tools/assets/` writes into `assets/`; run at most two at once. The results are committed, because Blender can't run on Vercel.
@@ -110,7 +110,9 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | Portraits of officers and harvesters in a duel | `OUT=<folder> node tools/shoot.mjs tools/foes.mjs 320 320 q=high`, then `python thumbs.py <folder> ../../assets/ui/foes.avif` |
 | Stones in the crown on the bar, picture of the crown piece | `python ui.py stones shard` |
 | Music | `python music.py [folder] [names]` |
-| Sound | `python sound.py [folder] [names]` |
+| Sound | `python sound.py [folder] [names]`; animals, town, work, water and fire `python outdoors.py [folder] [names]` |
+| Rocks, trees to fell, herbs, animals, hay, dolls, campfire, tools and everything else that lies about | `python wild.py <folder> [name,name]`, copy `wild.bin` to `assets/world/`, then `pack.py` it. Leaves have a name of their own (`tree_yew_leaf`). A new model also needs a number in `WILD` (`render/world.ts`) |
+| Pictures of materials, dishes, tools | `python goods.py [name …] out=<folder>`, a folder that keeps all of them |
 
 Style lab (throwaway, not game code):
 
@@ -155,7 +157,7 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - `HC.shot()` has its own camera. For the picture a player sees, use `HC.play` and `page.screenshot`.
 - The title keeps running while something loads behind it. Anything that sets up a game must hold it (`held` in `game.ts`), or the title takes hero and camera back.
 - Long glows (`shape` 10 and 11) point along their speed. With no speed at all they collapse, so give them `vy: 0.01`.
-- Close-ups of the hero: stand far away and use a long lens (`HC.near([2, .7, 1.8], q, 8)`). Closer than about a metre the camera cuts the model open.
+- Close-ups of the hero: stand far away and use a long lens (`HC.near([2, .7, 1.8], q, 8)`). What lies about outside the usual picture is missing in the first one; play a moment after it and take a second. Closer than about a metre the camera cuts the model open.
 - Texture islands of a few texels bake black. `forge.py` gives them the shade of their neighbours (`mend`); keep it when changing the baking.
 - Armour stays in the mannequin's space. To place something on the real hand or head, bring the point back through the inverse of the body's `fit` matrix, as the stud in `cantor.py` does.
 - The hero's left hand has the positive x. Pictures of gloves show the left one.
@@ -201,6 +203,15 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - A glow laid over buttons swallows their clicks even when it looks empty. Decoration gets `pointer-events: none`.
 - A surface makes a new program when it stands alone instead of in a row, or takes no shadows. `warm` in `world.ts` knows both; anything else that differs has to be added there.
 - `fold`, `calm`, `day` and other short names in long statements: read to the comma before you add one, a missing `const` only shows when the page runs. Type-check before a browser run.
+
+- Tools belong to finished or running quests (`TOOLS` in `content/town.ts`). For a lab scene: `HC.game.fight.story.done.add('ore')` (`sickle`, `rod`, `axle`, `pan`, `stone`).
+- `press.use` only counts while the hero has no move. In scripts, wait until they stand.
+- Which places have something is drawn once a day. In a test or a picture put the one you need into `g.wild.up` by hand.
+- Whoever has a new quest offers it before anything else. A tour that wants their service has to mark that quest as done first.
+- Whatever is held with `F` has to work with the mouse button as well, and the other way round. For a day a fish could only be pulled in with the mouse although `F` had caught it.
+- Written directions in quests are checked by nobody. After moving something, or writing "east of", look at the coordinates: +x is east, +z is south.
+- Never make arrays, objects or closures per person and step in `sim/` or `anim/`. The browser cleans them up in the middle of a fight, and that was half of the stutter. The other half was the hero standing completely still for every hit (now they only slow down, `BITE` in `content/moves.ts`) and the resolution changing during fights (`app/pace.ts`).
+- `tools/perf.mjs` needs 30 seconds and two companions before the slowest one per cent means anything.
 
 ## Finishing work
 

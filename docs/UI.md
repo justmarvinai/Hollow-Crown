@@ -68,10 +68,17 @@ The **broken crown** sits on the bar above your level, and on the title. Barley 
 | Conversation | F at a person | The camera goes in beside you, the person stands left of the middle and everything behind them is out of focus. Name on a plate, one line at a time in large letters, answers below it with a sign for what each opens. `F`, Space or a click goes on, number keys pick, `Esc` leaves at any time |
 | Signs over heads | | A gold gem with `!`: has something for you. With `?`: waiting for what you went to get. Name and trade only when you're near. Muttering comes and goes by itself, one person at a time |
 | Quest tracker | | Top left, up to five quests: a gold stone with a number, the name, one line that says what to do. The same number stands on both maps. A soft dark fade behind each so that you can read it over daisies |
-| Journal | J | Quests and today's notices on the left, what to do and what it pays on the right. `F` puts one on the list or takes it off, five at most. Done ones stay, dimmed, with how they ended. People and enemies met follow in M8 |
+| Journal | J | Three tabs on the left: *To do* with how far each quest is, *Done* with a green tick and how it ended, *Papers* with everything you picked up to read. What to do and what it pays on the right. `F` puts one on the list or takes it off, five at most. People and enemies met follow in M8 |
 | The board | F at the board | Three notices next to each other, how far you are, a button that pays |
 | Meals | through Berta | Three plates with pictures, what each does, what it costs |
-| Harm's forge | through Harm | Same layout as the bag. Tabs for the three jobs, before and after next to each other, scrap and pence on the button. Two offered stats stay until you choose |
+| Harm's forge | through Harm | Same layout as the bag. Five signs for five jobs (`1` to `5`): temper, set stones, change a stat, take apart, swap. Twenty small diamonds show how far a piece is, before and after stand next to each other, below that what it costs and what you have. Red means not enough. If something else in your bag is further along, one line offers to move it across. Two offered stats stay until you choose |
+| Trades | T | Four trades with level and progress on the left, everything of the chosen one in the middle with what it is good for, food on the right with what each does and for how long, which one is on `2`, and what works at the moment with its clock. What you haven't found yet is a dark shape |
+| The pan | F at a campfire, through Berta | All nine dishes with how many you could make, the chosen one large on the right. A bar fills while it fries, the bright part is when to take it off |
+| A paper | F | One sheet in the middle of the screen, `F` puts it away. Drawings are a corner of the painted map in brown ink |
+| Work | F at a rock, tree or herb | Below the hero one small diamond per stroke. A ring closes on the next one, press when it is closed. Bright gold means that stroke counted twice |
+| Fishing | F at the water | One word says what is going on. In the fight a bar with a green middle for the pull, below it a small fish that comes closer |
+| Food and what works | | Left of the health stone the dish on `2` with how many are left, next to it small diamonds with a clock for a dish, a meal, a candle, the wish |
+| What you gathered | | Small plates at the lower right, picture and number, *New* the first time |
 | Nell's shop | through Nell | The creation page's parts, on the live hero, with the price on the button. Only what you changed is paid |
 | Gerrit's stall | through Gerrit | Like Hob's cart, without sacks |
 | Your box | F at the box | Bag on the left, box on the right, right-click moves a thing across |
@@ -111,6 +118,6 @@ Duels and story scenes are composed for 21:9 *and* 16:9: important things stay i
 ## Making a piece
 
 - **Frames, buttons, pointers, lines** are vectors in `src/ui/cut.ts`: short functions that return a drawing, laid under names like `--c-panel` when the game starts. `kit.ts` has the parts pages are put together from (buttons, tabs, sliders, switches, lists), `style.css` says how they look, `hud.css` and `own.css` do the same for play and for the bag. 1 rem is ten pixels at 1080p.
-- **Pages of the town** live in `src/ui/`: `speak.ts`, `journal.ts`, `forge.ts`, `dye.ts`, `town.ts` (board, meals), `people.ts` (everything over heads), all dressed by `town.css`.
+- **Pages of the town** live in `src/ui/`: `speak.ts`, `journal.ts`, `forge.ts`, `dye.ts`, `town.ts` (board, meals), `people.ts` (everything over heads), all dressed by `town.css`. **Pages of the trades** are `trades.ts`, `kitchen.ts`, `papers.ts` and `handy.ts` (strokes, line, clocks), dressed by `trades.css`.
 - **Pictures that have to look carved** come from `tools/assets/ui.py`: ability signs, crown, pennons, logo, orbs, map pins, cursors. `python ui.py` makes everything in half a minute, `python ui.py logo crownlet` only those. Ability signs sit in one sheet per class, eight in a row; the order in `src/ui/art.ts` and in `ui.py` must match.
 - The rose window for skills is drawn by `skills.ts` from the numbers in `rose.ts`.

@@ -7,7 +7,7 @@ import { chord } from './kits';
 import type { Hero, Input } from './bodies';
 import type { Fight } from './fight';
 import { page, loose } from './air';
-import { ss, turn } from './math';
+import { hyp, ss, turn } from './math';
 import { V } from './panes';
 
 const holdAt = (a: Arm) => a.load?.at ?? a.loop?.at ?? 0;
@@ -24,12 +24,12 @@ export function during(g: Fight, h: Hero, i: Input, dt: number, moving: boolean)
 }
 /** true = the held heavy runs this step by itself */
 export function loop(g: Fight, h: Hero, i: Input, dt: number): boolean {
-  const a = h.arm, L = a.loop; if (!L || h.move !== L.move) return false; const wish = Math.hypot(i.mx, i.mz), round = !!L.hit && Math.abs(L.hit.to - L.hit.from) >= 359; h.loopT += dt; h.mt += dt * h.rate; h.aimT = 0; h.charge = L.wind ? Math.min(1, h.loopT / L.wind) : 1;
+  const a = h.arm, L = a.loop; if (!L || h.move !== L.move) return false; const wish = hyp(i.mx, i.mz), round = !!L.hit && Math.abs(L.hit.to - L.hit.from) >= 359; h.loopT += dt; h.mt += dt * h.rate; h.aimT = 0; h.charge = L.wind ? Math.min(1, h.loopT / L.wind) : 1;
   if (L.wind && h.charge >= 1 && !h.full) { h.full = true; g.ev.push({ t: 'charged' }); }
   let tx = 0, tz = 0; if (L.rush) { h.face = turn(h.face, h.aim, 2.8 * dt); const v = L.rush * ss(-0.04, 0.1, h.loopT); tx = Math.sin(h.face) * v; tz = Math.cos(h.face) * v; } else { const always = a.loop!.move === 'spin', dir = wish > 0.1 ? Math.atan2(i.mx, i.mz) : h.aim, v = wish > 0.1 || always ? h.st.speed * L.walk * ss(0, 0.12, h.loopT) * h.rate : 0; tx = Math.sin(dir) * v; tz = Math.cos(dir) * v; if (!round) h.face = turn(h.face, h.aim, 14 * dt); }
   const k = Math.min(1, (L.rush ? 14 : 9) * dt); h.vx += (tx - h.vx) * k; h.vz += (tz - h.vz) * k; h.x += h.vx * dt; h.z += h.vz * dt; const wall = g.solid(h, h.r);
   if ((h.loopHit -= dt * h.rate) <= 0) { h.loopHit += L.every; if (h.loopHit < 0) h.loopHit = L.every; g.order = 0; if (L.hit && !L.rush) { h.done.clear(); g.sweep(L.move === 'spin' && g.power('undertow') ? { ...L.hit, knock: 0 } : L.hit, L.move); } if (L.shot) { loose(g, { ...L.shot, hand: h.fired++ % 2 ? 'L' : 'R' }, L.move); } } if (L.rush && L.hit) { g.order = 0; g.sweep(L.hit, L.move); }
-  if (L.move === 'spin' && g.power('undertow')) for (const f of g.foes) if (f.alive && !f.def.elite && f.state !== 'down' && f.state !== 'work') { const dx = h.x - f.x, dz = h.z - f.z, d = Math.hypot(dx, dz) || 1; if (d < POWERS.undertow.v && d > 1.3) { const v = (3.4 * dt) / d; f.x += dx * v; f.z += dz * v; g.solid(f, f.r); } }
+  if (L.move === 'spin' && g.power('undertow')) for (const f of g.foes) if (f.alive && !f.def.elite && f.state !== 'down' && f.state !== 'work') { const dx = h.x - f.x, dz = h.z - f.z, d = hyp(dx, dz) || 1; if (d < POWERS.undertow.v && d > 1.3) { const v = (3.4 * dt) / d; f.x += dx * v; f.z += dz * v; g.solid(f, f.r); } }
   const spent = h.loopT > (L.free ?? 0), drain = (h.cls === 'reaver' || h.cls === 'harrier') && !(L.rush && g.power('straight')) ? (L.drain ?? 0) * (h.has('lungs') ? V('lungs') : 1) : 0; if (L.rush) h.streak = 0; if (spent && drain && h.blood <= 0 && h.harvest <= 0 && h.quiver <= 0) { h.power = Math.max(0, h.power - drain * dt); h.streak = 0; }
   const least = L.rush ? 0.2 : 0.28, dry = spent && drain > 0 && h.power <= 0 && h.blood <= 0 && h.quiver <= 0; if (h.loopT > L.time || (h.loopT > least && (!i.heavy || dry || (!!L.rush && wall)))) { const q = h.charge; h.vx *= L.rush ? 0.5 : 0.3; h.vz *= L.rush ? 0.5 : 0.3; if (round) h.face = h.aim; g.ev.push({ t: 'loop', move: L.move, on: false }); g.start(L.end, i); h.charge = q; } return true;
 }

@@ -1,7 +1,7 @@
 /** What feet, bodies and blades leave in the plants: which way they lean, how flat they are, whether they are cut. Covers the whole region, so a path you mowed is still there when you come back. */
 import * as THREE from 'three/webgpu';
 import { LANDS, type LandId } from '../sim/field';
-import { clamp } from '../sim/math';
+import { hyp, clamp } from '../sim/math';
 import { patch } from './upload';
 
 /** texels per metre, and the size every region has to fit into */
@@ -21,11 +21,11 @@ export class Marks {
   /** as if nobody had ever been there */
   forget(id: LandId) { this.kept.delete(id); }
   private each(x: number, z: number, r: number, f: (i: number, px: number, pz: number, d: number) => void) {
-    const cx = (x - X0) * RES, cz = (z - Z0) * RES, R = r * RES + 1; for (let j = Math.max(1, Math.floor(cz - R)); j <= Math.min(NZ - 2, cz + R); j++) for (let i = Math.max(1, Math.floor(cx - R)); i <= Math.min(NX - 2, cx + R); i++) { const px = (i + 0.5) / RES + X0 - x, pz = (j + 0.5) / RES + Z0 - z, d = Math.hypot(px, pz); if (d < r + 0.15) f(j * NX + i, px, pz, d); }
+    const cx = (x - X0) * RES, cz = (z - Z0) * RES, R = r * RES + 1; for (let j = Math.max(1, Math.floor(cz - R)); j <= Math.min(NZ - 2, cz + R); j++) for (let i = Math.max(1, Math.floor(cx - R)); i <= Math.min(NX - 2, cx + R); i++) { const px = (i + 0.5) / RES + X0 - x, pz = (j + 0.5) / RES + Z0 - z, d = hyp(px, pz); if (d < r + 0.15) f(j * NX + i, px, pz, d); }
   }
   /** something heavy passes or lands; keep = how much never stands up again */
   press(x: number, z: number, r: number, k: number, vx = 0, vz = 0, keep = 0) {
-    this.each(x, z, r, (i, px, pz, d) => { const w = k * clamp(1.35 - (d / r) * 1.15); if (w <= 0) return; const l = Math.max(d, 0.05), ox = (px / l) * 0.8 + vx, oz = (pz / l) * 0.8 + vz, m = Math.max(1, Math.hypot(ox, oz)); if (w > this.p[i]! - 0.05) { this.dx[i] = this.dx[i]! * 0.5 + (ox / m) * w * 0.5; this.dz[i] = this.dz[i]! * 0.5 + (oz / m) * w * 0.5; } this.p[i] = Math.max(this.p[i]!, w); this.floor[i] = Math.max(this.floor[i]!, w * keep); this.live.add(i); });
+    this.each(x, z, r, (i, px, pz, d) => { const w = k * clamp(1.35 - (d / r) * 1.15); if (w <= 0) return; const l = Math.max(d, 0.05), ox = (px / l) * 0.8 + vx, oz = (pz / l) * 0.8 + vz, m = Math.max(1, hyp(ox, oz)); if (w > this.p[i]! - 0.05) { this.dx[i] = this.dx[i]! * 0.5 + (ox / m) * w * 0.5; this.dz[i] = this.dz[i]! * 0.5 + (oz / m) * w * 0.5; } this.p[i] = Math.max(this.p[i]!, w); this.floor[i] = Math.max(this.floor[i]!, w * keep); this.live.add(i); });
   }
   /** plants lean away from (or towards) a point without being flattened: gusts, chords, pulls */
   blow(x: number, z: number, r: number, k: number, inner = 0) { this.each(x, z, r, (i, px, pz, d) => { if (d < inner) return; const w = k * clamp((r - d) * 1.4) * (inner ? clamp((d - inner) * 1.6) : 1), l = Math.max(d, 0.1); this.dx[i] = clamp(this.dx[i]! + (px / l) * w, -1, 1); this.dz[i] = clamp(this.dz[i]! + (pz / l) * w, -1, 1); this.p[i] = Math.max(this.p[i]!, Math.abs(w) * 0.3); this.live.add(i); }); }
