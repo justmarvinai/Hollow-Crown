@@ -6,7 +6,7 @@ import type { V } from '../anim/v3';
 import type { TownId } from '../content/cast';
 import { MATES, type MateId } from '../content/mates';
 import { SAYS } from '../content/poses/town';
-import { COMING, FOLK, type Doing, type FolkId } from '../content/town';
+import { FOLK, type Doing, type FolkId } from '../content/town';
 import { ahead } from '../render/assets';
 import { Townsfolk, type Dressed } from '../render/townsfolk';
 import { height, land, type LandId } from '../sim/field';
@@ -19,7 +19,7 @@ export class Villagers {
   readonly wear: Townsfolk; private people = new Map<string, Person>(); private ball = new THREE.Sphere(); private view = new THREE.Frustum(); private m = new THREE.Matrix4();
   constructor(private w: Show) { this.wear = new Townsfolk(w.st.wardrobe, w.st.world.scene); }
   /** everybody who can stand in this region, dressed for whatever they may be doing there */
-  async fetch(at: LandId) { const all = (Object.entries(FOLK) as [FolkId, (typeof FOLK)[FolkId]][]).filter(([who]) => COMING.on || !(who in MATES)).flatMap(([who, f]) => [...new Set(f.spots.filter((s) => s.land === at).map((s) => s.doing))].map((d) => [who, this.get(who, d)] as const)); for (const [, p] of all) p.catch(() => {}); /* in the open they stand a long way from the gate, so nobody has to wait for them */ await Promise.all(all.filter(([who]) => at !== 'kingsacre' || !(who in MATES)).map(([, p]) => p)); }
+  async fetch(at: LandId) { const all = (Object.entries(FOLK) as [FolkId, (typeof FOLK)[FolkId]][]).flatMap(([who, f]) => [...new Set(f.spots.filter((s) => s.land === at).map((s) => s.doing))].map((d) => [who, this.get(who, d)] as const)); for (const [, p] of all) p.catch(() => {}); /* in the open they stand a long way from the gate, so nobody has to wait for them */ await Promise.all(all.filter(([who]) => at !== 'kingsacre' || !(who in MATES)).map(([, p]) => p)); }
   /** the same files, fetched while you are still in the fields */
   ahead(at: LandId) { const who = (Object.keys(FOLK) as TownId[]).filter((w) => !(w in MATES) && FOLK[w].spots.some((s) => s.land === at)); return ahead(['world/town.bin', ...Townsfolk.files(who).flatMap((n) => [`people/${n}.bin`, ...'cnm'].map((c, i) => (i ? `people/${n}_${c}.avif` : c)))]); }
   private async get(who: FolkId, doing: Doing) { const id = `${who}.${doing}`; if (this.people.has(id)) return; const d = await (who in MATES ? this.w.band.folk(who as MateId, doing) : this.wear.dress(who as TownId, doing)); if (!this.people.has(id)) this.people.set(id, { d, a: this.actor(d, id), t: (id.length * 1.7) % 5, say: null, seq: 1, last: '', resting: false, next: id.length, drawn: false, body: null }); }

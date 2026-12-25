@@ -2,7 +2,7 @@
 import { FOLK, FOLK_IDS, JOB_GROW, JOBS, MEALS, QUEST_IDS, QUESTS, type FindId, type FolkId, type Goal, type Job, type MealId, type QuestId, type Spot } from '../content/town';
 import type { FoeKind } from '../content/moves';
 import type { StatId } from '../content/items';
-import { COMING, DRAUGHT, THANKS } from '../content/town';
+import { DRAUGHT, THANKS } from '../content/town';
 import type { LandId, PlaceId } from './land';
 import { MATES, type MateId } from '../content/mates';
 import type { Company } from './company';
@@ -66,7 +66,7 @@ export class Story {
 
   // ------------------------------------------------------------------ people
   /** where somebody is today, or null. Whoever has joined you has a table in the inn */
-  spot(who: FolkId): Spot | null { if (who in MATES && !COMING.on) return null; return FOLK[who].spots.find((s) => (!s.after || this.done.has(s.after) || (who in MATES && !!this.company?.all[who as MateId])) && (!s.pick || this.picks[s.pick[0]] === s.pick[1])) ?? null; }
+  spot(who: FolkId): Spot | null { return FOLK[who].spots.find((s) => (!s.after || this.done.has(s.after) || (who in MATES && !!this.company?.all[who as MateId])) && (!s.pick || this.picks[s.pick[0]] === s.pick[1])) ?? null; }
   here(land: LandId): [FolkId, Spot][] { return FOLK_IDS.flatMap((w) => { const s = this.spot(w); return s?.land === land ? [[w, s] as [FolkId, Spot]] : []; }); }
   /** a sign over somebody's head: they have something for you, or wait for you */
   sign(who: FolkId): 'new' | 'back' | null { return this.back(who) ? 'back' : QUEST_IDS.some((q) => QUESTS[q].who === who && this.free(q)) ? 'new' : null; }

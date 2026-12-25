@@ -17,7 +17,7 @@ export class KnackPage {
   constructor(private on: KnacksOn) {}
   private get lvl() { return this.on.fight().grow.lvl; }
   /** nobody relearns anything while somebody is after you */
-  private get busy() { return this.on.fight().foes.some((f) => f.awake); }
+  private get busy() { const g = this.on.fight(), h = g.hero; return g.foes.some((f) => f.awake && Math.hypot(f.x - h.x, f.z - h.z) < 30); }
   open(m: Fellow): [HTMLElement, HTMLElement] { this.m = m; this.hot = null; this.left = h('div', 'panel knacks tiltl'); this.right = h('div', 'panel calling tiltr'); this.fill(); return [this.left, this.right]; }
   private fill() {
     const m = this.m, n = m.points(this.lvl), all = knacksOf(m.who), next = Math.floor(this.lvl / 2) * 2 + 2, heads = [...m.def.roles.map((r) => ROLE_TEXT[r.id][0]), T.always]; this.cells.clear();

@@ -2,14 +2,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Cls } from '../src/content/look';
 import { DOWN, KNACKS, knackPoints, knacksOf, MATE_IDS, MATES, TRICKS, type MateId } from '../src/content/mates';
-import { COMING } from '../src/content/town';
 import { resolve, visit } from '../src/sim/field';
 import { Fight, STEP, type Ev, type Foe, type Input } from '../src/sim/fight';
 import { K, KW, wound, type Mate } from '../src/sim/mate';
 import { clear, route } from '../src/sim/path';
 import { armed, careful, careless, grown, none, play, TROUBLE, type Line } from './bots';
 
-COMING.on = true;
 afterEach(() => visit('kingsacre'));
 type Who = [MateId, 0 | 1, ...string[]][];
 /** an empty meadow, you, and these people with these knacks */

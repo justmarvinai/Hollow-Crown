@@ -18,6 +18,28 @@ def read(path):
     n = struct.unpack('<I', b[:4])[0]; m = json.loads(b[4:4 + n]); return m, {k: np.frombuffer(b, DT[d['t']], d['n'], 4 + n + d['o']).copy() for k, d in m['buffers'].items()}
 
 
+def unpack(path):
+    """a packed file back into numbers, to change something and pack it again"""
+    b = gzip.decompress(open(path, 'rb').read()); n = struct.unpack('<I', b[:4])[0]; m = json.loads(b[4:4 + n]); B = {}
+    for k, e in m['buffers'].items():
+        d = DT[e.get('c', e['t'])]; size = np.dtype(d).itemsize; raw = np.frombuffer(b, np.uint8, e['n'] * size, 4 + n + e['o'])
+        if 's' in e: u = np.uint8 if d == np.int8 else d; a = np.cumsum(raw.reshape(size, -1).T.reshape(-1).copy().view(u).reshape(-1, e['s']), 0, dtype=u).reshape(-1); a = a.view(np.int8) if d == np.int8 else a
+        else: a = raw.copy().view(d)
+        if 'q' in e: lo, hi = map(np.array, e['q']); a = (a.reshape(-1, 3) / 65535 * (hi - lo) + lo).reshape(-1).astype(np.float32)
+        B[k] = a
+    return m, B
+
+
+def calm(m, B, most=.33):
+    """a corner of a coat that hangs on the arm while everything around it hangs on the chest gets pulled out into a spike as soon as the arm moves. It does what its neighbours do"""
+    P = B['pos'].reshape(-1, 3); nb = len(m['bones']); W = np.zeros((len(P), nb)); np.add.at(W, (np.repeat(np.arange(len(P)), 4), B['si'].astype(int)), B['sw'] / 255.)
+    ix = np.unique(np.round(P * 5000).astype(int), axis=0, return_inverse=True)[1].reshape(-1); n = ix.max() + 1; Q = np.zeros((n, nb)); np.add.at(Q, ix, W); Q /= np.bincount(ix)[:, None]
+    I = ix[B['idx'].astype(int).reshape(-1, 3)]; E = np.unique(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]], I[:, [1, 0]], I[:, [2, 1]], I[:, [0, 2]]]), axis=0); E = E[E[:, 0] != E[:, 1]]; d = np.bincount(E[:, 0], minlength=n)
+    M = np.zeros((n, nb)); np.add.at(M, E[:, 0], Q[E[:, 1]]); M /= np.maximum(d, 1)[:, None]; arm = [i for i, b in enumerate(m['bones']) if b['n'][:3] in ('arm', 'for', 'han')]; bad = (np.abs((Q - M)[:, arm].sum(1)) > most) & (d > 2); at = np.where(bad[ix])[0]
+    for i in at: q = M[ix[i]]; o = np.argsort(-q)[:4]; w = q[o] / q[o].sum() * 255; w = np.floor(w).astype(int); w[0] += 255 - w.sum(); B['si'][i * 4:i * 4 + 4] = o; B['sw'][i * 4:i * 4 + 4] = w
+    return sorted({tuple(P[i].round(2).tolist()) for i in at})
+
+
 def group(B, k):
     """buffers that share one mesh: 'x.pos' belongs with 'x.idx'"""
     p = k.rsplit('.', 1)[0] + '.' if '.' in k else ''; return p
@@ -46,7 +68,11 @@ def encode(a, stride):
 def pack(path):
     r = read(path)
     if r is None: return None
-    meta, B = r; was = os.path.getsize(path); tidy(B, meta); out, buf = [], {}; o = 0
+    return store(path, *r)
+
+
+def store(path, meta, B):
+    was = os.path.getsize(path); tidy(B, meta); out, buf = [], {}; o = 0
     for k, a in B.items():
         t = [n for n, d in DT.items() if d == a.dtype][0]; e = dict(n=int(a.size), t=t); leaf = k.rsplit('.', 1)[-1]
         if t == 'float32' and leaf == 'pos': v = a.reshape(-1, 3); lo, hi = v.min(0), v.max(0); a = np.round((v - lo) / np.maximum(hi - lo, 1e-9) * 65535).astype(np.uint16).reshape(-1); e['q'] = [lo.tolist(), hi.tolist()]; e['c'] = 'uint16'
@@ -61,6 +87,9 @@ def pack(path):
 
 if __name__ == '__main__':
     here = os.path.dirname(os.path.abspath(__file__)); T = [0, 0]
+    if sys.argv[1:2] == ['calm']:                                      # python pack.py calm file …: only for models where somebody saw a spike
+        for f in sys.argv[2:]: m, B = unpack(f); print(os.path.basename(f), calm(m, B), store(f, m, B))
+        sys.exit()
     for a in sys.argv[1:] or [os.path.join(here, '../../assets')]:
         for p in sorted(glob.glob(a + '/**/*.bin', recursive=True)) if os.path.isdir(a) else [a]:
             r = pack(p)

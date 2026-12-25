@@ -44,9 +44,10 @@ weightNote: { heavy: 'Heavy. Shortens your dash a little', medium: 'Medium', lig
   sets: 'Sets', setNote: 'Two pieces of the same set give you something extra.', noSets: 'You are wearing one of everything.', rules: 'What your gear can do', noRules: 'Epic and legendary pieces do things of their own. They are listed here once you wear one.',
   looks: 'Looks', helm: 'Show the helmet', dye: 'My cloth colour on everything', critBase: CRIT.base,
 
-  // ---------- the cart. Hob is away and has left a note
+  // ---------- the cart. Hob has left a note
   stall: 'For sale', sack: 'Sealed sack', sackShort: 'One thing, unopened', noneSold: 'What you sell lies here for a while.', sackLine: 'One thing. He says he has not looked.', sold: 'Gone', theNote: 'A note, pinned to the box', box: 'Just sold', boxNote: 'You can have these back for the same money.', junk: (n: number, p: number) => (n ? `Sell junk (${n}) for ${pence(p)}` : 'No junk to sell'), poor: 'Not enough money', tomorrow: 'New things tomorrow.',
   notes: ['Gone to look at a mule. Prices are on the things. Money goes in the tin, and I know how much is in it.', 'Back soon. The mule was lame. I buy anything that is not nailed down.', 'If a man asks for me, I moved to the coast.', 'The sacks are sealed because I like surprises too. No returns on sacks.', 'Someone has been paying in buttons. I know it was you, Joan.', 'Still not back. Eat the cheese, it will not last.'],
+  /** once he is walking next to you */ notesWith: ['Out walking with whoever is reading this. Money goes in the tin all the same.', 'These are my prices. If I gave myself something off, where would it end?', 'Hob, here is your fourpence. Now stop telling people about it. Ansel.', 'The cheese is gone. I was there when it happened.', 'If a man asks for me, I am still at the coast.'],
   file: { save: 'Save to a file', load: 'Load from a file', done: (n: string) => `${n} is back`, bad: 'That file has no character in it', full: 'There is no room for another character' },
 };
 export const armourKinds: Kind[] = ['helm', 'chest', 'hands', 'legs', 'boots'];

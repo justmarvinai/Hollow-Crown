@@ -6,8 +6,6 @@ import type { LandId, PlaceId } from '../sim/land';
 
 export type FolkId = 'crewe' | 'harm' | 'nell' | 'grete' | 'jost' | 'gerrit' | 'alys' | 'ansel' | 'berta' | 'rolf' | 'peck' | 'clem' | 'sib' | 'edda' | 'tam' | MateId;
 export type QuestId = 'wages' | 'count' | 'hammer' | 'wax' | 'cloth' | 'map' | 'lute' | 'marsh' | 'apples' | 'tags' | 'slate' | 'ledger';
-/** the first two companions: written and tested, and out of the game until M6 is finished */
-export const COMING = { on: false };
 export const QUEST_IDS: QuestId[] = ['wages', 'count', 'apples', 'tags', 'slate', 'ledger', 'hammer', 'cloth', 'wax', 'marsh', 'map', 'lute'];
 
 /** what somebody does with their hands. The clips are in poses/town.ts */
@@ -35,7 +33,7 @@ export const FOLK: Record<FolkId, { spots: (Spot & { after?: QuestId; pick?: [Qu
   maud: { spots: [{ land: 'horse', x: -4.04, z: 0.48, face: -0.87, doing: 'sew', after: 'tags' }, { land: 'kingsacre', x: -25.9, z: -24.9, face: -1.9, doing: 'lean' }] },
 };
 /** how the camera looks at somebody, where the usual way doesn't work. turn = round from the line between you, from = that line itself, far = metres, up = above their eyes */
-export const CLOSE: Partial<Record<FolkId, { turn?: number; from?: number; far?: number; up?: number }>> = { gerrit: { far: 2.05, up: -0.36, turn: -0.5 }, nell: { turn: -0.95 }, rolf: { turn: -0.85 } };
+export const CLOSE: Partial<Record<FolkId | `${FolkId}.${Doing}`, { turn?: number; from?: number; far?: number; up?: number }>> = { gerrit: { far: 2.05, up: -0.36, turn: -0.5 }, nell: { turn: -0.95 }, rolf: { turn: -0.85 }, 'hob.pick': { from: 1.17, turn: 0.35 } };
 export const FOLK_IDS = Object.keys(FOLK) as FolkId[];
 /** how close you have to be to talk, and how wide somebody is */
 export const TALK = { reach: 2.3, r: 0.36, bark: 6.5, /** you step back a little when a conversation begins */ room: 1.85 };

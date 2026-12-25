@@ -14,7 +14,6 @@ import { WEAPONS } from '../content/items';
 import { ARMS, ARM_IDS } from '../content/arms';
 import { MOVES } from '../content/moves';
 import { MATES, type MateId } from '../content/mates';
-import { COMING } from '../content/town';
 import { trick, wound } from '../sim/mate';
 
 const DT = 1 / 120;
@@ -51,11 +50,11 @@ export function lab(game: Game) {
   /** one certain thing in the bag */
   const give = (base: string, rare = 2, lvl = 3) => { const G = game.fight.gear, i = { ...make(rng(base.length * 31 + rare), { lvl, rare: rare as 2, party: [G.cls], base }), id: G.next++ }; G.bag.push(i); return i; };
   /** they come along, whatever the story says. arm = another weapon, set = armour instead of their own clothes, role = 0 or 1 */
-  async function along(who: MateId[], o: { arm?: Partial<Record<MateId, string>>; set?: string; role?: 0 | 1; knacks?: string[]; lvl?: number } = {}) { COMING.on = true; const g = game.fight, C = g.company; for (const w of who) { C.join(w, o.lvl ?? g.grow.lvl); const f = C.all[w]!; if (o.role !== undefined) f.role = o.role; if (o.arm?.[w]) f.gear.worn.weapon = { id: 900, base: o.arm[w]!, rare: 1, lvl: 1, q: 60, stats: [] }; if (o.set) { f.plain = false; for (const k of ['helm', 'chest', 'hands', 'legs', 'boots'] as const) f.gear.worn[k] = { id: 901, base: `${o.set}.${k}`, rare: 2, lvl: 1, q: 60, stats: [] }; } for (const k of o.knacks ?? []) f.knacks.add(k); } g.settleFolk(); g.muster(); for (const m of g.mates) m.dress(g.grow.lvl, true); await game.show.band.ready(); return g.mates.map((m) => m.who); }
+  async function along(who: MateId[], o: { arm?: Partial<Record<MateId, string>>; set?: string; role?: 0 | 1; knacks?: string[]; lvl?: number } = {}) { const g = game.fight, C = g.company; for (const w of who) { C.join(w, o.lvl ?? g.grow.lvl); const f = C.all[w]!; if (o.role !== undefined) f.role = o.role; if (o.arm?.[w]) f.gear.worn.weapon = { id: 900, base: o.arm[w]!, rare: 1, lvl: 1, q: 60, stats: [] }; if (o.set) { f.plain = false; for (const k of ['helm', 'chest', 'hands', 'legs', 'boots'] as const) f.gear.worn[k] = { id: 901, base: `${o.set}.${k}`, rare: 2, lvl: 1, q: 60, stats: [] }; } for (const k of o.knacks ?? []) f.knacks.add(k); } g.settleFolk(); g.muster(); for (const m of g.mates) m.dress(g.grow.lvl, true); await game.show.band.ready(); return g.mates.map((m) => m.who); }
   /** the plainest weapon of each type */
   const ARMBASE = Object.fromEntries(ARM_IDS.map((a) => [a, Object.keys(WEAPONS).find((b) => WEAPONS[b]!.arm === a)!]));
   const SKILLS = Object.fromEntries(CLASSES.map((c) => [c, SKILL_KEYS.map((k) => choices(c, k))]));
   /** somebody of yours does something now: one of their own moves, a move of their weapon, or 'fall' */
   const make1 = (n: number, what: string) => { const g = game.fight, m = g.mates[n]!; if (what === 'fall') { m.safe = 0; wound(g, m, 1e5, 0, 1, true, null); return; } m.st = 0; m.begin(null); if (what in MOVES) { m.begin(what); g.ev.push({ t: 'mateMove', id: m.id, move: what, x: m.x, z: m.z }); } else trick(g, m, what as 'tend'); };
-  return { give, does: make1, along, COMING, MATES, go, ARMBASE, SKILLS, ARMS, WEAPONS, MOVES, loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
+  return { give, does: make1, along, MATES, go, ARMBASE, SKILLS, ARMS, WEAPONS, MOVES, loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
 }

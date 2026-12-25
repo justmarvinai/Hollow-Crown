@@ -1,7 +1,7 @@
 /** Harrow Cross: walking between regions, talking, quests, the board, the smith, the inn. */
 import { afterEach, describe, expect, it } from 'vitest';
 import { FOLK_TEXT, QUEST_TEXT, type Line } from '../src/content/text/town';
-import { COMING, FOLK, FOLK_IDS, FORGE, JOBS, QUEST_IDS, QUESTS, SPOTS, type FolkId, type QuestId } from '../src/content/town';
+import { FOLK, FOLK_IDS, FORGE, JOBS, QUEST_IDS, QUESTS, SPOTS, type FolkId, type QuestId } from '../src/content/town';
 import { LAND_IDS, LANDS, land, resolve, visit, type LandId } from '../src/sim/field';
 import { Fight, STEP, type Ev, type Input } from '../src/sim/fight';
 import { armourOf, checkItem, Gear, make, statsOf } from '../src/sim/gear';
@@ -10,7 +10,6 @@ import { checkTold, Story, TRACK } from '../src/sim/story';
 import { dark, TIME } from '../src/content/time';
 import { Talking } from '../src/sim/talk';
 
-COMING.on = true;
 const REST: Input = { mx: 0, mz: 0, ax: 0, az: 0, light: false, heavy: false, press: {} };
 const run = (g: Fight, secs: number, i: Partial<Input> = {}) => { const out: Ev[] = []; for (let n = 0; n < secs / STEP; n++) { g.step({ ...REST, ...i }); out.push(...g.ev.splice(0)); } return out; };
 const to = (g: Fight, x: number, z: number) => { g.hero.x = x; g.hero.z = z; g.hero.vx = g.hero.vz = 0; g.hero.keep(); };
@@ -71,6 +70,10 @@ describe('quests', () => {
     talk(b, 'rolf'); gather(b, 'lute'); talk(b, 'berta', 0); expect(b.story.picks.lute).toBe('berta'); expect(b.story.mealCost('beef')).toBe(0); const before = b.hero.m.critd; b.deed(['eat', 'beef']); expect(b.hero.m.critd).toBeCloseTo(before + 0.22); b.newDay(); expect(b.hero.m.critd).toBeCloseTo(before);
   });
   it('somebody without five shillings lets Hob wash up, and eats for half', () => { const g = new Fight(9, 'warden'), S = g.story; g.company.join('hob', 1); S.done.add('wages').add('apples'); g.company.all.hob!.fights = 5; talk(g, 'hob'); g.gear.coins = 3; const cost = S.mealCost('beef'); talk(g, 'berta', 0); expect(S.picks.slate).toBe('dishes'); expect(g.gear.coins).toBe(3); talk(g, 'hob'); expect(S.mealCost('beef')).toBe(Math.ceil(cost / 2)); });
+  it('of two people at one table the one you click on answers', () => {
+    const g = new Fight(9, 'warden'); g.story.done.add('apples'); g.story.done.add('tags'); g.travel('horse'); const at = (w: FolkId) => g.folk.find((f) => f.who === w)!, a = at('hob'), b = at('maud'); expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(2);
+    for (const who of ['hob', 'maud'] as const) { to(g, (a.x + b.x) / 2, 1.7); g.hero.face = Math.PI; const e = run(g, STEP, { ax: at(who).x, az: at(who).z, press: { light: true } }).find((q) => q.t === 'talk'); expect(e, who).toMatchObject({ who }); g.talking = null; run(g, 0.1); }
+  });
   it('Hob is where he said he would be, and at his table afterwards', () => { const g = new Fight(9, 'warden'); talk(g, 'hob', 1); expect(g.story.at.apples).toBeUndefined(); talk(g, 'hob', 0); expect(g.story.at.apples!.g).toBe(0); clear(g, 'orchard'); expect(g.story.at.apples!.g).toBe(1); talk(g, 'hob'); expect(g.company.is('hob')).toBe(true); const T = (w: 'come' | 'stay') => g.deed([w, 'hob']); g.travel('horse'); expect(g.mates.length).toBe(0); expect(g.folk.some((f) => f.who === 'hob')).toBe(true); T('stay'); g.travel('cross'); expect(g.mates.length).toBe(0); g.travel('horse'); T('come'); g.travel('cross'); expect(g.mates.length).toBe(1); });
   it('things only lie there once whoever kept them is down, and then stay', () => { const g = new Fight(9, 'warden'); g.story.start('hammer'); expect(g.finds.some((f) => f.what === 'hammer')).toBe(false); clear(g, 'floor'); expect(g.finds.some((f) => f.what === 'hammer')).toBe(true); g.newDay(); expect(g.finds.some((f) => f.what === 'hammer')).toBe(true); });
   it('the arrow always points somewhere, in every region', () => { for (const q of QUEST_IDS) { const g = new Fight(9, 'warden'); g.story.done.add('wages'); if (QUESTS[q].after) g.story.done.add(QUESTS[q].after!); if (QUESTS[q].along) { const w = QUESTS[q].along![0]; g.company.join(w, 1); g.company.all[w]!.fights = 9; } g.story.start(q); g.story.follow = q; for (let n = 0; n < QUESTS[q].goals.length; n++) { for (const l of LAND_IDS) { g.travel(l as LandId); expect(g.goal, `${q} ${n} ${l}`).toBeTruthy(); } g.story.next(q); } } });
