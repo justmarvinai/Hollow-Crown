@@ -1,7 +1,7 @@
 /** Names and lines for everything you can own. Rules in docs/WRITING.md. */
 import { POWERS, TRAITS, type Kind, type PowerId, type SetId, type StatId, type TraitId } from '../items';
 
-const pc = (x: number) => `${Math.round(x * 100)}%`, P = (k: PowerId) => POWERS[k].v, T = (k: TraitId) => TRAITS[k];
+const pc = (x: number) => `${Math.round(x * 100)}%`, P = (k: PowerId) => POWERS[k].v, Q = (k: PowerId) => POWERS[k].w!, T = (k: TraitId) => TRAITS[k];
 type Piece = 'helm' | 'chest' | 'hands' | 'legs' | 'boots';
 
 export const ITEMS = {
@@ -16,6 +16,9 @@ export const ITEMS = {
     carter: { name: 'Carter', helm: 'Feed-sack Hood', chest: 'Horse Collar', hands: 'Driving Gloves', legs: 'Leather Apron', boots: 'Shire Boots' },
     cantor: { name: 'Bells', helm: 'Bell Hood', chest: 'Ringing Robe', hands: 'Ringing Sleeves', legs: 'Choir Skirts', boots: 'Quiet Shoes' },
     gleaner: { name: 'Gleaner', helm: 'Poppy Headcloth', chest: 'Straw Mantle', hands: 'Linen Wraps', legs: 'Gleaning Skirts', boots: 'Field Shoes' },
+    verderer: { name: 'Verderer', helm: 'Boar Helm', chest: 'Bark Plate', hands: 'Bark Gauntlets', legs: 'Bark Tassets', boots: 'Root Boots' },
+    beater: { name: 'Beater', helm: 'Belled Hood', chest: 'Collar Jerkin', hands: 'Clapper Gloves', legs: 'Leash Skirts', boots: 'Thicket Boots' },
+    bluebell: { name: 'Bluebell', helm: 'Bluebell Hat', chest: 'Petal Mantle', hands: 'Birch Cuffs', legs: 'Petal Skirts', boots: 'Felt Shoes' },
   } as Record<SetId, { name: string } & Record<Piece, string>>,
   /** weapons and charms: name, and a line when there is something to say */
   base: {
@@ -78,5 +81,14 @@ export const ITEMS = {
     third: { name: 'Late for Supper', does: 'You have one more dash.', line: 'Worn through at the toes. The heels are like new.' },
     stile: { name: 'Over the Stile', does: 'Dashing through somebody sends them sprawling.', line: 'There was a gate ten yards further on.' },
     notyet: { name: 'The Other Half', does: 'A blow that would put you down leaves you standing. Once, until you rest.', line: 'Five shillings and sixpence. You mean to collect it.' },
+    room: { name: 'Room for One More', does: `For everybody within four metres who means you harm, you take ${pc(P('room'))} less. At most ${pc(Q('room'))}.`, line: 'There were nine at the last count.' },
+    bigger: { name: 'A Bigger Fish', does: 'Hook and Chain also brings everybody who is standing next to the one it catches.', line: 'It brought its family.' },
+    away: { name: 'Gone Away', does: 'Every kill gives you a dash back.', line: 'Somebody shouts it and then they all run.' },
+    lead: { name: 'The Long Lead', does: `You do ${pc(P('lead'))} more damage for each person who came along.`, line: 'It fits three, if nobody pulls.' },
+    harp: { name: 'Harp String', does: 'Rabbit Wire never breaks. Everybody who walks into it falls over.', line: 'The harp has two strings now. It had three.' },
+    heads: { name: 'Mind Your Heads', does: `Everybody within ${P('heads')} metres of where Headsman lands falls over.`, line: 'You always say it too late.' },
+    minutes: { name: 'Five More Minutes', does: "The first blow doesn't wake people who are asleep. The second one does.", line: 'Said in every house, every morning.' },
+    tiptoe: { name: 'On Tiptoe', does: "Snares don't close under you, and people notice you from half as far away.", line: 'The third stair still creaks.' },
+    petals: { name: 'Do Not Pick', does: `When somebody hits you, everybody within ${Q('petals')} metres is thrown off balance. Works every ${P('petals')} seconds.`, line: 'It says so on the sign.' },
   } as Record<PowerId, { name: string; does: string; line: string }>,
 };

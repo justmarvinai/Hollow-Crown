@@ -3,7 +3,7 @@ import { ABILITIES, ABILITY_IDS, ABILITY_MOVES, choices, SKILL_KEYS } from '../s
 import { ARM_IDS, ARMS, type ArmId } from '../src/content/arms';
 import { WEAPONS } from '../src/content/items';
 import { CLASSES, type Cls } from '../src/content/look';
-import { MOVES, type FoeKind } from '../src/content/moves';
+import { FOES, MOVES, type FoeKind } from '../src/content/moves';
 import { LEVELS, lesson, need, NODES, nodesOf, OPENS, WASH, XP } from '../src/content/nodes';
 import { WEST_PACKS } from '../src/content/packs';
 import { ABILITY_TEXT, ARM_TEXT, LIGHT_TEXT, PANE_TEXT } from '../src/content/text/skills';
@@ -45,7 +45,7 @@ describe('thirty-six abilities', () => {
 describe('levels', () => {
   it('cost more each time and end at forty', () => { for (let l = 1; l < LEVELS.cap - 1; l++) expect(need(l + 1)).toBeGreaterThan(need(l)); const w = new Growth('warden'); w.learn(1e9); expect(w.lvl).toBe(LEVELS.cap); expect(w.points).toBe(LEVELS.cap - 1); expect(w.learn(100)).toBe(0); });
   it('make you stronger and heal you', () => { const { g, f } = duel('warden', undefined, 2, undefined, 'thresher'); g.hero.hp = 50; const m = g.hero.m.hit, h = g.hero.max; f.lvl = 12; let up = 0; g.kill(f, [0, 0, 0], false); up = ref(g.ev, 'level').length; expect(up).toBe(1); expect(g.grow.lvl).toBeGreaterThan(1); expect(g.hero.max).toBeGreaterThan(h); expect(g.hero.hp).toBe(g.hero.max); expect(g.hero.m.hit).toBeGreaterThan(m); });
-  it('one day in the west fields is worth about five', () => { const w = new Growth('warden'); for (const p of WEST_PACKS) for (const f of p.foes) w.learn(lesson(f[0], p.lvl, w.lvl)); expect(w.lvl).toBeGreaterThanOrEqual(4); expect(w.lvl).toBeLessThanOrEqual(7); expect(Object.keys(XP).length).toBe(12); expect(lesson('harvester', 1, 20)).toBeLessThan(3); });
+  it('one day in the west fields is worth about five', () => { const w = new Growth('warden'); for (const p of WEST_PACKS) for (const f of p.foes) w.learn(lesson(f[0], p.lvl, w.lvl)); expect(w.lvl).toBeGreaterThanOrEqual(4); expect(w.lvl).toBeLessThanOrEqual(7); expect(Object.keys(XP).filter((k) => k !== 'named').sort()).toEqual(Object.entries(FOES).filter(([, f]) => Object.keys(f.attacks).length).map(([k]) => k).sort()); expect(lesson('harvester', 1, 20)).toBeLessThan(3); });
   it('tougher people hit harder and last longer', () => { const g = field('warden'), [a] = g.bring([['harvester', 14, 24]], 1), [b] = g.bring([['harvester', 14, 26]], 9); expect(b!.max).toBeGreaterThan(a!.max * 1.4); g.hurt(20, 0, 1, false, a!); const x = g.hero.max - g.hero.hp; g.hero.hp = g.hero.max; g.hurt(20, 0, 1, false, b!); expect(g.hero.max - g.hero.hp).toBeGreaterThan(x * 1.15); });
 });
 

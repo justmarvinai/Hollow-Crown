@@ -60,6 +60,8 @@ An enemy's reaction depends on the blow, not on a random pick.
 - Hit-stop applies to the two people involved, never to the whole game. Whoever is hit stands still for a moment. Whoever strikes only slows down, to a fifth of their speed: a full stop several times in a row looked like a game that stutters.
 - Blocked, resisted and broken-guard hits each have their own spark, sound and recoil.
 - Several enemies hit by one swing are hit one after another along the arc, a few milliseconds apart.
+- **Somebody big stands firm** after they have been off balance: four and a half seconds in which nothing moves them. Hits still spark, flash and hurt. Without it four people keep an elite dizzy from the first blow to the last.
+- **One volley is one hit.** A fan of arrows that lands in one body counts once, or standing close would be the best way to shoot.
 - The dead stay a moment, then come apart into straw and petals that the wind takes.
 
 ## What every character can do
@@ -71,6 +73,8 @@ An enemy's reaction depends on the blow, not on a random pick.
 **Weapons**: 15 types share five body styles (one-handed with shield, two-handed, paired, long shaft, caster and crossbow). Each type has its own chain, heavy, dash attack, idle and way of being carried.
 
 **Enemies**: two idles, a way of noticing you, a gait nobody else has, two or three attacks, all four hit reactions, two deaths, and a habit from their old job. Harvesters step in rhythm with one another even when they are chasing you.
+
+**Animals**: they look before they go. Every attack begins with a change of the whole outline that you can read from above: a hound lowers its chest, a boar scrapes with one foot, a stag puts its head down. Feet stay where they were put, at a trot and at a gallop. They turn in a curve, never on the spot, and a boar that has started can't stop. That is what logs are for.
 
 **Officers**: everything above plus an entrance, a change of posture per phase, and a death that gets its own camera.
 

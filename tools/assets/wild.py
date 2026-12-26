@@ -424,7 +424,7 @@ def pan():
 
 # ------------------------------------------------------------------ fish. Nose along +z, one metre long unless said otherwise in the game
 FISH = dict(gudgeon=dict(h=.115, w=.085, back='7d7a58', side='c9bd92', belly='f0e8d2', bars=0, fin='c2a878', spots=1), perch=dict(h=.175, w=.095, back='4c6a34', side='b8a846', belly='f2ead0', bars=6, fin='d9552c', spots=0), tench=dict(h=.165, w=.110, back='3d5230', side='7f8a3c', belly='c9b258', bars=0, fin='4a5232', spots=0),
-            eel=dict(h=.046, w=.044, back='3a4030', side='6d6f46', belly='d9cf9a', bars=0, fin='3a4030', spots=0), pike=dict(h=.092, w=.070, back='4a5c30', side='8f9a4c', belly='efe8c8', bars=0, fin='a8713a', spots=2), miller=dict(h=.205, w=.140, back='6a4a22', side='d0963a', belly='f0dca0', bars=0, fin='a85a2a', spots=3))
+            eel=dict(h=.046, w=.044, back='3a4030', side='6d6f46', belly='d9cf9a', bars=0, fin='3a4030', spots=0), pike=dict(h=.092, w=.070, back='4a5c30', side='8f9a4c', belly='efe8c8', bars=0, fin='a8713a', spots=2), miller=dict(h=.205, w=.140, back='6a4a22', side='d0963a', belly='f0dca0', bars=0, fin='a85a2a', spots=3), trout=dict(h=.118, w=.082, back='54502c', side='b39a4e', belly='f4e4b8', bars=0, fin='c9783a', spots=4))
 def fish(k):
     K = FISH[k]; el = k == 'eel'; pk = k == 'pike'; L = .5; mid = lambda z: .055 * np.sin(z * 9) if el else 0 * z; s = lambda z: np.clip((L - z) / (2 * L), 0, 1)
     prof = lambda z: (np.sin(np.clip(s(z) * 1.0, 0, 1) ** (.66 if not pk else .84) * np.pi) ** .72 * .93 + .07 * np.clip(s(z) * 5, 0, 1) + (.16 * np.clip(.13 - s(z), 0, .13) / .13 if pk else 0)) if not el else np.clip(np.minimum(s(z) * 14 + .35, (1 - s(z)) * 2.4 + .1), 0, 1); f = lambda p: np.maximum(np.hypot((p[:, 0] - mid(p[:, 2])) / K['w'], p[:, 1] / K['h']) - prof(p[:, 2]), np.abs(p[:, 2]) * 2 - 2 * L + .01) * min(K['h'], K['w'])
@@ -434,6 +434,7 @@ def fish(k):
         if K['spots'] == 1: c = np.where(((fbm(p * 26, 2) > .60) & (np.abs(y) < .3))[:, None], c * .5, c)
         if K['spots'] == 2: c = np.where(((fbm(p * A(20, 20, 13) + 3, 2) > .57) & (y > -.4))[:, None], hexc('d9cf8a'), c)
         if K['spots'] == 3: c = np.where((np.abs(np.sin(p[:, 2] * 38) * np.sin(p[:, 1] * 48)) > .62)[:, None], np.clip(c * 1.35, 0, 1), c)
+        if K['spots'] == 4: q = p * A(0, 34, 34); q[:, 1] += np.floor(q[:, 2]) % 2 * .5; d = np.hypot((q[:, 1] % 1) - .5, (q[:, 2] % 1) - .5); on = (fbm(np.floor(q) * .7 + 5, 1) > .42) & (y > -.45) & (p[:, 2] < .30); c = np.where((on & (d < .36))[:, None], hexc('f0dfae'), c); c = np.where((on & (d < .24))[:, None], np.where((np.floor(q[:, 2]) % 3 == 0)[:, None], hexc('d0402c'), hexc('2c2820')), c)
         g = np.abs(p[:, 2] - .27 + .5 * (p[:, 1] / 1.) ** 2 * 3) < .008; c[g & (not el)] *= .55; return c
     g = [sculpt(f, (-K['w'] * 1.2 - (.06 if el else 0), -K['h'] * 1.1, -L), (K['w'] * 1.2 + (.06 if el else 0), K['h'] * 1.1, L), .017 if not el else .013, col, (.10, .28, 0), .5)]; fc = lambda u, v, p: hexc(K['fin']) * (.62 + .5 * (np.sin(u * 40) > 0) + .1 * v)[:, None]
     def fin(a, b, c_, d, x=0.): q = sheet(lambda u, v: np.outer((1 - u) * (1 - v), a) + np.outer(u * (1 - v), b) + np.outer(u * v, c_) + np.outer((1 - u) * v, d), 7, 4, fc, (0, .4, 0)); r = {**q, 'n': -q['n'], 'f': q['f'][:, ::-1], 'v': q['v'] + norm(q['n'].mean(0)) * -.003}; return [q, r]

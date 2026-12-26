@@ -78,6 +78,19 @@ def piece():
     return join([sculpt(spike, (-.18, -.16, -.10), (.18, .44, .10), .0085, gild, (.95, .26, 0), .5, f), sculpt(lambda p: ell(p - A(0, .034, .052), (.037, .048, .030)), (-.05, -.03, .01), (.05, .10, .10), .005, lambda p, n: hexc('4fa4ff') * (.75 + .5 * np.clip(n[:, 1:2], 0, 1)), (.2, .10, 0), .5, f)])
 
 
+def piece2():
+    """the piece out of the Huntmaster's arm: one of the leaves that stand between the points, with a round green stone, bent a little from being worn under a sleeve"""
+    f = Frame(A(0, .035, -.14), A(0, .05, 1), (0, 1, 0))
+    def leaf(p):
+        p = p / 1.35; y = p[:, 1]; x = np.abs(p[:, 0]); z = p[:, 2] + 1.1 * p[:, 0] ** 2 - .10 * np.clip(y, 0, 1) ** 2
+        lobe = lambda cx, cy, rx, ry, tilt: (np.hypot(((x - cx) * np.cos(tilt) + (y - cy) * np.sin(tilt)) / rx, (-(x - cx) * np.sin(tilt) + (y - cy) * np.cos(tilt)) / ry) - 1) * min(rx, ry)
+        flat = np.minimum.reduce([lobe(0, .205, .042, .085, 0), lobe(.060, .115, .036, .068, .75), np.maximum(x - .026, np.maximum(-.02 - y, y - .2))]); vein = .008 * np.exp(-(x / .009) ** 2) + .005 * np.exp(-((np.abs(y - .10 - x * .9)) / .008) ** 2) * (x > .02)
+        body = np.maximum(flat, np.abs(z) - .017 + .10 * np.maximum(flat + .03, 0) - vein); base = np.maximum(np.maximum(x - .098 - .012 * np.sin(y * 90), np.abs(y - .02) - .040), np.abs(z) - .021)
+        roots = np.minimum.reduce([seg(p, A(q, -.02, -.01), A(q * 1.2 - .012, -.07 - .035 * np.sin(q * 50 + 1), -.02), .012, .004) for q in (-.08, -.045, .0, .035, .075)]); return smin(np.minimum(body, base), roots, .012)
+    gild = lambda p, n: hexc('ffcf5a') * (.62 + .30 * np.clip(n[:, 1], 0, 1) + .22 * fbm(p * 30, 2))[:, None]
+    return join([sculpt(leaf, (-.2, -.16, -.10), (.2, .44, .16), .0085, gild, (.95, .26, 0), .5, f), sculpt(lambda p: ell(p - A(0, .034, .052), (.043, .043, .030)), (-.06, -.03, .01), (.06, .10, .10), .005, lambda p, n: hexc('58d07a') * (.72 + .5 * np.clip(n[:, 1:2], 0, 1)), (.2, .10, 0), .5, f)])
+
+
 if __name__ == '__main__':
     import os, sys
     out = sys.argv[1] if len(sys.argv) > 1 else '../../assets/world'; L = dict(piece=bake_ao(piece(), .06, 24, True, .8)); print('piece', len(L['piece']['f']), 'tris', L['piece']['v'].min(0).round(2), L['piece']['v'].max(0).round(2), flush=True)

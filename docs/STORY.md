@@ -81,6 +81,25 @@ Hob finds only the hat. You hear it when you meet him in Penny Orchard, where he
 
 Peck's window and Crewe's last letter from the Reeve are the first two hints at what happened at Crownhold. Nobody points them out.
 
+### Hartwood (M9)
+
+| Who | In short |
+|---|---|
+| **The Huntmaster**, Evert Voss | Gives everything he hunts a head start of twenty and has been counting since May. Fair to the last inch, and that is what makes him hard to stand. He talks about how you walk |
+| **Perrin Lusk** | Took the king's deer for ten years and is good at being elsewhere. Sits on a branch above the hounds when you meet, since yesterday morning. Counts what other people count, finds doors that stick |
+| **Konrad Haken**, the Berner | Kept forty hounds and wrote down every bowl. On the last page none of them wagged |
+| **Nan Thrale** | Ran the Sett, a cellar full of poachers who left each other alone. Eleven of them, and she could get a ham out of a locked room and leave the string. She still lays her wires in threes |
+| **Ilse and Bram Kole** | Charcoal takes twenty-one days and somebody has to look at it. So they take turns, share one bed and haven't talked since the first of June. The hollowed walk round the smoke |
+| **Button** | An old dog at the door of an old man. Won't come for bread |
+
+**What was between them.** Voss caught Perrin once, up against a tree with half a deer on their back, and counted. At nineteen he said he was tired and sent them home. Perrin went back for the deer: he had left it lying. How it came to that is a fox with a white foot that both of them had stopped to look at. In the duel he says *Lusk. I told you to go home.* When he falls he asks where he got to. *Nineteen*, you say, and he tells you that you still have one, then. That evening Perrin asks you the same question.
+
+**The other horn.** He had two made, for himself and Konrad, to find each other in fog. When he hears one he stands still and waits for the second. Nan had hers off his wall for a bet. Nobody explains this as sad, and nobody needs to.
+
+**What he was given** is the second piece: a leaf with a green stone, grown into his bow arm, with moss on it. The under-keeper's book says that a white hart was seen before six, twice, and that Voss had it left out. In the Sett and in the trees lie three more things that don't fit, and nobody points at them.
+
+**Afterwards** Crewe has the piece carried up the hill the same day and doesn't say who asked for it so fast. The rides are open, so the wood comes to market. Those who hid in it stand in town and are surprised how loud it is.
+
 Some of these people go hollow at the turn (M10). Which ones is decided then, and it should hurt.
 
 ### Companions

@@ -2,7 +2,7 @@
 import type { LandId } from '../sim/land';
 
 /** name = the sound (assets/sound), at = where it may come from, every = seconds between two of them, v = how loud, when = only by day or by night, runs = several in a row with that many seconds between, reach = metres at which it is still quite clear, wind = more often when it blows */
-export type Noise = { name: string; at: readonly (readonly [number, number])[]; every: readonly [number, number]; v: number; when?: 'day' | 'night'; runs?: readonly [number, number, number]; reach?: number; wind?: boolean };
+export type Noise = { name: string; at: readonly (readonly [number, number])[]; every: readonly [number, number]; v: number; when?: 'day' | 'night'; runs?: readonly [number, number, number]; reach?: number; wind?: boolean; /** comes from this group of enemies, so it stops when they are down */ pack?: string };
 const HENS = [[-27.5, 17], [-19, 18.4], [-31, -8.6], [29, 9.4]] as const, ROOFS = [[5.4, -24.6], [-9, -27.6], [-15, -15.4], [26.8, -14.6], [-26, 0.4]] as const, HEDGES = [[-24.4, -17.4], [-7.6, -13.4], [32.8, -13.6], [21.6, 14], [-36, -10], [13.4, 20.4]] as const;
 export const NOISES: Partial<Record<LandId, readonly Noise[]>> = {
   cross: [
@@ -19,6 +19,15 @@ export const NOISES: Partial<Record<LandId, readonly Noise[]>> = {
     { name: 'sails', at: [[-36, -39]], every: [4.4, 4.7], v: 0.42, reach: 12 }, { name: 'crow', at: [[-52, 8], [22, 12], [50, 30], [-30, -44]], every: [16, 40], v: 0.36, when: 'day', reach: 18 }, { name: 'sparrow', at: [[-22, 34], [-40, 34], [24, -28]], every: [5, 13], v: 0.24, when: 'day', reach: 11 },
     { name: 'cuckoo', at: [[-58, 44], [58, -30]], every: [50, 120], v: 0.34, when: 'day', reach: 26 }, { name: 'laundry', at: [[-20.8, 35.6]], every: [5, 12], v: 0.3, reach: 6, wind: true }, { name: 'owl', at: [[24, -40], [-52, 40]], every: [22, 55], v: 0.42, when: 'night', reach: 22 }, { name: 'frog', at: [[44, -15]], every: [5, 13], v: 0.28, reach: 7 },
   ],
+  wood: [
+    { name: 'thrush', at: [[52, 24], [14, 8], [-22, 30], [-48, -20], [60, -30], [-20, -44]], every: [9, 24], v: 0.3, when: 'day', reach: 18 }, { name: 'pecker', at: [[30, 20], [-14, 12], [-50, 14], [20, -40]], every: [22, 60], v: 0.34, when: 'day', reach: 22 }, { name: 'pigeon', at: [[4, -4], [-44, -27], [44, -22]], every: [14, 36], v: 0.34, when: 'day', reach: 15 }, { name: 'cuckoo', at: [[-60, 30], [66, -50]], every: [60, 140], v: 0.3, when: 'day', reach: 28 },
+    { name: 'leaves', at: [[40, 10], [0, 20], [-30, -10], [-60, 20], [20, -30]], every: [7, 18], v: 0.2, reach: 16, wind: true }, { name: 'bough', at: [[34, -8], [-8, 2], [-40, 34], [-52, -34]], every: [15, 42], v: 0.8, reach: 15, wind: true },
+    { name: 'bay', at: [[10, 38]], every: [26, 70], v: 0.42, reach: 30, pack: 'kennels' }, { name: 'farhorn', at: [[-75, -46]], every: [150, 320], v: 0.34, when: 'day', reach: 60 }, { name: 'owl', at: [[20, 26], [-30, -36], [-62, 6], [56, -12]], every: [14, 40], v: 0.44, when: 'night', reach: 24 }, { name: 'frog', at: [[-34, 40], [-48, 37]], every: [5, 13], v: 0.28, reach: 8 },
+  ],
+  sett: [
+    { name: 'settle', at: [[-20, 8], [12, -10], [2, 24]], every: [18, 48], v: 0.26, reach: 16 }, { name: 'drip', at: [[-14, -14], [18, 12]], every: [6, 17], v: 0.2, reach: 10 }, { name: 'sizzle', at: [[3.2, 24.2]], every: [9, 26], v: 0.24, reach: 7 },
+  ],
+  stand: [{ name: 'thrush', at: [[-14, -12], [16, -14], [-18, 8]], every: [6, 15], v: 0.28, reach: 20 }, { name: 'pigeon', at: [[18, 6]], every: [16, 40], v: 0.28, reach: 16 }],
   vault: [
     { name: 'drip', at: [[-9, -14], [4, -4], [-22, 14], [20, 14], [2, 20], [-3, -22]], every: [2.4, 7], v: 0.3, reach: 13 }, { name: 'settle', at: [[-13, -9], [10, -9], [-18, 22], [18, 4]], every: [14, 40], v: 0.34, reach: 18 }, { name: 'chitter', at: [[17.2, 9.4], [-13.4, -14.6], [10.6, -14]], every: [11, 30], v: 0.2, reach: 10 },
   ],

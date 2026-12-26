@@ -103,10 +103,10 @@ const CLIPS: Record<string, ClipDef> = {
 };
 
 /** everything that is a length, not an angle, times k */
-function grown(s: MoveSet, k: number): MoveSet {
+export function grown(s: MoveSet, k: number): MoveSet {
   const v = (x: V3): V3 => [x[0] * k, x[1] * k, x[2] * k], key = <T extends Partial<Key>>(q: T): T => ({ ...q, ...(q.P ? { P: v(q.P) } : {}), ...(q.R ? { R: [q.R[0], q.R[1], q.R[2] * k] } : {}), ...(q.L ? { L: [q.L[0], q.L[1], q.L[2] * k] } : {}) }), st = (x: V3): V3 => [x[0] * k, x[1] * k, x[2]];
   const clip = (d: ClipDef): ClipDef => ({ ...d, keys: d.keys.map(key), ...(d.steps ? { steps: d.steps.map(([a, b, q, x, z, y, l]) => [a, b, q, x * k, z * k, y, (l ?? 0.09) * k]) } : {}), ...(d.feet ? { feet: d.feet.map((f) => ({ t: f.t, L: [f.L[0] * k, f.L[1] * k, f.L[2] * k, f.L[3], f.L[4]] as never, R: [f.R[0] * k, f.R[1] * k, f.R[2] * k, f.R[3], f.R[4]] as never })) } : {}) });
-  const G = s.gait; return { ...s, base: key(s.base), run: key(s.run), idle: clip(s.idle), stance: { L: st(s.stance.L), R: st(s.stance.R) }, gait: { ...G, lift: G.lift * k, bob: G.bob * k, width: G.width * k, crouch: G.crouch * k }, clips: Object.fromEntries(Object.entries(s.clips).map(([n, d]) => [n, clip(d)])) };
+  const G = s.gait; return { ...s, base: key(s.base), run: key(s.run), idle: clip(s.idle), stance: { L: st(s.stance.L), R: st(s.stance.R) }, gait: { ...G, lift: G.lift * k, bob: G.bob * k, width: G.width * k, crouch: G.crouch * k }, clips: Object.fromEntries(Object.entries(s.clips).map(([n, d]) => [n, clip(d)])), ...(s.calm ? { calm: { ...s.calm, base: key(s.calm.base), run: key(s.calm.run), idle: clip(s.calm.idle), stance: { L: st(s.calm.stance.L), R: st(s.calm.stance.R) } } } : {}) };
 }
 export const TALL_REEVE = 1.48;
 export const REEVE_SET: MoveSet = grown({

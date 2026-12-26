@@ -81,7 +81,7 @@ export const HARRIER: Record<'weather' | 'nail' | 'lime' | 'ground' | 'wire' | '
 /** a wire between two pegs, across the way you look */
 export function wire(g: Fight, x: number, z: number, a: number, free = false) {
   const h = g.hero, most = h.has('knots') ? V('knots') : WIRE.most, p = { x, z }; g.field(p, 0.3); while (g.wires.length >= most) { const o = g.wires.shift()!; g.ev.push({ t: 'wire', id: o.id, on: false, x: o.x, z: o.z, a: o.a, half: o.half }); }
-  const w = { id: g.id(), x: p.x, z: p.z, a, half: WIRE.half, t: 0, time: WIRE.time * (h.has('knots') ? W('knots') : 1), trips: free ? 2 : WIRE.trips, hits: new Set<number>() }; g.wires.push(w); g.ev.push({ t: 'wire', id: w.id, on: true, x: w.x, z: w.z, a, half: w.half });
+  const w = { id: g.id(), x: p.x, z: p.z, a, half: WIRE.half, t: 0, time: WIRE.time * (h.has('knots') ? W('knots') : 1), trips: g.power('harp') ? 99 : free ? 2 : WIRE.trips, hits: new Set<number>() }; g.wires.push(w); g.ev.push({ t: 'wire', id: w.id, on: true, x: w.x, z: w.z, a, half: w.half });
 }
 export function fool(f: Foe, secs: number) { f.fooled = Math.max(f.fooled, f.def.elite ? secs * STRAW.big : secs); }
 /** the straw man has had enough */

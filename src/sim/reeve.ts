@@ -16,7 +16,8 @@ const HANDS: [number, number][] = [[5.0, 1.5], [0.7, -4.5], [6.1, -0.7]];
 const REACH = 2.7;
 
 export class Reeve implements Officer {
-  phase = 0; /** how far down his list he is */ private fields = 0; private at = -1; intent: Officer['intent'] = { move: 'reap', at: null }; private lastAt = 0; /** the armour he has bound around himself */ straw = true; n: number;
+  readonly id = 'reeve' as const; readonly moves = REEVE.moves; readonly marks = false;
+  phase = 0; /** how far down his list he is */ private fields = 0; private now = -1; readonly at = REEVE.at; intent: Officer['intent'] = { move: 'reap', at: null }; private lastAt = 0; /** the armour he has bound around himself */ straw = true; n: number;
   constructor(private d: Duel) { this.straw = !d.before.barn; this.n = d.us.length; const b = d.boss.b; b.max = b.hp = bossHp(this.n, d.lvl, REEVE.hp); d.boss.speed = REEVE.speed; }
   get weak(): readonly Kind[] { return REEVE.weak[this.phase]!; }
   get floor() { return REEVE.at[this.phase] ?? 0; }
@@ -24,13 +25,14 @@ export class Reeve implements Officer {
   weight(move?: string) { return (REEVE.weight[Math.min(3, this.n - 1)]! * (REEVE.moves[(move || 'reap') as ReeveMove]?.weight ?? 1)) / (this.phase === 2 ? REEVE.quick : 1); }
   /** one blow of this move, before anybody does anything about it */
   private dmg(k: ReeveMove, i = 0) { const L = this.d.load, b = REEVE.moves[k].dmg[i] ?? 0; return (k === 'load' ? b + REEVE.whole * L : b * (1 + REEVE.load * L)) * harder('dmg', this.d.lvl) * REEVE.hard[Math.min(3, this.n - 1)]! * (REEVE.moves[k].on === 'row' ? (this.d.standing.length / Math.max(1, this.d.front.length)) ** REEVE.thin : 1); }
+  get whom() { return this.intent.at; }
   threat(f: Fighter) { const k = this.intent.move as ReeveMove, m = REEVE.moves[k]; if (!this.d.reach(m.on, this.intent.at).includes(f)) return 0; return m.dmg.reduce((s, _x, i) => s + this.dmg(k, i), 0) * f.soak * f.m!.soak; }
   // ------------------------------------------------------------------ what comes next
   plan() {
-    const O = REEVE.order[this.phase]!; this.at = (this.at + 1) % O.length; let k = O[this.at]!; if (k === 'call' && this.d.hands.filter((h) => h.up).length >= REEVE.hands[Math.min(3, this.n - 1)]!) { this.at = (this.at + 1) % O.length; k = O[this.at]!; } this.pick(k);
+    const O = REEVE.order[this.phase]!; this.now = (this.now + 1) % O.length; let k = O[this.now]!; if (k === 'call' && this.d.hands.filter((h) => h.up).length >= REEVE.hands[Math.min(3, this.n - 1)]!) { this.now = (this.now + 1) % O.length; k = O[this.now]!; } this.pick(k);
   }
   /** the next ones after what he has in mind now. Works the same way as `plan`, so it comes true unless somebody changes something */
-  ahead(n: number) { const O = REEVE.order[this.phase]!, full = this.d.hands.filter((h) => h.up).length >= REEVE.hands[Math.min(3, this.n - 1)]!, L: string[] = []; let i = this.at; while (L.length < n) { i = (i + 1) % O.length; if (O[i] === 'call' && (full || (this.intent.move === 'call' && !this.d.before.mill && !L.length))) i = (i + 1) % O.length; L.push(O[i]!); } return L; }
+  ahead(n: number) { const O = REEVE.order[this.phase]!, full = this.d.hands.filter((h) => h.up).length >= REEVE.hands[Math.min(3, this.n - 1)]!, L: string[] = []; let i = this.now; while (L.length < n) { i = (i + 1) % O.length; if (O[i] === 'call' && (full || (this.intent.move === 'call' && !this.d.before.mill && !L.length))) i = (i + 1) % O.length; L.push(O[i]!); } return L; }
   private pick(k: ReeveMove) {
     const m = REEVE.moves[k], U = this.d.standing; let at: Fighter | null = null; if (m.on === 'one' && U.length) { const dare = U.filter((f) => f.has('dare')).pop(), L = k === 'last' ? [...U].sort((a, b) => b.tally.dealt - a.tally.dealt).slice(0, 1) : U.filter((f) => f.id !== this.lastAt || U.length === 1), pin = this.d.boss.has('nail') ? L.filter((f) => f.row === 0) : L; const from = (pin.length ? pin : L).flatMap((f) => (f.row && k !== 'last' ? Array(REEVE.over).fill(f) as Fighter[] : [f])); at = dare ?? from[Math.floor(this.d.dice() * from.length)]!; this.lastAt = at.id; }
     this.intent = { move: k, at }; if (at) this.d.ev.push({ t: 'named', id: at.id });
@@ -70,7 +72,7 @@ export class Reeve implements Officer {
     yield* d.walk(d.boss, { x: HIM[0], z: HIM[1] }, 1.7); d.ev.push({ t: 'cue', k: 'plant' }); yield* d.pose(d.boss, 'plant', 1.5); d.ev.push({ t: 'scene', k: 'enter', on: false }); d.mode = 'act';
   }
   *change(): Go {
-    const d = this.d, B = d.boss, b = B.b; for (const f of d.standing) if (hyp(f.b.x - f.spot.x, f.b.z - f.spot.z) > 0.3) d.home(f); if (hyp(b.x - B.spot.x, b.z - B.spot.z) > 0.3) yield* d.stand(); this.phase++; this.at = -1; b.face = d.toward(B, { x: US[0], z: US[1] });
+    const d = this.d, B = d.boss, b = B.b; for (const f of d.standing) if (hyp(f.b.x - f.spot.x, f.b.z - f.spot.z) > 0.3) d.home(f); if (hyp(b.x - B.spot.x, b.z - B.spot.z) > 0.3) yield* d.stand(); this.phase++; this.now = -1; b.face = d.toward(B, { x: US[0], z: US[1] });
     if (this.phase === 1) { d.ev.push({ t: 'scene', k: 'mow', on: true }, { t: 'line', k: 'mow', who: B.id }); if (this.straw) { this.straw = false; d.later(0.9, () => d.ev.push({ t: 'cue', k: 'strawOff' })); } d.sheaves.forEach((s) => d.ev.push({ t: 'sheaf', id: s.id, x: s.x, z: s.z, how: 'cut' })); d.sheaves = []; yield* d.play(B, 'mowall', [[1.45, () => { d.ev.push({ t: 'cue', k: 'mow' }); d.stop(0.1); }], [1.95, () => this.hire()]], { end: 3.3 }); d.ev.push({ t: 'phase', n: 1 }); yield* d.wait(0.5); d.ev.push({ t: 'scene', k: 'mow', on: false }); }
     else { d.ev.push({ t: 'scene', k: 'shard', on: true }, { t: 'line', k: 'shard', who: B.id }); for (const h of d.hands) if (h.up) { h.out = true; d.later(1.7, () => { (h.b as Foe).state = 'dead'; h.b.hp = 0; h.b.fall = { push: [0, 0.4, 0], height: 0.4, spin: 0, id: d.id() }; (h.b as Foe).atkName = 'gone'; d.g.ev.push({ t: 'burst', id: h.id, x: h.b.x, z: h.b.z, dx: 0, dz: 0, big: false }); d.later(1.1, () => { d.g.foes = d.g.foes.filter((q) => q !== h.b); }); }); } yield* d.play(B, 'shard', [[1.6, () => { d.ev.push({ t: 'cue', k: 'shard' }); d.stop(0.12); for (const f of d.us) f.last = ''; }]], { end: 3.9 }); d.hands = []; d.ev.push({ t: 'phase', n: 2 }); yield* d.wait(0.6); d.ev.push({ t: 'scene', k: 'shard', on: false }); }
     b.begin(null);

@@ -57,7 +57,11 @@ class Piece:
             if s.thick:  # inner face, so cloth has a visible underside
                 rim = i[:, -1]; k = len(v); v = np.concatenate([v, v - n * s.thick]); f = np.concatenate([f, f[:, ::-1] + k]); uv = np.concatenate([uv, uv + A(0, 0, 1)]); n = np.concatenate([n, -n])
                 edges = [i[:, -1]] + ([] if s.closed else [i[0], i[-1]]) + [i[:, 0]]
-                for e in edges: a, b = e[:-1], e[1:]; t = np.concatenate([np.stack([a, b, b + k], 1), np.stack([a, b + k, a + k], 1)]); f = np.concatenate([f, t])
+                inner = [i[:, -2]] + ([] if s.closed else [i[1], i[-2]]) + [i[:, 1]]; V, N_, U, T, o = [v], [n], [uv], [f], len(v)
+                for e, g in zip(edges, inner):                               # the rim has corners of its own that look outward. Shared ones turn from front to back halfway and bake black
+                    m = len(e); w_ = v[e] - v[g]; w_ = norm(w_ - n[e] * (w_ * n[e]).sum(1)[:, None]); a = np.arange(m - 1) + o; b = a + 1; t = np.concatenate([np.stack([a, b, b + m], 1), np.stack([a, b + m, a + m], 1)]); P = np.concatenate([v[e], v[e + k]]); c = np.cross(P[1] - P[0], P[m + 1] - P[0]) @ w_[0]
+                    V.append(P); N_.append(np.concatenate([w_, w_])); U.append(np.concatenate([uv[e] + A(0, 0, .25)] * 2)); T.append(t if c > 0 else t[:, ::-1]); o += 2 * m
+                v, n, uv, f = np.concatenate(V), np.concatenate(N_), np.concatenate(U), np.concatenate(T)
             s.v, s.f, s.n, s.q = v, f, n, uv; return s
         lo, hi = np.asarray(s.lo, float), np.asarray(s.hi, float); ax = [np.arange(lo[i] - s.vox * 2, hi[i] + s.vox * 2.5, s.vox) for i in range(3)]
         g = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); d = np.concatenate([s.fn(x) for x in np.array_split(g, max(1, len(g) // 300000))]).reshape([len(a) for a in ax])
@@ -89,6 +93,7 @@ class Piece:
                 # surface gradient of the height field on a skewed basis
                 E, F, G = (du * du).sum(1), (du * dv).sum(1), (dv * dv).sum(1); D = np.maximum(E * G - F * F, 1e-12); g = du * ((G * hu - F * hv) / D)[:, None] + dv * ((E * hv - F * hu) / D)[:, None]
                 n = norm(n - g * np.where(back, .5, 1)[:, None])
+            rim = (q[:, 2] > .1) & (q[:, 2] < .4); n = np.where(rim[:, None], n0, n)
             ctx = dict(p=c, n=n, uv=q, back=back, edge=np.zeros(len(q)), cav=np.zeros(len(q)), h=h if s.relief else np.zeros(len(q)))
         else:
             fn = s.fn if s.relief is None else (lambda p: s.fn(p) - s.relief(p)); p = q

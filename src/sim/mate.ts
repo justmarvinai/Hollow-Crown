@@ -1,16 +1,18 @@
 /** Somebody who came along: where they stand, who they go for, when they get out of the way, and what they do that nobody else does. Numbers in content/mates.ts */
 import { ARMS, type Arm, type ArmId } from '../content/arms';
 import { BANNER, OATH } from '../content/abilities';
-import { TRAITS, type TraitId } from '../content/items';
+import { POWERS, TRAITS, type TraitId } from '../content/items';
 import { KNACKS, DOWN, MATE, MATE_MOVES, TRICKS, type MateId, type Role, type Stance, type Trick } from '../content/mates';
 import { HEROES, MOVES, type FoeAttack, type Hit, type HeroMove } from '../content/moves';
-import { Body, Foe, type Hero } from './bodies';
+import type { ShotDef } from '../content/strike';
+import { Body, Foe, type Hero, type Shot, type ShotKind } from './bodies';
 import type { Fellow } from './company';
 import { land } from './field';
 import type { Fight } from './fight';
 import { inside, victim } from './folk';
 import { armOf, type Might } from './gear';
 import { hyp, clamp, ss, turn, wrap } from './math';
+import { setSnare } from './wood';
 import { clear, route } from './path';
 
 export const K = (id: string) => KNACKS[id]!.v, KW = (id: string) => KNACKS[id]!.w;
@@ -19,8 +21,8 @@ const far = (a: { x: number; z: number }, b: { x: number; z: number }) => hyp(a.
 export class Mate extends Body {
   who: MateId; /** can't bring themselves to lift a hand right now */ shy = false; m!: Might; arm!: Arm; armId!: ArmId; /** standing, on the ground, on the way up */ state: 'up' | 'down' | 'rise' = 'up'; st = 0;
   /** who they are after, who you pointed at, the place you gave them */ prey: Foe | null = null; told = 0; hot = 0; post: [number, number] | null = null;
-  /** seconds until each of their own moves is ready */ cd: Partial<Record<Trick | 'cart' | 'bell' | 'chorus', number>> = {}; chain = 0; chainEnd = 0; rest = 0.4; done = new Set<number>(); landed = 0; cast = false; slide = 0; safe = 0; hurtT = 9; stirs = 0; /** the blow they have already made up their mind about */ seen = ''; /** quicker for a while */ brisk = 0;
-  /** standing still with the apron up */ shield = 0; /** whom they are helping up, or looking after */ care = 0; /** used up until the fight is over */ knees = false; floor = false; path: [number, number][] = []; pathT = 0; going = false; private think = 0; side = 1; /** enemies they have already hit once */ met = new Set<number>(); stuckT = 0; /** seconds left of what gear does: quicker after a kill, a harder blow after a hop, a pause for busy hands */ quick = 0; sprung = 0; busyT = 0; /** the other half of a token has been used */ spared = false;
+  /** seconds until each of their own moves is ready */ cd: Partial<Record<Trick | 'cart' | 'bell' | 'chorus' | 'skip' | 'ash', number>> = {}; /** arrows let go of in this move */ fired = 0; chain = 0; chainEnd = 0; rest = 0.4; done = new Set<number>(); landed = 0; cast = false; slide = 0; safe = 0; hurtT = 9; stirs = 0; /** the blow they have already made up their mind about */ seen = ''; /** quicker for a while */ brisk = 0;
+  /** standing still with the apron up */ shield = 0; /** whom they are helping up, or looking after */ care = 0; /** used up until the fight is over */ knees = false; floor = false; /** seconds left in a snare or a net */ snared = 0; path: [number, number][] = []; pathT = 0; going = false; private think = 0; side = 1; /** enemies they have already hit once */ met = new Set<number>(); stuckT = 0; /** seconds left of what gear does: quicker after a kill, a harder blow after a hop, a pause for busy hands */ quick = 0; sprung = 0; busyT = 0; /** the other half of a token has been used */ spared = false;
   constructor(id: number, public own: Fellow, public n: number) { super(id); this.who = own.who; this.r = MATE.r; this.side = n % 2 ? 1 : -1; }
   get role(): Role { return this.own.as; }
   get stance(): Stance { return this.own.stance; }
@@ -36,13 +38,15 @@ export class Mate extends Body {
   hasten(s: number) { for (const k of Object.keys(TRICKS) as Trick[]) if (this.cd[k]) this.cd[k] = Math.max(0, this.cd[k]! - s); }
   ready(t: Trick) { return this.role.does.includes(t) && (this.cd[t] ?? 0) <= 0; }
   dress(lvl: number, whole = false) { this.own.gear.grew = { lvl, panes: new Set() }; const m = (this.m = this.own.gear.might()), full = whole || this.hp >= this.max - 0.5; this.armId = armOf(this.own.gear.worn); this.arm = ARMS[this.armId]; this.max = m.health; this.hp = full ? this.max : Math.min(this.hp, this.max); if (this.move && !(this.move in MATE_MOVES) && !this.arm.chain.includes(this.move) && this.state === 'up') this.begin(null); }
+  /** shoots, and would rather not be stood next to */
+  get bow() { return !!MOVES[this.arm.chain[0]!]!.shots; }
   /** how far their weapon reaches */
   get reach() { const h = MOVES[this.arm.chain[0]!]!.hits[0]; return h ? h.range : 2.3; }
   timer(dt: number) { return (this.think -= dt) <= 0 ? ((this.think = 0.16 + ((this.id * 0.37) % 1) * 0.06), true) : false; }
   /** forget about everything that was going on */
   still() { this.prey = null; this.told = 0; this.hot = 0; this.path = []; this.chain = 0; this.shield = 0; this.care = 0; this.fall = null; this.vx = this.vz = this.kx = this.kz = 0; this.begin(null); }
 }
-export const wits = (o: Fellow, m: Might) => Math.min(0.95, o.as.wits * (HEROES[o.def.cls].dash.refill / m.refill));
+export const wits = (o: Fellow, m: Might) => Math.min(0.95, (o.as.wits + (o.has('nimble') ? K('nimble') : 0)) * (HEROES[o.def.cls].dash.refill / m.refill));
 const share = (b: Body) => b.hp / b.max;
 /** the hero and everybody of yours on their feet */
 export const ours = (g: Fight): (Hero | Mate)[] => [...(g.hero.dead ? [] : [g.hero]), ...g.mates.filter((m) => m.up)];
@@ -70,12 +74,12 @@ function choose(g: Fight, m: Mate): Foe | null {
     if (kind === 'damage') s += (on && busy ? -3.2 : 0) + share(f) * 1.6; else if (kind === 'tank') s += on ? -2.6 : v === m ? -0.6 : -1.6; else s += far(f, h) * 0.8 + (d > 5 ? 4 : 0); if (s < bs) { bs = s; best = f; } } return best;
 }
 /** a blow is on its way to where they stand: who from, and how long until it lands */
-function danger(g: Fight, m: Mate): { f: Foe; left: number } | null { let b: { f: Foe; left: number } | null = null; for (const f of g.foes) { if (f.state !== 'attack' || !f.atk || f.mad > 0 || f.atk.shot || f.atk.bind || f.atk.call) continue; const a: FoeAttack = f.atk, spin = !!a.spin && f.mt > a.at && f.mt < a.spin.t1, left = spin ? 0.05 : a.at - f.mt; if (left < 0 || left > 0.45 || (!spin && f.hitDone)) continue; if (spin ? far(f, m) > a.range + 0.8 : !inside(f, { ...a, range: a.range + 0.45 }, m)) continue; if (!b || left < b.left) b = { f, left }; } return b; }
+function danger(g: Fight, m: Mate): { f: Foe; left: number } | null { let b: { f: Foe; left: number } | null = null; for (const f of g.foes) { if (f.state !== 'attack' || !f.atk || f.mad > 0 || f.atk.shot || f.atk.dmg <= 0) continue; const a: FoeAttack = f.atk, spin = !!a.spin && f.mt > a.at && f.mt < a.spin.t1, left = spin ? 0.05 : a.at - f.mt; if (left < 0 || left > 0.45 || (!spin && f.hitDone)) continue; if (spin ? far(f, m) > a.range + 0.8 : !inside(f, { ...a, range: a.range + 0.45 }, m)) continue; if (!b || left < b.left) b = { f, left }; } return b; }
 /** out of the way, in a hop */
 function hop(g: Fight, m: Mate, f: Foe) { const a = Math.atan2(m.x - f.x, m.z - f.z) + (f.atk?.spin ? 0.15 : 1.0) * m.side, rel = wrap(a - m.face); m.begin(Math.abs(rel) > 2.25 ? 'dashB' : Math.abs(rel) < 0.8 ? 'dashF' : rel > 0 ? 'dashL' : 'dashR'); m.slide = 0; m.kx = m.kz = 0; m.vx = Math.sin(a) * 9.5; m.vz = Math.cos(a) * 9.5; m.safe = 0.24; m.sprung = TRAITS.spring.w!; if (m.trait('clear')) m.hasten(TRAITS.clear.v); g.ev.push({ t: 'mateHop', id: m.id, x: m.x, z: m.z, dx: Math.sin(a), dz: Math.cos(a) }); }
 /** an own move begins */
 export function trick(g: Fight, m: Mate, t: Trick | 'lift', f: Foe | null = null) { m.cd[t as Trick] = t in TRICKS ? TRICKS[t as Trick].cool * (1 - m.m.cool) : 0; start(m, t, f); g.ev.push({ t: 'mateMove', id: m.id, move: t, x: m.x, z: m.z }); }
-function start(m: Mate, name: string, f: Foe | null) { const d = moveOf(name)!; m.begin(name); m.done.clear(); m.landed = 0; m.cast = false; m.slide = d.slide[2]; if (f && d.hits[0]) { const l = far(f, m) - f.r + 0.4, r = d.hits[0].range; m.slide = clamp(l - r * 0.62, 0.04, d.slide[2] + d.assist * 0.75); m.face = turn(m.face, Math.atan2(f.x - m.x, f.z - m.z), 1.2); } }
+function start(m: Mate, name: string, f: Foe | null) { const d = moveOf(name)!; m.begin(name); m.done.clear(); m.landed = 0; m.cast = false; m.fired = 0; m.slide = d.slide[2]; if (f && d.hits[0]) { const l = far(f, m) - f.r + 0.4, r = d.hits[0].range; m.slide = clamp(l - r * 0.62, 0.04, d.slide[2] + d.assist * 0.75); m.face = turn(m.face, Math.atan2(f.x - m.x, f.z - m.z), 1.2); } }
 
 /** everything that isn't about hitting somebody. True = busy with it */
 function care(g: Fight, m: Mate, dt: number): boolean {
@@ -86,10 +90,13 @@ function care(g: Fight, m: Mate, dt: number): boolean {
   if (m.ready('tend')) { const L = patients(g, m); if (L.length) { m.care = L[0]!.id; trick(g, m, 'tend'); m.care = L[0]!.id; return true; } }
   if (m.ready('holler')) { const all = g.foes.filter((f) => f.awake && f.alive && !f.straw && f.mad <= 0 && far(f, m) < holler(m) - 0.4), L = all.filter((f) => victim(g, f) !== m); if (all.length >= 3 || L.length >= 2 || L.some((f) => f.def.elite)) { trick(g, m, 'holler'); return true; } }
   if (m.ready('apron') && !h.dead && far(h, m) < 5.5) { const n = foes.filter((f) => far(f, h) < 5 && !f.def.shy).length; if (n >= 3 || (n && share(h) < 0.5) || foes.some((f) => f.def.elite && f.state === 'attack')) { trick(g, m, 'apron'); return true; } }
+  if (m.has('ash') && (m.cd.ash ?? 0) <= 0 && share(m) < K('ash')) { const L = foes.filter((f) => far(f, m) < 2.8 && !f.def.elite && !f.straw); if (L.length) { m.cd.ash = KW('ash'); for (const f of L) g.stagger(f); g.ev.push({ t: 'mateCast', id: m.id, what: 'ash', x: m.x, z: m.z, r: 2.8 }); } }
+  if (m.ready('pipe')) { const L = foes.filter((f) => !f.straw && !f.def.elite && !f.under && f.state !== 'sleep' && f.state !== 'down' && far(f, m) < whistle(m) - 0.5), beasts = L.filter((f) => f.def.beast).length; if (beasts >= 2 || L.length >= 3 || (L.length && !h.dead && share(h) < 0.45)) { trick(g, m, 'pipe'); return true; } }
+  if (m.ready('loop') && m.prey && m.prey.state !== 'down' && m.prey.state !== 'sleep') { const d = far(m.prey, m), n = g.snares.filter((s) => s.by === m.id && !s.shut).length; if (d > TRICKS.loop.from && d < TRICKS.loop.to && n < (m.has('two') ? K('two') : 1)) { trick(g, m, 'loop', m.prey); return true; } }
   if (m.role.id === 'matron') { const close = foes.filter((f) => far(f, m) < 2.7 && !f.def.elite && f.state !== 'down' && f.state !== 'sleep').length; if (close >= K('bell') && m.has('bell') && (m.cd.bell ?? 0) <= 0 && (m.cd.slap ?? 0) > 0) { m.cd.bell = KW('bell'); m.cd.slap = 0; g.ev.push({ t: 'mateCast', id: m.id, what: 'bell', x: m.x, z: m.z, r: 3 }); } if (m.ready('slap') && close >= 2 && m.prey) { trick(g, m, 'slap', m.prey); return true; } }
   return false;
 }
-const holler = (m: Mate) => (m.has('louder') ? K('louder') : TRICKS.holler.r);
+const holler = (m: Mate) => (m.has('louder') ? K('louder') : TRICKS.holler.r), whistle = (m: Mate) => (m.has('carries') ? K('carries') : TRICKS.pipe.r);
 /** who needs a song most */
 function patients(g: Fight, m: Mate) { return ours(g).filter((b) => far(b, m) < TRICKS.tend.r && share(b) < TRICKS.tend.below).sort((a, b) => share(a) - share(b)); }
 
@@ -109,8 +116,21 @@ export function stepMate(g: Fight, m: Mate, dt: number) {
   if (m.prey) fight(g, m, m.prey, dt); else follow(g, m, dt); done(g, m, dt);
 }
 /** the end of a step: weight, walls, other people */
-function done(g: Fight, m: Mate, dt: number) { m.x += m.vx * dt; m.z += m.vz * dt; g.solid(m, m.r); }
+function done(g: Fight, m: Mate, dt: number) { if (m.snared > 0) { m.snared -= dt; m.vx = m.vz = 0; } m.x += m.vx * dt; m.z += m.vz * dt; g.solid(m, m.r); }
+/** how near and how far they like to stand from whoever they shoot at */
+const ROOM: Partial<Record<ArmId, [number, number]>> = { longbow: [6.8, 11.5], huntbow: [5, 8.2] };
+/** with a bow: never close, never far, and never with a wall in between */
+function stalk(g: Fight, m: Mate, f: Foe, dt: number) {
+  const d = far(f, m), a = Math.atan2(f.x - m.x, f.z - m.z), v = m.pace, [near, most] = ROOM[m.armId] ?? [5, 9], see = clear(m, f), T = TRICKS.drawn, C = m.arm.chain; let tight: Foe | null = null, td = 2.3; for (const q of g.foes) if (q.awake && q.state !== 'down' && q.state !== 'sleep' && q.held <= 0) { const l = far(q, m) - q.r; if (l < td) { td = l; tight = q; } }
+  if (tight && (m.cd.skip ?? 0) <= 0) { m.cd.skip = 3.4; hop(g, m, tight); return; }
+  if (m.ready('drawn') && see && d > T.near && d < T.far && (m.hot > 0 || m.rest <= 0)) { m.hot = 0; trick(g, m, 'drawn', f); return; }
+  if (m.rest <= 0 && see && d < most + 2.5) { m.chain = 0; m.chainEnd = Math.max(1, Math.min(C.length, 1 + Math.floor(g.dice() * C.length + (m.role.kind === 'damage' ? 1.2 : 0.4)))); strikeWith(g, m, C[0]!, f); return; }
+  if (d > most || !see) { walk(m, f.x, f.z, v, dt, near); look(m, hyp(m.vx, m.vz) > 2.5 && !see ? Math.atan2(m.vx, m.vz) : a, dt); return; }
+  // backwards while they come closer, sideways when they don't
+  const w = a + Math.PI + m.side * (d < near ? 0.5 : 1.35), p = { x: m.x + Math.sin(w) * 2.4, z: m.z + Math.cos(w) * 2.4 }; if (!clear(m, p)) m.side = -m.side; walk(m, p.x, p.z, v * (d < near ? 0.78 : 0.34), dt, 0.3); look(m, a, dt);
+}
 function fight(g: Fight, m: Mate, f: Foe, dt: number) {
+  if (m.bow) { stalk(g, m, f, dt); return; } if (m.ready('drawn') && far(f, m) > TRICKS.drawn.near && far(f, m) < 11 && clear(m, f) && (m.hot > 0 || m.rest <= 0)) { m.hot = 0; trick(g, m, 'drawn', f); return; }
   const d = far(f, m) - f.r + 0.4, a = Math.atan2(f.x - m.x, f.z - m.z), kind = m.role.kind, want = m.reach * 0.86, v = m.pace;
   if (m.ready('chop') && (f.state !== 'down' || m.hot > 0) && d < TRICKS.chop.reach[1] && d > (m.hot > 0 ? 0 : TRICKS.chop.reach[0]) && clear(m, f)) { m.hot = 0; trick(g, m, 'chop', f); return; } if (m.hot > 0 && d < want && m.ready('slap')) { m.hot = 0; trick(g, m, 'slap', f); return; }
   if (m.rest <= 0 && d < want + 0.35) { const C = m.arm.chain, n = kind === 'damage' ? C.length : Math.min(C.length, 3); m.chain = 0; m.chainEnd = Math.max(1, Math.min(n, 1 + Math.floor(g.dice() * n + (kind === 'damage' ? 1.2 : 0.4)))); strikeWith(g, m, C[0]!, f); return; }
@@ -130,11 +150,12 @@ export function catchUp(g: Fight, m: Mate) { const h = g.hero, a = Math.atan2(m.
 
 // ------------------------------------------------------------------ blows
 function play(g: Fight, m: Mate, d: HeroMove, real: number) {
-  const f = m.prey, dt = real * (m.move! in MATE_MOVES ? 1 : m.m.swing * (1 + m.m.rate) * 0.94) * (m.brisk > 0 ? 1 + KW('salts') : 1), t = m.mt, name = m.move!; if (f && f.alive && t < d.lock && d.hits.length) look(m, Math.atan2(f.x - m.x, f.z - m.z), real, 16); halt(m, real); if (name === 'apron') { const L = g.foes.filter((q) => q.awake && far(q, m) < 7); if (L.length) look(m, Math.atan2(L.reduce((s, q) => s + q.x, 0) / L.length - m.x, L.reduce((s, q) => s + q.z, 0) / L.length - m.z), real, 8); } if (name === 'lift') { const o = g.mates.find((q) => q.id === m.care); if (!o || o.state !== 'down') { m.begin(null); return; } m.mt += m.has('quick') ? real / K('quick') - real : 0; }
+  const f = m.prey, dt = real * (m.move! in MATE_MOVES ? 1 : m.m.swing * (1 + m.m.rate) * 0.94) * (m.brisk > 0 ? 1 + KW('salts') : 1), t = m.mt, name = m.move!; if (f && f.alive && t < d.lock && (d.hits.length || d.shots)) look(m, Math.atan2(f.x - m.x, f.z - m.z), real, 16); halt(m, real); if (name === 'apron') { const L = g.foes.filter((q) => q.awake && far(q, m) < 7); if (L.length) look(m, Math.atan2(L.reduce((s, q) => s + q.x, 0) / L.length - m.x, L.reduce((s, q) => s + q.z, 0) / L.length - m.z), real, 8); } if (name === 'lift') { const o = g.mates.find((q) => q.id === m.care); if (!o || o.state !== 'down') { m.begin(null); return; } m.mt += m.has('quick') ? real / K('quick') - real : 0; }
   const [s0, s1] = d.slide; if (s1 > s0 && t >= s0 && t < s1) { const u = (q: number) => ss(-0.25, 1, (q - s0) / (s1 - s0)), a = ((u(Math.min(s1, t + dt)) - u(t)) * m.slide) / (1 - u(s0)); g.advance(m, Math.sin(m.face) * a, Math.cos(m.face) * a); }
   m.mt += dt; d.hits.forEach((x, n) => { const at = (x.t0 + x.t1) / 2; if (t < at && m.mt >= at) { if (n) m.done.clear(); swing(g, m, x, name); g.ev.push({ t: 'mateLand', id: m.id, move: name, x: m.x, z: m.z, face: m.face }); } }); if (d.cast !== undefined && !m.cast && m.mt >= d.cast) { m.cast = true; if (name in MATE_MOVES) release(g, m, name); }
-  const chaining = m.arm.chain[m.chain] === name; if (chaining && m.mt >= d.next && m.chain + 1 < m.chainEnd && f && f.alive && far(f, m) < m.reach + 1.6) { m.chain++; strikeWith(g, m, m.arm.chain[m.chain]!, f); return; }
-  if (m.mt >= d.dur || (d.walk > 0 && m.mt >= d.walk && !d.hits.length && name !== 'crossed')) { const [a, b] = m.role.rest; if (d.hits.length) m.rest = a + g.dice() * (b - a); m.begin(null); m.care = 0; }
+  if (d.shots) while (m.fired < d.shots.length && m.mt >= d.shots[m.fired]!.t) loose(g, m, d.shots[m.fired++]!, name, f);
+  const chaining = m.arm.chain[m.chain] === name; if (chaining && m.mt >= d.next && m.chain + 1 < m.chainEnd && f && f.alive && (d.shots ? far(f, m) > 1.8 && clear(m, f) : far(f, m) < m.reach + 1.6)) { m.chain++; strikeWith(g, m, m.arm.chain[m.chain]!, f); return; }
+  if (m.mt >= d.dur || (d.walk > 0 && m.mt >= d.walk && !d.hits.length && name !== 'crossed')) { const [a, b] = m.role.rest; if (d.hits.length || d.shots) m.rest = a + g.dice() * (b - a); m.begin(null); m.care = 0; if (name === 'loop' && f && f.alive) hop(g, m, f); }
 }
 /** everybody in the way of a swing */
 function swing(g: Fight, m: Mate, x: Hit, name: string) {
@@ -145,6 +166,20 @@ function swing(g: Fight, m: Mate, x: Hit, name: string) {
     if (name === 'chop' && f.alive) { f.open = Math.max(f.open, TRICKS.chop.secs); f.openBy = Math.max(f.openBy, TRICKS.chop.open); } if (name === 'slap' && f.alive && !f.def.elite) g.doze(f, TRICKS.slap.sleep + (m.has('lights') ? K('lights') : 0));
   } if (hits) m.stop = Math.max(m.stop, x.stop * 0.7); if (hits >= TRAITS.busy.w! && m.busyT <= 0 && m.trait('busy')) { m.busyT = 2; m.hasten(TRAITS.busy.v); }
 }
+/** an arrow of theirs leaves. They aim where somebody will be, not where they are */
+function loose(g: Fight, m: Mate, s: ShotDef, name: string, f: Foe | null) {
+  const d = f ? far(f, m) : 8, T = (d / s.speed) * 0.85, still = !f || f.held > 0 || f.state === 'attack', a = f?.alive ? Math.atan2(f.x + (still ? 0 : f.vx * T) - m.x, f.z + (still ? 0 : f.vz * T) - m.z) : m.face, n = s.n ?? 1; if (Math.abs(wrap(a - m.face)) < 0.6) m.face = a;
+  for (let i = 0; i < n; i++) {
+    const w = m.face + (n > 1 ? (i / (n - 1) - 0.5) * (s.fan ?? 0) * D : 0), x = m.x + Math.sin(w) * 0.7, z = m.z + Math.cos(w) * 0.7, kind = m.armId === 'knives' ? 'bolt' as const : s.kind as ShotKind, q: Shot = { id: g.id(), kind, x, z, px: x, pz: z, vx: Math.sin(w) * s.speed, vz: Math.cos(w) * s.speed, t: 0, life: s.range / s.speed, mine: true, by: m.id, dmg: s.dmg, hits: new Set(), left: 1, aim: 0, pitch: 0, flown: 0, move: name, pierce: s.pierce || (name === 'drawn' && m.has('through')), hit: { t0: 0, t1: 0, from: 0, to: 0, range: 0, dmg: s.dmg, poise: s.poise, force: s.force, knock: s.knock, lift: 0, stop: 0.03 } };
+    g.shots.push(q); g.ev.push({ t: 'mateShot', id: m.id, shot: q.id, kind, move: name, x, z, dx: Math.sin(w), dz: Math.cos(w) });
+  }
+}
+/** and finds somebody. False = it goes past them */
+export function arrowed(g: Fight, m: Mate, f: Foe, s: Shot, dx: number, dz: number): boolean {
+  if (f.state === 'work' && f !== m.prey && m.stance !== 'wild') return false; const own = s.move === 'drawn'; g.order = 0; blow(g, m, f, s.dmg * (1 + (m.has('farther') ? Math.min(KW('farther'), s.flown * K('farther')) : 0)), s.hit!, dx, dz, s.move!, s.hit!.knock, 0); if (own && f.alive && m.has('telling')) { f.open = Math.max(f.open, KW('telling')); f.openBy = Math.max(f.openBy, K('telling')); } if (own && !f.alive && m.has('next')) m.cd.drawn = 0; return true;
+}
+/** somebody has walked into a wire of theirs */
+export function sprung(g: Fight, by: number, f: Foe) { const m = g.mates.find((q) => q.id === by); if (!m || !m.has('barbs') || !f.alive) return; f.open = Math.max(f.open, 3); f.openBy = Math.max(f.openBy, KW('barbs')); blow(g, m, f, K('barbs'), { t0: 0, t1: 0, from: 0, to: 0, range: 0, dmg: K('barbs'), poise: 0, force: 'light', knock: 0, lift: 0, stop: 0 }, 0, 1, 'loop', 0, 0); }
 /** one blow of theirs against one person */
 export function blow(g: Fight, m: Mate, f: Foe, dmg: number, x: Hit, kx: number, kz: number, name: string, knock: number, side: number) {
   const h = g.hero, back = Math.abs(wrap(Math.atan2(m.x - f.x, m.z - f.z) - f.face)) > 1.9 && f.state !== 'work', crit = g.dice() < m.m.crit; dmg *= m.m.hit * m.role.dmg * (0.92 + g.dice() * 0.16); if (back) dmg *= 1.25 + m.m.back; if (crit) dmg *= 1 + m.m.critd; if (f.open > 0) dmg *= 1 + f.openBy; if (f.state === 'down') dmg *= 0.75; if (f.hp >= f.max && m.trait('opener')) dmg *= 1 + TRAITS.opener.v; if (f.hp < f.max * TRAITS.finisher.w! && m.trait('finisher')) dmg *= 1 + TRAITS.finisher.v; if (name in MATE_MOVES && m.trait('grip')) dmg *= 1 + TRAITS.grip.v; if (m.sprung > 0 && m.trait('spring')) { dmg *= 1 + TRAITS.spring.v; m.sprung = Math.min(m.sprung, 0.12); } if (m.has('debts') && !m.met.has(f.id)) dmg *= 1 + K('debts'); m.met.add(f.id); if (m.has('minds') && victim(g, f) === h && (f.state === 'attack' || f.state === 'press')) dmg *= 1 + K('minds');
@@ -155,6 +190,8 @@ function release(g: Fight, m: Mate, name: string) {
   const h = g.hero; if (name === 'holler') { const r = holler(m); g.ev.push({ t: 'mateCast', id: m.id, what: 'holler', x: m.x, z: m.z, r }); for (const f of g.foes) if (f.awake && !f.straw && f.mad <= 0 && far(f, m) < r + f.r) { f.grudge = m.id; f.grudgeT = TRICKS.holler.secs * (f.def.elite ? 0.6 : 1); if (m.has('louder')) { f.weak = f.grudgeT; f.weakBy = KW('louder'); } } }
   else if (name === 'apron') { m.shield = TRICKS.apron.secs; g.ev.push({ t: 'mateCast', id: m.id, what: 'apron', x: m.x, z: m.z, r: m.has('ward') ? K('ward') : TRICKS.apron.r }); }
   else if (name === 'tend') { const L = patients(g, m), one = [...ours(g)].find((b) => b.id === m.care && share(b) < 1) ?? L[0]; for (const b of [one, m.has('second') ? L.find((q) => q !== one) : undefined]) if (b) { const n = b.max * TRICKS.tend.heal * (1 + (m.has('dose') ? K('dose') : 0)); heal(g, b, n); g.ev.push({ t: 'mateCast', id: m.id, what: 'tend', x: m.x, z: m.z, r: 0, to: b.id, tx: b.x, tz: b.z }); if (m.has('salts')) { if (b === h) h.brisk = K('salts'); else (b as Mate).brisk = K('salts'); } } }
+  else if (name === 'loop') { const L = g.snares.filter((s) => s.by === m.id && !s.shut), most = m.has('two') ? K('two') : 1; for (const s of L.slice(0, Math.max(0, L.length + 1 - most))) s.t = s.life; setSnare(g, m.x + Math.sin(m.face) * 0.55, m.z + Math.cos(m.face) * 0.55, m.id, TRICKS.loop.secs, true); }
+  else if (name === 'pipe') { const r = whistle(m), secs = TRICKS.pipe.secs + (m.has('carries') ? KW('carries') : 0); g.ev.push({ t: 'mateCast', id: m.id, what: 'pipe', x: m.x, z: m.z, r }); for (const f of g.foes) if (f.awake && !f.straw && !f.def.elite && !f.under && f.mad <= 0 && f.state !== 'down' && far(f, m) < r + f.r) { if (f.def.beast) g.doze(f, secs); else { const v = victim(g, f); g.stagger(f); f.face = Math.atan2(f.x - v.x, f.z - v.z); } } }
   else if (name === 'lift') { const o = g.mates.find((q) => q.id === m.care); if (o?.state === 'down') raise(g, o, m.has('quick') ? KW('quick') : DOWN.up, 'mate'); }
 }
 /** health for anybody of ours. The hero has rules of their own */
@@ -171,7 +208,7 @@ export function wound(g: Fight, m: Mate, dmg: number, dx: number, dz: number, he
 }
 /** once a step, for everybody who is with you: air, apron, coins in deep pockets */
 export function company(g: Fight, dt: number) {
-  const h = g.hero; people = [h, ...g.mates.filter((m) => m.state !== 'down'), ...g.folk]; for (const m of g.mates) { m.keep(); stepMate(g, m, dt); } if (h.brisk > 0) h.brisk -= dt; if (h.dead) return;
+  const h = g.hero; g.hush = g.mates.some((m) => m.up && m.has('hushed')) ? 1 - K('hushed') : 1; if (g.power('tiptoe')) g.hush *= POWERS.tiptoe.v; people = [h, ...g.mates.filter((m) => m.state !== 'down'), ...g.folk]; for (const m of g.mates) { m.keep(); stepMate(g, m, dt); } if (h.brisk > 0) h.brisk -= dt; if (h.dead) return;
   for (const m of g.mates) if (m.up) { if (m.has('linen')) for (const b of ours(g)) if (far(b, m) < KW('linen') && b.hp < b.max && (b === h ? h.lastHit : (b as Mate).hurtT) > 3) b.hp = Math.min(b.max, b.hp + b.max * K('linen') * dt); if (m.shield > 0 && m.has('ward')) for (const b of ours(g)) if (far(b, m) < K('ward') && b.hp < b.max) b.hp = Math.min(b.max, b.hp + b.max * KW('ward') * dt); if (m.has('pockets')) for (const d of g.spoils.lying) if (!d.item && d.t > 0.6 && hyp(d.x - m.x, d.z - m.z) < K('pockets')) g.spoils.pocket(d, 1 + KW('pockets')); }
   // nobody stands in anybody's boots
   for (let i = 0; i < g.mates.length; i++) { const m = g.mates[i]!; const out = (x: number, z: number, r: number, k: number) => { const dx = m.x - x, dz = m.z - z, d = hyp(dx, dz); if (d < r && d > 1e-4) { const p = Math.min(r - d, 0.07) * k; m.x += (dx / d) * p; m.z += (dz / d) * p; } }; if (!h.move?.startsWith('dash') && m.state !== 'down') out(h.x, h.z, h.r + m.r + 0.12, 1); for (let j = 0; j < g.mates.length; j++) if (j !== i) out(g.mates[j]!.x, g.mates[j]!.z, m.r * 2 + 0.2, 0.6); if (m.state !== 'down') for (const f of g.foes) if (f.alive && f.state !== 'down' && !f.carried) { const dx = f.x - m.x, dz = f.z - m.z, r = f.r + m.r, d = hyp(dx, dz); if (d < r && d > 1e-4) { const p = Math.min(r - d, 0.07), w = f.straw || f.state === 'work' ? 0 : f.def.elite ? 0.1 : 0.5; f.x += (dx / d) * p * w; f.z += (dz / d) * p * w; m.x -= (dx / d) * p * (1 - w); m.z -= (dz / d) * p * (1 - w); } } for (const v of g.folk) out(v.x, v.z, 0.8, 1); }

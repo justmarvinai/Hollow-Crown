@@ -160,6 +160,44 @@ One man and one woman, modelled as closely as possible after the two sheets in `
 
 **The Old Queen** is the biggest animal so far, as long as a cart, and shines like a chestnut. She is made of stiff parts that move against each other, not of skin. Straw and flour on her back say what she lives on.
 
+## Hartwood
+
+**It is morning in there, and it is bright.** Everybody's first forest is dark. Ours is green light with trunks in it. Five rules keep it readable:
+
+1. **You never look at leaves from above.** The crowns of tall trees exist only as shadow and as light that moves on the ground. In the picture stand trunks up to where the camera cuts them off, and low branches at the edges. Trunks between you and the camera dissolve in fine grain, never in one step.
+2. **Rides are the way.** Straight, wide, mown, with sun on them. Anything important lies at the end of one or can be seen from one.
+3. **Bluebells mark the shade, sun marks the ground.** Violet carpets only where trees stand close, foxglove and fern along the edge, buttercups and daisies on the rides. Crownwort is the one gold that glows.
+4. **Bark tells you what a tree is**: beech smooth and grey, oak deep and brown. Hazel and holly stand in between, low enough to see over. The King Oak is as wide as a house.
+5. **Shafts of light** stand along the rides, come and go slowly, are soft at both ends, dim under a cloud and are gone at night. They fade before the camera reaches them, or they'd be a white wall.
+
+**Places have one big shape each**: columns of beech in two rows, a gate of antlers at the kennels, one smoking hill at the burners', a hole under roots at Settmouth, a hut by the rocks with moss on it.
+
+**The Sett** is brown and warm where the Undercroft was white. Walls of earth held by roots, boards, hams under the ceiling, tins with holes for lanterns, and daylight falling in where the wood above has broken through. It has a light of its own (`DEN` in `content/sky.ts`): brown swallows the blue light of the Undercroft and turns black.
+
+**Animals on four legs** have bones of their own. Hounds are lean and pale with a collar in royal blue, boars are a wedge that is all shoulder, stags carry crownwort in their antlers instead of velvet. Seen from above they are told apart by outline: a line, a wedge, a fork. Good dogs have warm brown eyes and wag.
+
+**People**: beaters wear leather, a sack over the head, and clappers you hear first. Poachers are a hood and a bow. The Berner carries a coil of whip as big as his chest and keys. Nan is broad, in an apron with nine pockets, and hides nothing except where she steps.
+
+**The three sets**: *Verderer* is oak bark in iron with boar tusks at the visor, green under gold. *Beater* is harness leather with bells and collars, russet and brass. *Bluebell* is violet wool in layers like petals, with cuffs of birch bark.
+
+**On the map** the crowns are painted, tree by tree, from where the trees really stand. Photographs from straight above show nothing but black gaps there. A wagon and a trail have signs of their own.
+
+**In town** you see what you did: Old Gaffer over the fire of The Spare Horse, antlers, tusk and collar beside him, and a stall from the wood on the market with baskets of ceps and hides.
+
+## The Stand and the Huntmaster
+
+A lawn in front of the stand from which kings used to watch: a long roof with antlers on it, blue cloth with the crown, a high seat with a ladder beside it, hurdles, fire baskets, bluebells behind. It begins at dawn and ends in the full light of the morning, the Reeve's evening the other way round.
+
+| Phase | Light | What changes |
+|---|---|---|
+| The Stand | First light, reddish, long shade | He walks up and down with the bow, hounds beside him |
+| On Foot | Sun through the trunks | Spear, net, and the ladder |
+| The Count | Morning | Crownwort breaks out of his bow arm and stands in the grass. Its glow is the brightest thing there |
+
+**He** is a head taller than you and very upright: a grey beard, antlers with gold flowers in them, a collar of green leaves over a long dark coat with gold braid, a pale bow as tall as he is. Nothing about him hurries. **The mark** is an eye in the colour of old horn over whoever he has picked, on their card and on his plate. The ground stays free for where things really fall.
+
+**His end**: he asks where he got to, you tell him, and he sends you on. Then he comes apart into leaves and petals. The piece falls out of the arm and stands in the grass, a leaf with its point up.
+
 ## The Long Acre and the Reeve
 
 One field, cut round the middle, with the castle, stacks, a loaded wagon and two banners behind it. The wagon is the biggest thing in the picture and tells you how long he has been at it. It exists once, in `acre.bin`, and is fetched only when you get near.

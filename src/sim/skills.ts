@@ -108,7 +108,7 @@ export const SKILLS: Record<AbilityId, Skill> = {
   headsman: {
     go(g, h, i) { const R = h.has('sun') ? V('sun') : HEAD.reach, p = g.pick(R, 0.8), d = p ? dist(p, h) : 0; h.aimT = 0; g.start('headsman', i); if (p) { const k = Math.max(0, d - 1.15 - (p.r - 0.4)) / (d || 1); h.goal = [h.x + (p.x - h.x) * k, h.z + (p.z - h.z) * k]; h.aim = h.face = Math.atan2(p.x - h.x, p.z - h.z); } else { const l = Math.min(4.5, hyp(i.ax - h.x, i.az - h.z)); h.goal = [h.x + S(h.aim) * l, h.z + C(h.aim) * l]; h.face = h.aim; } h.from = [h.x, h.z]; h.safe = HEAD.t1 + 0.1; g.ev.push({ t: 'leap', x: h.x, z: h.z, tx: h.goal[0], tz: h.goal[1] }); },
     during(_g, h, _i, dt) { const u = (t: number) => ss(-0.12, 1, clamp((t - HEAD.t0) / (HEAD.t1 - HEAD.t0))), a = u(h.mt), b = u(h.mt + dt); if (h.mt < HEAD.t1 && h.mt + dt > HEAD.t0) { h.x += ((h.goal[0] - h.x) * (b - a)) / Math.max(1e-4, 1 - a); h.z += ((h.goal[1] - h.z) * (b - a)) / Math.max(1e-4, 1 - a); } return false; },
-    land(g, h) { if (h.has('sun')) { g.sweep({ ...MOVES.headsman!.hits[0]!, range: W('sun'), dmg: 40 }, 'headsman'); } if (g.power('twice')) h.second = 0.34; },
+    land(g, h) { if (h.has('sun')) { g.sweep({ ...MOVES.headsman!.hits[0]!, range: W('sun'), dmg: 40 }, 'headsman'); } if (g.power('heads')) { g.ev.push({ t: 'shock', x: h.x, z: h.z, r: POWERS.heads.v }); for (const f of g.foes) if (f.alive && !f.def.elite && !f.straw && f.state !== 'down' && dist(f, h) < POWERS.heads.v + f.r) { const l = dist(f, h) || 1; g.wake(f, true); g.drop(f, [((f.x - h.x) / l) * 2.6, 1.7, ((f.z - h.z) / l) * 2.6]); } } if (g.power('twice')) h.second = 0.34; },
     dash: (h) => h.mt > 0.62,
   },
   harvest: simple('harvest', { cast(g, h) { h.harvest = h.harvestSum = HARVEST.time; h.power = h.limit; cast(g, 'harvest', 3.2); } }),
@@ -123,6 +123,7 @@ export function beam(g: Fight, h: Hero) { for (let l = 1; l < UNDER.reach; l += 
 /** the chain caught somebody */
 export function hooked(g: Fight, f: Foe, s: Shot) {
   const h = g.hero, l = dist(f, h) || 1, dx = (f.x - h.x) / l, dz = (f.z - h.z) / l, big = !!f.def.elite || f.straw; g.ev.push({ t: 'hooked', id: f.id, x: f.x, z: f.z, big }); g.strike(f, s.dmg, { ...s.hit!, force: big ? 'light' : 'medium' }, -dx, -dz, 'hook', 0, 0); if (h.has('sethook') && f.alive) { f.open = W('sethook'); f.openBy = V('sethook'); }
+  if (g.power('bigger')) for (const o of g.foes) if (o !== f && o.alive && !o.def.elite && !o.straw && o.state !== 'down' && dist(o, f) < POWERS.bigger.v + o.r) { g.order = 0; g.ev.push({ t: 'hooked', id: o.id, x: o.x, z: o.z, big: false }); g.strike(o, s.dmg * 0.5, { ...s.hit!, force: 'medium' }, -dx, -dz, 'hook', 0, 0); if (o.alive) { if (o.state !== 'stagger') g.stagger(o); o.tow = 0.55; } }
   if (big) { if (h.dead || (h.move && h.move !== 'hook')) return; h.goalId = f.id; g.start('reel', null); return; } if (f.alive) { if (f.state !== 'stagger') g.stagger(f); f.tow = 0.55; }
 }
 export function mark(g: Fight, f: Foe) { const h = g.hero; h.mark = f.id; h.markT = TROPHY.time; h.markHp = f.hp / f.max; g.ev.push({ t: 'marked', id: f.id }); }

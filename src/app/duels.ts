@@ -1,6 +1,6 @@
 /** The way to an officer and back: who comes along, the duel itself, and what comes after it. The pages are ui/lineup.ts, ui/duel.ts and ui/after.ts, the pictures under them app/bout.ts, the rules sim/duel.ts. */
-import { ARM_DUEL, SKILL_DUEL, THREE, type OfficerId, type ReeveMove, type Skill } from '../content/duel';
-import { FATAL, DUEL_TEXT as T, OFFICER, SKILL_LINE, skillName } from '../content/text/duel';
+import { ARM_DUEL, SKILL_DUEL, THREE, type OfficerId, type Skill } from '../content/duel';
+import { FATAL, DUEL_TEXT as T, OFFICER, skillLine, skillName } from '../content/text/duel';
 import { MATE_NAME, ROLE_TEXT } from '../content/text/mates';
 import { TOWN_TEXT } from '../content/text/town';
 import { TEXT } from '../content/text';
@@ -18,8 +18,14 @@ import { TRICK_SIGN } from '../ui/knacks';
 import { face } from '../ui/party';
 import { LineUp, type Person, type Who } from '../ui/lineup';
 import { glyph } from '../ui/signs';
-import { Bout } from './bout';
+import { AcreBout } from './acrebout';
+import { StandBout } from './standbout';
+import type { Bout } from './bout';
+import type { Show } from './show';
 import type { Game } from './game';
+
+/** the picture of a duel, by officer */
+export const bout = (w: Show, d: Duel): Bout => (d.him.id === 'huntmaster' ? new StandBout(w, d) : new AcreBout(w, d)).open();
 
 export class Duels {
   readonly line = new LineUp(); readonly after = new After(); private id: OfficerId = 'reeve'; private told = false; private home: { land: LandId; stand: [number, number, number]; clock: number } = { land: 'kingsacre', stand: [0, 0, 0], clock: 12 }; private rows: Partial<Record<Who, 0 | 1>> = {}; private wait = 0; /** how far the picture is pushed up, out from under the cards */ private lift = 0;
@@ -38,11 +44,11 @@ export class Duels {
   /** your face, as you look right now, for the cards */
   private async me() { const g = this.g; g.ring.you = { pic: await g.mugshot(), name: g.who.name || TEXT.classes[g.who.cls].name, cls: g.who.cls }; }
   /** everybody takes their place, and he hasn't noticed yet */
-  private async build(quick = false) { const g = this.g, f = g.fight; g.bout?.end(); await g.show.band.ready(); const d = new Duel(f, { rows: this.rows, seed: Math.floor(Math.random() * 1e6), auto: g.set.auto, quick, wait: !quick }); for (const q of d.us) this.rows[q.who as Who] = q.row; g.bout = new Bout(g.show, d); f.ev.length = 0; }
-  private page() { const g = this.g, d = g.bout!.d, O = OFFICER[this.id], him = d.boss; this.lift = 0.19; this.line.open(this.told ? T.retell : O.land, { name: O.name, mug: g.ring.mug(him), lvl: d.lvl, intro: this.told ? T.retellNote : O.intro, weak: d.him.weak, work: FIELDWORK.map((w) => { const on = d.before[w], X = TOWN_TEXT.journal.work.short[w]; return [X[on ? 1 : 0], on]; }), note: this.told && g.fight.story.beaten[this.id]?.told === g.fight.day ? T.retold : undefined }, this.people(), { row: (w) => this.row(w), bring: (w, on) => void this.bring(w, on), change: (w) => this.change(w), start: () => this.start(), away: () => this.leave() }); }
+  private async build(quick = false) { const g = this.g, f = g.fight; g.bout?.end(); await g.show.band.ready(); const d = new Duel(f, { officer: this.id, rows: this.rows, seed: Math.floor(Math.random() * 1e6), auto: g.set.auto, quick, wait: !quick }); for (const q of d.us) this.rows[q.who as Who] = q.row; g.bout = bout(g.show, d); f.ev.length = 0; }
+  private page() { const g = this.g, d = g.bout!.d, O = OFFICER[this.id], him = d.boss; this.lift = 0.19; this.line.open(this.told ? T.retell : O.land, { name: O.name, mug: g.ring.mug(him), lvl: d.lvl, intro: this.told ? T.retellNote : O.intro, weak: d.him.weak, work: FIELDWORK[this.id].map((w) => { const on = d.before[w], X = TOWN_TEXT.journal.work.short[w]; return [X[on ? 1 : 0], on]; }), note: this.told && g.fight.story.beaten[this.id]?.told === g.fight.day ? T.retold : undefined }, this.people(), { row: (w) => this.row(w), bring: (w, on) => void this.bring(w, on), change: (w) => this.change(w), start: () => this.start(), away: () => this.leave() }); }
   private people(): Person[] {
     const g = this.g, f = g.fight, d = g.bout!.d, you = d.us[0]!, far = (q: Fighter) => { const A = ARM_DUEL[q.arm!]; return !!(A.far || A.long); }, pic = (s: Skill, mine: boolean) => { const e = h('div', 'pic3'); if (mine) { const u = h('u'); u.setAttribute('style', tile(f.hero.cls, s as TileName)); e.append(u); } else e.append(glyph(TRICK_SIGN[s as keyof typeof TRICK_SIGN] ?? 'star')); return e; };
-    const three = (L: readonly Skill[], mine: boolean, q?: Fighter) => L.map((s) => ({ pic: pic(s, mine), name: skillName(s), cost: SKILL_DUEL[s].spend ? T.all : T.cost(q ? d.cost(q, s) : SKILL_DUEL[s].cost), text: SKILL_LINE[s] })), w = f.gear.worn.weapon;
+    const three = (L: readonly Skill[], mine: boolean, q?: Fighter) => L.map((s) => ({ pic: pic(s, mine), name: skillName(s), cost: SKILL_DUEL[s].spend ? T.all : T.cost(q ? d.cost(q, s) : SKILL_DUEL[s].cost), text: skillLine(s, this.id) })), w = f.gear.worn.weapon;
     return [{ who: 'you', name: g.ring.you.name, mug: g.ring.mug(you), kind: w ? kindOfText(w) : '', lvl: f.grow.lvl, row: you.row, here: true, far: far(you), skills: three(you.skills, true, you), news: f.grow.points },
       ...f.company.met.map((m): Person => { const q = d.us.find((o) => o.who === m.who); return { who: m.who, name: MATE_NAME[m.who], mug: face(m.who), kind: ROLE_TEXT[m.as.id][1], lvl: f.grow.lvl, row: q?.row ?? 0, here: !!q, far: !!q && far(q), skills: three(THREE[m.who], false, q), news: m.points(f.grow.lvl) }; })];
   }
@@ -70,17 +76,17 @@ export class Duels {
   // ------------------------------------------------------------------ and after
   private end() {
     const g = this.g, b = g.bout!, d = b.d, sum = (f: (q: Fighter) => number) => d.us.reduce((s, q) => s + f(q), 0), time = `${Math.floor(d.time / 60)}:${String(Math.floor(d.time % 60)).padStart(2, '0')}`, n = (x: number) => Math.round(x).toLocaleString('en-GB'), hard = d.best && d.by(d.best.id), pressed: [string, string][] = d.auto ? [] : [[T.perfects, n(sum((q) => q.tally.perfect))], [T.parries, n(sum((q) => q.tally.parried))]], R: [string, string][] = [[T.time, time], [T.dealt, n(sum((q) => q.tally.dealt))], ...(d.best && hard ? [[T.best, `${n(d.best.dmg)}, ${g.ring.name(hard)}`] as [string, string]] : []), [T.taken, n(sum((q) => q.tally.taken))], ...pressed];
-    if (!d.won) { const why = (d.fatal?.move ?? 'reap') as ReeveMove; g.ring.stop(); g.snd.piece('duellost', 0.9); this.after.lost({ mug: g.ring.mug(d.boss), name: OFFICER[this.id].name, left: Math.max(1, Math.round((d.boss.b.hp / d.boss.b.max) * 100)), move: OFFICER[this.id].moves[why]?.[0] ?? '', why: FATAL[why] ?? '', results: R }, { again: () => this.again(), change: () => this.rethink(), leave: () => this.leave() }); return; }
+    if (!d.won) { const why = d.fatal?.move ?? Object.keys(d.him.moves)[0]!; g.ring.stop(); g.snd.piece('duellost', 0.9); this.after.lost({ mug: g.ring.mug(d.boss), name: OFFICER[this.id].name, left: Math.max(1, Math.round((d.boss.b.hp / d.boss.b.max) * 100)), move: OFFICER[this.id].moves[why]?.[0] ?? '', why: (FATAL as Record<string, string>)[why] ?? '', results: R }, { again: () => this.again(), change: () => this.rethink(), leave: () => this.leave() }); return; }
     const f = g.fight, w = f.grow, was = w.lvl, from = w.xp / w.need, first = !f.story.beaten[this.id], got = f.won(this.id, d.lvl, this.told), good = (q: Fighter) => q.tally.dealt + q.tally.healed * 1.4 + q.tally.taken * 0.35, top = d.us.reduce((a, q) => (good(q) > good(a) ? q : a)); g.store(); this.news = f.ev.filter((e) => e.t === 'quest' || e.t === 'paid'); f.ev.length = 0;
-    const party = d.us.map((q): Hero3 => ({ name: g.ring.name(q), mug: g.ring.mug(q), lvl: w.lvl, from, to: w.lvl > was || w.xp ? w.xp / w.need : from, up: w.lvl - was, xp: got.xp ? TOWN_TEXT.quest.xp(got.xp) : '', line: `${T.dealt} ${n(q.tally.dealt)}`, most: d.us.length > 1 && q === top })), piece = h('i', 'piece3');
-    const treasure = [...(first ? [{ pic: piece, name: T.piece, big: T.pieceNote }] : []), ...got.items.map((i) => ({ pic: cell(i, 'div'), name: nameOf(i), tone: TONE[i.rare], ...(i.rare === 4 ? { big: ITEMS.rarity[4] } : {}) })), ...(got.coins ? [{ pic: h('div', 'coin3', icon('coins')), name: TOWN_TEXT.quest.coins(got.coins) }] : [])], free = w.points;
-    g.ring.stop(); g.snd.piece('duelwon', 1); this.after.won({ party, results: R, treasure, kills: [g.ring.mug(d.boss), ...Array.from({ length: Math.min(9, d.felled) }, () => g.ring.reaper())], points: free > 0 ? T.learn(free) : '', none: got.paid ? '' : T.nothing }, () => this.leave());
+    const party = d.us.map((q): Hero3 => ({ name: g.ring.name(q), mug: g.ring.mug(q), lvl: w.lvl, from, to: w.lvl > was || w.xp ? w.xp / w.need : from, up: w.lvl - was, xp: got.xp ? TOWN_TEXT.quest.xp(got.xp) : '', line: `${T.dealt} ${n(q.tally.dealt)}`, most: d.us.length > 1 && q === top })), piece = h('i', `piece3 ${this.id}`);
+    const coins = got.coins ? [{ pic: h('div', 'coin3', icon('coins')), name: TOWN_TEXT.quest.coins(got.coins) }] : [], treasure = [...(first ? [{ pic: piece, name: T.piece, big: OFFICER[this.id].piece }, ...coins] : []), ...got.items.map((i) => ({ pic: cell(i, 'div'), name: nameOf(i), tone: TONE[i.rare], ...(i.rare === 4 ? { big: ITEMS.rarity[4] } : {}) })), ...(first ? [] : coins)], free = w.points;
+    g.ring.stop(); g.snd.piece('duelwon', 1); this.after.won({ party, results: R, treasure, kills: [g.ring.mug(d.boss), ...Array.from({ length: Math.min(9, d.felled) }, () => g.ring.helper())], points: free > 0 ? T.learn(free) : '', none: got.paid ? '' : T.nothing }, () => this.leave());
   }
   /** what the people who asked you for this will want to hear */ private news: import('../sim/bodies').Ev[] = [];
   /** home, or to wherever you were sitting */
   leave() {
     const g = this.g; if (g.busy) return; const f = g.fight, H = this.home, won = !!g.bout?.d.won; void g.dark(async () => {
-      g.held = true; this.clear(); await g.fetch(H.land); f.comeBack(H.land, H.stand, this.told ? H.clock : H.clock > 5 && H.clock < 19.7 ? 19.7 : H.clock); await g.arrive(); g.menus.open('none'); g.hud.show(true); g.go('play'); f.ev.push(...this.news, ...(won ? [{ t: 'beat' as const, id: this.id, told: this.told }] : [])); this.news = []; g.store(); g.settle();
+      g.held = true; this.clear(); await g.fetch(H.land); f.comeBack(H.land, H.stand, this.told ? H.clock : this.id === 'huntmaster' ? 8.4 : H.clock > 5 && H.clock < 19.7 ? 19.7 : H.clock); await g.arrive(); g.menus.open('none'); g.hud.show(true); g.go('play'); f.ev.push(...this.news, ...(won ? [{ t: 'beat' as const, id: this.id, told: this.told }] : [])); this.news = []; g.store(); g.settle();
     });
   }
   /** nothing of it left on the screen */

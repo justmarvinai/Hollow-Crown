@@ -1,8 +1,9 @@
-/** What only Hob and Maud do with their bodies. Everything else they borrow from the weapon they carry. Times belong to MATE_MOVES in content/mates.ts */
+/** What only the people do who come along with you. Everything else they borrow from the weapon they carry. Times belong to MATE_MOVES in content/mates.ts */
 import type { Calm, MoveSet } from '../../anim/actor';
 import type { ClipDef, FootKey, Key } from '../../anim/clip';
 import type { MateId } from '../mates';
 import type { Left } from './style';
+import { loose } from './arms/bow';
 import { both, rest } from './tools';
 
 type Clips = Record<string, ClipDef>;
@@ -18,7 +19,7 @@ const SAT = -0.865;
 const DROP: ClipDef['steps'] = [[0.05, 0.19, 'L', 0.17, 0.46, 12, 0.06], [0.2, 0.37, 'R', -0.21, 0.42, -18, 0.07]];
 /** a minute of sitting there, one breath after the other */
 export function downed(who: MateId, left: Left): ClipDef {
-  const shaft = left === 'shaft', hob = who === 'hob', arm: Pose = shaft ? { R: [-72, -62, 0.54], B: [-14, 2], Re: 0.1, G: [0, -0.2] } : { R: [-78, -66, 0.56], B: [-30, 0], Re: 0.1 }, L: Pose = left === 'shield' ? { L: [34, 2, 0.5], N: [58, 34, 0], Le: 0.3 } : left === 'bow' ? { L: [84, -52, 0.52], N: [14, 6, 60], Le: 0.12 } : hob ? (left === 'blade' ? { L: [30, -34, 0.46], N: [70, -30, 0], Le: 0.3 } : { L: [22, -36, 0.5], N: [60, -10, 0], Le: 0.25 }) : { L: [2, -36, 0.3], N: [40, -20, 0], Le: 0.12 };
+  if (who === 'perrin') return hidden(left); const shaft = left === 'shaft', hob = who === 'hob', arm: Pose = shaft ? { R: [-72, -62, 0.54], B: [-14, 2], Re: 0.1, G: [0, -0.2] } : { R: [-78, -66, 0.56], B: [-30, 0], Re: 0.1 }, L: Pose = left === 'shield' ? { L: [34, 2, 0.5], N: [58, 34, 0], Le: 0.3 } : left === 'bow' ? { L: [84, -52, 0.52], N: [14, 6, 60], Le: 0.12, G: [0, 0.16] } : hob ? (left === 'blade' ? { L: [30, -34, 0.46], N: [70, -30, 0], Le: 0.3 } : { L: [22, -36, 0.5], N: [60, -10, 0], Le: 0.25 }) : { L: [2, -36, 0.3], N: [40, -20, 0], Le: 0.12 };
   const sat: Pose = { P: [0.02, SAT, -0.16], Pr: hob ? [-16, 4, 0] : [-12, 12, -4], S: hob ? [34, -4, 0] : [30, -10, 8], H: hob ? [16, 0, 0] : [18, 6, 10], ...arm, ...L }, keys: Key[] = [
     at(0.1, { P: [0, -0.16, -0.08], Pr: [-4, 14, 6], S: [22, 10, 9], H: [24, -8, 8], R: [-70, -30, 0.5], B: [-40, 0], Re: 0.2, L: [40, -10, 0.46], N: [70, 20, 0], Le: 0.4, ...(shaft ? { G: [0, -0.2] as [number, number] } : {}) }),
     at(0.3, { P: [-0.02, -0.36, -0.12], Pr: [2, 6, 0], S: [30, 4, 6], H: [26, 0, 0], R: [-60, -56, 0.52], B: [-30, -10], ...(left === 'shield' || left === 'bow' ? L : { L: [30, -44, 0.5] as [number, number, number] }) }), at(0.54, sat, { P: [0.02, SAT - 0.02, -0.16], S: [46, -4, 0], H: [28, 0, 0] })], n = hob ? 3.4 : 3.8;
@@ -28,8 +29,16 @@ export function downed(who: MateId, left: Left): ClipDef {
     : [at(t + n * 0.28, sat, { S: [26, -8, 6], H: [2, 4, 4], P: [0.02, SAT + 0.012, -0.16] }), at(t + n * 0.52, sat, { S: [34, -12, 9], H: [24, 2, 12] }), at(t + n * 0.64, sat, { S: [33, -12, 9], H: [17, -10, 6] }), at(t + n * 0.76, sat, { S: [33, -12, 9], H: [18, 10, 8] })]));
   return { dur: 60, own: [0, 60], steps: DROP, keys: [...keys, at(60, sat)] };
 }
+/** Perrin sits down behind their own knees, pulls the cap over their face, and every few seconds has a look whether that helped */
+function hidden(left: Left): ClipDef {
+  const two = left === 'blade', L: Pose = two ? { L: [30, -34, 0.46], N: [70, -30, 0], Le: 0.3 } : { L: [70, -56, 0.54], N: [8, 4, 60], Le: 0.1, G: [0, 0.16] }, cap: Pose = two ? { R: [-4, 34, 0.36], B: [-60, 60], Re: 0.75 } : { R: [4, 40, 0.34], B: [60, 80], Re: 0.75 }, n = 3.7;
+  const sat: Pose = { P: [0.02, SAT, -0.14], Pr: [-8, 6, 0], S: [44, -4, 0], H: [34, 0, 0], ...cap, ...L }, look = (y: number): Pose => ({ ...sat, S: [34, y * 0.2, 0], H: [-8, y, y * 0.12], R: two ? [-6, 40, 0.4] : [2, 48, 0.38] });
+  const keys: Key[] = [at(0.1, { P: [0, -0.16, -0.08], Pr: [-4, -10, -6], S: [22, -8, -9], H: [24, 8, -8], R: [-70, -30, 0.5], B: [-40, 0], Re: 0.2, L: [40, -10, 0.5], N: [40, 30, 20], Le: 0.4 }), at(0.3, { P: [-0.02, -0.38, -0.12], Pr: [2, -4, 0], S: [32, -4, -4], H: [26, 0, 0], R: [-40, 0, 0.46], B: [-20, 40], Re: 0.5, ...L }), at(0.54, sat, { P: [0.02, SAT - 0.02, -0.14], S: [50, -4, 0], H: [40, 0, 0] })];
+  for (let t = 0.95; t < 59; t += n) keys.push(at(t, sat), at(t + n * 0.42, sat, { S: [46, -4, 0] }), at(t + n * 0.52, look(-24)), at(t + n * 0.64, look(-28)), at(t + n * 0.72, look(26)), at(t + n * 0.83, look(30)), at(t + n * 0.89, sat, { S: [47, -4, 0], H: [38, 0, 0] }));
+  return { dur: 60, own: [0, 60], steps: DROP, keys: [...keys, at(60, sat)] };
+}
 /** one hand on the ground, one on the knee, and a noise */
-export const getup = (who: MateId, left: Left): ClipDef => { const shaft = left === 'shaft', G: Pose = shaft ? { G: [0, -0.2] } : {}; return { dur: 0.8, own: [0, 0.62], steps: [[0.08, 0.25, 'R', -0.2, -0.16, -36, 0.05], [0.4, 0.58, 'L', 0.18, 0.22, 14, 0.05]], keys: [
+export const getup = (who: MateId, left: Left): ClipDef => { const shaft = left === 'shaft', G: Pose = shaft ? { G: [0, -0.2] } : left === 'bow' ? { G: [0, 0.16] } : {}; return { dur: 0.8, own: [0, 0.62], steps: [[0.08, 0.25, 'R', -0.2, -0.16, -36, 0.05], [0.4, 0.58, 'L', 0.18, 0.22, 14, 0.05]], keys: [
   { t: 0, P: [0.02, SAT, -0.16], Pr: [-14, 6, 0], S: [32, -4, 0], H: [10, 0, 0], R: [-76, -64, 0.55], B: [-24, 0], Re: 0.1, ...(left === 'shield' ? { L: [34, 2, 0.5], N: [58, 34, 0] } : left === 'bow' ? { L: [84, -52, 0.52], N: [14, 6, 60] } : { L: [24, -36, 0.46], N: [60, -20, 0] }), Le: 0.2, ...G }, { t: 0.2, P: [-0.03, -0.62, 0.06], Pr: [20, 6, 0], S: [46, -6, 4], H: [-6, 0, 0], R: [-62, -70, 0.56], B: [-24, 4], L: left === 'shield' ? [30, -14, 0.5] : left === 'bow' ? [60, -30, 0.5] : [20, -44, 0.5] }, { t: 0.44, P: [0.03, -0.32, 0.1], Pr: [22, -4, -3], S: [36, 4, -4], H: [-10, 0, 0], R: [-58, -60, 0.54], B: [-20, 20], L: left === 'shield' || left === 'bow' ? [34, -26, 0.5] : [22, -52, 0.52] }, { t: 0.62, P: [0, who === 'hob' ? -0.02 : 0, 0], Pr: [-2, -4, 0], S: [-8, 0, 0], H: [-6, 0, 0], R: [-60, -44, 0.5], B: [-18, 34], ...G }] }; };
 
 // ------------------------------------------------------------------ a hand for somebody
@@ -85,10 +94,30 @@ function maud(left: Left): Clips {
   };
 }
 
+// ------------------------------------------------------------------ Perrin
+function perrin(left: Left, base: Key, far: number): Clips {
+  const two = left === 'blade', R = (k: Pose): Pose => (two ? { B: [-40, 30], ...k } : k), bow: Pose = two ? { L: [44, -30, 0.44], N: [70, 20, 0], Le: 0.3 } : { L: [66, -36, 0.54], N: [-10, 12, 50], Le: 0.12, G: [0, 0.16] }, down: Pose = { P: [0.02, -0.5, 0.1], Pr: [20, 10, 0], S: [40, 8, 0], H: [2, 0, 0], ...bow };
+  return {
+    // on one knee, one breath, and nothing moves until it's gone
+    drawn: two ? { dur: 1.3, steps: [[0.04, 0.18, 'R', -0.2, -0.36, -60, 0.05], [0.5, 0.6, 'L', 0.17, 0.6, 4, 0.08], [0.86, 1.06, 'R', -0.18, 0.04, -40, 0.05]], keys: [
+      { t: 0.24, P: [-0.03, -0.2, -0.16], Pr: [-6, -62, 5], S: [-12, -24, 9], H: [4, 6, -5], R: [-156, 22, 0.5], B: [-160, 60], Re: 0.6, L: [4, 6, 0.7], N: [10, 40, 0], Le: 0.1 }, { t: 0.49, P: [-0.04, -0.23, -0.19], Pr: [-8, -66, 6], S: [-15, -26, 10], H: [4, 8, -6], R: [-160, 24, 0.5], B: [-170, 50], Re: 0.65, L: [2, 8, 0.72], N: [8, 44, 0] }, { t: 0.54, P: [0, -0.16, 0.1], Pr: [6, -20, 2], S: [0, -4, 4], R: [-92, 40, 0.5], B: [-60, 110], Re: 1, L: [44, -16, 0.56], N: [50, 20, 0] },
+      { t: 0.565, P: [0.02, -0.2, 0.22], Pr: [16, 8, 0], S: [20, 14, -5], H: [-8, -2, 0], R: [-10, 18, 0.74], B: [0, 40], Re: 0.4 }, { t: 0.66, P: [0.04, -0.24, 0.22], Pr: [20, 26, -3], S: [30, 26, -8], H: [-14, -16, 0], R: [36, -44, 0.58], B: [40, -40], Re: 0.1, L: [84, -30, 0.48], N: [96, -10, 0], Le: 0.3 }, { t: 0.84, P: [0.02, -0.18, 0.12], S: [22, 10, -4], H: [-10, -8, 0], R: [10, -40, 0.5], B: [30, 0] }, { t: 1.26, ...rest(base) }] }
+      : { ...loose({ dur: 1.3, draw: 0.36, shot: 0.56, back: 1.06, far, upper: false, aim: { P: [0, -0.4, -0.02], Pr: [6, -26, 0], S: [2, -36, 3], H: [6, 2, -12], L: [2, 1, 0.83], N: [-82, 34, 0] }, after: { P: [0, -0.37, -0.05], H: [-2, 4, 0], L: [8, -8, 0.7] } }), steps: [[0.03, 0.18, 'R', -0.2, -0.36, -66, 0.05], [1.02, 1.2, 'R', -0.18, -0.2, -50, 0.05]] },
+    // a knee, a peg, a wire, and away
+    loop: { dur: 1.0, own: [0.02, 0.84], steps: [[0.05, 0.2, 'L', 0.18, 0.42, 12, 0.06], [0.8, 0.95, 'L', 0.17, 0.2, 14, 0.05]], keys: [
+      { t: 0.24, ...down, ...R({ R: [6, -58, 0.64], B: [-20, -50], Re: 0.1 }) }, { t: 0.34, ...down, ...R({ R: [-14, -54, 0.62], B: [-30, -50], Re: 0.12 }), S: [42, 2, 0] }, { t: 0.42, ...down, ...R({ R: [12, -52, 0.6], B: [-10, -50], Re: 0.12 }), S: [40, 12, 0] }, { t: 0.49, ...down, P: [0.02, -0.48, 0.08], ...R({ R: [2, -40, 0.54], B: [-20, -40], Re: 0.2 }), S: [34, 6, 0] }, { t: 0.53, ...down, P: [0.02, -0.53, 0.12], ...R({ R: [2, -62, 0.66], B: [-20, -60], Re: 0.1 }), S: [45, 8, 0], H: [4, 0, 0] },
+      { t: 0.64, ...down, P: [0.02, -0.46, 0.06], H: [-22, -20, 0], ...R({ R: [-10, -50, 0.56], B: [-30, -30], Re: 0.15 }) }, { t: 0.72, ...down, P: [0.02, -0.44, 0.04], S: [34, 8, 0], H: [-20, 22, 0], ...R({ R: [-20, -44, 0.52], B: [-30, -20] }) }, { t: 0.97, ...rest(base) }] },
+    // two fingers and one note
+    pipe: { dur: 0.95, own: [0.02, 0.76], steps: [[0.04, 0.16, 'L', 0.2, 0.3, 14, 0.05]], keys: [
+      { t: 0.16, P: [0, -0.05, -0.04], Pr: [-2, 4, 0], S: [-6, 4, 0], H: [8, 0, 0], ...R({ R: [24, 34, 0.31], B: [70, 40], Re: 0.6 }), ...bow }, { t: 0.3, P: [0, 0.01, -0.09], Pr: [-8, 6, 0], S: [-20, 6, 0], H: [2, 0, 0], ...R({ R: [24, 38, 0.3], B: [70, 40], Re: 0.75 }), ...bow }, { t: 0.37, P: [0, -0.1, 0.05], Pr: [6, 0, 0], S: [10, 0, 0], H: [-16, 0, 0], ...R({ R: [24, 36, 0.3], B: [70, 40], Re: 0.6 }), ...bow }, { t: 0.62, P: [0, -0.12, 0.06], Pr: [8, 0, 0], S: [15, -2, 0], H: [-20, 0, 0], ...R({ R: [24, 37, 0.3], B: [70, 40], Re: 0.6 }), ...bow },
+      { t: 0.74, P: [0, -0.06, 0.02], S: [6, 6, 0], H: [-6, 14, 6], ...R({ R: [-10, 6, 0.42], B: [20, 50], Re: 0.4 }), ...bow }, { t: 0.93, ...rest(base) }] },
+  };
+}
+
 // ------------------------------------------------------------------ habits
 /** what they do when you stop to look at the map. Hob has a knee, Maud has an opinion about the state of her sleeves */
 function habits(who: MateId, left: Left, c: Key): NonNullable<Calm['fidgets']> {
-  const r = rest(c), R: Pose = { R: c.R, B: c.B, Re: c.Re, ...(c.G ? { G: c.G } : {}) };
+  if (who === 'perrin') return perrinHabits(left, c); const r = rest(c), R: Pose = { R: c.R, B: c.B, Re: c.Re, ...(c.G ? { G: c.G } : {}) };
   if (who === 'hob') return {
     knee: { dur: 3.4, keys: [{ t: 0.6, P: [0.05, -0.12, -0.05], Pr: [26, -6, -4], S: [34, -8, -4], H: [4, 0, 0], ...(left === 'blade' ? {} : { L: [6, -66, 0.6], N: [40, -40, 0], Le: 0.1 }) }, { t: 1.0, P: [0.05, -0.14, -0.05], S: [37, -6, -4], H: [8, 2, 0] }, { t: 1.4, P: [0.05, -0.12, -0.05], S: [34, -9, -4], H: [4, -2, 0] }, { t: 1.8, P: [0.05, -0.14, -0.05], Pr: [26, -6, -4], S: [37, -6, -4], H: [8, 0, 0], ...(left === 'blade' ? {} : { L: [6, -66, 0.6], N: [40, -40, 0] }) }, { t: 2.5, P: [0, 0, 0], Pr: [-5, 0, 0], S: [-12, 0, 0], H: [-10, 0, 0] }, { t: 3.4, ...r }] },
     // is that somebody he owes money to?
@@ -100,8 +129,18 @@ function habits(who: MateId, left: Left, c: Key): NonNullable<Calm['fidgets']> {
     count: { dur: 3, keys: [{ t: 0.5, S: [2, 14, 0], H: [0, 18, 0], L: [40, -6, 0.52], N: [80, 20, 0], Le: 0.2, ...R }, { t: 0.75, L: [30, -10, 0.58], H: [6, 14, 0] }, { t: 1.05, L: [18, -4, 0.52], H: [0, 0, 0], S: [2, 4, 0] }, { t: 1.3, L: [8, -10, 0.58], H: [6, -4, 0] }, { t: 1.6, L: [-4, -4, 0.5], H: [0, -18, 0], S: [2, -8, 0] }, { t: 1.85, L: [-12, -10, 0.56], H: [6, -20, 0] }, { t: 2.3, H: [10, 0, 0], S: [2, 0, 0], L: [40, -40, 0.5], N: [84, -20, 0] }, { t: 3, ...r }] } };
 }
 
+/** a bird that stopped singing, and something that was in one of these pockets this morning */
+function perrinHabits(left: Left, c: Key): NonNullable<Calm['fidgets']> {
+  const r = rest(c), two = left === 'blade', L: Pose = { L: c.L, N: c.N, Le: c.Le, ...(c.G ? { G: c.G } : {}) };
+  return {
+    // everything stops. The hand goes up and lifts the flap off the ear
+    hark: { dur: 3.8, keys: [{ t: 0.16, P: [0, -0.05, 0], S: [6, -16, 0], H: [2, -40, 0], ...L }, { t: 0.5, P: [0, -0.07, 0], S: [8, -18, -3], H: [4, -44, -10], ...(two ? {} : { R: [-34, 44, 0.36], B: [-60, 80], Re: 0.6 }), ...L }, { t: 1.9, P: [0, -0.075, 0], S: [9, -19, -3], H: [5, -47, -12], ...(two ? {} : { R: [-34, 45, 0.36], B: [-60, 80], Re: 0.6 }), ...L }, { t: 2.2, P: [0, -0.06, 0], S: [6, 6, 2], H: [2, 24, 6], ...(two ? {} : { R: [-40, 38, 0.38], B: [-60, 80], Re: 0.55 }), ...L }, { t: 2.8, S: [6, 8, 2], H: [3, 27, 7], ...L }, { t: 3.2, P: [0, 0, 0], S: [-2, 0, 0], H: [6, 0, 0], ...L }, { t: 3.8, ...r }] },
+    // left, right, inside, and it was in the first one
+    pockets: { dur: 3.6, keys: [{ t: 0.35, S: [8, -10, 0], H: [26, -14, 0], P: [0, -0.02, 0], ...(two ? {} : { R: [-60, -62, 0.5], B: [-10, -60], Re: 0.12 }), ...L }, { t: 0.55, ...(two ? {} : { R: [-54, -66, 0.54] }), ...L }, { t: 0.75, ...(two ? {} : { R: [-60, -62, 0.5] }), ...L }, { t: 1.1, S: [10, 12, 0], H: [28, 16, 0], ...(two ? {} : { R: [30, -52, 0.5], B: [50, -40], Re: 0.2 }), ...L }, { t: 1.3, ...(two ? {} : { R: [32, -56, 0.54] }), ...L }, { t: 1.6, S: [4, 2, 0], H: [22, 4, 0], ...(two ? {} : { R: [26, -14, 0.32], B: [60, 0], Re: 0.35 }), ...L }, { t: 1.95, S: [4, 2, 0], H: [6, 10, -8], ...L }, { t: 2.3, S: [8, -10, 0], H: [26, -14, 0], ...(two ? {} : { R: [-60, -64, 0.52], B: [-10, -60], Re: 0.12 }), ...L }, { t: 2.7, S: [2, -4, 0], H: [14, -6, 0], ...(two ? {} : { R: [-26, -14, 0.44], B: [20, 40], Re: 0.2 }), ...L }, { t: 3.6, ...r }] } };
+}
+
 /** somebody's whole set: the weapon's moves, their own on top, and what they do with nothing to do */
-export function mateSet(who: MateId, set: MoveSet, left: Left, gd?: number): MoveSet {
-  const own: Clips = { ...(who === 'hob' ? hob(left, set.base) : maud(left)), lift: lift(1.1, 0.86, left, gd), downed: downed(who, left), getup: getup(who, left) }, c = set.calm!;
+export function mateSet(who: MateId, set: MoveSet, left: Left, gd?: number, /** how far back the string goes with this bow */ far = 0.67): MoveSet {
+  const own: Clips = { ...(who === 'hob' ? hob(left, set.base) : who === 'maud' ? maud(left) : perrin(left, set.base, far)), lift: lift(1.1, 0.86, left, gd), downed: downed(who, left), getup: getup(who, left) }, c = set.calm!;
   return { ...set, clips: { ...set.clips, ...own }, calm: { ...c, fidgets: habits(who, left, c.base) }, gait: who === 'hob' ? { ...set.gait, limp: 1 } : set.gait };
 }

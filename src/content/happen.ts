@@ -25,6 +25,7 @@ export const RUN_CHANCE = 0.75;
 export const ROAM: Partial<Record<LandId, { lvl: number; who: { id: string; kind: FoeKind; habits: Habit[] }[]; ways: [number, number][][] }>> = {
   kingsacre: { lvl: 4, who: [{ id: 'nan', kind: 'harvester', habits: ['quick'] }, { id: 'ebbe', kind: 'levy', habits: ['stubborn'] }, { id: 'tilde', kind: 'harvester', habits: ['bees'] }, { id: 'corporal', kind: 'levy', habits: ['loud'] }], ways: [[[-14, -4], [-10, 6], [-20, 12]], [[14, -8], [22, -14], [16, -22]], [[-24, -16], [-14, -26], [-6, -20]], [[14, 34], [26, 36], [20, 28]]] },
   upper: { lvl: 6, who: [{ id: 'piet', kind: 'sackman', habits: ['quick'] }, { id: 'griet', kind: 'harvester', habits: ['bees', 'quick'] }, { id: 'sergeant', kind: 'levy', habits: ['loud', 'stubborn'] }, { id: 'magpie', kind: 'scarecrow', habits: ['quick', 'loud'] }], ways: [[[-12, 12], [-20, 14], [-14, 4]], [[8, -16], [16, -20], [10, -26]], [[-16, -16], [-10, -30], [-20, -22]], [[14, 38], [24, 42], [30, 44]]] },
+  wood: { lvl: 10, who: [{ id: 'clapper', kind: 'beater', habits: ['loud', 'quick'] }, { id: 'kersten', kind: 'poacher', habits: ['quick'] }, { id: 'widow', kind: 'poacher', habits: ['stubborn'] }, { id: 'treiber', kind: 'beater', habits: ['stubborn', 'loud'] }], ways: [[[22, 7], [14, 6], [6, 9]], [[0, 14], [-1, 24], [4, 30]], [[-22, 6], [-34, 5], [-40, 4]], [[2, -12], [4, -22], [6, -28]]] },
 };
 /** fields where nobody with a name has been seen before you know your way about */
 export const ROAM_FROM = 3;

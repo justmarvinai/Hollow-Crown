@@ -1,4 +1,4 @@
-/** Turn-based duels in numbers: weapons, abilities, what gear means there, and the Reeve. How it plays is in sim/duel.ts and sim/reeve.ts, the words are in text/duel.ts */
+/** Turn-based duels in numbers: weapons, abilities, what gear means there, and the officers. How it plays is in sim/duel.ts, sim/reeve.ts and sim/huntmaster.ts, the words are in text/duel.ts */
 import type { AbilityId } from './abilities';
 import type { ArmId } from './arms';
 import type { PowerId, TraitId } from './items';
@@ -13,12 +13,12 @@ export type Skill = AbilityId | Trick;
 /** the pool everybody shares; what one hundred of power is worth in health; seconds. */
 export const DUEL = {
   resolve: { most: 10, first: 3 }, unit: 0.88,
-  /** how heavy things are on the timeline. 100 = an ordinary turn */ weight: { strike: 100, guard: 62, flask: 74, row: 42, help: 90, hollow: 70 },
+  /** how heavy things are on the timeline. 100 = an ordinary turn */ weight: { strike: 100, guard: 62, flask: 74, row: 42, help: 90, hollow: 70, /** taking the mark off somebody, blowing the horn */ mark: 46, horn: 64 },
   /** share that gets through */ guard: 0.5, back: { taken: 0.75, dealt: 0.72 }, broken: 1.35, /** what somebody gets back when they are helped up, and what is left of that each time after */ up: 0.4, again: 0.7, crit: 1.5,
   /** a press counts this many seconds before (-) and after the blow. perfect and good are what it is worth */
   press: { shown: 0.66, good: 0.13, perfect: 0.06, late: 0.045, ours: [0.1, 0.2], held: 0.26, half: 0.5, parry: 0.1, sign: 0.75, /** somebody presses for you */ auto: [0.09, 0.7] },
   parry: { power: 45, push: 8 }, /** what a blow takes off the break bar for each hundred of power */ brk: { bar: 100, weak: 22, other: 5 },
-  /** everybody's speed */ speed: { warden: 97, cantor: 100, reaver: 107, harrier: 105 } as Record<Cls, number>, mates: { hob: [98, 94], maud: [96, 92] } as Record<MateId, [number, number]>,
+  /** everybody's speed */ speed: { warden: 97, cantor: 100, reaver: 107, harrier: 105 } as Record<Cls, number>, mates: { hob: [98, 94], maud: [96, 92], perrin: [104, 101] } as Record<MateId, [number, number]>,
   /** companions compared with you: damage dealt, damage that reaches them, for each kind of job */ /** the same for you: what a class deals and takes on top of its gear */ hero: { warden: [1.1, 0.85], cantor: [1.24, 0.8], reaver: [1.12, 1], harrier: [0.84, 1.12] } as Record<Cls, [number, number]>, mate: { damage: [0.95, 0.85], tank: [0.52, 0.68], support: [0.48, 0.95] } as const,
   /** a tenth of your health in the flask's place: how many swallows there are */ flasks: 2,
 } as const;
@@ -56,15 +56,17 @@ export const SKILL_DUEL: Record<Skill, SkillDuel> = {
   chop: { cost: 3, at: 'foe', kind: 'slash', power: [145], n: 2, v: 0.25 }, holler: { cost: 2, at: 'self', n: 2, v: 0.25, weight: 70 }, crossed: { cost: 2, at: 'us', v: 0.32, weight: 65 },
   // ---- Maud
   tend: { cost: 3, at: 'friend', v: 0.38, w: 0.12 }, slap: { cost: 3, at: 'foe', kind: 'blunt', power: [90], push: 22 }, apron: { cost: 3, at: 'us', n: 2, v: 0.25 },
+  // ---- Perrin
+  drawn: { cost: 3, at: 'foe', kind: 'pierce', power: [165], push: 10, weight: 112 }, loop: { cost: 2, at: 'us', kind: 'blunt', power: [], v: 55, w: 26, weight: 66 }, pipe: { cost: 2, at: 'all', v: 0.3, push: 8, weight: 66 },
 };
 /** the moves only they have. All three always count in a duel, whichever job they have now; those of the job cost one less */
-export const THREE: Record<MateId, [Trick, Trick, Trick]> = { hob: ['chop', 'holler', 'crossed'], maud: ['tend', 'slap', 'apron'] };
+export const THREE: Record<MateId, [Trick, Trick, Trick]> = { hob: ['chop', 'holler', 'crossed'], maud: ['tend', 'slap', 'apron'], perrin: ['drawn', 'loop', 'pipe'] };
 
 /** everything that can be on somebody for a while. own = counts down when they have had a turn, his = when he has, one = until it is used */
 export const EFFECTS = {
   guard: ['own', 1], wall: ['own', 1], dare: ['one', 1], oath: ['his', 1], last: ['his', 1], blood: ['own', 1], feint: ['one', 1], sure: ['one', 1], round: ['one', 1], vow: ['his', 1], harvest: ['own', 1], quiver: ['own', 1], dodge: ['one', 1], cross: ['own', 1], tied: ['one', 0], flower: ['one', 0],
-  banner: ['his', 1], apron: ['his', 1], choir: ['his', 1], gate: ['one', 1], straw: ['one', 1], wire: ['one', 1],
-  trophy: ['his', 0], rain: ['his', 0], lime: ['his', 0], open: ['his', 0], nail: ['his', 0], hawk: ['his', 0], jar: ['one', 0], drowsy: ['one', 0], weak: ['one', 0],
+  banner: ['his', 1], apron: ['his', 1], choir: ['his', 1], gate: ['one', 1], straw: ['one', 1], wire: ['one', 1], loop: ['one', 1],
+  trophy: ['his', 0], rain: ['his', 0], lime: ['his', 0], open: ['his', 0], nail: ['his', 0], hawk: ['his', 0], jar: ['one', 0], drowsy: ['one', 0], weak: ['one', 0], seat: ['one', 1],
 } as const satisfies Record<string, readonly ['own' | 'his' | 'one', 0 | 1]>;
 export type Effect = keyof typeof EFFECTS;
 
@@ -77,6 +79,7 @@ export const POWER_DUEL: Record<PowerId, Gifts> = {
   banked: { less: 0.12 }, undertow: { more: ['pull', 0.5] }, twice: { more: ['headsman', 0.25] }, redder: { more: ['blood', 0.5] }, tenor: { push: 6 }, longer: { hit: 0.12 }, boy: { brk: 0.25 }, closing: { low: 0.3 }, manners: { guard: 0.3 }, forty: { art: 0.15 },
   rabbits: { crit: 12 }, after: { parry: 1 }, nobody: { quick: 0.08 }, timber: { low: 0.35 }, straight: { hit: 0.12 }, birds: { crit: 12 }, mile: { back: 0.2 }, pocketful: { hit: 0.12 }, posts: { push: 6 }, thumb: { crit: 14 }, april: { more: ['weather', 0.5] }, dog: { quick: 0.08 },
   bees: { all: 0.06 }, cooper: { start: 2 }, third: { quick: 0.06 }, stile: { less: 0.08 }, notyet: { save: 1 },
+  room: { less: 0.1 }, bigger: { more: ['hook', 0.5] }, away: { quick: 0.08 }, lead: { hit: 0.12 }, harp: { more: ['wire', 0.6] }, heads: { more: ['headsman', 0.25] }, minutes: { cheap: 'lullaby' }, tiptoe: { open: 0.8 }, petals: { parry: 0.8 },
 };
 export const TRAIT_DUEL: Record<TraitId, Gifts> = {
   opener: { open: 0.5 }, finisher: { low: 0.2 }, steady: { less: 0.08 }, clear: { quick: 0.05 }, padded: { guard: 0.2 }, mending: { own: 0.03 }, busy: { start: 1 }, grip: { art: 0.1 }, rooted: { less: 0.08 }, stride: { quick: 0.05 }, spring: { parry: 0.6 }, slip: { less: 0.06 }, dregs: { flask: 0.3 }, crumbs: { start: 1 },
@@ -84,12 +87,15 @@ export const TRAIT_DUEL: Record<TraitId, Gifts> = {
 export const KNACK_DUEL: Record<string, Gifts> = {
   wide: { more: ['chop', 0.2] }, minds: { hit: 0.12 }, another: { cheap: 'chop' }, chorus: { crit: 12 }, louder: { more: ['holler', 0.3] }, grudge: { parry: 0.8 }, swallow: { own: 0.04 }, cart: { cheap: 'crossed' }, pockets: { start: 1 }, knees: { save: 1 }, debts: { low: 0.25 }, mule: { less: 0.1 },
   dose: { more: ['tend', 0.3] }, second: { cheap: 'tend' }, salts: { quick: 0.08 }, floor: { rise: 0.35 }, starch: { less: 0.1 }, lights: { more: ['slap', 0.4] }, ward: { more: ['apron', 0.3] }, bell: { cheap: 'slap' }, bottle: { flask: 0.3 }, quick: { quick: 0.06 }, linen: { own: 0.03 }, dregs: { rise: 0.2 },
+  through: { more: ['drawn', 0.2] }, farther: { back: 0.15 }, telling: { brk: 0.2 }, next: { cheap: 'drawn' }, two: { more: ['loop', 0.5] }, barbs: { cheap: 'loop' }, carries: { cheap: 'pipe' }, ash: { save: 1 }, nimble: { less: 0.1 }, skins: { own: 0.03 }, hushed: { start: 1 }, locks: { crit: 12 },
 };
 /** a pane of an ability makes that ability this much stronger; every other pane is worth a little of everything; a keystone makes the abilities of its light cheaper by one */
 export const PANE_DUEL = { up: 0.2, hit: 0.01, less: 0.005 };
 
 // ------------------------------------------------------------------ officers
-export type OfficerId = 'reeve'; export const OFFICER_IDS: OfficerId[] = ['reeve'];
+export type OfficerId = 'reeve' | 'huntmaster'; export const OFFICER_IDS: OfficerId[] = ['reeve', 'huntmaster'];
+/** he is never below this level, however early you come */
+export const OFFICER_LVL: Record<OfficerId, number> = { reeve: 6, huntmaster: 11 };
 /** hits = seconds at which its blows land; dur = how long the picture lasts; on = whom: one of you, the front row, everybody, nobody. step = how far he walks up to them */
 export type BossMove = { on: 'one' | 'row' | 'all' | 'none'; dmg: number[]; hits: number[]; dur: number; /** can't be parried and keeps most of its weight */ sign?: boolean; /** from where he stands */ still?: boolean; weight?: number };
 export type ReeveMove = 'reap' | 'drop' | 'bind' | 'load' | 'thresh' | 'rope' | 'call' | 'wort' | 'twice' | 'last';
@@ -108,5 +114,25 @@ export const REEVE = {
   /** flowers until somebody goes hollow, and what they carry over to him then */ flowers: 3, carry: 2,
   scenes: { enter: 7.4, mow: 3.4, wort: 4.6, fall: 6.2 },
 } as const;
+export type HuntMove = 'shaft' | 'slip' | 'volley' | 'clean' | 'thrust' | 'net' | 'climb' | 'above' | 'sweep' | 'pair' | 'twenty' | 'listen' | 'second';
+/** the Huntmaster picks one of you out, and most of what he does is for that one. mark = he hits whoever he has picked out */
+export const HUNT = {
+  hp: [2150, 2950, 3950, 5050], hard: [0.92, 1.5, 1.72, 1.95], weight: [136, 102, 81, 65], speed: 104, quick: 1.14, at: [0.68, 0.34], weak: [['pierce', 'blunt'], ['slash', 'frost'], ['light', 'pierce']] as [Kind, Kind][],
+  order: [['shaft', 'slip', 'volley', 'clean'], ['thrust', 'net', 'climb', 'above', 'sweep'], ['pair', 'volley', 'shaft', 'twenty']] as HuntMove[][],
+  moves: {
+    shaft: { on: 'one', dmg: [82], hits: [1.02], dur: 1.75, still: true }, slip: { on: 'none', dmg: [], hits: [0.62], dur: 1.9, still: true, weight: 0.7 }, volley: { on: 'all', dmg: [47], hits: [1.6], dur: 2.3, still: true }, clean: { on: 'one', dmg: [150], hits: [1.9], dur: 2.7, still: true, sign: true, weight: 1.15 },
+    thrust: { on: 'one', dmg: [44, 58], hits: [0.62, 1.3], dur: 2.1 }, net: { on: 'one', dmg: [28], hits: [0.96], dur: 1.8, still: true, weight: 0.75 }, climb: { on: 'none', dmg: [], hits: [1.0], dur: 1.9, still: true, weight: 0.7 }, above: { on: 'one', dmg: [172], hits: [1.7], dur: 2.6, still: true, sign: true, weight: 1.1 }, sweep: { on: 'row', dmg: [60], hits: [0.9], dur: 1.8 },
+    pair: { on: 'one', dmg: [50, 58], hits: [1.02, 1.72], dur: 2.5, still: true }, twenty: { on: 'one', dmg: [225], hits: [2.0], dur: 3.0, still: true, sign: true, weight: 1.2 }, listen: { on: 'none', dmg: [], hits: [0.9], dur: 2.0, still: true, weight: 0.8 },
+    /* no turn of his own: for whoever bends down to somebody he has brought down */ second: { on: 'one', dmg: [68], hits: [1.0], dur: 1.5, still: true },
+  } as Record<HuntMove, BossMove>,
+  /** meant for whoever he has picked out. The net goes to one of the others */ mark: new Set<HuntMove>(['shaft', 'clean', 'thrust', 'above', 'pair', 'twenty']),
+  /** guarding is worth this share of what it usually is for the one he has picked out; Resolve for every blow they turn aside in time */ guard: 0.5, dodge: 1,
+  /** what is left of the clean shot when he has to turn to somebody else */ turned: 0.5,
+  /** how many he counts each time, and how often he has to be confused before he loses it */ count: 5, lose: 3,
+  /** hounds by how many you are, their health, what one bite does */ hounds: [1, 2, 2, 3], hound: 92, bite: 25, houndWeight: 165,
+  /** what a sword or an axe does to somebody up in a tree, what falling out of it takes off the bar */ high: 0.4, fall: 26,
+  /** abilities that need him within arm's length */ short: new Set<Skill>(['rush', 'cut', 'headsman', 'chop', 'slap']),
+  scenes: { enter: 7.6, foot: 3.6, count: 5.0, fall: 7.2 },
+} as const;
 /** what the officers leave behind */
-export const PRIZE = { reeve: { xp: 620, coins: 90, again: { xp: 140, coins: 25, epic: 0.35 } } };
+export const PRIZE: Record<OfficerId, { xp: number; coins: number; again: { xp: number; coins: number; epic: number } }> = { reeve: { xp: 620, coins: 90, again: { xp: 140, coins: 25, epic: 0.35 } }, huntmaster: { xp: 980, coins: 130, again: { xp: 210, coins: 35, epic: 0.35 } } };

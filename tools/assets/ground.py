@@ -1,7 +1,7 @@
 """Ground materials. Real 3D litter is scattered on a wrapping tile and photographed from above,
 so colour, relief and shade all belong to the same grass, pebbles and straw.
 
-Run: python ground.py <tile> <out dir> [size]     tiles: turf, path, soil
+Run: python ground.py <tile> <out dir> [size]     tiles: turf, path, soil, litter
 Writes <tile>_c.avif (albedo, A = height) and <tile>_n.avif (normal xy, ambient light, roughness).
 """
 import sys, os
@@ -148,6 +148,19 @@ def soil():
         p = U(k); n = len(p); j = rng.uniform(.75, 1.15, (n, 1)); H.add(*blades(rng, p, h(p) + rng.uniform(.002, .02, n), rng.uniform(*L, n), rng.uniform(*W, n), rng.uniform(.93, 1.02, n), hexc(c0) * j, hexc(c1) * j, seg=3, droop=.1, flat=1), .75)
     p = U(5200); p = p[x0(p) < .3]; n = len(p); H.add(*blades(rng, p, h(p), rng.uniform(.05, .11, n), rng.uniform(.0018, .0026, n), rng.uniform(0, .25, n), hexc('9c7c40') * np.ones((n, 1)), hexc('cbab62') * np.ones((n, 1)), droop=.1), .75)   # stubble
     return H, .14
+
+
+def litter():
+    """the floor of a beech and oak wood: last year's leaves, twigs, mast, cushions of moss"""
+    rng = np.random.default_rng(14); a, b, c, fine = periodic(1024, 2, 15, 3), periodic(1024, 6, 16), periodic(1024, 3, 17, 5, 1.5), periodic(1024, 50, 18, 3, .9); h = lambda p: samp(a, p) * .03 + samp(b, p) * .02 + samp(fine, p) * .006
+    H = terrain(h, lambda p: (hexc('4a3626') * (1 - samp(c, p)[..., None]) + hexc('6d5238') * samp(c, p)[..., None]) * (.6 + .6 * samp(fine, p))[..., None], 900); U = lambda k: rng.uniform(0, TILE, (k, 2)); cols = np.array([hexc(x) for x in ('8a5a34', 'a8713f', '7a4b2e', 'b98a50', '6b4630', 'c79c62', '94683c')])
+    for k, r, lift in ((2700, (.030, .050), .004), (2700, (.028, .046), .013), (1500, (.026, .042), .022)):                  # leaves, three layers of them
+        p = U(k); n = len(p); t = np.linspace(0, 2 * np.pi, 10, endpoint=False); rad = (.62 + .38 * np.abs(np.cos(t))) * (1 + .06 * np.cos(t * 5)); R = rng.uniform(*r, n); an = rng.uniform(0, 6.28, n); nn = norm(np.column_stack([rng.normal(0, .34, (n, 2)), np.ones(n)])); X = np.column_stack([np.cos(an), np.sin(an), 0 * an]); X = norm(X - nn * (X * nn).sum(1)[:, None]); Y = np.cross(nn, X); curl = rng.uniform(-.35, .5, n)
+        ring = np.stack([np.cos(t) * rad, np.sin(t) * rad * .62], 1); vs = np.concatenate([[[0, 0]], ring]); V = (vs[None, :, :1] * X[:, None] + vs[None, :, 1:] * Y[:, None] + (curl[:, None] * (vs[None, :, 1] ** 2 * 1.6 + .25 * vs[None, :, 0] ** 2))[..., None] * nn[:, None]) * R[:, None, None] + np.column_stack([p, h(p) + lift])[:, None]; f = np.array([[0, i + 1, (i + 1) % 10 + 1] for i in range(10)])
+        C = np.repeat(cols[rng.integers(0, len(cols), n)][:, None] * rng.uniform(.72, 1.2, (n, 1, 1)), 11, 1); C[:, 0] *= .72; H.add(V, f, C, .82)
+    k = 420; p = U(k); H.add(*blades(rng, p, h(p) + .022, rng.uniform(.05, .20, k), rng.uniform(.0016, .0035, k), np.ones(k), hexc('4d3a2a') * np.ones((k, 1)), hexc('6e573f') * np.ones((k, 1)), seg=4, droop=0, flat=1), .9)             # twigs
+    m = U(52000); m = m[samp(b, m) > .56]; n = len(m); j = rng.uniform(.7, 1.25, (n, 1)); H.add(*blades(rng, m, h(m) + .014 + .03 * np.clip(samp(b, m) - .56, 0, 1), rng.uniform(.014, .030, n), rng.uniform(.002, .0036, n), rng.uniform(.0, .6, n), hexc('3c5a1c') * j, hexc('8fa83c') * j, seg=2, droop=.5), .9)   # moss
+    q = U(2400); q = q[samp(a, q) > .5]; n = len(q); H.add(*blades(rng, q, h(q) + .01, rng.uniform(.04, .09, n), rng.uniform(.0014, .0026, n), rng.uniform(.2, .8, n), hexc('4d6a2a') * np.ones((n, 1)), hexc('87a044') * np.ones((n, 1))), .7); return H, .11
 
 
 # ---------- photograph ----------

@@ -1,12 +1,12 @@
 """Pictures of what you gather, cook and work with: small still lifes put together from the parts of wild.py and lit like icons.py.
 
 python goods.py [name …] [out=folder]     renders each one and puts the sheet together: assets/ui/goods.avif
-The order is the order in src/ui/icons.ts: twenty-two materials, nine dishes, four tools, a paper and a straw doll. Keep a folder that has all of them.
+The order is the order in src/ui/icons.ts: twenty-seven materials, twelve dishes, four tools, a paper and a straw doll. Keep a folder that has all of them.
 """
 import os, sys
 from wild import *
-MATS = ['iron', 'copper', 'silver', 'star', 'peridot', 'sapphire', 'amethyst', 'amber', 'ash', 'oak', 'yew', 'thorn', 'sorrel', 'garlic', 'borage', 'saffron', 'gudgeon', 'perch', 'tench', 'eel', 'pike', 'miller']
-DISH = ['gudgeons', 'broth', 'perch_', 'crust', 'tench_', 'jelly', 'smoked', 'stuffed', 'supper']; TOOLS = ['pick', 'axe', 'sickle', 'rod']; NAMES = MATS + DISH + TOOLS + ['paper', 'doll']; CELL, COLS = 176, 8
+MATS = ['iron', 'copper', 'silver', 'star', 'peridot', 'sapphire', 'amethyst', 'amber', 'ash', 'oak', 'yew', 'thorn', 'sorrel', 'garlic', 'borage', 'saffron', 'gudgeon', 'perch', 'tench', 'eel', 'pike', 'miller', 'cep', 'trout', 'venison', 'boarhide', 'deerhide']
+DISH = ['gudgeons', 'broth', 'perch_', 'crust', 'tench_', 'jelly', 'trout_', 'stew', 'smoked', 'roast', 'stuffed', 'supper']; TOOLS = ['pick', 'axe', 'sickle', 'rod']; NAMES = MATS + DISH + TOOLS + ['paper', 'doll']; CELL, COLS = 176, 8
 WOODC = dict(ash=('b5ad98', 'f0dfb2'), oak=('6a5a44', 'cfa264'), yew=('8a4a34', 'e08a54'), thorn=('3c3238', 'c08a72')); GEMC = dict(peridot='4fb81c', sapphire='1746d8', amethyst='8420d0', amber='f07c00')
 up = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1)
 def tinted(g, c, k=1.): return {**g, 'c': g['c'] * hexc(c) * k}
@@ -44,6 +44,33 @@ def catch(k):
     """held out sideways, nose up to the left"""
     g = fish(k); q = ry(g, -np.pi / 2 - .22); return lay(q, -.44), 0, 6
 
+def haunch(col, mat=(0, .42, 0)):
+    """a leg of venison lying on its side, tied with string, the bone to the right"""
+    d = lambda p: smin(smin(ell(p - A(-.13, .0, 0), (.215, .150, .125)), ell(p - A(.06, -.012, 0), (.185, .088, .080)), .07), seg(p, A(.10, -.01, 0), A(.285, .012, 0), .036, .032), .06); g = [sculpt(d, (-.38, -.18, -.15), (.34, .18, .15), .011, col, mat, .6)]
+    g += [tube([A(.25, .012, 0), A(.36, .022, 0), A(.415, .026, 0)], [.020, .017, .022], 9, hexc('f3e6c8'), (0, .4, 0)), bead((.425, .046, 0), .030, hexc('f3e6c8'), (0, .4, 0)), bead((.428, .010, 0), .028, hexc('f3e6c8'), (0, .4, 0))]
+    for x, ry_, rz in ((-.22, .134, .112), (-.12, .154, .129), (-.02, .138, .114), (.07, .102, .090)): g.append(tube([A(x + .012 * np.sin(a * 2), np.cos(a) * ry_, np.sin(a) * rz) for a in np.linspace(0, 6.29, 25)], [.0065] * 25, 5, hexc('e8d3a0'), (0, .8, 0)))
+    return join(g)
+def raw(p, n): fat = np.clip((p[:, 1] - .03 - .05 * fbm(p * A(7, 7, 7), 2)) * 22, 0, 1)[:, None]; return (hexc('a8352a') * (.72 + .55 * fbm(p * A(9, 34, 34), 3))[:, None]) * (1 - fat) + hexc('f1dcb4') * (.86 + .2 * fbm(p * 20, 2))[:, None] * fat
+def done_(p, n): return (hexc('b0642a') * (.55 + .9 * fbm(p * 13, 3))[:, None]) * (1 - .42 * (np.abs(np.sin((p[:, 0] + p[:, 1]) * 48)) > .95) - .42 * (np.abs(np.sin((p[:, 0] - p[:, 1]) * 48)) > .95))[:, None]
+def hide(k):
+    rg = np.random.default_rng(3)
+    if k == 'boarhide':
+        R, L = .135, .25; th = lambda p: np.arctan2(p[:, 1], p[:, 2]); q = lambda p: np.hypot(p[:, 1], p[:, 2]); coil = lambda p: np.abs(((q(p) - .030 * th(p) / 6.283 + .004) / .030) % 1 - .5); fur = lambda p: hexc('4a382c') * (.55 + .9 * fbm(p * A(8, 26, 26), 3))[:, None]
+        g = [sculpt(lambda p: smax(q(p) - R - .004 * np.sin(th(p) * 5), np.abs(p[:, 0]) - L + .016 * (np.abs(p[:, 0]) > L - .03) * (coil(p) > .34), .02), (-L - .02, -R - .02, -R - .02), (L + .02, R + .02, R + .02), .0085, lambda p, n: np.where(((np.abs(n[:, 0]) > .6) & (np.abs(p[:, 0]) > L - .04))[:, None], np.where((coil(p) > .34)[:, None], hexc('57402e'), hexc('e2bd8c')), fur(p)), (0, .85, 0), .7)]
+        for i in range(1500):
+            a = rg.uniform(-.7, 3.4); x = rg.uniform(-L + .01, L - .01); back = np.exp(-((a - 1.75) / .30) ** 2); o = A(0, np.sin(a), np.cos(a)); s = A(rg.normal() * .25, 0, 0) + o * (.55 + .8 * back) + A(0, np.cos(a), -np.sin(a)) * .75; l = rg.uniform(.024, .040) + .045 * back; b = A(x, 0, 0) + o * (R - .004); c = hexc('8a6a4c' if rg.random() < .22 + .3 * back else '3c2d24') * rg.uniform(.7, 1.25); g.append(tube([b, b + s * l], [.0044, .0008], 3, c, (0, .7, 0)))
+        for x in (-.13, .13): g.append(tube([A(x + .006 * np.sin(a * 3), np.sin(a) * (R + .012), np.cos(a) * (R + .012)) for a in np.linspace(0, 6.29, 30)], [.011] * 30, 6, hexc('c99a58'), (0, .8, 0))); g += [bead((x, R * .75, R * .82), .021, hexc('c99a58'), (0, .8, 0)), tube([A(x, R * .74, R * .86), A(x + .03, R * .4, R * 1.10), A(x + .02, R * .05, R * 1.12)], [.009, .008, .007], 5, hexc('c99a58'), (0, .8, 0))]
+        return lay(ry(join(g), -.52), .16), 0, 20
+    cap = lambda p, a, b, r0, r1: (lambda t: np.hypot(p[:, 0] - a[0] - (b[0] - a[0]) * t, p[:, 1] - a[1] - (b[1] - a[1]) * t) - r0 - (r1 - r0) * t)(np.clip(((p[:, 0] - a[0]) * (b[0] - a[0]) + (p[:, 1] - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2), 0, 1))
+    def flat_(p):
+        f = np.hypot(p[:, 0] / .19, p[:, 1] / .25) - 1; f = f * .19
+        for s in (-1, 1): f = smin(f, cap(p, (s * .10, .15), (s * .275, .25), .075, .030), .05); f = smin(f, cap(p, (s * .11, -.16), (s * .265, -.29), .080, .030), .05)
+        return smin(smin(f, cap(p, (0, .20), (0, .36), .085, .050), .05), cap(p, (0, -.22), (0, -.345), .045, .018), .04) + .010 * (fbm(p * A(16, 16, 0), 2) - .5)
+    wave = lambda p: .030 * np.sin(p[:, 0] * 11 + 1) * np.sin(p[:, 1] * 8) + .55 * np.maximum(np.hypot(p[:, 0], p[:, 1] * .8) - .16, 0) ** 1.5; D = [(rg.uniform(-.15, .15), rg.uniform(-.22, .22)) for _ in range(60)]; D = [d for i, d in enumerate(D) if abs(d[0]) > .03 and all(np.hypot(d[0] - e[0], d[1] - e[1]) > .040 for e in D[:i])]
+    def col(p, n):
+        e = np.clip(-flat_(p) / .10, 0, 1)[:, None]; c = hexc('e4bd86') * (1 - e) + hexc('b0672f') * e; c = c * (1 - .38 * np.exp(-(p[:, 0] / .026) ** 2) * (np.abs(p[:, 1]) < .33))[:, None] * (.72 + .5 * fbm(p * A(60, 14, 0), 3))[:, None]; spot = np.min([np.hypot(p[:, 0] - x, (p[:, 1] - y) * .8) for x, y in D], 0); c = np.where((spot < .0125)[:, None], hexc('fbeccb'), c); return np.where((np.abs(n[:, 2]) < .5)[:, None], hexc('f0d6a8'), c)
+    return lay(ry(sculpt(lambda p: np.maximum(flat_(p), np.abs(p[:, 2] - wave(p)) - .011) * .8, (-.34, -.38, -.05), (.34, .43, .20), .0085, col, (0, .8, 0), .7), .25), -.22), 0, 4
+
 def plate(r=.30, c='d9dde4', mat=(.75, .30, 0), rim=None):
     d = lambda p: np.hypot(p[:, 0], p[:, 2]); f = lambda p: np.abs(p[:, 1] - .030 * up(r * .62, r, d(p)) ** 1.3 - .012) - .009; return sculpt(lambda p: np.maximum(f(p), d(p) - r), (-r - .02, -.02, -r - .02), (r + .02, .07, r + .02), .011, lambda p, n: np.where(((d(p) > r * .93) if rim else np.zeros(len(p), bool))[:, None], hexc(rim or c), hexc(c)) * (.86 + .24 * fbm(p * 9, 2))[:, None], mat, .5)
 def pool(r, c, y=.022, wob=.12, seed=0, mat=(0, .22, 0)): return sculpt(lambda p: ell(p - A(0, y, 0), (r * 1., .016, r)) + wob * r * (fbm(p * 9 + seed, 2) - .5), (-r * 1.2, y - .03, -r * 1.2), (r * 1.2, y + .03, r * 1.2), .010, lambda p, n: hexc(c) * (.80 + .4 * fbm(p * 24, 2))[:, None], mat, .5)
@@ -68,6 +95,16 @@ def dish(k):
         d = lambda p: np.hypot(p[:, 0], p[:, 2]); th = lambda p: np.arctan2(p[:, 0], p[:, 2]); f = lambda p: np.maximum(d(p) - (.205 - .10 * up(.0, .20, p[:, 1]) ** 2.2) - .014 * np.cos(th(p) * 10) * (1 - up(.10, .2, p[:, 1])), np.maximum(-p[:, 1] + .02, p[:, 1] - .20)); g = [plate(.31), sculpt(lambda p: smax(f(p), p[:, 1] - .19, .05), (-.24, .0, -.24), (.24, .21, .24), .011, lambda p, n: hexc('b8b04a') * (.62 + .55 * up(.0, .2, p[:, 1]) + .25 * fbm(p * 7, 2))[:, None], (0, .06, .10), .6)]
         for i in range(7): a = i * .9 - 2.2; q = A(np.sin(a) * .185, .085 + .035 * (i % 2), np.cos(a) * .185); o = norm(A(np.sin(a), .25, np.cos(a))); F = Frame(q - o * .012, q + o * .010); g += [sculpt(lambda p: np.maximum(np.hypot(p[:, 0], p[:, 2]) - .036, np.abs(p[:, 1] - .011) - .011), (-.045, -.01, -.045), (.045, .035, .045), .007, lambda p, n: np.where((np.hypot(p[:, 0], p[:, 2]) > .027)[:, None], hexc('3f4632'), np.where((np.hypot(p[:, 0], p[:, 2]) < .007)[:, None], hexc('a89a78'), hexc('efe6c8'))), (0, .2, 0), .7, F)]
         [g.extend(star5(x, y, z, .034)) for x, y, z in ((0, .205, .0), (-.06, .197, .05), (.06, .197, .035))]; g += leafs([(-.24, .08, 2.6), (.22, .12, .8)], '6f8f5c', .06, .10); el = 26
+    elif k == 'trout_':
+        from lodge import cep; g = [plate(.33, 'e9e4d6', (0, .30, 0), '4f8a4a'), pool(.21, 'c98f3a', .030, .20, 6), flat('trout', 1.22, (0, .090, -.02), .60, 'c07a30', .34)] + leafs([(-.22, .05, 2.4), (.20, .10, .8), (.02, .20, 1.9)], l=.11, w=.06)
+        for x, z, a, s in ((-.12, .15, .4, .62), (.10, .17, 2.1, .55), (-.02, .215, 3.4, .44)): g.append(xf(dict((q, v) for q, v in cep().items()), (x, .035, z), a, s))
+    elif k == 'stew':
+        d = lambda p: np.hypot(p[:, 0], p[:, 2]); w = lambda p: .20 + .10 * np.sin(np.clip(p[:, 1] / .19, 0, 1) * 2.4); g = [sculpt(lambda p: np.maximum(np.maximum(d(p) - w(p), -np.maximum(d(p) - w(p) + .026, .02 - p[:, 1])) * .8, np.maximum(-p[:, 1], p[:, 1] - .185)), (-.33, -.01, -.33), (.33, .20, .33), .012, lambda p, n: np.where((np.abs(p[:, 1] - .125) < .016)[:, None], hexc('e2c48a'), hexc('a24a2c')) * (.74 + .45 * fbm(p * 12, 3))[:, None], (0, .34, 0), .5), pool(.268, '8a4a22', .150, .06, 2, (0, .16, 0))]
+        g += [xf(block((.075, .055, .065), hexc(c), (0, .35, 0), .018, .006, 2, i), (x, .160, z), a) for i, (x, z, a, c) in enumerate(((-.12, .06, .4, '6e3420'), (.05, .13, 1.2, '7a3c24'), (.14, -.02, .2, '6e3420'), (-.04, -.12, 2., '84452a'), (-.17, -.08, 1., '743a22'), (.10, -.15, .7, '6e3420')))]
+        for x, z, a in ((-.02, .03, .3), (.17, .10, 1.9), (-.15, .16, 2.6), (.03, -.05, 4.)): g += [xf(sculpt(lambda p: np.maximum(np.minimum(np.hypot(p[:, 0] / 1.3, p[:, 2] - .012) - .034, np.maximum(np.abs(p[:, 0]) - .017, np.abs(p[:, 2] + .035) - .038)), np.abs(p[:, 1]) - .007), (-.06, -.012, -.08), (.06, .012, .06), .006, lambda p, n: np.where((p[:, 2] > .010)[:, None], hexc('b47a44'), hexc('f3e3bd')), (0, .4, 0), .7), (x, .176, z), a)]
+        g += leafs([(-.08, .10, .9), (.11, .05, 2.4), (-.12, -.02, 3.6)], '4f9440', .045, .10, .172, .014); g += [bead((x, .160, z), .021, hexc('e2902c'), (0, .3, 0)) for x, z in ((.0, .19), (-.20, .02), (.20, .05), (.02, -.19))]; el = 40
+    elif k == 'roast':
+        g = [xf(block((.92, .045, .44), hexc('9a6a3c'), (0, .7, 0), .014, .003, 3), (.03, 0, 0)), xf(haunch(done_, (0, .30, 0)), (0, .145, 0))] + leafs([(-.36, .12, 1.3), (-.20, .16, .8), (.12, .15, 1.6), (.27, .12, 1.)], '6f8f5c', .07, .12, .035); [g.extend(star5(x, .045, z, .040)) for x, z in ((-.30, .16), (-.06, .18), (.20, .17), (.36, .14))]; el = 30
     elif k == 'smoked':
         g = [xf(block((.66, .040, .34), hexc('9a6a3c'), (0, .7, 0), .012, .003, 3), (0, 0, 0))]; e = fried(fish('eel'), .82, 'a8541c'); v = e['v'] * A(1.35, 1.5, 1); z = v[:, 2]; bits = np.floor((z + .52) / .172); keep = np.array([len(set(bits[t])) == 1 for t in e['f']]); v[:, 2] += (bits - 2.5) * .020; v[:, 0] += .012 * np.where(bits % 2 == 0, 1, -1); e = {**e, 'v': v, 'f': e['f'][keep]}; g.append(ry(xf(e, (0, 0, 0), 0, .60), np.pi / 2 + .12, (0, .058, .0)))
         for i in range(1, 6): zz = -.52 + i * .172 + (i - 3) * .020; a = np.pi / 2 + .12; p = A(np.sin(a) * zz * .60, .058, np.cos(a) * zz * .60); o = A(np.sin(a), 0, np.cos(a)); [g.append(sculpt(lambda p: np.maximum(np.hypot(p[:, 0], p[:, 2]) - .036, np.abs(p[:, 1]) - .004), (-.045, -.012, -.045), (.045, .012, .045), .007, hexc('f0d9b0'), (0, .4, 0), .7, Frame(p + o * sd * .006, p + o * (sd * .006 + .01)))) for sd in (-1, 1)]
@@ -87,6 +124,9 @@ def scene(k):
     if k in WOODC: return wood(k)
     if k in ('sorrel', 'garlic', 'borage', 'saffron'): return herb(k)
     if k in FISH: return catch(k)
+    if k == 'cep': from lodge import cep; return cep(), 24, 16
+    if k == 'venison': return lay(ry(haunch(raw), .18), .34), 0, 8
+    if k.endswith('hide'): return hide(k)
     if k in DISH: return dish(k)
     if k in TOOLS: return tool(k)
     return (paper(), 18, 58) if k == 'paper' else (dolly(), 20, 6)

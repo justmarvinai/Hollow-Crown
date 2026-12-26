@@ -1,7 +1,7 @@
 /** Who you are: class, build, face, hair and colours. Shared by character creation, saves and rendering. */
 export type Cls = 'warden' | 'cantor' | 'reaver' | 'harrier';
 export const CLASSES: Cls[] = ['warden', 'cantor', 'reaver', 'harrier'];
-export type Look = { cls: Cls; name: string; /** 0 = his body, 1 = her body. Both share one skeleton and wear the same things */ body: number; build: number; tall: number; face: number; hair: number; beard: number; skin: number; hue: number; cloth: number; helm: boolean; /** your colour on everything you wear, not only on your own class's set */ dye?: boolean; /** somebody who comes along: they keep their own hat, whatever helmet they have on */ mate?: 'hob' | 'maud'; /** and their own clothes too, until you hand them something better */ own?: boolean };
+export type Look = { cls: Cls; name: string; /** 0 = his body, 1 = her body. Both share one skeleton and wear the same things */ body: number; build: number; tall: number; face: number; hair: number; beard: number; skin: number; hue: number; cloth: number; helm: boolean; /** your colour on everything you wear, not only on your own class's set */ dye?: boolean; /** somebody who comes along: they keep their own hat, whatever helmet they have on */ mate?: 'hob' | 'maud' | 'perrin'; /** and their own clothes too, until you hand them something better */ own?: boolean };
 
 export const BUILDS = [-0.007, 0, 0.008];                          // padding in metres: lean, even, broad
 export const TALL = [0.95, 1, 1.05];

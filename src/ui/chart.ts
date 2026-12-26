@@ -20,7 +20,7 @@ const room = (l: Land) => l.inside && !l.deep;
 const REST_AT = RESTS.map((r) => { const L = LANDS[r.land], g = room(L) && LANDS[L.gates[0]!.to].gates.find((q) => q.to === r.land); return g ? { id: r.id, land: L.gates[0]!.to, x: g.x, z: g.z } : { id: r.id, land: r.land, x: r.x, z: r.z }; });
 const read = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!;
 const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-export type Pin = 'you' | 'rest' | 'folk' | 'elite' | 'quiet' | 'mark' | 'chest' | 'new' | 'back' | 'way' | 'board' | 'smith' | 'trade' | 'inn'; export const PIN: Record<Pin, number> = { you: 0, rest: 1, folk: 2, elite: 3, quiet: 4, mark: 5, chest: 6, new: 7, back: 8, way: 9, board: 10, smith: 11, trade: 12, inn: 13 }; export const PINS = Object.keys(PIN).length;
+export type Pin = 'you' | 'rest' | 'folk' | 'elite' | 'quiet' | 'mark' | 'chest' | 'new' | 'back' | 'way' | 'board' | 'smith' | 'trade' | 'inn' | 'wagon' | 'trail'; export const PIN: Record<Pin, number> = { you: 0, rest: 1, folk: 2, elite: 3, quiet: 4, mark: 5, chest: 6, new: 7, back: 8, way: 9, board: 10, smith: 11, trade: 12, inn: 13, wagon: 14, trail: 15 }; export const PINS = Object.keys(PIN).length;
 export function pin(c: CanvasRenderingContext2D, p: Pin, x: number, y: number, s: number, turn = 0) { const i = picture('pins'); c.save(); c.translate(x, y); if (turn) c.rotate(turn); c.drawImage(i, PIN[p] * 88, 0, 88, 88, -s / 2, -s / 2, s, s); c.restore(); }
 
 /** a cut golden stone with a number, the same as on the list of quests. Cut once, then only stamped: soft shadows are dear, and the map is drawn all the time */
@@ -78,6 +78,7 @@ export class Chart {
     // chests you have walked past and not opened today (all of them once Jost has been told), and the things worth going back for
     for (const b of L.chests) if (!G.spoils.opened.has(b.id) && (sure || S.cells.has(S.cell(b.x, b.z)))) pin(c, 'chest', ...at(b.x, b.z), s * 0.86);
     for (const w of FOLK_IDS) { const p = G.story.spot(w); if (p?.land !== L.id || !S.known(p.x, p.z)) continue; const g = G.story.sign(w), k: Pin | null = g ?? (w === 'harm' && G.story.done.has('hammer') ? 'smith' : w === 'gerrit' ? 'trade' : null); if (k) pin(c, k, ...at(p.x, p.z), s * (g ? 1 : 0.86)); }
+    /* the wagon can be heard from far away. Where a trail begins is only known once Button lives by the fire, and from then on it moves along with what you have read */ if (here) { const w = G.happen.wagon, n = G.hunt.nook, T = G.hunt.trail; if (w && w.state !== 'taken') pin(c, 'wagon', ...at(w.x, w.z), s); if (T && T.land === L.id && (T.at > 0 || G.story.done.has('button'))) { const p = n ?? { x: T.lair[0], z: T.lair[1] }; pin(c, 'trail', ...at(p.x, p.z), s); } }
     if (here) for (const d of G.spoils.lying) if (d.item && d.item.rare >= 3) { const [x, y] = at(d.x, d.z), r = s * (d.item.rare === 4 ? 0.34 : 0.26); c.beginPath(); c.moveTo(x, y - r * 1.25); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r, y); c.closePath(); c.lineWidth = r * 0.5; c.strokeStyle = '#0a1428'; c.stroke(); c.fillStyle = TONE[d.item.rare]; c.fill(); }
   }
   /** ore, herbs, trees and water you have the tool for, as long as there is something left today */

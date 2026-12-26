@@ -15,7 +15,7 @@ import { glyph, type Sign } from './signs';
 export type TownOn = { fight: () => Fight; sound: (n: string, v?: number, r?: number) => void; close: () => void; /** money or progress changed: write it down */ changed: () => void };
 const N = T.notices, place = (p: string) => TEXT.place[p as PlaceId][0], kind = (k: string) => N.kind[k]![0];
 /** [headline, a line from the clerk, what to do] */
-export const jobText = (j: Job): [string, string, string] => [...(j.k === 'kind' ? N.kind[j.kind]! : j.k === 'chests' ? N.chests : j.k === 'elite' ? N.elite : N.pack(place(j.place))), N.what(j, place, kind)] as [string, string, string];
+export const jobText = (j: Job): [string, string, string] => [...(j.k === 'kind' ? N.kind[j.kind]! : j.k === 'chests' ? N.chests : j.k === 'elite' ? N.elite : [place(j.place), N.packs[j.id] ?? N.pack(place(j.place))[1]]), N.what(j, place, kind)] as [string, string, string];
 export const jobSign = (j: Job): Sign => (j.k === 'chests' ? 'chain' : j.k === 'elite' ? 'skull' : j.k === 'pack' ? 'gate' : j.kind === 'harvester' ? 'ear' : j.kind === 'birdscarer' ? 'target' : 'shield');
 /** a filled bar with a number under it */
 export const gauge = (n: number, most: number, line = N.left(n, most)) => { const e = h('div', 'tally', h('div', 'xpb', h('i')), h('span', '', line)); (e.querySelector('i') as HTMLElement).style.width = `${(n / most) * 100}%`; return e; };

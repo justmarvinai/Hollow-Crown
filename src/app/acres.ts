@@ -2,7 +2,7 @@
 import { SACK, STONE } from '../content/moves';
 import { height, land } from '../sim/field';
 import type { Ev } from '../sim/fight';
-import type { Lamp } from '../sim/land';
+import type { Lamp, Shut } from '../sim/land';
 import { BARN, MILL } from '../sim/lands/upper';
 import { clamp, damp, hyp, lerp, ss, TAU, wrap } from '../sim/math';
 import { qmul, qx, qy, qz, rot, type Q, type V } from '../anim/v3';
@@ -22,7 +22,7 @@ type Lying = { t: number; roll: number; a: number; said: number };
 export class Acres {
   private sails = 0; private mill = -1; private door = 0; private pole = 0; private grille = 0; private wheel = 0; private fire = -1; private stop: (() => void) | void = undefined; private light: Lamp | null = null; private stones = new Map<number, Lying>(); private axle = 0; private cries = 3; private bare = false;
   constructor(private w: Show) {}
-  reset() { const D = this.w.g.story.deeds; this.mill = D.has('mill') ? 99 : -1; this.door = D.has('mill') ? 1 : 0; this.pole = D.has('gate') ? 1 : 0; this.grille = D.has('wheel') ? 1 : 0; this.fire = -1; this.stop?.(); this.stop = undefined; this.dim(); this.stones.clear(); this.axle = 0; this.cries = 3; this.bare = false; }
+  reset() { const D = this.w.g.story.deeds; this.mill = D.has('mill') ? 99 : -1; this.door = D.has('mill') ? 1 : 0; const pole = land.shuts?.find((q) => q.k === 'pole'); this.pole = pole && D.has(pole.by) ? 1 : 0; this.grille = D.has('wheel') ? 1 : 0; this.fire = -1; this.stop?.(); this.stop = undefined; this.dim(); this.stones.clear(); this.axle = 0; this.cries = 3; this.bare = false; }
   private dim() { if (this.light && land.lamps) { const i = land.lamps.indexOf(this.light); if (i >= 0) land.lamps.splice(i, 1); } this.light = null; }
   private near(x: number, z: number, r = 34) { return hyp(x - this.w.heroP[0], z - this.w.heroP[2] + 3) < r; }
   private snd(n: string, x: number, z: number, v = 0.8, r = 1, vary = 0.05, reach?: number) { return this.w.snd.play(n, { x, z, v, r, vary, ...(reach ? { reach } : {}) }); }
@@ -54,7 +54,7 @@ export class Acres {
 
   // ------------------------------------------------------------------ every frame
   frame(dt: number, k: number) {
-    const w = this.w, L = w.st.world.loose, D = w.g.story.deeds; if (land.id === 'kingsacre') this.cart(dt); if (L.full && land.id === 'kingsacre') this.toll(dt, D.has('gate')); if (L.full && land.id === 'cross') for (const v of w.g.folk) if (v.doing === 'knead' && this.near(v.x, v.z)) L.put('dough', v.x + Math.sin(v.home) * 0.66, height(v.x, v.z), v.z + Math.cos(v.home) * 0.66, v.home); if (!L.fields || (land.id !== 'upper' && land.id !== 'vault')) return;
+    const w = this.w, L = w.st.world.loose, D = w.g.story.deeds; if (land.id === 'kingsacre') this.cart(dt); if (L.full) { const s = land.shuts?.find((q) => q.k === 'pole'); if (s) this.toll(dt, s, D.has(s.by)); } if (L.full && land.id === 'cross') for (const v of w.g.folk) if (v.doing === 'knead' && this.near(v.x, v.z)) L.put('dough', v.x + Math.sin(v.home) * 0.66, height(v.x, v.z), v.z + Math.cos(v.home) * 0.66, v.home); if (!L.fields || (land.id !== 'upper' && land.id !== 'vault')) return;
     this.rolling(k, dt); this.flour(dt); if (land.id === 'vault') { this.cellar(dt, D); return; } this.pask(dt); this.barn(dt, D.has('barn')); this.wagon(dt, k); this.hiding(dt);
   }
   /** Hob's cart. On the title it is the old one that came with the houses; as soon as you play it is the one you arrived on, with a wheel less until somebody has found a new axle */
@@ -63,7 +63,7 @@ export class Acres {
     if (D.deeds.has('cart') && !D.deeds.has('mule0')) { const x = roadX(22.6) + 0.5, z = 22.6; if (this.near(x, z)) { L.put('oldhat', x, height(x, z) + 0.03, z, 0.9, 0.08, 0.05); w.st.marks.press(x, z, 0.4, 0.9); } }
   }
   /** a pole across the road, and the man who had the key for it is not here any more */
-  private toll(dt: number, up: boolean) { const s = land.shuts?.find((q) => q.k === 'pole'); if (!s || !this.near(s.x, s.z)) return; const L = this.w.st.world.loose; this.pole = damp(this.pole, up ? 1 : 0, 1.5, dt); const x = s.x - 2.35, y = height(x, s.z), sway = Math.sin(this.w.time * 1.1) * 0.006; L.put('pole_posts', x, y, s.z, s.ry); L.hold('pole', [x, y + 1.02, s.z], qmul(qy(s.ry), qz(1.27 * this.pole + sway)), 1); }
+  private toll(dt: number, s: Shut, up: boolean) { if (!this.near(s.x, s.z)) return; const L = this.w.st.world.loose; this.pole = damp(this.pole, up ? 1 : 0, 1.5, dt); const x = s.x - 2.35 * Math.cos(s.ry), z = s.z + 2.35 * Math.sin(s.ry), y = height(x, z), sway = Math.sin(this.w.time * 1.1) * 0.006; L.put('pole_posts', x, y, z, s.ry); L.hold('pole', [x, y + 1.02, z], qmul(qy(s.ry), qz(1.27 * this.pole + sway)), 1); }
 
   /** Pask's Mill: the sails always turn a little, and faster once somebody mills again */
   private pask(dt: number) {

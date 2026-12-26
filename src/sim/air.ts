@@ -8,8 +8,9 @@ import { KITS } from './kits';
 import { pinned } from './harrier';
 import { hooked } from './skills';
 import { hyp, clamp, wrap } from './math';
+import { sting } from './beasts';
 import { harder } from './fight';
-import { heal, wound } from './mate';
+import { arrowed, heal, wound } from './mate';
 import { V, W } from './panes';
 import { ROLE } from '../content/arms';
 
@@ -54,15 +55,17 @@ export function blade(g: Fight, a: number, dmg: number, reach: number, back: boo
 /** hurts everybody around a point at once */
 export function blast(g: Fight, what: BlastKind, x: number, z: number, r: number, hit: Hit, but?: Foe, m: string = what) { g.ev.push({ t: 'blast', what, x, z, r }); g.order = 0; for (const f of g.foes) if (f.alive && f !== but && f.state !== 'work') { const dx = f.x - x, dz = f.z - z, l = hyp(dx, dz); if (l < r + f.r) g.strike(f, hit.dmg, hit, l > 0.05 ? dx / l : 0, l > 0.05 ? dz / l : 1, m, hit.knock, 0, { x, z }); } }
 
+/** what the others shoot, stones excepted */
+const FOEAIR = new Set(['shaft', 'pitch', 'net']);
 export function stepShots(g: Fight, dt: number) {
   const h = g.hero; if (!g.shots.length) return; for (const s of g.shots.slice()) {
     s.t += dt; if (s.hang && s.t >= s.life && s.left > 1) { if (s.t < s.life + s.hang) { if (Math.floor(s.t / 0.22) !== Math.floor((s.t - dt) / 0.22)) s.hits.clear(); struck(g, s, 0, 0); continue; } s.hang = 0; }
-    if (s.kind === 'bright' || (s.kind === 'stone' && s.mine)) { const f = g.foes.find((q) => q.id === s.aim && q.alive); if (f) { const v = hyp(s.vx, s.vz), a = Math.atan2(f.x - s.x, f.z - s.z); s.vx = Math.sin(a) * v; s.vz = Math.cos(a) * v; } }
+    if (s.kind === 'bright' || ((s.kind === 'stone' || FOEAIR.has(s.kind)) && s.mine)) { const f = g.foes.find((q) => q.id === s.aim && q.alive); if (f) { const v = hyp(s.vx, s.vz), a = Math.atan2(f.x - s.x, f.z - s.z); s.vx = Math.sin(a) * v; s.vz = Math.cos(a) * v; } }
     if (s.home) { const f = g.foes.find((q) => q.id === s.aim && q.alive); if (f) { const v = hyp(s.vx, s.vz), a = Math.atan2(s.vx, s.vz), b = a + clamp(wrap(Math.atan2(f.x - s.x, f.z - s.z) - a), -(3 + s.t * 22) * dt, (3 + s.t * 22) * dt); s.vx = Math.sin(b) * v; s.vz = Math.cos(b) * v; } }
     if (s.back) { const l = hyp(h.x - s.x, h.z - s.z) || 1, v = FLENSE.speed * 1.15; s.vx = ((h.x - s.x) / l) * v; s.vz = ((h.z - s.z) / l) * v; if (l < 0.9 || h.dead) { g.shots.splice(g.shots.indexOf(s), 1); g.ev.push({ t: 'back', x: h.x, z: h.z }); continue; } }
     s.x += s.vx * dt; s.z += s.vz * dt; const v = hyp(s.vx, s.vz) || 1; s.flown += v * dt; const dx = s.vx / v, dz = s.vz / v; let over = !s.back && s.t >= s.life; if (s.mine) { over = struck(g, s, dx, dz) || over; if (s.kind !== 'note' && g.wild.shot(s.x, s.z) && !s.pierce) over = true; }
-    if (!s.mine && !h.dead && hyp(h.x - s.x, h.z - s.z) < h.r + 0.2) { const by = g.foes.find((q) => q.id === s.by) ?? null; if (g.hurt(s.dmg, dx, dz, false, by, s)) { g.ev.push({ t: 'crack', x: s.x, z: s.z, dx, dz }); over = true; } }
-    if (!s.mine && !over) for (const m of g.mates) if (m.up && hyp(m.x - s.x, m.z - s.z) < m.r + 0.2) { const by = g.foes.find((q) => q.id === s.by) ?? null; if (wound(g, m, s.dmg * harder('dmg', by?.lvl ?? 1), dx, dz, false, by)) { g.ev.push({ t: 'crack', x: s.x, z: s.z, dx, dz }); over = true; break; } }
+    if (!s.mine && !h.dead && !s.hits.has(h.id) && hyp(h.x - s.x, h.z - s.z) < h.r + (s.wide ?? 0.2)) { const by = g.foes.find((q) => q.id === s.by) ?? null; const was = h.hp; if (g.hurt(s.dmg, dx, dz, false, by, s)) { s.hits.add(h.id); g.ev.push(FOEAIR.has(s.kind) ? { t: 'stuck', kind: s.kind, x: s.x, z: s.z, dx, dz, foe: true } : { t: 'crack', x: s.x, z: s.z, dx, dz }); if (h.hp < was && !h.dead) sting(g, s.kind, h); over = true; } }
+    if (!s.mine && !over) for (const m of g.mates) if (m.up && !s.hits.has(-m.id) && hyp(m.x - s.x, m.z - s.z) < m.r + (s.wide ?? 0.2)) { const by = g.foes.find((q) => q.id === s.by) ?? null; if (wound(g, m, s.dmg * harder('dmg', by?.lvl ?? 1), dx, dz, false, by)) { s.hits.add(-m.id); g.ev.push(FOEAIR.has(s.kind) ? { t: 'stuck', kind: s.kind, x: s.x, z: s.z, dx, dz, foe: true } : { t: 'crack', x: s.x, z: s.z, dx, dz }); if (m.up) sting(g, s.kind, m); over = true; break; } }
     if (!over && !s.back && s.kind !== 'note' && s.kind !== 'bright') { const c = { x: s.x, z: s.z }; if (s.mine ? g.field(c, 0.08) : g.solid(c, 0.08)) { g.ev.push(s.kind === 'stone' ? { t: 'crack', x: s.x, z: s.z, dx, dz } : { t: 'stuck', kind: s.kind, x: s.x, z: s.z, dx, dz, foe: false }); over = true; } } if (!over || s.kind === 'note') for (const b of g.things) if (b.state === 'rest' && s.kind !== 'note' && s.kind !== 'bright' && !s.hits.has(-b.id) && hyp(b.x - s.x, b.z - s.z) < 0.55) { s.hits.add(-b.id); g.kick(b, dx, dz, b.kind === 'hive' ? 1 : 7, s.mine); if (!s.pierce) over = true; }
     if (!over) continue; if (s.kind === 'blade' && s.left > 1) { s.left = 1; s.back = true; s.hits.clear(); continue; } if (s.burst) { const c = s.kind === 'page' || s.kind === 'javelin' ? s.kind : 'rune'; h.sharp = !!s.sure; blast(g, c, s.x, s.z, s.burst, s.hit!, undefined, s.move || undefined); h.sharp = false; if (s.pin) for (const f of g.foes) if (f.alive && f.state !== 'work' && hyp(f.x - s.x, f.z - s.z) < s.burst + f.r) pinned(g, f, s.pin); } g.shots.splice(g.shots.indexOf(s), 1); if (s.kind === 'note' || s.leaves) leave(g, s.x, s.z, s.pitch % 4);
   }
@@ -70,9 +73,10 @@ export function stepShots(g: Fight, dt: number) {
 /** something of the hero's meets people. true = that was the end of it */
 function struck(g: Fight, s: Shot, dx: number, dz: number): boolean {
   const h = g.hero; for (const f of g.foes) if (f.alive && !s.hits.has(f.id) && hyp(f.x - s.x, f.z - s.z) < f.r + (s.wide ?? 0.38)) {
+    if (s.by && s.hit) { const m = g.mates.find((q) => q.id === s.by); if (m) { if (!arrowed(g, m, f, s, dx, dz)) continue; s.hits.add(f.id); g.ev.push({ t: 'stuck', kind: s.kind, x: f.x - dx * 0.3, z: f.z - dz * 0.3, dx, dz, foe: true }); if (s.pierce) continue; return true; } }
     s.hits.add(f.id); g.order = 0; g.last = f; if (!dx && !dz) { const l = hyp(f.x - s.x, f.z - s.z) || 1; g.strike(f, s.dmg * 0.4, { ...s.hit!, knock: -1 }, (f.x - s.x) / l, (f.z - s.z) / l, s.move!, -1, 0, s); continue; }
     if (s.kind === 'note') { g.strike(f, s.dmg, noteHit(s.dmg, 8, 'light', 1), dx, dz, 'note', 1, 0, s); KITS.cantor.dealt(g, h, 'note', 1, s.dmg); s.x = f.x; s.z = f.z; return true; }
-    if (s.kind === 'stone') { g.strike(f, s.dmg, noteHit(s.dmg, 90, 'heavy', 6, 0.05), dx, dz, 'stone', 6, 0, s); g.ev.push({ t: 'crack', x: s.x, z: s.z, dx, dz }); return true; }
+    if (s.kind === 'stone' || FOEAIR.has(s.kind)) { g.strike(f, s.dmg, noteHit(s.dmg, 90, 'heavy', 6, 0.05), dx, dz, 'stone', 6, 0, s); g.ev.push({ t: 'crack', x: s.x, z: s.z, dx, dz }); return true; }
     if (s.kind === 'hook') { hooked(g, f, s); return true; }
     if (s.kind !== 'bright') { g.ev.push({ t: 'stuck', kind: s.kind, x: f.x - dx * 0.3, z: f.z - dz * 0.3, dx, dz, foe: true }); if (s.burst) { s.x = f.x; s.z = f.z; if (h.cls === 'harrier') KITS.harrier.dealt(g, h, s.move!, 1, s.dmg); } else { const F = h.arm.far, on = ROLE[s.move!] ? F : undefined, more = (on ? Math.min(on[2], Math.max(0, s.flown - on[0]) * on[1]) * (h.armId === 'longbow' && g.power('mile') ? POWERS.mile.v : 1) : 0) + (s.move === 'yard' ? Math.min(YARD.most, s.flown * YARD.per) : 0) + (h.has('longsight') ? Math.min(W('longsight'), s.flown * V('longsight')) : 0); h.sharp = !!s.sure; const d = g.strike(f, s.dmg * (1 + more), s.hit!, dx, dz, s.move!, s.hit!.knock, 0.35, s); h.sharp = false; if (s.pin) pinned(g, f, s.pin); KITS[h.cls].dealt(g, h, s.move!, 1, d); } if (s.pierce) { if (s.leaves) { leave(g, f.x, f.z, s.pitch % 4); s.leaves = false; } continue; }
       if (h.armId === 'bows' && s.kind === 'bolt' && s.hits.size < 2 && g.power('birds')) { let o: Foe | null = null, bd = POWERS.birds.v; for (const q of g.foes) if (q.alive && !s.hits.has(q.id) && q.state !== 'work') { const l = hyp(q.x - f.x, q.z - f.z); if (l < bd) { bd = l; o = q; } } if (o) { const v = hyp(s.vx, s.vz); s.x = f.x; s.z = f.z; s.vx = ((o.x - f.x) / (bd || 1)) * v; s.vz = ((o.z - f.z) / (bd || 1)) * v; s.t = 0; s.life = (POWERS.birds.v + 1) / v; return false; } }

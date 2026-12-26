@@ -13,8 +13,9 @@ export type KnacksOn = { fight: () => Fight; sound: (n: string, v?: number, r?: 
 const SIGN: Record<string, Sign> = {
   wide: 'ripple', minds: 'eye', another: 'skull', chorus: 'target', louder: 'horn', grudge: 'back', swallow: 'shield', cart: 'cart', pockets: 'coin', knees: 'up', debts: 'scroll', mule: 'weight',
   dose: 'drop', second: 'folk', salts: 'wind', floor: 'plus', starch: 'feather', lights: 'moon', ward: 'wall', bell: 'bell', bottle: 'mug', quick: 'up', linen: 'sun', dregs: 'glass',
+  through: 'arrow', farther: 'far', telling: 'eye', next: 'pair', two: 'snare', barbs: 'thorn', carries: 'cloud', ash: 'flame', nimble: 'wind', skins: 'bag', hushed: 'moon', locks: 'keys',
 };
-export const TRICK_SIGN: Record<Trick, Sign> = { chop: 'axe', holler: 'horn', crossed: 'cross', tend: 'heart', apron: 'shield', slap: 'fist' };
+export const TRICK_SIGN: Record<Trick, Sign> = { chop: 'axe', holler: 'horn', crossed: 'cross', tend: 'heart', apron: 'shield', slap: 'fist', drawn: 'arrow', loop: 'snare', pipe: 'whistle' };
 export class KnackPage {
   private m!: Fellow; private left!: HTMLElement; private right!: HTMLElement; private card!: HTMLElement; private hot: string | null = null; private lit = ''; private cells = new Map<string, HTMLElement>();
   constructor(private on: KnacksOn) {}

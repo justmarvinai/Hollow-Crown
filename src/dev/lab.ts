@@ -2,21 +2,23 @@
 import * as THREE from 'three/webgpu';
 import type { View } from '../anim/actor';
 import { isHero, makeActor, type Kind } from '../anim/people';
-import { height, type LandId } from '../sim/field';
+import { height, LANDS, type LandId } from '../sim/field';
 import type { Game } from '../app/game';
 import { Fight, type Input } from '../sim/fight';
 import { Gear, make, rarity, type Item, type Worn } from '../sim/gear';
 import { rng } from '../sim/math';
 import type { Rarity } from '../content/items';
 import { CLASSES, DEFAULT, TALL, type Look } from '../content/look';
+import { FOLK } from '../content/town';
 import { choices, SKILL_KEYS } from '../content/abilities';
 import { WEAPONS } from '../content/items';
 import { ARMS, ARM_IDS } from '../content/arms';
 import { MOVES } from '../content/moves';
 import { MATES, type MateId } from '../content/mates';
 import { trick, wound } from '../sim/mate';
-import { Bout } from '../app/bout';
-import { Duel, type Cmd } from '../sim/duel';
+import { bout as picture } from '../app/duels';
+import type { OfficerId } from '../content/duel';
+import { Duel, type Cmd, type Plan } from '../sim/duel';
 import { Growth } from '../sim/growth';
 
 const DT = 1 / 120;
@@ -43,7 +45,7 @@ export function lab(game: Game) {
   /** dress as someone else and start a new fight */
   async function wear(look: Look, field = true, worn?: Worn) { await stage.hero.wear(look, worn); const f = new Fight(11, look.cls, field, 0, worn ? new Gear(look.cls, { worn }) : undefined); game.begin(f); first = true; }
   /** stand somewhere in another region */
-  async function go(at: LandId, x?: number, z?: number, face?: number) { await Promise.all([stage.fetch(at), game.show.town.fetch(at)]); const f = new Fight(11, stage.hero.look.cls, true, 1, undefined, undefined, { at }); if (x !== undefined) { f.hero.x = x; f.hero.z = z!; } if (face !== undefined) f.hero.face = face; f.hero.keep(); game.mode = 'play'; game.hud.show(true); first = false; game.begin(f); stage.world.clock(f.clock); stage.world.mood(at === 'horse' ? 'inside' : 'out'); if (stage.world.now.fresh) await game.show.warm(); game.show.snapCamera(); await stage.world.flora?.ready(f.hero.x, f.hero.z); }
+  async function go(at: LandId, x?: number, z?: number, face?: number) { await Promise.all([stage.fetch(at), game.show.town.fetch(at)]); const f = new Fight(11, stage.hero.look.cls, true, 1, undefined, undefined, { at }); if (x !== undefined) { f.hero.x = x; f.hero.z = z!; } if (face !== undefined) f.hero.face = face; f.hero.keep(); game.mode = 'play'; game.hud.show(true); first = false; game.begin(f); stage.world.clock(f.clock); stage.world.mood(LANDS[at].inside ? 'inside' : 'out'); if (stage.world.now.fresh) await game.show.warm(); game.show.snapCamera(); await stage.world.flora?.ready(f.hero.x, f.hero.z); }
   /** look at the hero from close by, wherever they stand */
   function near(e: number[], t: number[], fov = 30) { stage.world.loose.whole = true; /* from the next `play` on */ const p = game.show.heroP; stage.cam.fov = fov; stage.cam.position.set(p[0] + e[0]!, p[1] + e[1]!, p[2] + e[2]!); stage.cam.lookAt(p[0] + t[0]!, p[1] + t[1]!, p[2] + t[2]!); stage.cam.updateProjectionMatrix(); stage.render(new THREE.Vector3(p[0], p[1] + 0.9, p[2]), 0.001); }
   /** a whole outfit in one word per slot: outfit('sword', 'tithe', 3) or outfit('share', ['tithe', 'carter', 'warden', 'warden', 'gleaner'], [3, 2, 0, 0, 4], 'key', 'bell') */
@@ -55,8 +57,8 @@ export function lab(game: Game) {
   /** they come along, whatever the story says. arm = another weapon, set = armour instead of their own clothes, role = 0 or 1 */
   async function along(who: MateId[], o: { arm?: Partial<Record<MateId, string>>; set?: string; role?: 0 | 1; knacks?: string[]; lvl?: number } = {}) { const g = game.fight, C = g.company; for (const w of who) { C.join(w, o.lvl ?? g.grow.lvl); const f = C.all[w]!; if (o.role !== undefined) f.role = o.role; if (o.arm?.[w]) f.gear.worn.weapon = { id: 900, base: o.arm[w]!, rare: 1, lvl: 1, q: 60, stats: [] }; if (o.set) { f.plain = false; for (const k of ['helm', 'chest', 'hands', 'legs', 'boots'] as const) f.gear.worn[k] = { id: 901, base: `${o.set}.${k}`, rare: 2, lvl: 1, q: 60, stats: [] }; } for (const k of o.knacks ?? []) f.knacks.add(k); } g.settleFolk(); g.muster(); for (const m of g.mates) m.dress(g.grow.lvl, true); await game.show.band.ready(); return g.mates.map((m) => m.who); }
   /** straight into the duel with the Reeve. rows: who stands at the back. hp = share of his health he starts with, phase = which of his three */
-  async function duel(o: { who?: MateId[]; rows?: Partial<Record<'you' | MateId, 0 | 1>>; quick?: boolean; hp?: number; phase?: number; lvl?: number; seed?: number; auto?: boolean; worn?: Worn } = {}) {
-    await stage.fetch('acre'); void game.snd.duel(); const c = stage.hero.look.cls, G = new Gear(c, o.worn ? { worn: o.worn } : { worn: game.fight.gear.worn }), grow = new Growth(c); grow.lvl = o.lvl ?? 8; const f = new Fight(o.seed ?? 11, c, false, 1, G, grow, { at: 'acre' }); game.stage.visit('acre', 0, 0); for (const w of o.who ?? ['hob', 'maud']) f.company.join(w, grow.lvl); f.muster(); const d = new Duel(f, { rows: o.rows ?? { maud: 1 }, seed: o.seed ?? 1, quick: o.quick ?? true, auto: o.auto }); game.fight = f; game.show.g = f; await game.show.band.ready(); game.bout = new Bout(game.show, d); stage.world.clock(f.clock); stage.world.mood('out'); await game.show.warm(); await stage.world.flora?.ready(0, 0); game.mode = 'duel'; game.hud.show(false); game.menus.open('none'); game.ring.start(game.bout); if (o.hp) d.boss.b.hp = d.boss.b.max * o.hp; return d;
+  async function duel(o: { who?: MateId[]; rows?: Partial<Record<'you' | MateId, 0 | 1>>; quick?: boolean; hp?: number; phase?: number; lvl?: number; seed?: number; auto?: boolean; worn?: Worn; officer?: OfficerId; before?: Plan['before'] } = {}) {
+    const id = o.officer ?? 'reeve', at = id === 'huntmaster' ? 'stand' : 'acre'; await stage.fetch(at); void game.snd.duel(); const c = stage.hero.look.cls, G = new Gear(c, o.worn ? { worn: o.worn } : { worn: game.fight.gear.worn }), grow = new Growth(c); grow.lvl = o.lvl ?? 8; const f = new Fight(o.seed ?? 11, c, false, 1, G, grow, { at }); game.stage.visit(at, 0, 0); for (const w of o.who ?? ['hob', 'maud']) f.company.join(w, grow.lvl); f.muster(); const d = new Duel(f, { officer: id, before: o.before, rows: o.rows ?? { maud: 1 }, seed: o.seed ?? 1, quick: o.quick ?? true, auto: o.auto }); game.fight = f; game.show.g = f; await game.show.band.ready(); game.bout = picture(game.show, d); stage.world.clock(f.clock); stage.world.mood('out'); await game.show.warm(); await stage.world.flora?.ready(0, 0); game.mode = 'duel'; game.hud.show(false); game.menus.open('none'); game.ring.start(game.bout); if (o.hp) d.boss.b.hp = d.boss.b.max * o.hp; return d;
   }
   /** play the duel for a while, drawing only the last frame. give(duel) says what whoever has the turn does; press = how the blows are timed */
   function bout(secs: number, give?: (d: Duel) => Cmd | null | undefined, press?: (d: Duel) => void, fps = 60) { const st = stage.render, b = game.bout!; stage.render = () => {}; for (let n = Math.max(1, Math.round(secs * fps)), i = 0; i < n; i++) { if (b.d.ready && give) { const c = give(b.d); if (c) b.d.give(c); } press?.(b.d); if (i === n - 1) stage.render = st; game.tick(1 / fps); } stage.render = st; return { mode: b.d.mode, actor: b.d.actor?.who, move: b.d.him.intent.move, mt: b.d.boss.b.mt, m: b.d.boss.b.move, clock: b.d.clock }; }
@@ -65,5 +67,5 @@ export function lab(game: Game) {
   const SKILLS = Object.fromEntries(CLASSES.map((c) => [c, SKILL_KEYS.map((k) => choices(c, k))]));
   /** somebody of yours does something now: one of their own moves, a move of their weapon, or 'fall' */
   const make1 = (n: number, what: string) => { const g = game.fight, m = g.mates[n]!; if (what === 'fall') { m.safe = 0; wound(g, m, 1e5, 0, 1, true, null); return; } m.st = 0; m.begin(null); if (what in MOVES) { m.begin(what); g.ev.push({ t: 'mateMove', id: m.id, move: what, x: m.x, z: m.z }); } else trick(g, m, what as 'tend'); };
-  return { make, rng, duel, bout, give, does: make1, along, MATES, go, ARMBASE, SKILLS, ARMS, WEAPONS, MOVES, loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
+  return { make, rng, duel, bout, give, does: make1, along, MATES, FOLK, go, ARMBASE, SKILLS, ARMS, WEAPONS, MOVES, loot, idle, near, outfit, DEFAULT, wear, Fight, game, play, stage, THREE, strip, move, run, shot, actorAt, height };
 }

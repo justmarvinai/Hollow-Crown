@@ -325,14 +325,18 @@ APPLES, ONIONS, CABBAGE, EGGS, BREAD, PLUMS = (('b3261c', 'c9402a', 'd9a43a'), .
 def baskets(): return join([basket((-.26, 0, .08), .3, .3, 1, APPLES), basket((.3, 0, .16), .26, .26, 2, ONIONS), basket((.06, 0, -.34), .28, .32, 3, CABBAGE)])
 
 
-def stall(cols, goods, seed):
-    """a counter under a striped cloth"""
+def stall(cols, goods, seed, shut=False):
+    """a counter under a striped cloth. shut = the cloth is off and lies over the counter instead, tied down"""
     g = []; a, b = hexc(cols[0]), hexc(cols[1]); rg = np.random.default_rng(seed)
     for x in (-1.25, 1.25): g += [beam((x, 0, .5), (x, 2.05, .5), .09, .09, x + seed), beam((x, 0, -.62), (x, 2.42, -.62), .09, .09, x + 3 + seed), beam((x, 1.94, .5), (x, 2.38, -.62), .07, .07, x + 5)]
     def cloth(u, v): x = (u - .5) * 2.9; z = .82 - v * 1.72; y = 1.98 + v * .72 - .1 * np.sin(v * 3.14) - .05 * np.cos(x * 2.5) ** 2 * np.sin(v * 3.14); return np.stack([x, y, z], 1)
     st = lambda u: (np.floor(u * 11) % 2 == 0)[:, None]; pc = lambda u, v, p: np.where(st(u), a, b) * (.82 + .3 * fbm(p * 2.4, 3)[:, None]); top = sheet(cloth, 67, 14, pc, (0, .95, 0)); top['n'] *= np.sign(top['n'][:, 1:2]); g.append(orient(top)); un = {k: q.copy() for k, q in top.items()}; un['n'] *= -1; un['v'] = un['v'] - A(0, .02, 0); un['c'] *= .55; g.append(orient(un))
     def val(u, v): p = cloth(u, u * 0); k = np.abs(((u * 11) % 1) - .5) * 2; p[:, 1] -= v * (.27 - .1 * k ** 2); p[:, 2] += .012 * np.sin(u * 60); return p
     f = sheet(val, 89, 4, pc, (0, .95, 0)); f['n'][:] = A(0, .1, 1); f['n'] = norm(f['n']); g.append(orient(f))
+    if shut:
+        g = g[:6]
+        def lid(u, v): x = (u - .5) * 2.72; w = np.clip(v, .12, .88); z = .72 - (w - .12) / .76 * 1.0; y = 1.0 + .2 * (.55 - z) + .035 * np.sin(x * 7 + z * 5) * np.sin(z * 9) + .05 * np.exp(-((x - .5) / .3) ** 2) - np.maximum(.12 - v, 0) * 3.4 - np.maximum(v - .88, 0) * 2.6; return np.stack([x, y, z + .03 * np.sin(x * 16) * (np.abs(v - .5) > .38)], 1)
+        c_ = sheet(lid, 60, 30, lambda u, v, p: hexc('8b8672') * (.72 + .5 * fbm(p * 3, 3)[:, None]), (0, .95, 0)); c_['n'] *= np.sign(c_['n'][:, 1:2] * .6 + c_['n'][:, 2:3] + 1e-6); g.append(orient(c_)); g += [tube([A(x, .62, .77), A(x, 1.06, .72), A(x, 1.12, .2), A(x, 1.25, -.28), A(x, .8, -.34)], [.014] * 5, 5, hexc('b59a63'), (0, .9, 0)) for x in (-.8, .75)]; goods = ()
     for i in range(4): g.append(beam((-1.3, .86 + .04 * i, .55 - i * .2), (1.3, .86 + .04 * i, .55 - i * .2), .2, .04, seed + i, WOOD * 1.1, up=(0, 1, .2)))
     for i in range(9): g.append(beam((-1.2 + i * .3, .06, .6), (-1.2 + i * .3, .84, .6), .27, .03, seed + 20 + i, WOOD * (.8 + .1 * (i % 3))))
     for i, (kind, x, z) in enumerate(goods):
@@ -343,6 +347,14 @@ def loaf(c): x, y, z = c; return join([ball((x + i * .15 - .22, y + .08, z + .03
 def cheese(c): x, y, z = c; return join([drum((x, y, z), .17, .17, .1, hexc('e2b84f'), (0, .5, 0), 14, 2), disc((x, y + .1, z), .17, hexc('efcf76')), drum((x + .02, y + .1, z), .13, .13, .09, hexc('c9763a'), (0, .5, 0), 12, 2), disc((x + .02, y + .19, z), .13, hexc('d98d4e'))])
 def jars(c): x, y, z = c; return join([sheet(lambda u, v, i=i: np.stack([x + (i - 1.5) * .15 + np.sin(u * 6.2832) * np.interp(v, [0, .5, .8, 1], [.05, .07, .035, .045]), y + v * .24, z + np.cos(u * 6.2832) * np.interp(v, [0, .5, .8, 1], [.05, .07, .035, .045])], 1), 10, 6, hexc(('5f7f8c', 'a8643f', 'c9bfa8', '6b8c5a')[i]), (0, .3, 0), closed=True) for i in range(4)])
 def rolls(c): x, y, z = c; return join([tube([A(x - .2, y + .06 + (i // 3) * .11, z - .1 + (i % 3) * .12 + (i // 3) * .06), A(x + .22, y + .06 + (i // 3) * .11, z - .1 + (i % 3) * .12 + (i // 3) * .06)], [.06, .06], 9, hexc(q)) for i, q in enumerate(('9c2f2b', '2c4c8c', 'd19a2c', '5a7a4a', 'e6dcc4'))])
+def hams(c): x, y, z = c; return join([q for i in range(3) for q in (ball((x + (i - 1) * .2, y + .1, z + .05 * (i % 2)), .115, hexc(('a4553c', 'b5644a', '96492f')[i]), i, (0, .4, 0), 1.25), rod((x + (i - 1) * .2, y + .2, z + .05 * (i % 2)), (x + (i - 1) * .2 + .03, y + .32, z - .02), .02, 6, hexc('e8dcc0')))])
+def ceps(c): x, y, z = c; q = basket((x, y, z), .23, .14, 6, None); r = np.random.default_rng(int(x * 100) % 97); return join([q] + [ball((x + np.sin(i * 2.4) * .06 * i ** .55, y + .15 + .03 * (i % 3), z + np.cos(i * 2.4) * .06 * i ** .55), r.uniform(.045, .065), hexc('8a5226') * r.uniform(.8, 1.2), i, (0, .6, 0), .72) for i in range(11)] + [drum((x + s * .1, y + .13, z + .1), .022, .03, .06, hexc('e9dcc0'), sides=7, rows=2) for s in (-1, 1)])
+def pelts(c): x, y, z = c; return join([tube([A(x - .24, y + .06 + (i // 2) * .11, z - .06 + (i % 2) * .15 + (i // 2) * .07), A(x + .26, y + .06 + (i // 2) * .11, z - .06 + (i % 2) * .15 + (i // 2) * .07)], [.075, .07], 9, hexc(q), (0, .95, 0)) for i, q in enumerate(('8a5a34', '6a4a32', 'a06c40'))])
+def coal(c): x, y, z = c; r = np.random.default_rng(4); q = basket((x, y, z), .24, .16, 9, None); return join([q] + [ball((x + r.normal() * .09, y + .15 + r.uniform(0, .07), z + r.normal() * .08), r.uniform(.035, .06), hexc('26242a') * r.uniform(.7, 1.5), i, (.1, .5, 0), .8) for i in range(16)])
+def stallwood():
+    from lodge import antlers; x = np.linspace(-1.05, 1.05, 6)
+    return join([stall(('3f6b3f', 'efe6cc'), ((hams, -.8, .3), (ceps, -.15, .32), (pelts, .5, .3), (ceps, 1.02, .32), (coal, -.95, -.08), (coal, -.35, -.08), (pelts, .4, -.08)), 11), xf(antlers((0, 2.02, .66), .5, 0, .2, 4, 2), (0, 0, 0))] + [g for i in range(5) for g in (rod((-.9 + i * .45, 1.98, .1), (-.9 + i * .45, 1.8, .1), .008, 4, hexc('8d7340')), ball((-.9 + i * .45, 1.7, .1), .055, hexc(('a4553c', 'c0b394')[i % 2]), i, (0, .5, 0), 1.9))])
+def stallshut(): return stall(('3f6b3f', 'efe6cc'), (), 11, True)
 def stallA(): return stall(('5f8a4f', 'f0e6cc'), ((CABBAGE, -.95, .32), (APPLES, -.45, .34), (ONIONS, .05, .32), (EGGS, .5, .36), (PLUMS, .98, .32), (APPLES, -.7, -.05), (jars, .1, -.06), (CABBAGE, .85, -.05)), 3)
 def stallB(): return stall(('d8a23f', 'f3ead2'), ((loaf, -.85, .3), (BREAD, -.3, .32), (cheese, .25, .3), (loaf, .85, .3), (cheese, -.75, -.06), (jars, -.1, -.06), (BREAD, .62, -.05)), 5)
 def stallC(): return stall(('b4553f', 'efe0c4'), ((rolls, -.8, .28), (jars, -.12, .3), (rolls, .55, .28), (jars, -.75, -.06), (PLUMS, 1.05, .3), (rolls, .1, -.08), (jars, .8, -.06)), 8)
@@ -516,8 +528,7 @@ def tavern():
         n = int(S.L / .3)
         for i in range(n): S.beam(((i + .5) * S.L / n, 0), ((i + .5) * S.L / n, .98), S.L / n * .95, .04, .03, hexc('86684a') * rg.uniform(.8, 1.1))
         S.beam((0, 1.0), (S.L, 1.0), .1, .1, .07); g += S.g
-    for z in (-3.4, -.6): g += [beam((-X, H + .02, z), (X, H + .02, z), .3, .3, 710 + z)] if z < -3 else []        # the beams stop before they hide anybody
-    for x in (-3.3, 2.7): g += [beam((x, 0, -3.4), (x, H, -3.4), .26, .26, 712 + x)] + [beam((x, H - .8, -3.4), (x + s * .75, H - .06, -3.4), .15, .15, 713 + s) for s in (-1, 1)]
+    for x in (-3.3, 2.7): g += [beam((x, 0, -3.4), (x, H, -3.4), .26, .26, 712 + x)] + [beam((x, H + .02, -3.2), (x, H + .02, -Z), .3, .3, 710 + x), beam((x, H - .85, -3.4), (x, H - .08, -4.2), .15, .15, 713)]        # they run to the wall: across the room they would hide what hangs over the fire
     # the fire: stone cheeks, a mantel with things on it, a chimney breast up the wall
     F = Side((-1.75, -Z + .75), (1.75, -Z + .75), 720); F.n = A(0, 0, 1); F.hole(1.75, 0, 1.95, 1.3); F.rubble(0, 1.62, big=.36, moss=0); g += F.g[1:]; 
     for s in (-1, 1): Q = Side((s * 1.75, -Z + .75), (s * 1.75, -Z), 722 + s) if s > 0 else Side((s * 1.75, -Z), (s * 1.75, -Z + .75), 722 + s); Q.rubble(0, 1.62, big=.36, moss=0); g += Q.g
@@ -555,7 +566,33 @@ def settle_():
     g = [beam((-.75 + i * .25, .12, -.24), (-.75 + i * .25, 1.35, -.3), .24, .05, i, hexc('7a4f30') * (.92 + .1 * (i % 2))) for i in range(7)] + [beam((-.88, .44, z), (.88, .44, z), .2, .06, 9 + z, hexc('8a5a34'), up=(0, 1, 0)) for z in (-.1, .1)] + [xf(block((.07, 1.2, .5), hexc('7c5a3e'), r=.02, sub=2), (s * .9, .6, -.05)) for s in (-1, 1)] + [beam((-.95, 1.38, -.3), (.95, 1.38, -.3), .12, .12, 13, hexc('7c5a3e')), ball((-.45, .56, .02), .2, hexc('a8463a'), 2, (0, .95, 0), .5), ball((.4, .56, .0), .2, hexc('d9b25a'), 3, (0, .95, 0), .5)]; return join(g)
 
 
-LIST = dict(inn=inn, horsesign=horsesign, porchbench=porchbench, table=table, stool=stool, mugs=mugs, smithy=smithy, anvil=anvil, trough=trough, grind=grind, wheels=wheels, woodpile=woodpile, hall=hall, desk=desk, chestbox=chestbox, sacks=sacks, houseA=houseA, houseB=houseB, houseC=houseC, hedgeA=lambda: hedge(1), hedgeB=lambda: hedge(5), board=board, towngate=towngate, townwall=townwall, lamp=lamp, brazier=brazier, crates=crates, dyeline=dyeline, vats=vats, bolts=bolts, hut=hut, bedA=bedA, bedB=bedB, herbtable=herbtable, washing=washing, cross=cross, stallA=stallA, stallB=stallB, stallC=stallC, well=well, maptable=maptable, bunting=bunting, bench=bench, baskets=baskets, handcart=handcart, barrels=barrels, flowers=flowers, bridge=bridge, washstones=washstones, willow=willow, tollbar=tollbar, tavern=tavern, settle=settle_, bowl=bowl, candle=candle, stashbox=stashbox)
+# ---- what Berta puts up in the inn, one after the other. Each hangs with its back at z = 0
+def plaque(w, h, seed, col='7e4f2e'):
+    """a shield of oak with a brighter rim"""
+    u = np.linspace(0, 1, 25); half = lambda y: w * (.5 * np.clip((1 - y) / .16, 0, 1) ** .5 if y > .84 else .5 * (1 - .82 * np.clip((.55 - y) / .55, 0, 1) ** 1.7)); g = []
+    P = np.array([(half(y), (y - .5) * h) for y in np.linspace(0, .999, 26)]); ring = np.concatenate([P, P[::-1] * A(-1, 1)]); m = len(ring)
+    for r0, r1, z0, z1, c in ((0, .86, .05, .05, hexc(col)), (.86, .9, .05, .085, hexc('9a6a3c')), (.9, .98, .085, .085, hexc('a87646')), (.98, 1., .085, .0, hexc('6a4526'))):
+        a = np.column_stack([ring * r0, np.full(m, z0)]); b = np.column_stack([ring * r1, np.full(m, z1)]); v = np.concatenate([a, b]); f = np.array([[i, (i + 1) % m, m + (i + 1) % m] for i in range(m)] + [[i, m + (i + 1) % m, m + i] for i in range(m)]); fn = np.zeros((len(v), 3)); t_ = v[f]; q = np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0]); q *= np.where(q[:, 2:] < 0, -1, 1); [np.add.at(fn, f[:, i], q) for i in range(3)]
+        k = .82 + .34 * fbm(np.column_stack([v[:, 0] * 30, v[:, 1] * 3, v[:, 2] * 0]) + seed, 3)[:, None]; g.append(dict(v=v, f=f, n=norm(fn + A(0, 0, 1e-6)), c=np.clip(c * k, 0, 1), m=np.tile(A(0, .55, 0), (len(v), 1)), uv=np.zeros((len(v), 2))))
+    return join(g)
+def bust(name, at, s, cut, pitch, drop=()):
+    """the head of one of the animals of Hartwood, out of its finished model: everything in front of the plane z = cut. $BEASTS is the folder with the models before packing"""
+    from forge import unpack; from PIL import Image
+    D = os.environ.get('BEASTS', '/tmp/beasts'); me, b = unpack(f'{D}/{name}.bin'); v, f, uv = b['pos'].astype(float), b['idx'].reshape(-1, 3).astype(int), b['uv'] / 65535.; n = norm(b['nor'][:, :3].astype(float)); names = [q['n'] for q in me['bones']]; own = np.zeros(len(v))
+    for i in range(4): own += np.isin(b['si'][:, i], [names.index(q) for q in ('head', 'jaw', 'earL', 'earR', 'neck')]) * b['sw'][:, i] / 255.
+    keep = (own > .5) & (v[:, 2] > cut); f = f[keep[f].any(1) & (own[f] > .2).all(1)]; use = np.unique(f); w = np.full(len(v), -1); w[use] = np.arange(len(use)); v, n, uv, f = v[use], n[use], uv[use], w[f]
+    T = {k: np.asarray(Image.open(f'{D}/{name}_{k}.avif').convert('RGB'), float) / 255 for k in 'cm'}; H = T['c'].shape[0]; px = lambda k: T[k][np.clip((uv[:, 1] * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * H).astype(int), 0, H - 1)]
+    c = np.clip(px('c') * 1.7 + .03, 0, 1); m = px('m'); v = v - A(0, me['ends']['nose'][1] + .12, cut); v[:, 2] = np.maximum(v[:, 2], -.02); a, q = np.cos(pitch), np.sin(pitch); R = np.array([[1, 0, 0], [0, a, -q], [0, q, a]])
+    return dict(v=(v * s) @ R.T + A(*at), f=f, n=n @ R.T, c=c, m=np.column_stack([m[:, 2] * 0, np.clip(m[:, 1], .5, 1), m[:, 0] * 0]), uv=np.zeros((len(v), 2)))
+def plate(y, w=.26): return [xf(block((w, .075, .018), hexc('c79a42'), r=.006, sub=1), (0, y, .095))]
+def oldgaffer(): return join([plaque(1.02, 1.16, 3)] + [bust('gaffer', (0, .06, .08), 1.42, .56, .16)] + plate(-.47, .3))
+def boarplaque(): g = [plaque(.52, .6, 5)]; return join(g + [tube([A(s * .05, -.02, .07), A(s * .13, -.06, .13), A(s * .185, .03, .17), A(s * .17, .15, .17), A(s * .125, .21, .15)], [.032, .03, .025, .016, .004], 8, hexc('e8dcc0'), (0, .35, 0)) for s in (-1, 1)] + [ball((0, -.03, .075), .07, hexc('4a3426'), 4, (0, .9, 0), .7)] + plate(-.21, .16))
+def stagplaque():
+    from lodge import antlers; return join([plaque(.52, .66, 7), xf(antlers((0, .02, .11), .66, 0, .15, 4, 3), (0, 0, 0))] + plate(-.23, .16))
+def houndplaque(): a = np.linspace(0, 2 * np.pi, 25); return join([plaque(.5, .58, 9), tube([A(np.sin(k) * .135, .03 + np.cos(k) * .125, .115 + .02 * np.cos(k)) for k in a], [.026] * 25, 6, hexc('8e2f2a'), (0, .5, 0))] + [ball((np.sin(k) * .14, .03 + np.cos(k) * .13, .145 + .02 * np.cos(k)), .014, hexc('d8b25a'), 1, (.85, .3, 0)) for k in a[1:-1:3]] + [ball((0, -.125, .14), .034, hexc('d8b25a'), 2, (.85, .3, 0)), rod((0, .17, .05), (0, .17, .15), .014, 6, hexc('8d949c'), (.9, .4, 0))] + plate(-.215, .15))
+
+
+LIST = dict(inn=inn, horsesign=horsesign, porchbench=porchbench, table=table, stool=stool, mugs=mugs, smithy=smithy, anvil=anvil, trough=trough, grind=grind, wheels=wheels, woodpile=woodpile, hall=hall, desk=desk, chestbox=chestbox, sacks=sacks, houseA=houseA, houseB=houseB, houseC=houseC, hedgeA=lambda: hedge(1), hedgeB=lambda: hedge(5), board=board, towngate=towngate, townwall=townwall, lamp=lamp, brazier=brazier, crates=crates, dyeline=dyeline, vats=vats, bolts=bolts, hut=hut, bedA=bedA, bedB=bedB, herbtable=herbtable, washing=washing, cross=cross, stallA=stallA, stallB=stallB, stallC=stallC, well=well, maptable=maptable, bunting=bunting, bench=bench, baskets=baskets, handcart=handcart, barrels=barrels, flowers=flowers, bridge=bridge, washstones=washstones, willow=willow, tollbar=tollbar, tavern=tavern, settle=settle_, bowl=bowl, candle=candle, stashbox=stashbox, stallwood=stallwood, stallshut=stallshut, oldgaffer=oldgaffer, boarplaque=boarplaque, stagplaque=stagplaque, houndplaque=houndplaque)
 BIG = {'inn', 'hall', 'smithy', 'houseA', 'houseB', 'houseC', 'towngate', 'tavern', 'hut'}
 
 

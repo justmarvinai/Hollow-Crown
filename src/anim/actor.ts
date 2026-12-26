@@ -2,6 +2,7 @@
 import { hyp, clamp, damp, lerp, ss, TAU, wrap } from '../sim/math';
 import { Clip, newPose, type ClipDef, type FootKey, type Key } from './clip';
 import type { Cloth } from './cloth';
+import type { Lash } from './lash';
 import { Ragdoll } from './ragdoll';
 import { CH, NCH, type Foot, type Pose, type Skeleton } from './rig';
 import { add, len, mix, mul, nlerp, sub, type Q, type V } from './v3';
@@ -21,7 +22,9 @@ export class Actor {
   private lag: [number, number] = [0, 0]; private faced = 0; /** where the body stood a moment ago */ private was: [number, number] = [0, 0];
   private run: Clip; private idle: Clip; private runC: Clip | null = null; private idleC: Clip | null = null; private fid: string[] = []; private fidget: string | null = null; private fidT = 0; private still = 0; private nextFid = 5; private calm = 0; private leanV = [0, 0]; private sink = 0; private clips: Record<string, Clip> = {}; L: FootS; R: FootS; private seq = -1; private last: string | null = null; private phase = 0; private walk = 0; private lean = [0, 0]; private pv = [0, 0]; private sv = [0, 0]; private rec = [0, 0, 0]; private recV = [0, 0, 0]; private lookYaw = 0; private lookPitch = 0; private time: number;
   doll: Ragdoll | null = null; private dollId = -1; private from: { q: Q[]; p: V[]; t: Q[] } | null = null; private fromT = 0; private started = false; stepped: ((side: 'L' | 'R', p: V, speed: number) => void) | null = null; hips: V = [0, 0, 0];
+  /** he has the other weapon in his hands: clips with a 2 behind their name come first */ other = false; /** it can be seen in his hand */ spear = false;
   /** how far down the skirt they have on reaches, in links (Crowd.skirt) */ set skirt(n: number) { for (const c of this.cloth) if (c.prefix === 'skirt') c.hem = n; }
+  /** of a whip */ lash: Lash | null = null;
   constructor(readonly sk: Skeleton, readonly set: MoveSet, readonly cloth: Cloth[], seed = 0) {
     this.run = new Clip({ dur: 1, keys: [] }, { ...set.base, ...set.run }); this.idle = new Clip(set.idle, set.base, true); for (const [k, d] of Object.entries(set.clips)) this.clips[k] = new Clip(d, set.base); const cm = set.calm; if (cm) { this.runC = new Clip({ dur: 1, keys: [] }, { ...cm.base, ...cm.run }); this.idleC = new Clip(cm.idle, cm.base, true); for (const [k, d] of Object.entries(cm.fidgets ?? {})) { this.clips['~' + k] = new Clip(d, cm.base); this.fid.push('~' + k); } } this.time = seed * 1.37; const f = (): FootS => ({ p: [0, 0, 0], yaw: 0, pitch: 0, toe: 1, mode: 'plant', a: [0, 0, 0], ay: 0, ap: 0, u: 0, dur: 0.2, lift: 0.07 }); this.L = f(); this.R = f();
   }
@@ -41,10 +44,10 @@ export class Actor {
     const root: V = [v.x, v.y, v.z];
     if (v.fall && v.fall.id !== this.dollId) { this.dollId = v.fall.id; const u: V = [v.vx * 0.2, 0, v.vz * 0.2]; if (this.doll) this.doll.kick(v.fall.push); else this.doll = new Ragdoll(this.sk, u, v.fall.push, v.fall.height, v.fall.spin); }
     if (this.doll) {
-      if (v.fall) { if (!v.frozen) { this.doll.update(dt, ground, root); } this.doll.pose(); this.sk.slack(v.frozen ? 0 : dt); this.hips = this.sk.at('pelvis'); for (const c of this.cloth) c.update(dt, wind, ground(v.x, v.z)); return; }
+      if (v.fall) { if (!v.frozen) { this.doll.update(dt, ground, root); } this.doll.pose(); this.sk.slack(v.frozen ? 0 : dt); this.hips = this.sk.at('pelvis'); for (const c of this.cloth) c.update(dt, wind, ground(v.x, v.z)); this.lash?.update(dt, null, 0, v.x, v.z, v.face, ground(v.x, v.z)); return; }
       this.from = { q: this.sk.q.map((q) => [...q] as Q), p: this.sk.p.map((p) => [...p] as V), t: [] }; this.fromT = 0; this.doll = null; for (const s of ['L', 'R'] as const) { const [x, z, a] = this.rest(s); Object.assign(this[s], { p: this.spot(v, s, x, z), yaw: v.face + a * D, pitch: 0, mode: 'plant' }); } this.off.fill(0); this.offV.fill(0);
     }
-    const ldt = v.frozen ? 0 : dt; this.time += ldt; const speed = hyp(v.vx, v.vz), clip = v.move ? this.clips[v.move] : undefined, full = clip && !clip.def.upper;
+    const ldt = v.frozen ? 0 : dt; this.time += ldt; const speed = hyp(v.vx, v.vz), clip = v.move ? (this.other ? this.clips[v.move + '2'] : undefined) ?? this.clips[v.move] : undefined, full = clip && !clip.def.upper;
     // what the body should look like now
     const T = this.tgt, moving = !full && speed > 0.45; this.walk = damp(this.walk, moving ? ss(0.2, 1.6, speed) : 0, moving ? 14 : 11, ldt); this.idle.sample(this.time % this.idle.dur, T); if (this.idleC && this.calm > 0.001) { this.idleC.sample(this.time % this.idleC.dur, this.tmp); for (let i = 0; i < NCH; i++) T[i] = lerp(T[i]!, this.tmp[i]!, this.calm); } this.breathe(T);
     if (ldt > 0) { const was = [this.L.p, this.R.p].map((p) => [...p] as V); this.sv = [damp(this.sv[0]!, v.vx, 24, ldt), damp(this.sv[1]!, v.vz, 24, ldt)]; this.gait(ldt, v, speed, moving, full ? clip : undefined); /* however suddenly a lunge ends, a foot still has to travel. Some moves carry the body along without any speed of its own, so what counts is how far it really went */ const went = hyp(v.x - this.was[0], v.z - this.was[1]), most = 10 * ldt + went * 1.7; /* a foot that stood still while the body left drags along behind it */ if (went < 3.5) for (const f of [this.L, this.R]) if (f.mode === 'plant') { const x = f.p[0] - v.x, z = f.p[2] - v.z, l = hyp(x, z); if (l > 0.98) { f.p[0] = v.x + (x / l) * 0.98; f.p[2] = v.z + (z / l) * 0.98; f.pitch = Math.max(f.pitch, 0.7); } } if (went < 3.5) [this.L, this.R].forEach((f, i) => { const d = sub(f.p, was[i]!), l = len(d); if (l > most) f.p = add(was[i]!, mul(d, most / l)); }); this.was = [v.x, v.z]; } if (this.walk > 0.001) this.runPose(T, v, speed);
@@ -60,7 +63,7 @@ export class Actor {
     if (clip) { clip.sample(v.t + 0.012 * (v.rate ?? 1), this.tmp); hint = this.sweep(v.face, CH.ba, CH.ra); if (this.sk.hold.edge2) hintL = this.sweep(v.face, CH.na, CH.la); }
     this.sk.solve(this.pose, root, v.face, sole(this.L), sole(this.R), Math.max(ldt, 1e-4), [this.rec[0]!, this.rec[1]!, this.rec[2]!], hint, hintL);
     if (this.from) { this.fromT += dt / 0.55; const k = ss(0, 1, this.fromT); const B = this.from; this.sk.q.forEach((q, i) => { const a = B.q[i]!, was = B.t[i] ?? a; const g = (was[0] * q[0] + was[1] * q[1] + was[2] * q[2] + was[3] * q[3] < 0 ? q.map((x) => -x) : [...q]) as Q; B.t[i] = g; const far = a[0] * g[0] + a[1] * g[1] + a[2] * g[2] + a[3] * g[3] < -0.85, r = a.map((x, j) => lerp(x, g[j]!, k)) as Q, l = Math.hypot(...r); this.sk.q[i] = far || l < 0.1 ? nlerp(a, g, k) : (r.map((x) => x / l) as Q); }); this.sk.p[0] = mix(B.p[0]!, this.sk.p[0]!, k); this.sk.chain(); if (this.fromT >= 1) this.from = null; }
-    this.hips = this.sk.at('pelvis'); for (const c of this.cloth) c.update(dt, wind, v.y); this.started = true;
+    this.hips = this.sk.at('pelvis'); for (const c of this.cloth) c.update(dt, wind, v.y); this.lash?.update(ldt, v.move, v.t, v.x, v.z, v.face, ground(v.x, v.z)); this.started = true;
   }
   /** which way a weapon is about to travel, so its edge can lead. d = channel of its direction, h = channel of the hand */
   private sweep(face: number, d: number, h: number): V | null {

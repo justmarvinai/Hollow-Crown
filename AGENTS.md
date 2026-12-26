@@ -2,7 +2,7 @@
 
 Single-player browser ARPG: real-time field combat, turn-based boss duels, bright medieval world. Static site on Vercel Hobby.
 
-**Current state: M1 to M8 are finished. M8 (Kingsacre, the whole region) waits for the user's test. M9 (Hartwood) starts after their GO.**
+**Current state: M1 to M9 are finished. Next is M10 (the Low Fen), after the user's GO.**
 
 ## Read first
 
@@ -49,10 +49,10 @@ npm run build && npm test
 npm run lab && C=reaver node tools/shoot.mjs tools/jumps.mjs 320 180 q=low
 ```
 
-`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. What a picture costs, played by a bot in the lab build (seconds, width, height; `AT=cross` or `AT=horse` for the town or the inn, `AT=upper` and `AT=vault` for the Upper Fields and the cellar, `AT=ride` for the prologue, `H=23` for the night, `CO=hob,maud` with companions, `LATE=hob,maud` lets them join while playing):
+`jumps.mjs` plays every weapon type and ability of the class; `A=`, `K=`, `T=`, `SEED=` and `WATCH=` narrow it down, see its first lines. What a picture costs, played by a bot in the lab build (seconds, width, height; `AT=cross` or `AT=horse` for the town or the inn, `AT=upper` and `AT=vault` for the Upper Fields and the cellar, `AT=wood` and `AT=sett` for Hartwood, `AT=ride` for the prologue, `H=23` for the night, `CO=hob,maud` with companions, `LATE=hob,maud` lets them join while playing):
 
 ```bash
-npm run lab && node tools/perf.mjs 4 3440 1440
+npm run lab && node tools/perf.mjs 30 3440 1440
 ```
 
 Does a held weapon run through its owner, for every class, weapon and armour set:
@@ -67,23 +67,31 @@ A film strip of a move without a browser, in about a second (work with a tool: `
 node tools/film.mjs warden star whirl,flingEnd /tmp/star.png 8 .05
 ```
 
+The same for enemies and animals (`foe <kind> <model,held:bone> <moves>`, `beast <hound|boar|stag> <model> <go:speed|move:seconds>`):
+
+```bash
+CELL=300 SCALE=.5 node tools/film.mjs beast boar boar go:2,go:6 /tmp/boar.png 8 .06
+```
+
 How clothes hang and swing, for everybody and every armour set, with a count of the places where a leg comes through:
 
 ```bash
 CELL=240 SCALE=.42 node tools/film.mjs dress all idle,run:0.9,walk:1 /tmp/dress.png
 ```
 
-A duel in the lab: `await HC.duel({ who: ['hob'], lvl: 9, hp: .5 })` sets one up (`quick: false`: with his entrance; `phase`, `auto`, `rows`, `seed`, `worn`), then `HC.bout(seconds, (d) => command, press)` plays it at any speed. What it costs from his entrance to his end:
+A duel in the lab: `await HC.duel({ who: ['hob'], lvl: 9, hp: .5 })` sets one up (`officer: 'huntmaster'` for the second one, `before` for the field work; `quick: false`: with his entrance; `phase`, `auto`, `rows`, `seed`, `worn`), then `HC.bout(seconds, (d) => command, press)` plays it at any speed. What it costs from his entrance to his end:
 
 ```bash
 npm run lab && AT=duel node tools/perf.mjs 45 1720 720
 ```
 
+`AT=stand` does the same with the Huntmaster.
 
-The whole game with real clicks and keys, from creating a character to continuing after a reload. Eight parts, one to four minutes each when they don't draw pictures (leave out the folder), two at the same time. `CLASS=0` to `3` picks who plays, `SIZE=1720x720` the window, `STACK=1` prints where an error came from. `ride` is the prologue with its lessons; `WHOLE=1` watches it to the end instead of skipping it. All other parts begin after it (`HC.game.first = false`):
+
+The whole game with real clicks and keys, from creating a character to continuing after a reload. Nine parts, one to four minutes each when they don't draw pictures (leave out the folder), two at the same time. `CLASS=0` to `3` picks who plays, `SIZE=1720x720` the window, `STACK=1` prints where an error came from. `ride` is the prologue with its lessons; `WHOLE=1` watches it to the end instead of skipping it. All other parts begin after it (`HC.game.first = false`):
 
 ```bash
-npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & PART=town node tools/tour.mjs & wait; PART=company node tools/tour.mjs & PART=duel node tools/tour.mjs & wait; PART=trades node tools/tour.mjs & PART=ride node tools/tour.mjs & wait)
+npm run lab && (PART=field node tools/tour.mjs & PART=things node tools/tour.mjs & PART=skill node tools/tour.mjs & PART=town node tools/tour.mjs & wait; PART=company node tools/tour.mjs & PART=duel node tools/tour.mjs & wait; PART=trades node tools/tour.mjs & PART=ride node tools/tour.mjs & wait; PART=hart node tools/tour.mjs)
 ```
 
 Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow scikit-image fast-simplification soundfile`. Each script in `tools/assets/` writes into `assets/`; run at most two at once. The results are committed, because Blender can't run on Vercel.
@@ -91,11 +99,18 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | To change | Run in `tools/assets/` |
 |---|---|
 | Signs on the bar, crown, logo, orbs, pins | `python ui.py [piece …]` (all of it takes half a minute; `facet.py` is the carving). Frames, buttons and lines are vectors in `src/ui/cut.ts` and need no script |
-| The maps | After any change to a region, two steps: photograph it with `npm run lab && IN=kingsacre OUT=<folder> node tools/shoot.mjs tools/survey.mjs 512 512 q=high` (`upper`, `vault`, `cross`, `horse`; `PART=0/2` and `PART=1/2` share the work), then `node ../mapdata.mjs map.json && python map.py map.json <folder>`. For the others `node ../mapdata.mjs upper.json upper && python map.py upper.json <folder>`, the same with `vault` and `cross`: `node ../mapdata.mjs cross.json cross && python map.py cross.json <folder>`, for the inn `python map.py horse <folder>` |
+| The maps | After any change to a region, two steps: photograph it with `npm run lab && IN=kingsacre OUT=<folder> node tools/shoot.mjs tools/survey.mjs 512 512 q=high` (`upper`, `vault`, `wood`, `sett`, `cross`, `horse`; `PART=0/2` and `PART=1/2` share the work, `ONLY=x,z` does one square), then `node ../mapdata.mjs map.json && python map.py map.json <folder>`. For the others `node ../mapdata.mjs upper.json upper && python map.py upper.json <folder>`, the same with `vault`, `wood`, `sett` (in the wood the tall trees are taken away for the photographs and `map.py` paints their crowns) and `cross`: `node ../mapdata.mjs cross.json cross && python map.py cross.json <folder>`, for the inn `python map.py horse <folder>` |
 | Houses, stalls, the inn's room | `TOWN_CACHE=<folder> python town.py [name …]` (parts in `build.py`), then `python pack.py ../../assets/world/town.bin`. The folder keeps finished models, so one change takes seconds |
+| The heads and the collar on the wall of the inn | as above, with `BEASTS=<folder>`, where the animals lie as `beasts.py` made them, before packing |
+| Everything in Hartwood, the Sett and the Stand: trees (`timber.py`), what people built (`lodge.py`), tunnels (`sett.py`) | `WOOD_CACHE=<folder> python woods.py [name …]`, then once `python pack.py ../../assets/world/wood.bin`. A new model also needs a number in `WOODS` (`render/world.ts`) |
+| Bluebells, ferns, bracken; leaf litter on the ground | `python woodflora.py [folder]`; `python ground.py litter <folder>` |
+| Hounds, boars, stags | `python beasts.py hound\|boar\|gaffer\|stag\|twelve\|white <folder>`, then `pack.py`, then `slim.py` once |
+| Beater, poacher (`stalker`), Berner, Nan, the Huntmaster, what they carry | `python hunters.py <name\|tools> <folder>`, then `pack.py`, then `slim.py` once |
+| Verderer, Beater, Bluebell | `python hartwood.py <set> [part] <folder>`, then `pack.py`, then `slim.py` once |
+| Sounds and music of Hartwood | `python hunting.py ../../assets/sound [names]` |
 | Townspeople | `python townsfolk.py <folder> [name …\|tools\|faces]`, then `pack.py`, then `slim.py` once. Who wears what is in `src/content/cast.ts` |
-| Hob and Maud | `python mates.py <folder> [hob\|maud\|hob_own\|maud_own]` (hat and scarf, own clothes; faces come from `townsfolk.py <folder> facem6 facef5`), then `pack.py`, then `slim.py` once. If a point of cloth hangs on the arm and tears into a spike, `python pack.py calm <file.bin>` puts it right without building again |
-| Portraits of Hob and Maud | `MATES=1 HEADS=<folder>` in front of `tools/heads.mjs`, then `thumbs.py` |
+| Hob, Maud and Perrin | `python mates.py <folder> [hob\|maud\|perrin\|hob_own\|maud_own]` (hats, scarf, own clothes; faces come from `townsfolk.py <folder> facem6 facef5 facef6`), then `pack.py`, then `slim.py` once. If a point of cloth hangs on the arm and tears into a spike, `python pack.py calm <file.bin>` puts it right without building again |
+| Portraits of the companions | `MATES=1 HEADS=<folder>` in front of `tools/heads.mjs`, then `thumbs.py` |
 | Pictures of food | `python ui.py larder` |
 | The two bodies and six faces | `python bodies.py …` (shapes in `figure.py` and `visage.py`, skin in `base.py`; each script says how at the top) |
 | Hair 1 to 8, beards | `python heads.py hair3 [folder]`, `python beards.py 2 [folder]`. Hair 9 and 10 come from `bodies.py` |
@@ -107,8 +122,9 @@ Rebuilding game assets needs Python 3.13 with `bpy==5.3.1 numpy scipy pillow sci
 | Chest, bundles, the stand, lanterns in the country, Hob's yard (`yard.py`), arrows, wire, straw man, hawk (`tricks.py`) | `python loot.py <folder>`, copy `loot.bin` to `assets/world/`, then `pack.py` it |
 | The Reeve, his straw, maul and sheaves | `python reeve.py body\|straw\|shard\|maul\|sheaf <folder>`, then `pack.py`, then `slim.py` once |
 | The loaded wagon and the piece of crown on the ground | `python acre.py <folder>` (`ONLY=piece` for that alone), then **`pack.py`**, then copy `acre.bin` to `assets/world/` |
-| Portraits of officers and harvesters in a duel | `OUT=<folder> node tools/shoot.mjs tools/foes.mjs 320 320 q=high`, then `python thumbs.py <folder> ../../assets/ui/foes.avif` |
-| Stones in the crown on the bar, picture of the crown piece | `python ui.py stones shard` |
+| Portraits of officers and their help in a duel | `OUT=<folder> [ONLY=huntmaster] node tools/shoot.mjs tools/foes.mjs 320 320 q=high`, then `python thumbs.py <folder> ../../assets/ui/foes.avif`. The folder needs all four |
+| Portraits of everybody you have met | `OUT=<folder> PART=foes\|folk [ONLY=a,b] node tools/shoot.mjs tools/met.mjs 320 320 q=high`, then `python thumbs.py <folder> ../../assets/ui/met.avif`. The folder needs all of them |
+| Stones in the crown on the bar, pictures of the crown pieces | `python ui.py stones shard shard2` |
 | Music | `python music.py [folder] [names]` |
 | Sound | `python sound.py [folder] [names]`; animals, town, work, water and fire `python outdoors.py [folder] [names]` |
 | Rocks, trees to fell, herbs, animals, hay, dolls, campfire, tools and everything else that lies about | `python wild.py <folder> [name,name]`, copy `wild.bin` to `assets/world/`, then `pack.py` it. Leaves have a name of their own (`tree_yew_leaf`). A new model also needs a number in `WILD` (`render/world.ts`) |
@@ -158,6 +174,7 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - Anything that sets `face` in the rules at once is smoothed in `Actor` (`lag`). Don't smooth it a second time in the rules, or aiming goes soft.
 - `?q=low|medium|high|ultra` only works in the lab build. The shipped game uses the settings menu.
 - `npm run lab` builds the lab into `.lab/`. `vite build --mode lab` would write it over `dist/`.
+- A capture that jumps somewhere (`HC.go`) isn't the way a player gets there. The Sett was almost black for everybody who walked in, and every picture of it was fine, because the lab lit it like a field. Before a new land is done, go in on foot once (`tour.mjs` with a folder for its pictures) and look.
 - `HC.shot()` has its own camera. For the picture a player sees, use `HC.play` and `page.screenshot`.
 - The title keeps running while something loads behind it. Anything that sets up a game must hold it (`held` in `game.ts`), or the title takes hero and camera back.
 - Long glows (`shape` 10 and 11) point along their speed. With no speed at all they collapse, so give them `vy: 0.01`.
@@ -224,6 +241,24 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - A companion who is `shy` isn't fought by anybody. Hob is, in the very first fight, so that Will Harker comes for you.
 - `Band.put` has to be awaited. People made from the same companion share one crowd; call `crowd.flush(0)` before another one is shown.
 - `tools/perf.mjs` needs 30 seconds and two companions before the slowest one per cent means anything.
+
+- **Elites were off balance for 50 to 90% of a fight** with company along, and every test passed. A fight that is too easy in one way needs a number of its own (`DIZZY.firm` in `content/moves.ts`).
+- Enemies used to walk straight and stood behind walls. Whoever is new in `sim/` moves with the same helpers as everybody (`route` in `path.ts`), or it starts again.
+- A pile of logs that has rolled lies somewhere. If that is a path, nobody gets through. Look at where they end.
+- Count a volley once per body, never once per arrow.
+- Texts that a rule asks for by name, sounds and joints are checked by `said.test.ts`. A joint with a wrong name threw an error in every picture while somebody burned, and the game stood still for good. A sound whose own name ends in a digit can't be asked for by that name.
+- `Bout.open()` is called from outside (`duels.ts`), once the whole officer's class is set up. In the constructor of `Bout` the fields of the class that extends it don't exist yet.
+- A stance that changes together with a move makes hands jump. Keep the old hold until the hands have arrived (`holds` in `poses/huntmaster.ts`).
+- Measure joints from frame to frame in a real fight, not only in single moves. Most jumps are between two moves.
+- Whatever fades in front of the camera uses `thin` in `shade.ts`, not `opacity`: then the order of drawing doesn't matter.
+- What hangs on a skirt needs one of the skirt's bones and little baked shade. Rims of thick cloth need corners of their own. Folds deeper than the cloth is thick bake black. `ss(a, a, x)` divides by zero. A piece made from a sheet gives its `skin` the two numbers of the sheet, not a place.
+- Two bones must never share one array when a pose is written down by hand.
+- A tour that presses `F` has to face the person first: the mouse turns the hero, and somebody else may be nearer to where they look.
+- Quest state set by hand needs all three: `story.at.x = { g: 0, n: 0, got: [] }`. After changing deeds call `fight.settleFolk()`.
+- Simulated journeys with one seed are luck. Use four.
+- Tests time out when pictures are being taken beside them.
+- Every page with cards gets looked at with three companions at 1920 × 1080: four of you and the officer are the widest it ever gets, and that ran over both edges.
+- The maps and the faces in the journal load after the title. Whoever shows one earlier must wait for `fetchMap`.
 
 ## Finishing work
 

@@ -2,7 +2,7 @@
 
 Sixteen milestones. Each one adds something big enough to look forward to and ends with something you can play. I stop there, tell you what to try, and wait for your feedback and your **GO**.
 
-**Now: M8 is finished and waits for your test.** Next is M9 (Hartwood), after your GO.
+**Now: M9 (Hartwood) is ready for your test.** M1 to M9 are finished. M10 (the Low Fen) starts with your GO.
 
 ## Part one: make it feel right
 
@@ -136,6 +136,21 @@ Each region brings its own enemies, elites, dungeon, field work, officer, compan
 | **M13** | The King's Garden and Crownhold | King Osbert, the crown | Joan | The endings |
 
 **M13 is done when** the story can be finished with every class.
+
+### M9: Hartwood
+- [x] The wood: ten places, rides, a brook, light between the trunks
+- [x] Animals on four legs: hounds, boars, stags, with a skeleton and gaits of their own
+- [x] Beaters and poachers; the Berner, Old Gaffer and the Twelve-Pointer
+- [x] The Sett, a dungeon full of snares, and Nan Thrale
+- [x] Being hunted and hunting: the horn, the trail, hides, trophies
+- [x] Fire and light, and armour that is proof against them
+- [x] Field work with three parts, and the Huntmaster's duel with the mark of the quarry
+- [x] Perrin Lusk, the third companion
+- [x] Three armour sets, new legendary powers, new dishes, new things to gather
+- [x] Quests, secrets, a page for everybody you have met, a town that changes again
+- [x] Music for the wood, the Sett and the duel
+
+**Done when** you hear the horn and look for water.
 
 ## Part four: the long game
 

@@ -28,6 +28,8 @@ export const ROOM: readonly [Sky, Sky] = [
 ];
 /** under the ground nothing changes with the hour. Cool light from nowhere so that nobody gets lost, the torches do the rest */
 export const CELLAR: Sky = { ...DAY, sun: '#a9c0ea', sunK: 0.95, sky: '#8fa6d4', skyK: 1.5, earth: '#5a4a40', fill: '#9cb2de', fillK: 0.55, fog: '#0c0f16', glow: '#0c0f16', disc: '#9fb8e8', discK: 0.4, env: 0.12, cloud: 0, night: 0.8, dim: [0.62, 0.64, 0.7] };
+/** the Sett: earth, roots and tins with holes in them. Brown swallows blue light, so it gets lamplight from everywhere and a green day from the holes above */
+export const DEN: Sky = { ...DAY, sun: '#fff0d8', sunK: 2.2, sky: '#cdc9bd', skyK: 2.6, earth: '#7c624a', fill: '#ecd3b4', fillK: 0.8, fog: '#120d09', glow: '#120d09', disc: '#ffdca4', discK: 0.5, env: 0.16, cloud: 0, night: 0.62, dim: [0.8, 0.72, 0.6] };
 export const SWAP = [5, 20.8] as const;
 /** where the light comes from. Low in the east in the morning, over your shoulder at noon, low in the west in the evening; the moon takes the same way, slower. `z` = towards or away from the camera, every region has its own */
 export function sunAt(h: number, z: number): [number, number, number] {

@@ -54,7 +54,7 @@ export const OPENS = [0, 2, 4, 6, 10];
 export const LEVELS = { cap: 40, /** what every level adds */ main: 2, vit: 3, /** experience to the next level: a + b * level + c * level² */ need: [-80, 130, 0] as const };
 export const need = (lvl: number) => (lvl >= LEVELS.cap ? Infinity : LEVELS.need[0] + LEVELS.need[1] * lvl + LEVELS.need[2] * lvl * lvl);
 /** what somebody is worth at level 1, and how much more each level of theirs adds. People far below you teach you little */
-export const XP: Record<string, number> = { harvester: 10, levy: 14, birdscarer: 12, binder: 22, sackman: 20, scarecrow: 18, beetle: 4, thresher: 130, beadle: 150, miller: 170, queen: 200, named: 70 }, XP_LEVEL = 0.1;
+export const XP: Record<string, number> = { harvester: 10, levy: 14, birdscarer: 12, binder: 22, sackman: 20, scarecrow: 18, beetle: 4, thresher: 130, beadle: 150, miller: 170, queen: 200, hound: 7, boar: 20, stag: 24, beater: 14, poacher: 15, berner: 150, gaffer: 170, twelve: 170, thrale: 170, named: 70 }, XP_LEVEL = 0.1;
 export const lesson = (kind: string, foe: number, you: number) => Math.round((XP[kind] ?? 0) * (1 + XP_LEVEL * (foe - 1)) * Math.min(1, Math.max(0.1, 1 - 0.18 * Math.max(0, you - foe - 3))));
 /** pence to take every pane out again: per point, and what your level adds */
 export const WASH = { point: 3, level: 0.12 };

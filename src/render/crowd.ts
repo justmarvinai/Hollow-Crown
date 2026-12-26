@@ -5,14 +5,14 @@ import { attr, type Loader, type Pack } from './assets';
 import type { Shade, Tint } from './shade';
 import { patch } from './upload';
 
-export type Rig = { names: string[]; parent: Int16Array; bind: Float32Array; index: Record<string, number> };
+export type Rig = { names: string[]; parent: Int16Array; bind: Float32Array; index: Record<string, number>; /** toes, heels, nose and tail of whoever has four legs */ ends?: Record<'toe' | 'heel' | 'nose' | 'tail', [number, number, number]> };
 export type Look = { c: THREE.Texture; n: THREE.Texture; m: THREE.Texture };
 export type Model = { pack: Pack; rig: Rig; look: Look };
 
 export async function loadModel(L: Loader, name: string): Promise<Model> {
   const [pack, c, n, m] = await Promise.all([L.pack(`people/${name}.bin`), L.pic(`people/${name}_c.avif`, true), L.pic(`people/${name}_n.avif`), L.pic(`people/${name}_m.avif`)]);
   const b = pack.meta.bones as { n: string; p: number; t: number[] }[];
-  return { pack, look: { c, n, m }, rig: { names: b.map((x) => x.n), parent: Int16Array.from(b, (x) => x.p), bind: Float32Array.from(b.flatMap((x) => x.t)), index: Object.fromEntries(b.map((x, i) => [x.n, i])) } };
+  return { pack, look: { c, n, m }, rig: { names: b.map((x) => x.n), parent: Int16Array.from(b, (x) => x.p), bind: Float32Array.from(b.flatMap((x) => x.t)), index: Object.fromEntries(b.map((x, i) => [x.n, i])), ends: pack.meta.ends } };
 }
 
 /** what a base body adds to its skeleton: how armour from the mannequin gets onto it, the same for hair, where the mannequin's joints were, and where its skull is (middle, half size) */

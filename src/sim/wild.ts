@@ -18,8 +18,8 @@ export type Goose = { x: number; z: number; px: number; pz: number; face: number
 export type Can = 'yes' | 'tool' | 'level' | 'watched' | 'empty';
 const REACH: Partial<Record<Exclude<TradeId, 'fish'>, number>> = { mine: 1.32, wood: 1.18, herb: 0.85 };
 /** what clears it away, and how many strokes that takes */
-export const CLEARS: Partial<Record<NookKind, [Exclude<TradeId, 'fish'>, number]>> = { bramble: ['herb', 3], boulder: ['mine', 6], log: ['wood', 6] };
-const WITH: Partial<Record<NookKind, [move: string, at: number]>> = { cock: ['search', 0.95], boughs: ['shake', 0.42], font: ['sip', 0.9], post: ['touch', 0.5], toll: ['tug', 0.45], penny: ['toss', 0.42], pet: ['pet', 0.6], doll: ['stoop', 0.42], page: ['stoop', 0.42], dig: ['dig', 1.7], bar: ['hoist', 0.95], lift: ['hoist', 0.95], torch: ['touch', 0.5], wheel: ['winch', 1.75], book: ['stoop', 0.42] };
+export const CLEARS: Partial<Record<NookKind, [Exclude<TradeId, 'fish'>, number]>> = { bramble: ['herb', 3], boulder: ['mine', 6], log: ['wood', 6], seat: ['wood', 5] };
+const WITH: Partial<Record<NookKind, [move: string, at: number]>> = { cock: ['search', 0.95], boughs: ['shake', 0.42], font: ['sip', 0.9], post: ['touch', 0.5], toll: ['tug', 0.45], penny: ['toss', 0.42], pet: ['pet', 0.6], doll: ['stoop', 0.42], page: ['stoop', 0.42], dig: ['dig', 1.7], bar: ['hoist', 0.95], lift: ['hoist', 0.95], torch: ['touch', 0.5], wheel: ['winch', 1.75], book: ['stoop', 0.42], gates: ['hoist', 0.95], horn: ['stoop', 0.42], sign: ['stoop', 0.42] };
 
 /** where the goose with the purse may be */
 const GEESE: Partial<Record<LandId, [number, number][]>> = { kingsacre: [[-8, -8], [20, -9], [-30, -16], [12, 20], [-20, 6], [26, -36]], upper: [[-12, 10], [10, -20], [-18, -10], [22, 40], [52, 2], [-46, 38]] };
@@ -30,12 +30,15 @@ export class Wild {
   key(id: string) { return `${land.id}:${id}`; }
   done(n: Nook | NodeSpot) { const k = this.key(n.id); return this.C.used.has(k) || this.C.found.has(k); }
   get nodes(): NodeSpot[] { return land.nodes ?? []; }
-  get nooks(): Nook[] { return land.nooks ?? []; }
-  static trade(n: NodeSpot): TradeId { return n.k === 'water' ? 'fish' : MATS[n.k].trade; }
+  private seen: Nook[] = [];
+  /** everything that answers here, with the sign you could look at next */
+  get nooks(): Nook[] { return this.seen; }
+  list() { const s = this.g.hunt?.nook, L = land.nooks ?? []; this.seen = s ? [...L, s] : L; }
+  static trade(n: NodeSpot): TradeId { return n.k === 'water' ? 'fish' : (MATS[n.k].trade as TradeId); }
 
   /** a region is entered, or the sun came up over it: what has grown back? The same day always looks the same */
   fresh() {
-    this.job = this.line = this.toll = this.touching = null; this.apples = []; this.strokes.clear(); this.up.clear(); const g = this.g, r = rng((this.seed * 31 + g.day * 7919 + land.id.length * 101) >>> 0); for (let i = 0; i < 4; i++) r();
+    this.list(); this.job = this.line = this.toll = this.touching = null; this.apples = []; this.strokes.clear(); this.up.clear(); const g = this.g, r = rng((this.seed * 31 + g.day * 7919 + land.id.length * 101) >>> 0); for (let i = 0; i < 4; i++) r();
     for (const n of this.nodes) { const t = Wild.trade(n), roll = r(); if (t === 'fish' || roll < NODES_UP[t]) this.up.add(n.id); } /* never a day without the plainest of each */ const had = new Set<string>(); for (const n of this.nodes) if (n.k !== 'water' && MATS[n.k].grade === 0 && !had.has(n.k)) { had.add(n.k); this.up.add(n.id); }
     this.goose = null; const at = GEESE[land.id]; if (at && r() < GOOSE.chance && !this.C.used.has(this.key('goose'))) { const [x, z] = at[Math.floor(r() * at.length)]!, p = { x: x + r() * 3, z: z + r() * 3 }; resolve(p, 0.6); this.goose = { x: p.x, z: p.z, px: p.x, pz: p.z, face: r() * 6.28, t: 0, s: 'idle', veer: 0 }; }
   }
@@ -61,7 +64,7 @@ export class Wild {
     return { n: b, can: !this.tool(TOOL[t]) ? 'tool' : this.C.lvl(t) < OPEN[grade]! ? 'level' : b.k === 'water' && !this.ready(b) ? 'empty' : this.g.spoils.watched() ? 'watched' : 'yes' };
   }
   /** can this one be used now, is it there at all? */
-  open(n: Nook) { if (this.done(n)) return false; if (n.need && !this.g.story.deeds.has(`p:${n.need}`)) return false; if (n.deed && this.g.story.deeds.has(n.deed)) return false; if (n.k === 'camp') return this.g.story.done.has('pan'); if (n.k === 'dig') return this.C.found.has(this.key(n.id.replace('dig', 'draw'))); if (n.k === 'toll') return !this.toll; return true; }
+  open(n: Nook) { if (this.done(n)) return false; if (n.need && !this.g.story.deeds.has(`p:${n.need}`)) return false; if (n.deed && this.g.story.deeds.has(n.deed)) return false; if (n.quest && !this.g.story.got(n.quest)) return false; if (n.k === 'camp') return this.g.story.done.has('pan'); if (n.k === 'dig') return this.C.found.has(this.key(n.id.replace('dig', 'draw'))); if (n.k === 'toll') return !this.toll; return true; }
   nook(): { n: Nook; can: Can } | null {
     const h = this.g.hero; let b: Nook | null = null, bd = 9; for (const n of this.nooks) { if (!this.open(n)) continue; const w = n.wall, d = w ? this.away(w) : hyp(n.x - h.x, n.z - h.z), r = w ? 1.2 : n.r ?? NEAR; if (d < r && d < bd) { bd = d; b = n; } } if (!b) return null; const c = CLEARS[b.k], t = b.k === 'sunk' ? TOOL.fish : c && TOOL[c[0]]; return { n: b, can: t && !this.tool(t) ? 'tool' : b.k !== 'doll' && b.k !== 'page' && this.g.spoils.watched() ? 'watched' : 'yes' };
   }
@@ -88,7 +91,7 @@ export class Wild {
     this.stepGoose(dt); this.stepToll(dt); if (this.job) this.stepJob(i, dt); else if (this.touching) this.stepTouch(dt); else if (this.line && h.stop <= 0) this.stepLine(i, dt); this.was = h.mt; this.seq = h.seq;
   }
   private stepJob(i: Input, dt: number) {
-    const g = this.g, h = g.hero, j = this.job!, W = WORK[j.k], [x, z] = this.spot(j.what), a = Math.atan2(x - h.x, z - h.z), d = hyp(x - h.x, z - h.z), want = REACH[j.k]! + ('wall' in j.what && j.what.wall ? j.what.wall[4] - 0.3 : 0); h.face = h.aim = turn(h.face, a, 14 * dt); if (h.mt < 0.3) { const k = (d - want) * Math.min(1, 9 * dt); h.x += Math.sin(a) * k; h.z += Math.cos(a) * k; g.solid(h, h.r); }
+    const g = this.g, h = g.hero, j = this.job!, W = WORK[j.k], [x, z] = this.spot(j.what), a = Math.atan2(x - h.x, z - h.z), d = hyp(x - h.x, z - h.z), want = REACH[j.k]! + (j.what.k === 'seat' ? 0.62 : 0) + ('wall' in j.what && j.what.wall ? j.what.wall[4] - 0.3 : 0); h.face = h.aim = turn(h.face, a, 14 * dt); if (h.mt < 0.3) { const k = (d - want) * Math.min(1, 9 * dt); h.x += Math.sin(a) * k; h.z += Math.cos(a) * k; g.solid(h, h.r); }
     if (this.passed(W.at)) this.blow();
     // a press just as the tool comes down: a clean stroke. Too early or too late costs nothing but the chance
     if ((i.press.use || i.press.light) && !j.hit && h.mt > 0.18 && this.job) { const late = h.mt - W.at; if (late <= BEAT) { j.hit = late >= -BEAT ? 1 : -1; if (j.hit > 0) { g.ev.push({ t: 'timed', x, z }); if (late >= 0 && j.left > 0) this.blow(true); } } }
@@ -107,7 +110,7 @@ export class Wild {
     /* somebody is waiting for a green one */ const wanted = M.grade === 0 && g.story.at.stone?.g === 0 && !C.count('peridot'); if (j.k === 'mine' && this.rnd() < (wanted ? 0.6 : GLINT[M.grade]! * (1 + g.hero.m.find))) this.gain(GEMS[!wanted && M.grade > 0 && this.rnd() < 0.3 ? M.grade - 1 : M.grade]!, 1, n.x, n.z, 4);
   }
   /** into the pouch, and a little wiser */
-  gain(m: MatId, n: number, x: number, z: number, xp = 0) { const g = this.g, t = MATS[m].trade, first = this.C.give(m, n); g.ev.push({ t: 'gather', mat: m, n, x, z, first }); if (xp) this.learn(t, xp); g.stock(); }
+  gain(m: MatId, n: number, x: number, z: number, xp = 0) { const g = this.g, t = MATS[m].trade as TradeId, first = this.C.give(m, n); if (m === 'boarhide' || m === 'deerhide') g.story.did('hide'); g.ev.push({ t: 'gather', mat: m, n, x, z, first }); if (xp) this.learn(t, xp); g.stock(); }
   private learn(t: TradeId, xp: number) { const up = this.C.learn(t, xp); if (up) this.g.ev.push({ t: 'trade', trade: t, lvl: this.C.lvl(t) }); }
   /** a stone out of a chest, or off somebody big */
   gem(x: number, z: number, luck = 0) { let r = luck + this.rnd() * (1 - luck), k = 0; while (k < 3 && (r -= GEM_ODDS[k]!) > 0) k++; this.gain(GEMS[k] as GemId, 1, x, z); }
@@ -129,14 +132,15 @@ export class Wild {
       case 'pet': ev(n.who); break;
       case 'doll': { const H = SECRETS[stretch(land.id)], k = H.lands.reduce((a, l) => a + C.tally(`${l}:doll`), 0), at = H.at[k]; ev(String(k)); g.study(DOLLS.xp); if (at) g.spoils.toss(n.x, n.z, g.spoils.roll(1, at), 0, aim); else g.spoils.toss(n.x, n.z, null, DOLLS.coins, aim); break; }
       case 'page': ev(); g.study(10); break;
-      case 'bar': case 'lift': case 'torch': case 'wheel': case 'book': ev(); g.did(n.deed!, n.x, n.z); break;
+      case 'bar': case 'lift': case 'torch': case 'wheel': case 'book': case 'gates': case 'horn': ev(); g.did(n.deed!, n.x, n.z); break;
+      case 'sign': g.hunt.read(); break;
       case 'dig': ev(); this.cache(n.x, n.z, aim, 3); break;
     }
   }
   /** what somebody hid: always something worth having, and a stone */
   private cache(x: number, z: number, aim: number, best: 2 | 3) { const g = this.g; g.spoils.toss(x, z, g.spoils.roll(CHEST.boost, best), 0, aim); g.spoils.toss(x, z, g.spoils.roll(CHEST.boost, 1), 0, aim); g.spoils.toss(x, z, null, Math.round(45 * (1 + 0.12 * (g.tough - 1))), aim); this.gem(x, z, 0.3); g.study(40); }
   /** out of the way. A chest that stood behind it opens by itself */
-  private cleared(n: Nook) { const g = this.g, h = g.hero, C = this.C, key = this.key(n.id); if (C.found.has(key)) return; C.found.add(key); const c = CLEARS[n.k]!; this.learn(c[0], 14); g.ev.push({ t: 'nook', k: n.k, id: n.id, x: n.x, z: n.z, what: '' }); if (n.gives && !C.found.has(this.key(n.gives))) { C.found.add(this.key(n.gives)); g.ev.push({ t: 'nook', k: n.k, id: n.id, x: n.x, z: n.z, what: n.gives }); } if (n.chest) this.cache(n.x, n.z, Math.atan2(h.x - n.x, h.z - n.z), 3); }
+  private cleared(n: Nook) { const g = this.g, h = g.hero, C = this.C, key = this.key(n.id); if (C.found.has(key)) return; C.found.add(key); const c = CLEARS[n.k]!; this.learn(c[0], 14); g.ev.push({ t: 'nook', k: n.k, id: n.id, x: n.x, z: n.z, what: '' }); if (n.gives && !C.found.has(this.key(n.gives))) { C.found.add(this.key(n.gives)); g.ev.push({ t: 'nook', k: n.k, id: n.id, x: n.x, z: n.z, what: n.gives }); } if (n.deed) g.did(n.deed, n.x, n.z); if (n.chest) this.cache(n.x, n.z, Math.atan2(h.x - n.x, h.z - n.z), 3); }
   /** apples come down. A blow against the trunk does it as well as a push */
   private shake(n: Nook) { this.C.used.add(this.key(n.id)); const k = APPLE.n[0] + Math.floor(this.rnd() * (APPLE.n[1] - APPLE.n[0] + 1)); for (let i = 0; i < k; i++) { const a = this.rnd() * 6.283, p = { x: n.x + Math.sin(a) * (0.9 + this.rnd() * 0.9), z: n.z + Math.cos(a) * (0.9 + this.rnd() * 0.9) }; resolve(p, 0.2); this.apples.push({ id: this.ids++, x: p.x, z: p.z, fx: n.x + Math.sin(a) * 0.7, fz: n.z + Math.cos(a) * 0.7, t: -i * 0.09 }); } }
   /** a weapon went through here. hits = is this spot in its way? */
@@ -169,7 +173,7 @@ export class Wild {
 
   // ------------------------------------------------------------------ fishing
   private cast(i: Input, n: NodeSpot | Nook) { const g = this.g, h = g.hero, to = n.to!; g.start('cast', i); h.vx = h.vz = 0; h.face = h.aim = Math.atan2(to[0] - h.x, to[1] - h.z); this.line = { spot: n.id, x: to[0] + (this.rnd() - 0.5) * 0.8, z: to[1] + (this.rnd() - 0.5) * 0.8, s: 'cast', t: 0, wait: 0, n: 0, fish: 'gudgeon', mm: 0, pull: 0, near: 0, run: 0, calm: 1, over: 0, slack: 0, best: false, side: 0 }; }
-  private pickFish(deep: boolean): FishId { const lvl = this.C.lvl('fish'), night = dark(this.g.clock), L = FISHES.filter((f) => FISH[f].lvl <= lvl && (!FISH[f].night || night)); let s = 0; const w = (f: FishId) => FISH[f].odds[deep ? 1 : 0]; for (const f of L) s += w(f); let q = this.rnd() * s; for (const f of L) if ((q -= w(f)) < 0) return f; return L[0]!; }
+  private pickFish(deep: boolean): FishId { const lvl = this.C.lvl('fish'), night = dark(this.g.clock), brook = land.id === 'wood', L = FISHES.filter((f) => FISH[f].lvl <= lvl && (FISH[f].brook === undefined || FISH[f].brook === brook) && (!FISH[f].night || night)); let s = 0; const w = (f: FishId) => FISH[f].odds[deep ? 1 : 0]; for (const f of L) s += w(f); let q = this.rnd() * s; for (const f of L) if ((q -= w(f)) < 0) return f; return L[0]!; }
   private stepLine(i: Input, dt: number) {
     const g = this.g, h = g.hero, l = this.line!, A = ANGLE, r = this.rnd, press = !!(i.press.use || i.press.light), ev = (s: LineStep) => g.ev.push({ t: 'line', s, x: l.x, z: l.z, ...(s === 'land' ? { fish: l.fish, mm: l.mm, best: l.best } : {}) }), to = (s: Line['s'], move?: string) => { l.s = s; l.t = 0; if (move && h.move !== move) h.begin(move); }, spot = [...this.nodes, ...this.nooks].find((n) => n.id === l.spot)!;
     l.t += dt; h.vx = h.vz = 0; h.face = h.aim = turn(h.face, Math.atan2(l.x - h.x, l.z - h.z) + l.side * 0.25, 8 * dt); if (h.move === 'cast' && l.t < 0.4) { const k = Math.min(1, 7 * dt), p = { x: h.x + (spot.x - h.x) * k, z: h.z + (spot.z - h.z) * k }; g.solid(p, h.r); h.x = p.x; h.z = p.z; } const off = hyp(i.mx, i.mz) > 0.1 && !this.held && l.s !== 'show';

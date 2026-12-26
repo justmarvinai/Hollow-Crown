@@ -249,7 +249,7 @@ def crownlet():
 def stones():
     """one stone for each setting of the crown on the bar, side by side, put there when an officer is down"""
     T = Toy(40 * 5, 40, 2, 4, seed=3)
-    for i, c in enumerate(['#3f9dff', '#e0342f', '#49b04c', '#ffb52e', '#a46cf0']): T.gem(ngon(20 + 40 * i, 20, 15, 8, math.pi / 8), c, 9, .5)
+    for i, c in enumerate(['#3f9dff', '#49b04c', '#e0342f', '#ffb52e', '#a46cf0']): T.gem(ngon(20 + 40 * i, 20, 15, 8, math.pi / 8), c, 9, .5)
     T.lay(shadow=(0, 1, 1.5, .5), bright=.12); T.save('stones', 84)
 def shard():
     """the piece out of the Reeve's chest: one point of the crown with its stone, broken roots under it"""
@@ -257,6 +257,12 @@ def shard():
     for x, l, k in ((-34, 25, -5), (-20, 34, 3), (-4, 27, -2), (12, 38, 4), (27, 24, 1), (38, 17, 5)): T.blade([(x, 6), (x + k * .4, 6 + l * .5), (x + k * 1.5, 6 + l)], 3.6, 3.4, 'brass')
     T.lay(shadow=(0, 3, 3, .55), bright=-.08); T.relief([(-45, 13), (-48, -10), (-40, -15), (-33, -43), (-20, -20), (-13, -40), (0, -90), (13, -40), (20, -20), (33, -43), (40, -15), (47, -7), (43, 15), (22, 18), (0, 19), (-23, 18)], [(-34, -20, 8), (34, -20, 8), (0, -52, 11), (0, -24, 14), (-14, -8, 11), (14, -8, 11), (-32, 2, 9), (32, 2, 9)], 'gold', jit=.05); T.lay(shadow=(0, 3, 3, .6))
     T.cast([(-47, -9), (-22, -5), (0, -4), (22, -5), (47, -7), (43, 14), (22, 18), (0, 19), (-23, 18), (-45, 13)], [(0, 0), (3, 4), (6, 4)], 'gold', z=6); T.lay(shadow=(0, 2, 2, .5), inside=True); q = [(0, -24), (13, -13), (15, 3), (0, 18), (-15, 3), (-13, -13)]; T.cast([(x * 1.3, y * 1.24 + 1) for x, y in q], [(0, 0), (3, 4), (5, 3)], 'gold', z=10); T.gem(q, '#3f9dff', 9, .5, z=12); T.lay(shadow=(0, 2, 2.4, .6), bright=.06); T.at(); T.save('shard', 84)
+def shard2():
+    """the piece out of the Huntmaster's arm: a leaf with a round green stone"""
+    T = Toy(150, 150, 2, 3, seed=9); T.at(75, 101, .97)
+    for x, l, k in ((-33, 21, -3), (-17, 35, -4), (0, 25, 3), (15, 33, 2), (33, 22, 5)): T.blade([(x, 6), (x + k * .4, 6 + l * .5), (x + k * 1.5, 6 + l)], 3.6, 3.4, 'brass')
+    T.lay(shadow=(0, 3, 3, .55), bright=-.08); T.relief([(-46, 13), (-48, -8), (-30, -12), (-17, -18), (-36, -22), (-47, -36), (-44, -52), (-29, -52), (-16, -43), (-19, -60), (-14, -78), (0, -93), (14, -78), (19, -60), (16, -43), (29, -52), (44, -52), (47, -36), (36, -22), (17, -18), (30, -12), (48, -8), (44, 15), (22, 18), (0, 19), (-23, 18)], [(0, -76, 12), (0, -48, 14), (-33, -39, 11), (33, -39, 11), (-13, -28, 12), (13, -28, 12), (0, -10, 13), (-34, 3, 9), (34, 3, 9)], 'gold', jit=.05); T.lay(shadow=(0, 3, 3, .6))
+    T.cast([(-47, -9), (-22, -5), (0, -4), (22, -5), (47, -7), (43, 14), (22, 18), (0, 19), (-23, 18), (-45, 13)], [(0, 0), (3, 4), (6, 4)], 'gold', z=6); T.lay(shadow=(0, 2, 2, .5), inside=True); q = ngon(0, -3, 19, 9, .2); T.cast([(x * 1.24, (y + 3) * 1.24 - 3) for x, y in q], [(0, 0), (3, 4), (5, 3)], 'gold', z=10); T.gem(q, '#49b04c', 9, .5, z=12); T.lay(shadow=(0, 2, 2.4, .6), bright=.06); T.at(); T.save('shard2', 84)
 # ---------------------------------------------------------------- the bar
 OR = 58
 def orbs():
@@ -353,12 +359,12 @@ def larder():
         W.paste(T.image(), (280 * k, 0))
     keep(W, 'larder', 84)
 def pins():
-    """signs for the map: hero, rest, people, elite, done, mark, chest, somebody with news, somebody waiting for you, way out, board, smith, trader, inn. 44 each"""
-    W = Image.new('RGBA', (88 * 14, 88))
-    for k in range(14):
+    """signs for the map: hero, rest, people, elite, done, mark, chest, somebody with news, somebody waiting for you, way out, board, smith, trader, inn, wagon, trail. 44 each"""
+    W = Image.new('RGBA', (88 * 16, 88))
+    for k in range(16):
         T = Toy(44, 44, 2, 5, seed=k + 1); x = 22
         if k == 0: p = [(22, 3), (37, 39), (22, 31), (7, 39)]; T.put(hx('#0a1c33'), (nd.distance_transform_edt(T.mask(p) < .5) < 2.4 * T.S).astype(np.float32)); T.mesh([(22, 3, 0), (37, 39, 0), (22, 31, 6), (7, 39, 0)], [(0, 1, 2), (0, 2, 3)], 'steel', 0, z=1); T.lay(shadow=None, bright=.12); W.paste(T.image(), (0, 0)); continue
-        col = {1: '#1f86e8', 2: '#d8242a', 3: '#d8242a', 4: '#5a6a80', 5: '#ffc22e', 6: '#8a2348', 7: '#ffb81e', 8: '#ffb81e', 9: '#1b9a6e', 10: '#7a4a2a', 11: '#3f4d66', 12: '#2f8f4c', 13: '#1f5fd0'}[k]; r = 19 if k in (1, 3, 7, 8) else 15.5
+        col = {1: '#1f86e8', 2: '#d8242a', 3: '#d8242a', 4: '#5a6a80', 5: '#ffc22e', 6: '#8a2348', 7: '#ffb81e', 8: '#ffb81e', 9: '#1b9a6e', 10: '#7a4a2a', 11: '#3f4d66', 12: '#2f8f4c', 13: '#1f5fd0', 14: '#a86a1e', 15: '#6a3f9c'}[k]; r = 19 if k in (1, 3, 7, 8) else 15.5
         if k == 5: lozenge(T, x, 22, 18, '#ffc22e', b=20); T.lay(shadow=(0, 2, 2, .7)); W.paste(T.image(), (88 * k, 0)); continue
         n = 8; p = ngon(x, 22, r, n, math.pi / 8) if k not in (3, 7, 8) else diamond(x, 22, 21); T.put(hx('#0a1c33'), (nd.distance_transform_edt(T.mask(p) < .5) < 1.6 * T.S).astype(np.float32)); T.cast(p, [(0, 0), (2.4, 3)], 'pewter' if k == 4 else 'gold'); T.lay(shadow=(0, 1.6, 1.6, .6)); q = [(x + (u - x) * .74, 22 + (v - 22) * .74) for u, v in p]; T.gem(q, col, 3, .72); T.lay(shadow=None); T.at(22, 22, r / 78 if k not in (3, 7, 8) else .2, 0, False, 50, 50)
         w = '#ffffff'; F = lambda P: T.cast(P, [(0, 0), (9, 4)], 'bone')
@@ -373,6 +379,8 @@ def pins():
         if k == 11: F([(4, 22), (26, 22), (26, 14), (96, 14), (96, 34), (74, 44), (68, 58), (68, 70), (84, 74), (84, 90), (24, 90), (24, 74), (42, 70), (42, 58), (34, 48), (14, 42)])
         if k == 12: F([(44, 0), (56, 0), (56, 94), (44, 94)]); F([(4, 14), (96, 14), (96, 25), (4, 25)]); [F([(u - 22, 56), (u + 22, 56), (u + 13, 72), (u - 13, 72)]) for u in (18, 82)]; [T.blade([(u, 24), (u + s * 17, 56)], 2.6, 2, 'bone') for u in (18, 82) for s in (-1, 1)]; F([(28, 92), (72, 92), (72, 102), (28, 102)])
         if k == 13: F([(16, 16), (68, 16), (68, 96), (16, 96)]); T.cast([(68, 34), (92, 34), (96, 42), (96, 72), (90, 80), (68, 80), (68, 68), (82, 66), (82, 48), (68, 46)], [(0, 0), (4, 4)], 'bone'); [T.cast([(u, 30), (u + 8, 30), (u + 8, 84), (u, 84)], [(0, 0), (2, 2)], '#1f5fd0', z=5) for u in (26, 38, 50)]
+        if k == 14: T.ring(50, 50, 44, [(48, 0), (45, 7), (36, 7), (33, 0)], 'bone'); [T.cast([(50 + math.cos(a) * 32 + math.sin(a) * 4.5, 50 + math.sin(a) * 32 - math.cos(a) * 4.5), (50 + math.cos(a) * 32 - math.sin(a) * 4.5, 50 + math.sin(a) * 32 + math.cos(a) * 4.5), (50 - math.cos(a) * 32 - math.sin(a) * 4.5, 50 - math.sin(a) * 32 + math.cos(a) * 4.5), (50 - math.cos(a) * 32 + math.sin(a) * 4.5, 50 - math.sin(a) * 32 - math.cos(a) * 4.5)], [(0, 0), (4, 4)], 'bone') for a in (0, math.pi / 3, math.pi * 2 / 3)]; F(ngon(50, 50, 13, 8, .39))
+        if k == 15: F(poly('M50 46 L68 56 L80 76 L74 92 L60 94 L50 88 L40 94 L26 92 L20 76 L32 56 Z')); [F(ngon(a, b, r2, 7, .2)) for a, b, r2 in ((14, 46, 11), (34, 22, 12.5), (66, 22, 12.5), (86, 46, 11))]
         if k == 6: F(poly('M8 44 L14 20 L86 20 L92 44 Z')); F([(10, 52), (40, 52), (40, 66), (60, 66), (60, 52), (90, 52), (90, 92), (10, 92)])
         T.lay(shadow=(0, 1.2, 1.2, .6)); W.paste(T.image(), (88 * k, 0))
     keep(W, 'pins', 86)
@@ -400,7 +408,7 @@ def marks():
 
 
 def job(a): globals()[a[0]](*a[1:])
-JOBS = [('tileset', c) for c in CLS] + [('crest', c) for c in CLS] + [('crownlet',), ('stones',), ('shard',), ('logo',), ('orbs',), ('larder',), ('pins',), ('cursors',), ('marks',)]
+JOBS = [('tileset', c) for c in CLS] + [('crest', c) for c in CLS] + [('crownlet',), ('stones',), ('shard',), ('shard2',), ('logo',), ('orbs',), ('larder',), ('pins',), ('cursors',), ('marks',)]
 if __name__ == '__main__':
     from multiprocessing import Pool
     want = sys.argv[1:]; L_ = [j for j in JOBS if not want or j[0] in want or '_'.join(map(str, j)) in want]

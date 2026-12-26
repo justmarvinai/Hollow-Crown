@@ -15,13 +15,15 @@ export const RARITIES: Rarity[] = [0, 1, 2, 3, 4];
 export const TONE: Record<Rarity, string> = { 0: '#e6e0d2', 1: '#86d66e', 2: '#5cabff', 3: '#c58bff', 4: '#ffb43c' };
 
 // ------------------------------------------------------------------ armour
-export type SetId = 'warden' | 'cantor' | 'reaver' | 'harrier' | 'tithe' | 'carter' | 'gleaner';
+export type SetId = 'warden' | 'cantor' | 'reaver' | 'harrier' | 'tithe' | 'carter' | 'gleaner' | 'verderer' | 'beater' | 'bluebell';
+/** where a set is worn: in Kingsacre, in Hartwood. The four of your classes turn up anywhere */
+export type Home = 'fields' | 'wood';
 export type Weight = 'heavy' | 'medium' | 'light';
 /** cloth = the colour the cloth has before a player picks their own */
-export const SETS: Record<SetId, { weight: Weight; cloth: string; two: [StatId, number]; /** a closed helmet hides a beard too */ closed?: boolean }> = {
-  warden: { weight: 'heavy', cloth: '#2b56a3', two: ['dash', 12] }, tithe: { weight: 'heavy', cloth: '#2f6242', two: ['ward', 10], closed: true },
-  reaver: { weight: 'medium', cloth: '#a82f24', two: ['crit', 5] }, carter: { weight: 'medium', cloth: '#3f6a94', two: ['flask', 15] },
-  harrier: { weight: 'light', cloth: '#6b3f86', two: ['critd', 15] }, cantor: { weight: 'light', cloth: '#1f7d7a', two: ['cool', 6] }, gleaner: { weight: 'light', cloth: '#cf3f26', two: ['find', 15] },
+export const SETS: Record<SetId, { weight: Weight; cloth: string; two: [StatId, number]; /** a closed helmet hides a beard too */ closed?: boolean; from?: Home }> = {
+  warden: { weight: 'heavy', cloth: '#2b56a3', two: ['dash', 12] }, tithe: { weight: 'heavy', cloth: '#2f6242', two: ['ward', 10], closed: true, from: 'fields' }, verderer: { weight: 'heavy', cloth: '#8c8a34', two: ['vit', 14], closed: true, from: 'wood' },
+  reaver: { weight: 'medium', cloth: '#a82f24', two: ['crit', 5] }, carter: { weight: 'medium', cloth: '#3f6a94', two: ['flask', 15], from: 'fields' }, beater: { weight: 'medium', cloth: '#c8963c', two: ['rate', 5], from: 'wood' },
+  harrier: { weight: 'light', cloth: '#6b3f86', two: ['critd', 15] }, cantor: { weight: 'light', cloth: '#1f7d7a', two: ['cool', 6] }, gleaner: { weight: 'light', cloth: '#cf3f26', two: ['find', 15], from: 'fields' }, bluebell: { weight: 'light', cloth: '#5f55c4', two: ['move', 6], from: 'wood' },
 };
 export const SET_IDS = Object.keys(SETS) as SetId[];
 /** armour at level 1 for a medium piece, and what weight does to it. Every heavy piece shortens the dash, every light one lengthens it */
@@ -106,9 +108,9 @@ export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
 // ------------------------------------------------------------------ legendary pieces: each has its own name and changes a rule
 export type PowerId = 'ringing' | 'ram' | 'standard' | 'verdict' | 'sixth' | 'encore' | 'skipping' | 'descant' | 'banked' | 'undertow' | 'twice' | 'redder' | 'bees' | 'cooper' | 'third' | 'notyet'
   | 'tenor' | 'longer' | 'boy' | 'closing' | 'manners' | 'forty' | 'rabbits' | 'after' | 'nobody' | 'timber' | 'straight' | 'birds'
-  | 'mile' | 'pocketful' | 'posts' | 'thumb' | 'april' | 'dog' | 'stile';
-/** base = what it is made from: set.kind, a weapon or a charm. cls = only drops for this class. v = the number in its sentence */
-export const POWERS: Record<PowerId, { base: string; cls?: Cls; v: number }> = {
+  | 'mile' | 'pocketful' | 'posts' | 'thumb' | 'april' | 'dog' | 'stile' | 'room' | 'bigger' | 'away' | 'lead' | 'harp' | 'heads' | 'minutes' | 'tiptoe' | 'petals';
+/** base = what it is made from: set.kind, a weapon or a charm. cls = only drops for this class. v = the number in its sentence, w = the other one */
+export const POWERS: Record<PowerId, { base: string; cls?: Cls; v: number; w?: number }> = {
   ringing: { base: 'share', cls: 'warden', v: 4 }, ram: { base: 'tithe.chest', cls: 'warden', v: 1 }, standard: { base: 'warden.helm', cls: 'warden', v: 0.2 }, verdict: { base: 'tithe.hands', cls: 'warden', v: 0.5 },
   sixth: { base: 'lantern', cls: 'cantor', v: 6 }, encore: { base: 'cantor.helm', cls: 'cantor', v: 0.55 }, skipping: { base: 'holed', cls: 'cantor', v: 4 }, descant: { base: 'gleaner.chest', cls: 'cantor', v: 2 },
   banked: { base: 'reaver.chest', cls: 'reaver', v: 8 }, undertow: { base: 'reaver.legs', cls: 'reaver', v: 4.2 }, twice: { base: 'mauls', cls: 'reaver', v: 0.6 }, redder: { base: 'reaver.hands', cls: 'reaver', v: 1.5 },
@@ -116,12 +118,15 @@ export const POWERS: Record<PowerId, { base: string; cls?: Cls; v: number }> = {
   after: { base: 'short', v: 1 }, nobody: { base: 'knives', cls: 'reaver', v: 1 }, timber: { base: 'greataxe', cls: 'reaver', v: 0.2 }, straight: { base: 'spear', cls: 'reaver', v: 0 }, birds: { base: 'bows', cls: 'harrier', v: 6 },
   mile: { base: 'muster', cls: 'harrier', v: 2 }, pocketful: { base: 'huntbow', cls: 'harrier', v: 3 }, posts: { base: 'javelins', cls: 'harrier', v: 2.4 }, thumb: { base: 'harrier.hands', cls: 'harrier', v: 0 }, april: { base: 'harrier.chest', cls: 'harrier', v: 1 }, dog: { base: 'harrier.boots', cls: 'harrier', v: 1 },
   bees: { base: 'gleaner.helm', v: 2 }, cooper: { base: 'carter.hands', v: 2 }, third: { base: 'carter.boots', v: 3 }, stile: { base: 'carter.legs', v: 0.95 }, notyet: { base: 'token', v: 1 },
+  /* out of Hartwood */ room: { base: 'verderer.chest', v: 0.05, w: 0.3 }, bigger: { base: 'verderer.hands', cls: 'warden', v: 2.4 }, away: { base: 'beater.helm', v: 1 }, lead: { base: 'beater.chest', v: 0.07 }, harp: { base: 'beater.hands', cls: 'harrier', v: 1 }, heads: { base: 'beater.boots', cls: 'reaver', v: 4 },
+  minutes: { base: 'bluebell.helm', cls: 'cantor', v: 1 }, tiptoe: { base: 'bluebell.boots', v: 0.5 }, petals: { base: 'bluebell.chest', v: 6, w: 3 },
 };
 export const POWER_IDS = Object.keys(POWERS) as PowerId[];
 
 // ------------------------------------------------------------------ where it all comes from
 /** chance that someone leaves something behind, how many things, and pence. Rare on purpose: about one thing for every fifteen people, so that each one is worth a look */
-export const DROPS = { harvester: { p: 0.05, n: 1, coins: [2, 4] }, levy: { p: 0.08, n: 1, coins: [2, 5] }, birdscarer: { p: 0.07, n: 1, coins: [2, 5] }, binder: { p: 0.18, n: 1, coins: [4, 9] }, sackman: { p: 0.12, n: 1, coins: [3, 8] }, scarecrow: { p: 0.1, n: 1, coins: [3, 7] }, beetle: { p: 0.012, n: 1, coins: [0, 2] }, beadle: { p: 1, n: 2, coins: [40, 62] }, miller: { p: 1, n: 2, coins: [44, 68] }, queen: { p: 1, n: 3, coins: [52, 80] }, thresher: { p: 1, n: 2, coins: [28, 46] } } as const;
+export const DROPS = { harvester: { p: 0.05, n: 1, coins: [2, 4] }, levy: { p: 0.08, n: 1, coins: [2, 5] }, birdscarer: { p: 0.07, n: 1, coins: [2, 5] }, binder: { p: 0.18, n: 1, coins: [4, 9] }, sackman: { p: 0.12, n: 1, coins: [3, 8] }, scarecrow: { p: 0.1, n: 1, coins: [3, 7] }, beetle: { p: 0.012, n: 1, coins: [0, 2] }, beadle: { p: 1, n: 2, coins: [40, 62] }, miller: { p: 1, n: 2, coins: [44, 68] }, queen: { p: 1, n: 3, coins: [52, 80] }, thresher: { p: 1, n: 2, coins: [28, 46] },
+  hound: { p: 0.02, n: 1, coins: [0, 0] }, boar: { p: 0.06, n: 1, coins: [0, 0] }, stag: { p: 0.09, n: 1, coins: [0, 0] }, beater: { p: 0.1, n: 1, coins: [5, 11] }, poacher: { p: 0.13, n: 1, coins: [7, 15] }, berner: { p: 1, n: 2, coins: [60, 90] }, gaffer: { p: 1, n: 2, coins: [0, 0] }, twelve: { p: 1, n: 3, coins: [0, 0] }, thrale: { p: 1, n: 3, coins: [80, 120] }, huntmaster: { p: 1, n: 1, coins: [0, 0] } } as const;
 /** odds: what people carry, what lies in chests, what Wat has */
 export const POCKET = 1.3, CHEST = { n: [1, 2], coins: [12, 24], boost: 2.1 }, ELITE = { boost: 2.8 };
 /** after this many things without an epic the odds start to climb, by this much for each one more */

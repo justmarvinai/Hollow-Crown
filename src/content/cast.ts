@@ -22,4 +22,6 @@ export const CAST: Record<TownId, Cast> = {
   ada: { body: 'f', clothes: 'folk_grete', dye: ['#64764a', '#6d5a78'], face: 'f_face1', skin: FAIR, tall: 0.93 }, lene: { body: 'f', clothes: 'folk_berta', leave: ['extra'], dye: ['#9c4a2c', '#8a9466'], face: 'f_face0', hair: ['f_hair', SAND], skin: PALE, tall: 0.99, thigh: 0.14 },
   bette: { body: 'f', clothes: 'folk_alys', dye: ['#6f93b4', '#a08a4a'], face: 'f_face4', hair: ['hair4', MID], skin: TAN, tall: 0.98 }, joss: { body: 'm', clothes: 'folk_hand', dye: ['#7d8a5a', '#9a6a3e'], face: 'm_face4', hair: ['hair3', DARK], skin: FAIR, tall: 1.01 },
   hanne: { body: 'f', clothes: 'folk_peck', leave: ['apron'], dye: ['#7f8f98', '#94584a'], face: 'f_face3', hair: ['f_hair', BLACK], skin: BROWN, tall: 1.0, thigh: 0.145 }, orrin: { body: 'm', clothes: 'folk_hand', dye: ['#7d8a5a', '#4c5a48'], face: 'm_face2', hair: ['hair2', GREY], beard: ['beard1', GREY], skin: TAN, girth: 0.008, tall: 1.03 },
+  // two who are black to the elbows, and one of them is always asleep
+  ilse: { body: 'f', clothes: 'folk_berta', leave: ['extra'], dye: ['#9c4a2c', '#5b5148'], face: 'f_face4', hair: ['f_hair', GREY], skin: TAN, tall: 0.97, thigh: 0.14 }, bram: { body: 'm', clothes: 'folk_harm', leave: ['extra'], face: 'm_face2', beard: ['beard2', DARK], skin: TAN, girth: 0.002, tall: 0.99, thigh: 0.15 },
 };

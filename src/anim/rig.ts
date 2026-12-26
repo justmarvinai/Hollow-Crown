@@ -20,13 +20,13 @@ export type Foot = { p: V; yaw: number; pitch: number; toe: number };   // p = a
 /** edge = direction of the cutting edge in the bind pose; edge2 = the same for a second weapon in the left hand. tip = how far the weapon reaches from the hand. shield = the left hand carries something that has a front. level = held flat like a crossbow: the edge always looks at the ground. butt = how far it reaches behind the hand */
 export type Hold = { edge: V; tip: number; shield: boolean; edge2?: V; level?: boolean; butt?: number; /** townspeople: how closed each hand is (right, left), and whether there is something in it */ close?: [number, number]; has?: [boolean, boolean]; /** a bow in the left hand. The shaft channel then puts the right hand on the string, this far behind the bow; N's third number says which way the arrow points */ bow?: Bow };
 
-const EL: V = [0.819, 0.573, 0], ZF: V = [0, 0, 1], DEG = Math.PI / 180;
+const EL: V = [0.819, 0.573, 0], BACK_EDGE: V = [0.573, -0.819, 0], ZF: V = [0, 0, 1], DEG = Math.PI / 180;
 /** how far each finger bends at its three joints, in degrees, round a handle and at rest */
 const FINGERS: [string, V, V][] = [['index', [64, 56, 52], [9, 16, 9]], ['middle', [67, 55, 50], [13, 21, 12]], ['ring', [66, 51, 55], [16, 25, 14]], ['little', [56, 44, 48], [19, 27, 16]]];
 /** where the three parts of a closed thumb point: along the hand, toward the thumb's side, toward the back of the hand */
 const THUMB: V[] = [[0.028, 0.026, -0.024], [0.028, 0.004, -0.019], [0.027, -0.006, -0.01]];
 export class Skeleton {
-  q: Q[]; p: V[]; readonly n: number; private b: V[]; private I: Record<string, number>; /** false while the weapons are put away */ armed = true; drop = 0; edge: V = [0, -1, 0]; private edgeL: V = [0, -1, 0]; /** with a bow: its string, where the arrow's end sits, where it points, and whether the fingers are on it */ string: Bowstring | null = null; nock: V = [0, 0, 0]; aim: V = [0, 0, 1]; on = false; private arm1: number; private arm2: number; readonly leg1: number; readonly leg2: number;
+  q: Q[]; p: V[]; readonly n: number; private b: V[]; private I: Record<string, number>; /** false while the weapons are put away */ armed = true; drop = 0; edge: V = [0, -1, 0]; private edgeL: V = [0, -1, 0]; /** with a bow: its string, where the arrow's end sits, where it points, whether the fingers are on it, and whether what lies on it is burning */ lit = false; string: Bowstring | null = null; nock: V = [0, 0, 0]; aim: V = [0, 0, 1]; on = false; private arm1: number; private arm2: number; readonly leg1: number; readonly leg2: number;
   /** how closed each hand is: right, left. want = where it is heading */
   close: [number, number] = [1, 1]; want: [number, number] = [1, 1]; /** 0 = arms as the pose says, 1 = hanging */ rest = 0; private far: number; private fing: Record<'L' | 'R', { along: V; side: V; back: V; axis: V; bones: { i: number; par: number; open: number; shut: number }[]; thumb: { i: number; par: number; q: Q }[] }> | null = null;
   constructor(public def: RigDef, public hold: Hold, readonly size = 1) {
@@ -86,12 +86,17 @@ export class Skeleton {
       this.rest += ((this.armed ? 0 : 1) - this.rest) * (1 - Math.exp(-7 * dt)); const k = this.rest, w = k * k * (3 - 2 * k); if (k > 0.002) { const cq = this.rotOf('chest'); for (const s of ['R', 'L'] as const) {
         const sg = s === 'L' ? 1 : -1, sh = this.point('chest', this.bind('arm' + s)), dn = norm(rot(nlerp(F, cq, 0.35), [sg * 0.2, -1, 0.07])), a0 = norm(sub(this.bind('hand' + s), this.bind('arm' + s))), hq0 = qmul(frameTo(rot(F, a0), dn), F), g0 = add(mad(sh, dn, (this.arm1 + this.arm2) * 0.965), rot(hq0, sub(this.bind('grip' + s), this.bind('hand' + s)))); if (s === 'R') this.arm('R', mix(gR, g0, w), nlerp(hr, hq0, w), c('rs') * (1 - w), F, 0, 0); else { gL = mix(gL, g0, w); hl = nlerp(hl, hq0, w); } } }
     }
-    const both = has ? Math.max(+has[1], g) : this.armed ? (this.hold.shield || this.hold.edge2 ? 1 : g) : 0; this.arm('L', gL, hl, c('ls') * (1 - this.rest), F, dt, both); this.want = bow ? [this.armed ? 0.45 + 0.45 * pull : 0, both] : this.hold.close ? [this.hold.close[0], Math.max(this.hold.close[1], g)] : [this.armed ? 1 : 0, both]; this.hands(dt); this.leg('L', L, pq); this.leg('R', R, pq); Object.assign(this.bend, this.now); if (this.string && bow && I.bowU0 !== undefined) this.bend_(dt, pull);
+    const both = has ? Math.max(+has[1], g) : this.armed ? (this.hold.shield || this.hold.edge2 ? 1 : g) : 0; this.arm('L', gL, hl, c('ls') * (1 - this.rest), F, dt, both); this.want = bow ? [this.armed ? 0.45 + 0.45 * pull : 0, both] : this.hold.close ? [this.hold.close[0], Math.max(this.hold.close[1], g)] : [this.armed ? 1 : 0, both]; this.hands(dt); this.leg('L', L, pq); this.leg('R', R, pq); Object.assign(this.bend, this.now); if (this.string && I.bowU0 !== undefined) { if (this.slung) this.sling(); else if (bow) this.bend_(dt, pull); }
+  }
+  /** the bow hangs across the back, its string over the chest */ slung = false;
+  private sling() {
+    const s = this.string!, q0 = this.rotOf('chest'), p = add(this.point('chest', this.bind('chest')), rot(q0, [0.02 * this.size, 0.02, -0.27 * this.size])), Y = ZF, Z = BACK_EDGE, X = cross(Y, Z), q = qmul(q0, frame(Y, Z, norm([0.5, 0.86, 0.06]), [0, 0, -1]));
+    s.step(0.01, null); s.write((i, a, b) => { const n = this.I[BOW_BONES[i]!]!; this.p[n] = a; this.q[n] = b; }, p, q, X, Y, Z, this.size); const h = this.I.bowH; if (h !== undefined) { this.p[h] = p; this.q[h] = q; } this.on = false;
   }
   /** the string goes where the fingers are, and the bow gives way. All of it hangs on the left hand */
   private bend_(dt: number, pull: number) {
     const s = this.string!, h = this.I.gripL!, p = this.p[h]!, q = this.q[h]!, Y = ZF, Z = this.hold.edge2!, X = cross(Y, Z), S = this.size; this.on = this.armed && pull > 0.5; const d = sub(this.at('gripR'), p), ax = (a: V) => dot(d, rot(q, a)) / S;
-    s.step(dt, this.on ? [ax(X), ax(Y), ax(Z)] : null); s.write((i, a, b) => { const n = this.I[BOW_BONES[i]!]!; this.p[n] = a; this.q[n] = b; }, p, q, X, Y, Z, S); this.nock = add(p, rot(q, mul(add(add(mul(X, s.at[0]), mul(Y, s.at[1])), mul(Z, s.at[2])), S))); this.aim = norm(sub(add(p, rot(q, mul(Y, 0.012 * S))), this.nock));
+    const H = this.I.bowH; if (H !== undefined) { this.p[H] = p; this.q[H] = q; } s.step(dt, this.on ? [ax(X), ax(Y), ax(Z)] : null); s.write((i, a, b) => { const n = this.I[BOW_BONES[i]!]!; this.p[n] = a; this.q[n] = b; }, p, q, X, Y, Z, S); this.nock = add(p, rot(q, mul(add(add(mul(X, s.at[0]), mul(Y, s.at[1])), mul(Z, s.at[2])), S))); this.aim = norm(sub(add(p, rot(q, mul(Y, 0.012 * S))), this.nock));
   }
   /** how far each hand has rolled round the handle, and how much of that it holds on to */
   private roll = { L: 0, R: 0 }; /** a crossbow is held from outside and a little below, with the thumb on top, and the hand hardly moves on it */ private static readonly STOCK = 1.85;

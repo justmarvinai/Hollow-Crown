@@ -1,7 +1,7 @@
-"""What you know Hob and Maud by, whatever armour they wear: his hat and moustache, her headscarf, and what hangs from their belts.
-Cut on the same stands as the clothes of Harrow Cross. Their faces are in visage.py: python townsfolk.py <folder> facem6 facef5
+"""What you know Hob, Maud and Perrin by, whatever armour they wear: his hat and moustache, her headscarf, Perrin's cap, and what hangs from their belts.
+Cut on the same stands as the clothes of Harrow Cross. Their faces are in visage.py: python townsfolk.py <folder> facem6 facef5 facef6
 
-hob, maud: what they always wear. hob_own, maud_own: their own clothes, until you hand them something better.
+hob, maud, perrin: what they always wear. hob_own, maud_own, perrin_own: their own clothes, until you hand them something better.
 
 python mates.py <folder> [name …]          Afterwards pack.py, then slim.py once.
 """
@@ -118,7 +118,79 @@ def maud_own():
     add(s.shoes('boots', hide('4a3224'), .17, .010, 1500, turn=.030, heel=.010)); add(*lost(s, .050)); return s, P
 
 
-MATES = dict(hob=hob, maud=maud, hob_own=hob_own, maud_own=maud_own)
+def wires(s, loose=.062):
+    """what a poacher needs before breakfast: snares, and the pegs for them"""
+    f, b = at_belt(s, np.radians(222), loose); R = ((-.012, -.052, .000, .040), (.010, -.058, .007, .036), (.000, -.046, .013, .031))
+    P = [Piece('snares', metal(base='c08a45', wear=.5), b, lambda p: np.min([np.hypot(np.hypot(p[:, 0] - x, (p[:, 1] - y) * .92) - r, p[:, 2] - z - .10 * (p[:, 0] - x)) - .0023 for x, y, z, r in R] + [seg(p, A(0, .010, .002), A(0, -.018, .006), .0040)], axis=0), (-.062, -.108, -.014), (.056, .016, .028), .0026, 900, f, cull=False, density=1.3)]
+    g = [(-.024, -.150, -.10), (-.004, -.166, .02), (.017, -.146, .12)]
+    def pegs(p): return np.min([(lambda e: smax(seg(p, A(x * .5, -.060, .016), e, .0052, .0030), -(np.hypot(p[:, 0] - x * .5 - (x + a * .04 - x * .5) * .2, p[:, 1] + .078) - .0040) * 1., .001))(A(x + a * .04, y, .018)) for x, y, a in g], axis=0)
+    return P + [Piece('pegs', wood('c39a63'), b, pegs, (-.040, -.180, .004), (.040, -.050, .032), .0028, 620, f, cull=False), Piece('peg_tie', plain('6f5aa6', dirt=0), b, lambda p: smax(np.abs(rbox(p - A(0, -.070, .016), (.018, .0075, .0065), .006)) - .0020, -1 + 0 * p[:, 0], .001), (-.030, -.086, .000), (.030, -.056, .032), .0028, 260, f, cull=False)]
+
+
+def pipes(s, loose=.062):
+    """three pipes cut from bone: one the hounds come to, one they don't, and one for everybody else"""
+    f, b = at_belt(s, np.radians(140), loose); T = ((-.018, -.072, .054, .05), (.002, -.096, .044, -.03), (.021, -.064, .036, .10))
+    def pp(p):
+        d = []
+        for x, y, h, a in T: q = p - A(x, y, .008 + x * .1); q = np.column_stack([q[:, 0] * np.cos(a) - q[:, 1] * np.sin(a), q[:, 1] * np.cos(a) + q[:, 0] * np.sin(a), q[:, 2]]); r = np.hypot(q[:, 0], q[:, 2]); e = smax(r - .0078 - .0014 * np.cos(q[:, 1] * 95), np.abs(q[:, 1]) - h * .5, .002); e = np.maximum(e, -np.maximum(np.maximum(np.abs(q[:, 1] - h * .24) - .0042, .0015 - q[:, 2]), np.abs(q[:, 0]) - .0052)); d.append(np.maximum(e, -np.minimum.reduce([np.hypot(q[:, 0], (q[:, 1] + k * h) / 1.) - .0019 + 9 * (q[:, 2] < .003) for k in (.05, .20, .33)])))
+        return np.min(d, axis=0)
+    ring = lambda p: np.max([band(np.abs(p[:, 1] - y), h * .40, h * .40 + .0022, .0005) for x, y, h, a in T], axis=0) * 1.
+    return [Piece('pipes', stitched(lambda x: (hexc('e6d8b4') * (.80 + .3 * noise(x['p'] * A(1, .3, 1), 60, 2, 3))[:, None] * (1 - .6 * ss(.1, .7, x['cav']))[:, None], 0, .42, 0), ring, '7a4a2a', .7, True), b, pp, (-.040, -.128, -.008), (.040, -.028, .026), .0021, 1000, f, cull=False, density=1.4), Piece('pipecords', plain('6f5aa6', dirt=0), b, lambda p: np.minimum(np.min([seg(p, A(x * .3, .004, .004), A(x - np.sin(a) * h * .4, y + h * .5, .008 + x * .1), .0021) for x, y, h, a in T], axis=0), np.hypot(np.hypot(p[:, 0], (p[:, 1] - .006) * .9) - .014, p[:, 2] - .002) - .0030), (-.040, -.080, -.012), (.040, .030, .024), .0024, 520, f, cull=False)]
+
+
+def perrin():
+    """a cap with flaps that never both stay up, snare wire round it, hair cut with the same knife as everything else"""
+    s = Stand('f'); P = []; add = lambda *x: P.extend(x); tl = (-7, 5); hq = lambda p: s.hatspace(p, tl); a_ = lambda q: np.arctan2(q[:, 0], q[:, 2]); LOW = ((0, .020), (.5, .018), (1.0, .003), (1.45, -.006), (1.9, -.022), (2.4, -.056), (3.15, -.070)); low = lambda a: np.interp(np.abs(a), *zip(*LOW)); shell = lambda q, g=0.: ell(q - A(0, .008, -.003), (.0905 + g, .103 + g, .1130 + g))
+    gore = lambda q: np.min([np.abs(q[:, 0]), np.abs(q[:, 2] + .006) + 9 * (q[:, 1] < .02)], axis=0)
+    def cap_(p):
+        q = hq(p); q = q - A(0, 0, 1) * (-.10 * np.maximum(q[:, 1] - .07, 0))[:, None]; d = shell(q) + .0016 * ss(.006, .001, gore(q)) - .0022 * np.sin(a_(q) * 5 + 40 * q[:, 1]) * ss(.0, .05, q[:, 1]) * ss(.10, .06, q[:, 1]); d = np.minimum(d, sphere(q - A(0, .1125, -.003), .0085)); q0 = hq(p); return np.maximum(smax(d, low(a_(q0)) - q0[:, 1], .004), -ell(q0, (.083, .094, .106)))
+    lea = hide('7a6238', dark='2c2312', rough=.72); seams = lambda p: (lambda q: ss(.0022, .0010, np.abs(gore(q) - .0050)) * ss(-.2, .3, np.sin((q[:, 0] + q[:, 1] + q[:, 2]) * 850)))(hq(p)); dark = lambda p: (lambda q: ss(.0020, .0008, gore(q)))(hq(p))
+    add(hat('cap', stitched(stitched(spots(lea, '54452a', 0, .5, 13, 6), dark, '1f170c', .8), seams, 'd8c79a', .85), cap_, s, .135, .17, .06, .0042, 1700, fold(26, .0024)))
+    rab = fur('8f7f68', 'e0d3bb', '4a3c2c', f=52.); add(hat('capfur', rab, lambda p: (lambda q: np.hypot(shell(q, .001), q[:, 1] - low(a_(q)) - .004) - .0135)(hq(p)), s, .135, .10, .07, .0044, 1300, lambda p: fur_relief(p, 52., .0042)))
+    def flap(g, up):
+        o = A(g * .0905, .016, -.010); u = norm(A(g * np.cos(up), np.sin(up), -.16)); v = norm(A(0, 0, 1) - u * (u @ A(0, 0, 1))); w = np.cross(v, u) * g; w = w if w[1] > 0 else -w
+        def loc(p): q = hq(p) - o; x = q @ u; return x, q @ v, q @ w - (1.6 if up > 0 else -2.6) * np.maximum(x, 0) ** 2 * np.sign(np.sin(up) + .01) * (1 if up > 0 else -1)
+        def board(p, t, off, k=0.): x, y, z = loc(p); h = .036 - .010 * np.clip(x / .09, 0, 1) - k; return smax(np.maximum(smax(np.abs(y) - h, np.hypot(np.maximum(x - .058, 0), y) - h, .003), np.abs(x - .036) - .062 + k), np.abs(z - off) - t, .0025)
+        edge = lambda p: (lambda x, y, z: ss(.0018, .0008, np.abs(np.maximum(np.abs(y) - .036 + .010 * np.clip(x / .09, 0, 1), np.hypot(np.maximum(x - .058, 0), y) - .026) + .0055)) * ss(-.2, .3, np.sin((x + y) * 800)))(*loc(p)); tip = lambda x, z=0.: o + u * x + w * ((1.6 if up > 0 else -2.6) * x * x * (1 if up > 0 else -1) * np.sign(np.sin(up) + .01) + z)
+        n = 'r' if g < 0 else 'l'; add(hat(f'flap{n}', stitched(spots(lea, '54452a', 0, .5, 13, 6), edge, 'd8c79a', .85), lambda p: board(p, .0036, .0030), s, .22, .16, .10, .0036, 420, fold(30, .002), cull=False)); add(hat(f'flapfur{n}', rab, lambda p: board(p, .0050, -.0050, -.003), s, .22, .16, .10, .0040, 420, lambda p: fur_relief(p, 52., .0042), cull=False))
+        e, d = tip(.076), A(.004 * g, -.062, .008); add(hat(f'string{n}', plain('6f5aa6', dirt=0), lambda p: (lambda q: np.minimum(np.minimum(seg(q, e, e + d * .55 + A(.006, 0, .004), .0031), seg(q, e + d * .55 + A(.006, 0, .004), e + d, .0029)), np.minimum(sphere(q - e - d, .0062), sphere(q - e, .0058))))(hq(p)), s, .23, .17, .12, .0026, 300, cull=False))
+    flap(-1, .62); flap(1, -.42)
+    wire = lambda q, y, k: np.hypot(shell(q, .0016), q[:, 1] - y - .0040 * np.sin(a_(q) * 2 + k)) - .0040; N = norm(A(-.50, .55, .62)); O = A(-.0503, .060, .0746) + N * .0035 + norm(A(0, 1, 0) - N * N[1]) * .010; add(hat('wire', metal(base='cf9a4e', wear=.4), lambda p: (lambda q: np.min([wire(q, .0475, 0) , wire(q, .0530, 1.5), (lambda e: np.hypot(np.linalg.norm(e - np.outer(e @ N, N), axis=1) - .017, e @ N) - .0037)(q - O)], axis=0))(hq(p)), s, .13, .15, 0., .0026, 1300, density=1.4, cull=False))
+    hl = [(0, .046), (.25, .036), (.5, .050), (.75, .030), (.95, .014), (1.08, -.030), (1.22, -.052), (1.36, -.016), (1.6, .006), (2.0, -.044), (2.3, -.074), (2.7, -.080), (3.15, -.094)]; add(s.crop('hair', '5f3c22', '9a6a3c', '2b180d', hl, (.0085, .0095), 1300, 7)); hp = P[-1].paint
+    def at_(a, y, out): r = np.linspace(.03, .16, 131); q = np.column_stack([np.sin(a) * r, np.full(131, y), np.cos(a) * r - .012]); k = r[np.argmax(s.head(q + A(0, s.eye, 0)) > out)]; return A(np.sin(a) * k, y + s.eye, np.cos(a) * k - .012)
+    L = [(-.62, .050, -.50, .014), (-.36, .052, -.16, .010), (-.05, .052, .16, .020), (.26, .052, .34, .018), (.55, .050, .66, .006), (1.04, .010, 1.02, -.046), (-1.04, .010, -1.00, -.052), (1.98, -.040, 1.90, -.088), (-2.0, -.040, -1.94, -.082), (2.5, -.060, 2.62, -.104), (-2.55, -.060, -2.44, -.108), (3.0, -.06, 3.1, -.112)]; K = [(at_(a, y, .009), at_((a + b_) / 2, (y + z) / 2, .0125), at_(b_, z, .0085)) for a, y, b_, z in L]
+    add(Piece('locks', hp, 'head', lambda p: np.min([np.minimum(seg(p, a, m, .0062, .0056), seg(p, m, b_, .0056, .0008)) for a, m, b_ in K], axis=0), (-.12, s.eye - .14, -.15), (.12, s.eye + .07, .13), .0028, 900, cull=False, density=1.2))
+    add(*grouped('belt', *wires(s), *pipes(s))); return s, P
+
+
+def perrin_own():
+    """a coat with too many pockets, a shirt somebody else threw away, and shoes you don't hear"""
+    s = Stand('f', belly=.010); P = []; add = lambda *x: P.extend(x); W = s.waist; tt = s.L1 + s.L2; moss, brown, bell = '7d8459', '6f5034', '7f69ba'; vn = s.neckline(.075, vee=.070)
+    add(s.top('shirt', plain('d9cdb0', dirt=.12), s.garment(W, tt - .012, .0085, s.neckline(.020, vee=.028), blouse=.002, folds=.003), W, tt, 1500, relief=fold(18, .005)))
+    twill = lambda x: ss(.2, .7, np.sin((x['p'][:, 0] + x['p'][:, 1] * 1.6 + x['p'][:, 2] * .4) * 900)) * .22; cloth = spots(spots(plain(moss, accent=twill, accentc='a2a878', dirt=.35), '5b6340', 0, .45, 9, 4), '8f8455', 0, .35, 14, 9); front = lambda p: np.abs(p[:, 0]) + 9 * (p[:, 2] < 0)
+    def elbow(p): q = np.column_stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]]); t, on = s.arm(p); v = q - s.a1; return np.where(on, np.hypot(t - s.L1, (np.hypot(v[:, 1] * .4, v[:, 2] + .05)) * .9) - .062, 9)
+    def patched(base):
+        b = hide('7c5632', rough=.7)
+        def f(x): r, h_ = list(base(x)), b(x); k = ss(.0015, -.0015, elbow(x['p'])); r[0] = mixc(np.broadcast_to(r[0], (len(k), 3)), h_[0], k); return r
+        return stitched(f, lambda p: ss(.0020, .0010, np.abs(elbow(p) + .0060)) * ss(-.2, .3, np.sin((p[:, 1] + p[:, 2] * 1.3) * 700)), 'e2d3a4', .9)
+    hemline = lambda p: np.maximum(band(front(p), .058, .0605, .0008) * (p[:, 1] < s.nk - .11), band(vn(p) - p[:, 1], .012, .0145, .0008) * (p[:, 2] > 0))
+    add(s.top('coat', stitched(patched(cloth), hemline, 'c9bd86', .7), s.garment(W - .04, tt - .040, .0175, vn, blouse=.004, folds=.0042, cut=lambda p, t, on: np.where(~on & (p[:, 2] > 0), .030 - np.abs(p[:, 0]) + .10 * np.maximum(W + .10 - p[:, 1], 0) * 0, -1)), W - .04, tt, 2500, .0058, relief=lambda p: fold(15, .0075)(p) + .0022 * ss(.001, -.001, elbow(p))))
+    add(s.cuff('turned', spots(plain('b9a672', dirt=.2), '8f7d50', 0, .4, 14, 5), tt - .062, .024, .026, .009, 700)); add(fat(s, s.collar('collar', spots(plain(brown, dirt=.1), '4c3522', 0, .4, 16, 3), .040, .040, .027, stand=.012), .0026))
+    sk = s.skirt('tails', stitched(cloth, lambda p: 0 * p[:, 0]), W + .010, .500, .022, .062, 8, .013, .22, 2 * np.pi - .22, seed=1.7, res=(97, 18), thick=.010); add(sk)
+    for i, (th, y, hw, hh, c) in enumerate(((.95, .150, .064, .062, '7a6a3e'), (-.95, .160, .064, .066, '5a6338'), (1.95, .140, .052, .050, brown), (-2.0, .150, .052, .052, '7d7443'))):                     # pockets, two of them too small for what is in them
+        o, n = sk.spot(th, W - y, .012); f = Frame(o, o + A(0, 1, 0), n); add(Piece(f'pocket{i}', stitched(stitched(spots(plain(c, dirt=.2), '4a4028', 0, .35, 18, i), lambda p, hw=hw, hh=hh: ss(.0020, .0010, np.abs(np.maximum(np.abs(p[:, 0]) - hw, np.abs(p[:, 1]) - hh) + .0065)) * ss(-.2, .3, np.sin((p[:, 0] + p[:, 1]) * 640)), 'e2d3a4', .85, True), lambda p, hh=hh: ss(.0024, .0010, np.abs(p[:, 1] - hh * .30)), '2b2412', .8, True), sk.cling, lambda p, hw=hw, hh=hh: np.minimum(rbox(p - A(0, -.004, .004), (hw, hh, .014), .013), rbox(p - A(0, hh * .66, .014), (hw + .003, hh * .36, .010), .008)), (-.09, -.09, -.02), (.09, .09, .04), .0050, 320, f))
+        if i == 0: add(Piece('net', stitched(plain('a48a52', dirt=0), lambda p: np.maximum(ss(.4, .8, np.sin((p[:, 0] + p[:, 1]) * 620)), ss(.4, .8, np.sin((p[:, 0] - p[:, 1]) * 620))), '4a3a1c', .8, True), sk.cling, lambda p: smin(ell(p - A(-.012, .070, .010), (.036, .024, .018)), ell(p - A(.022, .064, .012), (.026, .020, .017)), .012) - .0030 * np.sin(p[:, 0] * 230) * np.sin(p[:, 1] * 260 + 1), (-.06, .03, -.014), (.06, .11, .036), .0036, 420, f, cull=False))
+        if i == 1:                                                       # a decoy, with an expression
+            H = A(.006, .104, .016); duck = lambda p: smin(smin(ell(p - H, (.0195, .0195, .0190)), seg(p, A(-.006, .050, .008), H - A(.004, .010, 0), .0130, .0110), .010), ell(p - H - A(.029, -.004, .001), (.0185, .0048, .0105)), .005)
+            def dp(x): p = x['l']; c_ = mixc(np.broadcast_to(hexc('3f6b45'), (len(p), 3)), hexc('8a5a34'), ss(.083, .078, p[:, 1])); c_ = mixc(c_, hexc('eee6d2'), band(p[:, 1], .0790, .0850, .0008)); c_ = mixc(c_, hexc('d79a35'), ss(.018, .021, p[:, 0] - H[0])); c_ = mixc(c_, hexc('14100c'), ss(.0040, .0030, np.hypot(p[:, 0] - H[0] - .006, p[:, 1] - H[1] - .006))); return c_ * (.86 + .2 * noise(x['p'], 60, 2, 3))[:, None], 0, .5, 0
+            add(Piece('decoy', dp, sk.cling, duck, (-.03, .035, -.012), (.062, .130, .042), .0030, 520, f, cull=False, density=1.3))
+    add(s.belt('belt', W + .002, .019, hide('4a3020', orn=lambda l: ss(.0042, .0025, np.hypot(np.mod(np.arctan2(l[:, 0], l[:, 2]) * .17, .034) - .017, l[:, 1] - W - .002))), .031, th=.0050)); o, n = s.on(0, W + .002, .039); add(buckle('buckle', o, n, metal(base='a9a294', wear=.5), .026, .024, r=.0042)); add(bag('purse', *s.on(-.098, W - .018, .043), (.026, .032, .018), hide('8a6a3c'), flap=False))
+    add(s.legs('breeches', spots(plain('5a4a3a', dirt=.4), '43382c', 0, .4, 10, 6), .30, None, .018, 1500, fold(14, .007), blouse=.012)); wr = lambda p: np.mod(p[:, 1] * 24 + np.arctan2(p[:, 2], np.abs(p[:, 0]) - s.J['shinL'][0]) / (2 * np.pi), 1.)
+    add(s.legs('wraps', stitched(spots(plain('a89a78', dirt=.5), '80724f', 0, .4, 12, 2), lambda p: ss(.10, .03, np.minimum(wr(p), 1 - wr(p))), '3c3322', .7), .085, .345, .0125, 1100, lambda p: .0036 * ss(.0, .5, wr(p)) * ss(1., .92, wr(p)) + fold(24, .002)(p), folds=.001)); add(s.shoes('shoes', hide('5f4229', rough=.75), .105, .010, 1300, turn=.022, heel=.0, relief=fold(26, .003)))
+    add(s.scarf('scarf', plain(bell, accent=lambda x: ss(.5, .75, np.sin(x['p'][:, 1] * 190 + x['p'][:, 0] * 80) * .5 + .5) * .5, accentc='a99ad8', dirt=0), r=.030, R=.078, drop=.044, tails=.11)); add(*wires(s, .050), *pipes(s, .050)); return s, P
+
+
+MATES = dict(hob=hob, maud=maud, hob_own=hob_own, maud_own=maud_own, perrin=perrin, perrin_own=perrin_own)
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-    for n in sys.argv[2:] or list(MATES): s, P = MATES[n](); P.sort(key=lambda p: ('main', 'apron', 'hat', 'belt').index(getattr(p, 'group', None) or 'main')); hv, ht = s.sc.head_mesh(3250); v, t = s.sc.body_mesh(8900); forge(f'mate_{n}', P, s.sc.rig.bones, out, 1024, dict(body=s.w), occluder=(hv, ht) if n in ('hob', 'maud') else (np.concatenate([v, hv]), np.concatenate([t, ht + len(v)])), apart=n in ('hob', 'maud')); s.sc.finish(f'{out}/mate_{n}.bin')
+    for n in sys.argv[2:] or list(MATES): s, P = MATES[n](); P.sort(key=lambda p: ('main', 'apron', 'hat', 'belt').index(getattr(p, 'group', None) or 'main')); hv, ht = s.sc.head_mesh(3250); v, t = s.sc.body_mesh(8900); forge(f'mate_{n}', P, s.sc.rig.bones, out, 1024, dict(body=s.w), occluder=(hv, ht) if n[-4:] != '_own' else (np.concatenate([v, hv]), np.concatenate([t, ht + len(v)])), apart=n[-4:] != '_own'); s.sc.finish(f'{out}/mate_{n}.bin')

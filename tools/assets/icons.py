@@ -1,14 +1,14 @@
 """Pictures of everything you can own, taken from the models the hero really wears.
 
 python icons.py [name …] [out=folder]   renders each one (all of them take about two minutes) and puts the sheet together: assets/ui/items.avif
-The order is the order in src/ui/icons.ts: seven sets of five pieces, twenty-six weapons, eight charms, then the sealed sack and a handful of coins.
+The order is the order in src/ui/icons.ts: ten sets of five pieces, twenty-six weapons, eight charms, then the sealed sack and a handful of coins.
 """
 import os, re, sys, json, gzip, struct
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); PEOPLE = os.path.join(HERE, '../../assets/people'); WORLD = os.path.join(HERE, '../../assets/world')
-SETS, PIECES = ['warden', 'cantor', 'reaver', 'harrier', 'tithe', 'carter', 'gleaner'], ['helm', 'chest', 'hands', 'legs', 'boots']; CELL, COLS = 176, 8
+SETS, PIECES = ['warden', 'cantor', 'reaver', 'harrier', 'tithe', 'carter', 'gleaner', 'verderer', 'beater', 'bluebell'], ['helm', 'chest', 'hands', 'legs', 'boots']; CELL, COLS = 176, 8
 DT = dict(float32=np.float32, uint32=np.uint32, uint16=np.uint16, uint8=np.uint8, int8=np.int8)
 # weapons: (model, turn around the view, shift right, shift up, size). The first one lies at the back
 ARMS = dict(

@@ -6,7 +6,13 @@ const files = import.meta.glob('../../assets/ui/*.{avif,png}', { query: '?url', 
 export const ART: Record<string, string> = Object.fromEntries(Object.entries(files).map(([k, v]) => [k.split('/').pop()!.replace(/\.\w+$/, ''), v]));
 const held = new Map<string, HTMLImageElement>();
 export function picture(n: string): HTMLImageElement { let i = held.get(n); if (!i) { i = new Image(); i.src = ART[n]!; held.set(n, i); } return i; }
-export async function fetchArt() { await Promise.all(Object.keys(ART).map((n) => picture(n).decode().catch(() => {}))); }
+/** what nobody needs before they are out in the country: the maps of the other regions and the faces of everybody you have met */
+const LATE = /^(map|chart)_|^met$/, ready = (n: string) => (ART[n] ? picture(n).decode().catch(() => {}) : Promise.resolve());
+export async function fetchArt() { await Promise.all(Object.keys(ART).filter((n) => !LATE.test(n)).map(ready)); }
+/** the rest, one after the other, while the title is up */
+export async function fetchRest() { for (const n of Object.keys(ART)) if (LATE.test(n)) await ready(n); }
+/** the map of a region, there before you are */
+export const fetchMap = (id: string) => Promise.all([ready(`map_${id}`), ready(`chart_${id}`)]);
 export const sky = (n: string) => `url(${ART[n]})`;
 /** places on the bar */
 export type Spot = 'light' | 'heavy' | 'q' | 'e' | 'r' | 'dash' | 'flask' | 'eat';

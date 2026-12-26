@@ -14,7 +14,7 @@ import { GLEAM } from './finds';
 import type { Show } from './show';
 
 /** the colour a piece of it has while it flies to you */
-const HUE: Record<MatId, string> = { iron: '#a07a68', copper: '#d27a42', silver: '#d3dde6', star: '#8fa8f0', peridot: '#8fd84c', sapphire: '#3b78ea', amethyst: '#a95ce0', amber: '#f2a326', ash: '#e6d3a8', oak: '#b98d58', yew: '#c66c3e', thorn: '#8d6c60', sorrel: '#86b23e', garlic: '#e6efdc', borage: '#6a80e6', saffron: '#b487e6', gudgeon: '#c9c2a8', perch: '#9fae62', tench: '#7d8a4c', eel: '#5f6a58', pike: '#8fa26a', miller: '#d6b26a' };
+const HUE: Record<MatId, string> = { iron: '#a07a68', copper: '#d27a42', silver: '#d3dde6', star: '#8fa8f0', peridot: '#8fd84c', sapphire: '#3b78ea', amethyst: '#a95ce0', amber: '#f2a326', ash: '#e6d3a8', oak: '#b98d58', yew: '#c66c3e', thorn: '#8d6c60', sorrel: '#86b23e', garlic: '#e6efdc', borage: '#6a80e6', saffron: '#b487e6', gudgeon: '#c9c2a8', perch: '#9fae62', tench: '#7d8a4c', eel: '#5f6a58', pike: '#8fa26a', miller: '#d6b26a', cep: '#b07a48', trout: '#b98f6a', venison: '#b3524a', boarhide: '#6e5a4c', deerhide: '#b98a5c' };
 const COOL: Col = [0.72, 0.9, 1.3], WET: Col = [0.92, 0.96, 0.98], FLAME: Col = [1.5, 0.82, 0.28], EARTH: Col = [0.36, 0.25, 0.16], FISHY = new Set<string>(Object.keys(FISH)), isGem = (m: MatId): m is GemId => (GEMS as MatId[]).includes(m), UP: V = [0, 1, 0];
 /** when a move of the hands does something that can be heard and seen, apart from what the rules say */
 const BEATS: Partial<Record<string, readonly number[]>> = { mine: [0.42], fell: [0.42], search: [0.16, 0.42, 0.68], dig: [0.46, 0.78, 1.1, 1.42], sip: [0.46], cast: [0.5], eat: [0.26, 0.82], toss: [0.4], shake: [0.4] };
@@ -74,7 +74,7 @@ export class Country {
       if (e.last && n && n.k in MATS) { this.fells.push({ n: n as NodeSpot, t: 0, dx, dz, items: [], down: false }); this.snd('timber', e.x, e.z, 1, 1, 0); } else if (e.last) { this.snd('smash', e.x, e.z, 0.8, 0.7); w.shake(0.3); fx.dust(w.at(e.x, e.z, 0.3), 10, 0.7, 1.6, [0, 0, 0], 0.4); }
     } else { const p = w.at(e.x, e.z, 0.3); this.snd('snip', e.x, e.z, 0.7); fx.scraps(p, back, n?.k === 'bramble' ? 16 : 9, 'grass', 2.2, 0.8, 2); this.kick(e.id, -dx, -dz, 0.5); if (e.clean) fx.star(p, 0.7, 1.1, COOL, 0.13); if (n?.k === 'bramble') { this.snd('rustle', e.x, e.z, 0.5, 0.8); this.leaves(e.x, e.z, 12, 0.7); } }
   }
-  private leaves(x: number, z: number, n: number, y: number) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), r = rnd(0.2, 1.5), p = this.w.at(x + Math.sin(a) * r, z + Math.cos(a) * r, y + rnd(-0.4, 1.2)); this.w.fx.bits.add({ x: p[0], y: p[1], z: p[2], vx: rnd(-0.5, 0.5), vy: rnd(-0.6, 0.3), vz: rnd(-0.5, 0.5), size: rnd(0.05, 0.085), len: 1.5, c: Math.random() < 0.3 ? [0.55, 0.62, 0.18] : [0.3, 0.5, 0.13], life: rnd(2, 4.5), g: 1.1, drag: 1.9, shape: 1 }); } }
+  leaves(x: number, z: number, n: number, y: number) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), r = rnd(0.2, 1.5), p = this.w.at(x + Math.sin(a) * r, z + Math.cos(a) * r, y + rnd(-0.4, 1.2)); this.w.fx.bits.add({ x: p[0], y: p[1], z: p[2], vx: rnd(-0.5, 0.5), vy: rnd(-0.6, 0.3), vz: rnd(-0.5, 0.5), size: rnd(0.05, 0.085), len: 1.5, c: Math.random() < 0.3 ? [0.55, 0.62, 0.18] : [0.3, 0.5, 0.13], life: rnd(2, 4.5), g: 1.1, drag: 1.9, shape: 1 }); } }
   private gather(m: MatId, n: number, x: number, z: number, first: boolean) {
     if (FISHY.has(m)) { this.after(0.75, () => this.got(m, n, first)); return; } const f = this.fells.find((q) => !q.down && hyp(q.n.x - x, q.n.z - z) < 0.1); if (f) { f.items.push({ mat: m, n, first }); return; } this.burst(m, n, first, this.w.at(x, z, 0.5));
   }
@@ -94,11 +94,15 @@ export class Country {
       case 'post': if (e.what === 'all') { w.snd.play('secret', { v: 0.9, vary: 0 }); for (const n of w.g.wild.nooks) if (n.k === 'post') fx.star(w.at(n.x, n.z, 1.5), 1.6, 1.4, FLAME, 0.6); w.roll(e.x, e.z, 5, 0.8, 0.7, [1.3, 0.95, 0.5]); break; } this.snd('candle', e.x, e.z, 0.8); fx.star(w.at(e.x, e.z, 1.46), 0.9, 1.4, FLAME, 0.3); this.heal(0.5); break;
       case 'toll': this.kick('bell', dx, dz, 5); this.after(0.62, () => this.kick('bell', -dx, -dz, 3)); w.snd.play('harvestbell', { v: 0.9, vary: 0, x: e.x, z: e.z }); w.roll(e.x, e.z, 12, 1.1, 0.35, COOL); w.live.scare(e.x, e.z, 40); break;
       case 'penny': if (e.what === 'poor') break; this.snd('coin', e.x, e.z, 0.35, 1.5); this.after(0.95, () => { this.snd('plop', e.x, e.z, 0.6, 0.8); fx.star(w.at(e.x, e.z, 1.0), 1, 1.2, COOL, 0.35); this.heal(0.6); }); break;
-      case 'pet': w.live.beasts.pet(e.what); break;
+      case 'pet': if (e.what === 'button') w.live.button.pet(); else w.live.beasts.pet(e.what); break;
       case 'doll': w.snd.play('doll', { v: 0.8, vary: 0 }); fx.scraps(w.at(e.x, e.z, 0.2), UP, 12, 'straw', 1.6, 1, 1.8); fx.star(w.at(e.x, e.z, 0.3), 1.1, 1.3, [1.35, 1.1, 0.6], 0.3); break;
       case 'page': w.snd.play('paper', { v: 0.8, vary: 0 }); break;
       case 'dig': this.snd('lid', e.x, e.z, 0.8); w.snd.play('secret', { v: 0.8, vary: 0, delay: 0.2 }); fx.star(p, 1.8, 1.4, [1.4, 1.1, 0.55], 0.35); this.soil(e.x, e.z, 24); break;
       case 'bramble': case 'log': case 'boulder': { this.after(0.25, () => w.snd.play('secret', { v: 0.8, vary: 0 })); if (e.k === 'bramble') for (let i = -3; i <= 3; i++) { fx.scraps(w.at(e.x + i * 1.1, e.z, 0.5), UP, 12, 'grass', 2.4, 1, 2.4); this.leaves(e.x + i * 1.1, e.z, 7, 0.8); } break; }
+      case 'seat': this.after(0.2, () => { this.snd('timber', e.x, e.z, 0.9, 1.15, 0); w.shake(0.4); }); this.after(0.9, () => w.snd.play('secret', { v: 0.8, vary: 0 })); this.leaves(e.x, e.z, 30, 3.4); fx.scraps(p, UP, 24, 'chip', 4, 1, 3); fx.dust(p, 12, 0.9, 2.4, [0, 0, 0], 0.42); break;
+      case 'gates': this.snd('unbar', e.x, e.z, 1, 1, 0); this.after(0.3, () => this.snd('bark', e.x, e.z - 1, 0.7)); w.snd.play('secret', { v: 0.7, vary: 0, delay: 1 }); break;
+      case 'horn': this.snd('stick', e.x, e.z, 0.5, 1.2); w.snd.play('found', { v: 0.7, vary: 0, delay: 0.2 }); fx.star(w.at(e.x, e.z, 1.1), 1.4, 1.3, [1.35, 1.22, 0.86], 0.35); break;
+      case 'sign': this.snd('rustle', e.x, e.z, 0.5); fx.star(w.at(e.x, e.z, 0.4), 1.1, 1.1, COOL, 0.3); break;
       case 'sunk': w.snd.play('secret', { v: 0.8, vary: 0, delay: 0.3 }); break;
       case 'torch': this.snd('candle', e.x, e.z, 0.8); fx.star(p, 1, 1.4, FLAME, 0.3); break; case 'bar': case 'lift': this.snd('stick', e.x, e.z, 0.6, 0.8); break;
     }
@@ -171,6 +175,9 @@ export class Country {
         case 'boulder': P.press(n.x, n.z, 1.2, 0.95); L.hold(done ? 'rubble' : 'boulder', [n.x, y, n.z], lean(ry, j.a * 0.2, j.b * 0.2), s); break;
         case 'torch': if (done) break; P.press(n.x, n.z, 1, 0.95); L.put('cock_rest', n.x + 0.2, y, n.z - 0.5, ry + 0.6, 0, 0, 0.92); if (W.open(n)) this.wink(n, y + 0.5, dt * 2); break;
         case 'bar': case 'lift': case 'wheel': if (W.open(n)) this.wink(n, y + 1.3, dt * 2); break;
+        case 'seat': if (done || !L.hart) break; if (W.open(n)) this.wink(n, y + 1, dt); break;
+        case 'gates': if (W.open(n)) this.wink(n, y + 1.1, dt * 2); break;
+        case 'horn': if (done || !L.hart) break; L.put('shorn', n.x, y + 1.24, n.z, ry, 0, Math.sin(t * 1.3) * 0.05); fx.glows.show({ x: n.x, y: y + 1.1, z: n.z + 0.1, size: 1.1, a: 0.35, c: [1.35, 1.22, 0.86] }); if (W.open(n)) this.wink(n, y + 1.1, dt * 2); break;
         case 'sunk': if (done) break; { const [x, z] = n.to!; if (Math.random() < dt * 1.1) { this.ripple(x, z, 0.5, 0.45, 1); for (let i = 0; i < 4; i++) fx.puffs.add({ x: x + rnd(-0.15, 0.15), y: WATER + 0.03, z: z + rnd(-0.15, 0.15), vx: 0, vy: 0.06, vz: 0, size: 0.07, grow: 0.5, a: 0.9, c: WET, g: 0, life: 0.6 }); } if (Math.random() < dt * 1.6) fx.star([x + rnd(-0.3, 0.3), WATER + 0.06, z + rnd(-0.3, 0.3)], 0.45, 1.1, [1.4, 1.1, 0.55], 0.35); } break;
       }
     }

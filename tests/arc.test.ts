@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Cls } from '../src/content/look';
 import { PACKS } from '../src/content/packs';
 import { visit } from '../src/sim/field';
-import { trip, ROUTE, type Trip } from './arc';
+import { HART, trip, ROUTE, type Trip } from './arc';
 import { careful, careless } from './bots';
 
 afterEach(() => visit('kingsacre'));
 const CLASSES: Cls[] = ['warden', 'cantor', 'reaver', 'harrier'], tell = (t: Trip) => t.legs.map((l) => `${l.id} ${l.lvl}v${l.foe} ${l.secs.toFixed(0)}s x${l.tries} ${l.low.toFixed(2)}`).join(', ');
-it('the way through visits every group there is', () => { expect(ROUTE.filter((r) => typeof r === 'string').sort()).toEqual(PACKS.map((p) => p.id).sort()); });
+it('the way through visits every group there is', () => { expect([...ROUTE, ...HART].filter((r) => typeof r === 'string').sort()).toEqual(PACKS.map((p) => p.id).sort()); });
 describe('from the cart to the Long Acre', () => {
   it.each(CLASSES)('%s: somebody who watches gets there, at the level the Reeve is made for', (cls) => {
     const t = trip(cls, 1, careful), up = t.legs.filter((l) => l.land !== 'kingsacre' && l.foe); expect(t.lvl, tell(t)).toBeGreaterThanOrEqual(8); expect(t.lvl, tell(t)).toBeLessThanOrEqual(10); expect(t.downs, tell(t)).toBeLessThanOrEqual(2);

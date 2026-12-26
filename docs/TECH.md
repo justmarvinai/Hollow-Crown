@@ -33,13 +33,13 @@ The style lab renders correctly through WebGL2. WebGPU **could not be tested** i
 
 ```
 src/
-  sim/        game rules, no three.js, no DOM, runs in Node. duel.ts and reeve.ts are the turn-based fights: scripts (generators) that move the same bodies the field uses
+  sim/        game rules, no three.js, no DOM, runs in Node. duel.ts, reeve.ts and huntmaster.ts are the turn-based fights: scripts (generators) that move the same bodies the field uses
   anim/       poses to bones: limbs, steps, cloth, falling bodies
   render/     scene, materials, post, effects
   ui/         HUD, menus, speed report
   audio/
   content/    data: moves, poses, enemies, items, text; later skills, zones
-  app/        game loop, input, settings, and show.ts, which turns fight events into picture and sound (quarry.ts draws arrows and traps, hunt.ts what the Harrier's abilities look and sound like)
+  app/        game loop, input, settings, and show.ts, which turns fight events into picture and sound (quarry.ts draws arrows and traps, hunt.ts what the Harrier's abilities look and sound like, hart.ts what lies and flies about in Hartwood)
   dev/        lab hook for captures, never in the shipped build
 tools/        capture and checking scripts
 tools/assets/ Python asset builders
@@ -69,9 +69,9 @@ tests/        rules tests
 | Draw calls | 600. M1 with 16 enemies: about 110 |
 | Triangles in view | 8 million on Ultra, 5 million on Medium, shadows included. M1 with 16 enemies: 7.7 and 5.2 million. Raised from 4 and 1.5 because grass is most of it and very cheap per triangle. **Your first speed report decides if that holds** |
 | Enemies active | 80 on screen, 200 simulated |
-| First load to title | 20 MB. **M8: about 19.1 MB** (21 before compression), plus 3.6 MB of sound and 15 MB of enemies, Hob and Maud that load behind the title, and 2.5 MB for trades and the livelier country. Armour and weapons you don't wear are fetched when you pick them up |
-| Each region | 18 MB, loaded in the background. **Harrow Cross: 19.4 MB**, a little over; its people share the heroes' bodies, so the next town costs less. The inn adds 14 MB. The Upper Fields and the Undercroft share one file of 6.2 MB |
-| Whole game | 150 MB. **M8: 118 MB.** Region one is a third of what the player will see but most of what every region shares (bodies, armour, weapons, music). Watch this number in M9 |
+| First load to title | 20 MB. **M9: 20.4 MB before compression**, about 18.5 after it, because the maps of the other regions and the faces of everybody you have met now come after the title (`fetchRest` in `ui/art.ts`). Then 3.6 MB of sound and 15 MB of enemies, Hob and Maud that load behind the title, and 2.5 MB for trades and the livelier country. Armour and weapons you don't wear are fetched when you pick them up |
+| Each region | 18 MB, loaded in the background. **Harrow Cross: 19.4 MB**, a little over; its people share the heroes' bodies, so the next town costs less. The inn adds 14 MB. The Upper Fields and the Undercroft share one file of 6.2 MB, Hartwood, the Sett and the Stand one of 3.0; with their people, animals, maps and music it is about 11 |
+| Whole game | **300 MB**, up from 150. M8 had 118, M9 has 154: a region adds about 35, half of it armour that is only fetched when you find it. The old number was a guess from before the first region. What matters is what one player downloads: about 20 before the title, 60 to 80 in a first evening. Every file keeps its name until it changes, so a second visit costs next to nothing. 100 GB a month on Hobby are still some 1,200 first evenings. Watch the number again in M12 |
 
 - Crowds are drawn in one call per enemy type, with animation stored in textures.
 - Grass and flowers are instanced and thin out with distance and preset.
@@ -103,7 +103,7 @@ You run Vercel yourself. The project's side of the deal: `npm run build` at the 
 | Light through leaves, petals and cloth | Sunlight feels like sunlight | All. **In M1** |
 | Multisampling, 4 samples | Smooth edges on grass and blades | Medium and up. **In M1.** Chosen over temporal anti-aliasing, which smears fast swords |
 | Reflections of the sky in metal | Armour looks like metal | All. **In M1.** Water comes with the first river |
-| Sun shafts and height fog | Mornings in Hartwood, dusk in the Fen | High and Ultra |
+| Sun shafts | Hartwood | All. **In M9.** Up to 420 upright bands of light in one draw call, dimmed under clouds, at night and close to the camera. No height fog so far: the green distance did what it was meant for |
 | Bounced light in screen space | Softer, richer shade | Ultra, if it earns its cost |
 
 Anything not marked is unproven on WebGL2 and gets tested when a region needs it. What fails or costs too much is dropped, not faked.
@@ -138,6 +138,17 @@ Ambient occlusion works out surface directions from depth alone. Nothing has to 
 - **Things that hide the hero open up**: roofs, walls and pillars get a round hole where he stands (`HOUSE` in `render/world.ts`). Whatever stands tall in a new land has to be on that list.
 - **The files**: `assets/world/fields.bin` (houses, barn, mill, cellar, sacks, millstone) is fetched twelve seconds into the game, or when you reach the gate.
 
+## Hartwood (M9)
+
+- **Three lands**: `sim/lands/wood.ts` (one large wood), `sett.ts` (the dungeon), `stand.ts` (the duel). `Land.trees` is a list of trunks and `Land.open(x, z)` says how far a place is from the next one: plants, light, map and enemies all ask it. What stands there is one packed file, `assets/world/wood.bin`.
+- **A forest from above** (`render/trees.ts`): one draw call per sort of tree for trunks, one for low branches, one for crowns that only the sun sees. Whatever is between you and the camera thins out (`thin` in `shade.ts`): the share of a pixel's samples that are kept goes down, so it is soft with multisampling and grainy without.
+- **Four legs**: `anim/beast.ts` answers everything an `Actor` answers, so the rest of the game doesn't ask who has how many. One skeleton and gait code for hound, boar, stag; poses in `content/poses/beasts.ts`. `anim/lash.ts` is the whip.
+- **Rules**: `sim/beasts.ts` (everybody who lives there and how they fight), `sim/wood.ts` (snares, logs, blooms, fire, glare), `sim/hunt.ts` (trail and horn). Picture and sound of the same things: `app/hart.ts`, `app/hound.ts` (Button), `ui/herald.ts` (what is announced).
+- **Enemies find their way.** They feel along a wall first, and when that has got them nowhere for a while they ask `sim/path.ts`, as companions do.
+- **The Huntmaster**: rules in `sim/huntmaster.ts`, poses in `content/poses/huntmaster.ts`, picture in `app/standbout.ts`. `app/bout.ts` is what both officers share, `app/acrebout.ts` the Reeve. A `Show` can string a bow (`strings`), raise somebody into a high seat (`lift`) and hand things over (`arms`).
+- **Save version 11** knows trophies, linings, whom you have met and how often. Whoever had beaten the Reeve before gets the deed `west`, and with it the gate.
+- **Music**: a tune is a list of layers (`Tune` in `audio.ts`), so every officer can have one. The hunting song has three, like the jig.
+
 ## Trades and things in the open
 
 - **Rules**: `sim/craft.ts` is what you own (levels, food, dish, what was found and used, saved with the character), `sim/wild.ts` what stands in the field today: nodes, nooks, strokes, the line, the bell, the goose. Numbers in `content/trades.ts` and `content/wild.ts`, words in `content/text/trades.ts` and `content/text/wild.ts`.
@@ -159,12 +170,12 @@ Ambient occlusion works out surface directions from depth alone. Nothing has to 
 ## Duels
 
 - **Rules**: `sim/duel.ts` holds turns, Resolve, rows, presses and what is on whom; `sim/arts.ts` what every ability does here; `sim/reeve.ts` his fixed order of moves and the three phases. Moves are scripts (generators) that move the same bodies as in the field, so nothing had to be animated twice. Numbers in `content/duel.ts`, words in `content/text/duel.ts`. Everything runs in Node, and bots play whole duels in the tests (`tests/duels.ts`: careless, fair, sharp).
-- **Picture**: `app/bout.ts` watches a duel and turns it into camera, light, effects and sound. `render/officer.ts` holds what belongs to him alone.
+- **Picture**: `app/bout.ts` with one class per officer watches a duel and turns it into camera, light, effects and sound. `render/officer.ts` holds what belongs to him alone.
 - **The way there and back**: `app/duels.ts`. The arena is a region like any other with `duel: true`, but there is no gate to it and nobody saves there: closing the page in the middle of a duel puts you back at the gate.
 - **Screens**: `ui/duel.ts` (with `ui/numbers.ts` for what flies up), `ui/lineup.ts`, `ui/after.ts`, all in `ui/duel.css`.
 - **Presses** are judged in the rules' own time against the picture that was drawn last, which is the one you reacted to. *Automatic* presses in the rules as well.
 - **Music** (`tools/assets/music.py`): one jig in three layers of the same length that run at the same time. Each phase fades in one more, and while you choose, the sound closes a little.
-- **Another officer** needs an entry in `OFFICER`, `LAIRS`, `PRIZE`, a file like `sim/reeve.ts`, an arena in `sim/lands/`, a body and poses.
+- **Another officer** needs an entry in `OFFICER`, `LAIRS`, `PRIZE`, a file like `sim/reeve.ts`, an arena in `sim/lands/`, a body and poses, a class of his own beside `standbout.ts`, and a song. Whatever two of them need belongs in `bout.ts`.
 - Costs in the container: 150 draw calls, 4.8 million triangles, less code per picture than a fight in the field. `AT=duel` in `perf.mjs` plays one from his entrance to his end.
 
 ## Speed
@@ -188,9 +199,10 @@ Rebuilt before M5, after your note about black flashes and an uneven picture.
 | | What | When |
 |---|---|---|
 | Logic | Damage, loot odds, skills, duel rules, save migration | Every commit |
-| The whole region | `tests/arc.test.ts`: every class plays all groups in order, puts on what it finds and gains levels. Shows whether the way through is too easy, which single fights can't | Every change to experience, levels, gear or groups |
+| The whole region | `tests/arc.test.ts`: every class plays all groups in order, puts on what it finds and gains levels. Shows whether the way through is too easy, which single fights can't | Every change to experience, levels, gear or groups. `tests/hartarc.test.ts` does it for Hartwood |
+| Every word, sound and joint | `tests/said.test.ts`: everything the game asks for by name exists. A wrong joint once stopped the picture for good | Every commit |
 | Simulated fights | Bots play each class against each pack; results must stay inside set ranges | Every balance change |
-| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, every button of the bar at the top on its middle and its edges, cart, save files, every menu, a reload and back into the field. Seven parts, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack), `PART=town` (gate, quests, board, forge, inn, box), `PART=company` (both join, orders, helping up, their pages, the inn) `PART=trades` (three tools from quests, mining, herbs, a fish, forge, pan, food, a paper) and `PART=duel` (sent there, rows, pause, lose, again, win, treasure, home, told at the inn), one to two minutes each; `CLASS=0` to `3` picks who plays it | Every push |
+| Browser smoke test | `tools/tour.mjs`: real clicks and keys through creation, a fight, the map, picking up, bag, every button of the bar at the top on its middle and its edges, cart, save files, every menu, a reload and back into the field. Nine parts, `PART=ride`, `PART=field`, `PART=things`, `PART=skill` (rose window, abilities, rack), `PART=town` (gate, quests, board, forge, inn, box), `PART=company` (both join, orders, helping up, their pages, the inn) `PART=trades` (three tools from quests, mining, herbs, a fish, forge, pan, food, a paper) and `PART=duel` (sent there, rows, pause, lose, again, win, treasure, home, told at the inn) and `PART=hart` (all of Hartwood: Perrin, wire, logs, kennels, high seat, the hunt, the Sett, the horn, the duel, home, told at the inn, the journal), one to four minutes each; `CLASS=0` to `3` picks who plays it | Every push |
 | Screenshots | Fixed views per region, compared by eye | Every visual change |
 | Jumps | `tools/jumps.mjs` plays a wild half minute per class with every weapon type and ability, and lists every hand, foot or blade that moves too far in one frame. `WATCH=footR@riposte@.3` prints the frames of one suspect | Every new move |
 | Weapons inside bodies | `tools/clear.mjs` measures for every class, weapon and set of armour how deep a held weapon goes into its owner, standing, walking and ready. Above 5 cm is a fault | Every new weapon, pose or armour |

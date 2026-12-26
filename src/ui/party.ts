@@ -1,5 +1,5 @@
 /** Whoever came along, on the screen while you play: a card each in the upper left, the orders under Tab, and small portraits over whoever they were sent at. */
-import { TRICKS, type MateId, type Stance } from '../content/mates';
+import { MATE_IDS, TRICKS, type MateId, type Stance } from '../content/mates';
 import { COMPANY_TEXT as T, MATE_NAME, STANCE_TEXT } from '../content/text/mates';
 import { TEXT } from '../content/text';
 import { height } from '../sim/field';
@@ -11,10 +11,10 @@ import { picture, sky } from './art';
 import { cap, h } from './kit';
 import { glyph, type Sign } from './signs';
 
-const ORDER: MateId[] = ['hob', 'maud'], KEYS: Stance[] = ['with', 'hold', 'wild'];
+const ORDER = MATE_IDS, KEYS: Stance[] = ['with', 'hold', 'wild'];
 export const STANCE_SIGN: Record<Stance, Sign> = { with: 'folk', hold: 'banner', wild: 'claw' };
 /** somebody's portrait. The sheet is made by tools/heads.mjs */
-export const face = (w: MateId, cls = '') => { const e = h('i', `face1 ${cls}`); e.style.backgroundImage = sky('mates'); e.style.backgroundPositionX = `${(ORDER.indexOf(w) / (ORDER.length - 1)) * 100}%`; return e; };
+export const face = (w: MateId, cls = '') => { const e = h('i', `face1 ${cls}`); e.style.backgroundImage = sky('mates'); e.style.backgroundSize = `${ORDER.length * 100}% 100%`; e.style.backgroundPositionX = `${(ORDER.indexOf(w) / (ORDER.length - 1)) * 100}%`; return e; };
 /** the same on a canvas: round, with a rim of gold */
 export function badge(c: CanvasRenderingContext2D, w: MateId, x: number, y: number, s: number, dim = false) {
   const i = picture('mates'), z = i.naturalHeight; if (!z) return; c.save(); c.beginPath(); c.arc(x, y, s / 2 + s * 0.1, 0, TAU); c.fillStyle = '#0a1428'; c.fill(); c.beginPath(); c.arc(x, y, s / 2, 0, TAU); c.save(); c.clip(); if (dim) c.filter = 'grayscale(1) brightness(.7)'; c.drawImage(i, ORDER.indexOf(w) * z, 0, z, z, x - s / 2, y - s / 2, s, s); c.filter = 'none'; c.restore(); c.strokeStyle = dim ? '#ff7a5c' : '#eba632'; c.lineWidth = s * 0.08; c.stroke(); c.restore();

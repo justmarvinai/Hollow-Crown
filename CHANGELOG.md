@@ -4,6 +4,30 @@ Newest first. One entry per milestone or notable change, written for the person 
 
 ## Unreleased
 
+### M9: Hartwood
+The second region, whole. It opens once the Reeve has fallen: talk to Crewe, then leave Harrow Cross by the west gate. Older characters come along.
+- **The wood**: ten places under old oaks and beeches, straight rides between them, a brook with three fords, bluebells, and light that falls through the leaves. You never look at treetops from above; trunks in front of you turn see-through.
+- **Animals that fight.** Hounds circle you and jump in from behind. Boars charge and can't stop. Stags put their heads down. They have four legs and walk on all of them.
+- **People of the wood**: beaters with clappers who drive you, poachers with bows, and three to be careful with: Konrad and his whip, Old Gaffer the boar, the Twelve-Pointer.
+- **Being hunted.** Once a day a horn sounds and hounds are on your trail. Cross the brook and they lose you, or put your back to the King Oak and fight.
+- **Hunting.** Four signs lead to a large animal with a name. The first of each kind goes on the wall of The Spare Horse.
+- **The wood as a weapon**: wire that holds whoever steps in, piles of logs you let go downhill, crownwort that bursts. It works on both sides.
+- **The Sett**, the second dungeon: tunnels full of wire, and Nan Thrale.
+- **The Huntmaster**, the second duel. He picks one of you and hunts that one. Let somebody else take the mark, or send him the other way with a horn. When he counts, make him lose count before he gets to twenty.
+- **What you do outside changes him**: open the kennels, cut down three high seats, find the other horn. Or go straight in for more loot.
+- **Perrin Lusk** joins you, the third companion, with bow or knives, as Archer or Poacher. With all three along you are four.
+- **Three sets of armour** (Verderer, Beater, Bluebell), ten new legendary powers, new dishes, new things to gather, trout in the brook.
+- **Fire and light.** Some arrows burn you, some flowers dazzle you. Nell Tabb sews hides into armour against both.
+- **Who you have met**: a new page in the journal with everybody, what they do, and what helps against them.
+- **Nine quests** and eighteen secrets, among them a dog called Button. Afterwards the wood comes to market in Harrow Cross.
+- **Music** for the wood, the Sett, the chase and the duel.
+
+Also in the older fields:
+- **Elites fight back.** With companions along they used to be off balance for most of the fight. Now they stand firm for a few seconds after each time.
+- **Enemies come round walls** instead of standing behind them.
+- **The bar of an elite names the right one.** It said *Wat the Thresher* for everybody. The wagon with the tithe is announced now, and has a sign on the map.
+- **A fan of arrows counts once per enemy** at close range. It used to count once per arrow.
+
 ### M8: Kingsacre
 The first region, whole. Older characters come along and count as having been on the cart; make a new one to see the beginning.
 - **Fishing works.** You threw the line and it came straight back. The throw ran at your attack speed and the line at its own, so anybody with more than about 8% attack speed was done throwing before the float had landed. Work with your hands now takes as long as it takes, whatever you wear. Keys you still held from walking no longer pull the line in either, and `F` and the mouse button do the same.

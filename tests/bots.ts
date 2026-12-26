@@ -47,7 +47,8 @@ export const careful: Bot = (g) => {
   if (stones.length && !n) { const s = stones[0]!, t = Math.hypot(s.x - h.x, s.z - h.z) / 17; if (block) { i.light = false; i.heavy = true; i.ax = s.x; i.az = s.z; if (h.move !== A.heavy && t < 0.16) i.press.heavy = true; } else if (t < 0.12) { i.press.dash = true; i.mx = -s.vz; i.mz = s.vx; } }
   if (n && n.left < 0.3) {
     i.light = false; const many = near.filter((x) => x.left < 0.45).length > 1 || !!n.f.atk!.spin; i.ax = n.f.x; i.az = n.f.z; if (!block || many || h.move === A.chain[A.chain.length - 1]) { if (A.loop && h.move === A.loop.move && !n.f.atk!.heavy) { i.heavy = true; return i; } if (n.left < 0.12) i.press.dash = true; const a = Math.atan2(h.x - n.f.x, h.z - n.f.z) + (n.f.atk!.spin ? 0.2 : 1.1); i.mx = Math.sin(a); i.mz = Math.cos(a); } else { i.heavy = true; i.mx = i.mz = 0; if (h.move !== A.heavy && n.left < 0.2) i.press.heavy = true; }
-  } return i;
+  }
+  const light = g.blooms.find((b) => b.t < b.wait && b.wait - b.t < 0.7 && Math.hypot(b.x - h.x, b.z - h.z) < b.r + h.r + 0.1); if (light) { const a = Math.atan2(h.x - light.x, h.z - light.z); i.mx = Math.sin(a); i.mz = Math.cos(a); i.light = false; if (light.wait - light.t < 0.2) i.press.dash = true; } return i;
 };
 /** the same person, but they find their way round walls and pillars. goal = who to look for while nobody is awake */
 export const around = (bot: Bot, goal: (f: Foe) => boolean = () => false): Bot => {

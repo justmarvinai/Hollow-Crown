@@ -11,7 +11,7 @@ import { grown } from './bots';
 
 afterEach(() => visit('kingsacre'));
 const idle = () => ({ mx: 0, mz: 0, ax: 0, az: 0, light: false, heavy: false, press: {} });
-const all = (v: boolean) => Object.fromEntries(FIELDWORK.map((k) => [k, v])) as Record<FieldWork, boolean>;
+const all = (v: boolean) => Object.fromEntries(FIELDWORK.reeve.map((k) => [k, v])) as Record<FieldWork, boolean>;
 const duel = (before: Partial<Record<FieldWork, boolean>>, seed = 1) => meet('warden', worn('warden', 9, seed), skilled('warden', 9), ['hob', 'maud'], { seed, before });
 const seen = (before: Partial<Record<FieldWork, boolean>>) => { const d = duel(before), L = new Set<string>(); let hands = 0, straw = false, open = 0; fight(d, FAIR, 5, 1500, (q) => { hands = Math.max(hands, q.hands.length); straw ||= (q.him as Reeve).straw; if (q.boss.on.has('open')) open++; for (const e of q.ev) if (e.t === 'line') L.add(e.k); }); return { lines: L, hands, straw, open }; };
 
@@ -46,7 +46,7 @@ describe('how strong people are', () => {
 describe('going home on the map', () => {
   it('only to where you have rested, only when nobody is after you, and always somewhere free', () => {
     const g = new Fight(5, 'warden', true, 0, undefined, grown('warden', 5), { at: 'upper', told: { ...FRESH(), deeds: ['cart', 'gate'] } }); expect(g.mayGo('horse')).toBe(false); expect(g.goHome('horse')).toBe(false); for (const r of RESTS) g.story.rested.add(r.id); g.company.join('hob', 5); g.muster();
-    expect(g.mayGo('candles')).toBe(false); g.travel('kingsacre'); for (const f of g.foes) if (f.pack === 'candles') { f.poor = true; g.kill(f, [0, 1, 0], false); } for (let i = 0; i < 9; i++) g.step(idle()); g.travel('upper');
+    expect(g.mayGo('candles')).toBe(false); g.travel('kingsacre'); for (const f of g.foes) if (f.pack === 'candles') { f.poor = true; g.kill(f, [0, 1, 0], false); } for (let i = 0; i < 9; i++) g.step(idle()); for (const p of ['wood', 'upper'] as const) { g.travel(p); for (const f of g.foes) if (f.pack === 'kingoak') { f.poor = true; g.kill(f, [0, 1, 0], false); } for (let i = 0; i < 9; i++) g.step(idle()); }
     for (const r of RESTS) { expect(g.goHome(r.id), r.id).toBe(true); expect(g.at).toBe(r.land); expect(Math.hypot(g.hero.x - r.x, g.hero.z - r.z)).toBeLessThan(r.r); expect(resolve({ x: g.hero.x, z: g.hero.z }, 0.42), r.id).toBe(false); for (let i = 0; i < 40; i++) g.step(idle()); if (!r.by) expect(g.camp()?.id, r.id).toBe(r.id); for (const m of g.mates) expect(Math.hypot(m.x - g.hero.x, m.z - g.hero.z)).toBeLessThan(5); }
     g.goHome('wayside'); const f = g.foes.find((o) => o.alive && !o.mock)!; g.hero.x = f.x + 2; g.hero.z = f.z; g.wake(f, true); for (let i = 0; i < 60; i++) g.step(idle()); expect(g.mayGo('cart')).toBe(false);
   });

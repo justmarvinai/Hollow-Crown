@@ -1,4 +1,4 @@
-/** Finding a way round things. A grid over the region, filled in only where somebody asks, and a search across it. For companions: enemies feel their way along walls instead. */
+/** Finding a way round things. A grid over the region, filled in only where somebody asks, and a search across it. Enemies feel their way along walls first and ask here when that hasn't got them anywhere. */
 import { hyp } from './math';
 import { BOUNDS, land, resolve, type Land } from './field';
 

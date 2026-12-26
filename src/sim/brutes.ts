@@ -1,11 +1,12 @@
 /** The ones with ideas of their own: sacks, poles and beetles, the Beadle and his row, the Miller and his stone, the Old Queen, and everybody with a name. Who may attack and when is in folk.ts. */
-import { BEADLE, FOES, LINE, NAMED, ONBACK, POLE, QUEEN, SACK, STONE, type FoeAttack, type FoeKind, type Habit, type Hit } from '../content/moves';
+import { BEADLE, CRASH, FOES, LINE, NAMED, ONBACK, POLE, QUEEN, SACK, STONE, type FoeAttack, type FoeKind, type Habit, type Hit } from '../content/moves';
 import { noteHit } from './air';
 import type { Body, Foe, Stone } from './bodies';
 import { land, SOLIDS } from './field';
 import { harder, type Fight } from './fight';
 import { clamp, hyp, turn, wrap } from './math';
 import { ours, wound, type Mate } from './mate';
+import { pickHunter } from './beasts';
 
 const inArc = (dx: number, dz: number, face: number) => wrap(Math.atan2(dx, dz) - face);
 /** what one of the row does to whoever stands in the way. Drawn on the ground while they get ready */
@@ -43,7 +44,7 @@ export function pick(g: Fight, f: Foe, v: Body): string {
     case 'beadle': if (f.calls < 2 && p < BEADLE.calls[f.calls]!) { f.calls++; return 'whistle'; } if (f.count % 4 === 3 && !g.foes.some((o) => o.march) && g.foes.filter((o) => o.pack === f.pack && o.alive).length < 9) return 'line'; return d > 4.4 ? (r < 0.6 ? 'poke' : 'bring') : r < 0.45 ? 'round' : r < 0.75 ? 'poke' : 'bring';
     case 'miller': if (f.bare) return 'fist'; if (d > 3.6 && f.count % 2 === 0) return 'roll'; if (f.count % 5 === 4) return 'roll'; return d < 3 && r < 0.45 ? 'heave' : 'swipe';
     case 'queen': if (f.calls < 2 && p < QUEEN.calls[f.calls]!) { f.calls++; return 'brood'; } if (f.count % 5 === 4) return 'dig'; if (f.count % 2 === 0) return 'charge'; return d < 2.9 || Math.abs(inArc(v.x - f.x, v.z - f.z, f.face)) > 1.3 ? 'stamp' : 'bite';
-    default: return '';
+    default: return pickHunter(g, f, v);
   }
 }
 /** somewhere out of the way where people can come from: with room to stand, and with nothing in between that they would run against */
@@ -105,7 +106,7 @@ function against(x: number, z: number, r: number) { let b = 9, k: 'pillar' | 'wa
 export function charge(g: Fight, f: Foe, a: FoeAttack, dt: number, hit: (o: Body, to: number) => boolean) {
   const C = a.charge!, t0 = f.mt - dt; if (f.mt < a.at) return; if (t0 < a.at) { f.bites.clear(); g.ev.push({ t: 'charge', id: f.id, s: 'go', x: f.x, z: f.z }); } if (f.mt >= C.t1) { if (t0 < C.t1) { f.hitDone = true; g.ev.push({ t: 'charge', id: f.id, s: 'end', x: f.x, z: f.z }); } return; }
   const s = Math.sin(f.face), c = Math.cos(f.face), v = C.speed * Math.min(1, (f.mt - a.at) * 6) * (f.mt > C.t1 - 0.25 ? (C.t1 - f.mt) * 4 : 1); f.vx = s * v; f.vz = c * v; f.x += f.vx * dt; f.z += f.vz * dt; const p = { x: f.x, z: f.z };
-  if (g.solid(p, f.r * 0.8)) { const nx = p.x - f.x, nz = p.z - f.z, l = hyp(nx, nz) || 1, head = -(nx * s + nz * c) / l; f.x = p.x; f.z = p.z; if (head > 0.55) { const k = against(f.x, f.z, f.r * 0.8); g.ev.push({ t: 'charge', id: f.id, s: k, x: f.x + s * f.r, z: f.z + c * f.r }); f.vx = f.vz = 0; g.daze(f, k === 'pillar' ? QUEEN.pillar : QUEEN.wall, k === 'pillar'); return; } }
+  if (g.solid(p, f.r * 0.8)) { const nx = p.x - f.x, nz = p.z - f.z, l = hyp(nx, nz) || 1, head = -(nx * s + nz * c) / l; f.x = p.x; f.z = p.z; if (head > 0.55) { const k = against(f.x, f.z, f.r * 0.8); g.ev.push({ t: 'charge', id: f.id, s: k, x: f.x + s * f.r, z: f.z + c * f.r }); f.vx = f.vz = 0; const [thick, thin] = CRASH[f.kind] ?? CRASH.queen!; g.daze(f, k === 'pillar' ? thick : thin, k === 'pillar'); return; } }
   for (const o of ours(g) as Body[]) if (!f.bites.has(o.id) && hyp(o.x - f.x - s * 0.5, o.z - f.z - c * 0.5) < a.width! / 2 + o.r * 0.6) { f.bites.add(o.id); hit(o, Math.atan2(o.x - f.x, o.z - f.z)); if ((f.state as string) !== 'attack') return; } for (const b of g.things) if (b.state === 'rest' && hyp(b.x - f.x, b.z - f.z) < 1.8) g.kick(b, b.x - f.x, b.z - f.z, 11, false);
 }
 /** down she goes. A heap of earth follows you, then it stops, then she is back */

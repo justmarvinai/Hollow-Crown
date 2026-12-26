@@ -1,13 +1,14 @@
 /** Hob and Maud: walking along, orders, their own moves, all their knacks, going down and getting up. */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Cls } from '../src/content/look';
-import { TRAITS, TRAIT_IDS, type StatId, type TraitId } from '../src/content/items';
+import { TRAITS, TRAIT_IDS, WEAPONS, type StatId, type TraitId } from '../src/content/items';
 import { DOWN, KNACKS, knackPoints, knacksOf, MATE_IDS, MATES, STANCES, THEIRS, TRICKS, type MateId } from '../src/content/mates';
 import { BANTER, BARKS, KNACK_TEXT, ROLE_TEXT, STANCE_TEXT, TRICK_TEXT } from '../src/content/text/mates';
 import { resolve, visit } from '../src/sim/field';
 import { Fight, STEP, type Ev, type Foe, type Input } from '../src/sim/fight';
 import { might, type Item } from '../src/sim/gear';
-import { K, KW, wound, type Mate } from '../src/sim/mate';
+import { K, KW, sprung, wound, type Mate } from '../src/sim/mate';
+import { LANDS } from '../src/sim/field';
 import { clear, route } from '../src/sim/path';
 import { armed, careful, careless, grown, none, play, TROUBLE, type Line } from './bots';
 
@@ -44,10 +45,10 @@ describe('orders', () => {
 
 describe('their own moves', () => {
   it('everybody uses everything their role has, in a real fight', () => {
-    const seen = new Set<string>(); for (const [cls, who] of [['warden', [['hob', 0], ['maud', 0]]], ['cantor', [['hob', 1], ['maud', 1]]]] as [Cls, Who][]) for (const line of ['the tollgate', 'a binder and four', 'Wat']) for (const bot of [careful, careless]) { const { g } = squad(cls, who, TROUBLE[line], 3, 5); play(g, 50, bot, (q, ev) => { for (const e of ev) if (e.t === 'mateMove') seen.add(e.move); if (q.hero.hp < q.hero.max * 0.3) q.hero.hp = q.hero.max * 0.5; }); expect(g.foes.some((f) => f.alive), `${cls} ${line}`).toBe(false); }
+    const seen = new Set<string>(); for (const [cls, who] of [['warden', [['hob', 0], ['maud', 0], ['perrin', 0]]], ['cantor', [['hob', 1], ['maud', 1], ['perrin', 1]]]] as [Cls, Who][]) for (const line of ['the tollgate', 'a binder and four', 'Wat']) for (const bot of [careful, careless]) { const { g } = squad(cls, who, TROUBLE[line], 3, 5); play(g, 75, bot, (q, ev) => { for (const e of ev) if (e.t === 'mateMove') seen.add(e.move); if (q.hero.hp < q.hero.max * 0.3) q.hero.hp = q.hero.max * 0.5; }); expect(g.foes.some((f) => f.alive), `${cls} ${line}`).toBe(false); }
     for (const w of MATE_IDS) for (const r of MATES[w].roles) for (const t of r.does) expect(seen, `${w} ${r.id}`).toContain(t);
-  }, 20000);
-  it('fights with every weapon they can hold', () => { for (const w of MATE_IDS) for (const arm of MATES[w].arms) { const { g, m, L } = squad('warden', [[w, 0]], [['harvester', 0, 3]]); still(L); const base = { axes: 'axes', hammers: 'hammers', greataxe: 'greataxe', mace: 'mace', staff: 'staff', pole: 'pole' }[arm as string]!; m.own.gear.worn.weapon = { ...m.own.gear.worn.weapon!, base }; m.dress(1); expect(m.armId, arm).toBe(arm); const ev = run(g, 9); expect(ev.filter((e) => e.t === 'hit' && e.by === m.id).length, `${w} with ${arm}`).toBeGreaterThan(2); } });
+  }, 60000);
+  it('fights with every weapon they can hold', () => { for (const w of MATE_IDS) for (const arm of MATES[w].arms) { const { g, m, L } = squad('warden', [[w, 0]], [['harvester', 0, 3]]); still(L); const base = Object.keys(WEAPONS).find((b) => WEAPONS[b]!.arm === arm)!; m.own.gear.worn.weapon = { ...m.own.gear.worn.weapon!, base }; m.dress(1); expect(m.armId, arm).toBe(arm); const ev = run(g, 9); expect(ev.filter((e) => e.t === 'hit' && e.by === m.id).length, `${w} with ${arm}`).toBeGreaterThan(2); } });
   it('the shout brings everybody to him', () => { const { g, h, m, L } = squad('reaver', [['hob', 1]], THREE); still(L); const ev = run(g, 1.5); expect(ev.some((e) => e.t === 'mateCast' && e.what === 'holler')).toBe(true); for (const f of L) { expect(f.grudge).toBe(m.id); f.rest = 0; } h.x += 7; h.keep(); const hp = h.hp; run(g, 3); expect(h.hp).toBeGreaterThan(hp - h.max * 0.12); expect(m.hurtT).toBeLessThan(3); });
   it('Maud sings to whoever needs it most', () => { const { g, h, m } = squad('warden', [['maud', 0]]); h.hp = h.max * 0.4; const ev = run(g, 1.2); expect(ev.some((e) => e.t === 'mateCast' && e.what === 'tend' && e.to === h.id)).toBe(true); expect(h.hp).toBeGreaterThan(h.max * (0.4 + TRICKS.tend.heal * 0.8)); expect(m.cd.tend).toBeGreaterThan(5); });
   it('you are hurt less behind her', () => { const lose = (on: boolean) => { const { g, h, m } = squad('cantor', [['maud', 1]]); if (on) m.shield = 5; m.x = h.x + 1; m.z = h.z; const hp = h.hp; g.hurt(40, 0, -1, false, null); return hp - h.hp; }; expect(lose(true) / lose(false)).toBeCloseTo(1 - TRICKS.apron.soft, 2); });
@@ -95,6 +96,19 @@ describe('knacks', () => {
     quick: (on) => { const { g, n, L } = squad('warden', [...W('quick', on), ['hob', 0]], [['harvester', 8, 9]]); still(L); down(g, n); run(g, 5); return n.hp / n.max; },
     linen: (on) => { const { g, h, m, L } = squad('warden', W('linen', on), [['harvester', 0, 17]]); still(L); h.hp = h.max * 0.8; m.cd.tend = 99; h.lastHit = 9; run(g, 3); return h.hp; },
     dregs: (on) => { const { g, h } = squad('warden', W('dregs', on)); g.equip(); return h.st.flask.heal; },
+    // ---- Perrin
+    through: (on) => { const { g, m, L } = squad('warden', W('through', on), [['harvester', 0, 5], ['harvester', 0, 7]]); still(L); m.x = 14; m.z = 21; m.cd.drawn = 0; g.command({ foe: L[0]!.id }); const s = new Set<number>(); play(g, 1.4, () => { L.forEach((f, i) => { f.x = 14; f.z = 27 + 2 * i; }); return none(); }, (_g, ev) => { for (const e of ev) if (e.t === 'hit' && e.move === 'drawn') s.add(e.id); }); return s.size; },
+    farther: (on) => { const { g, m, L } = squad('warden', W('farther', on), [['harvester', 0, 9]]); still(L); m.x = 14; m.z = 21; m.cd.drawn = 0; m.m.crit = 0; g.command({ foe: L[0]!.id }); const e = run(g, 2).find((q) => q.t === 'hit' && q.by === m.id) as any; return e.dmg; },
+    telling: (on) => { const { g, m, L } = squad('warden', W('telling', on), [['harvester', 0, 7]]); still(L); m.x = 14; m.z = 21; m.cd.drawn = 0; g.command({ foe: L[0]!.id }); let n = 0; play(g, 2, () => none(), () => { n = Math.max(n, L[0]!.openBy); }); return n; },
+    next: (on) => { const { g, m, L } = squad('warden', W('next', on), [['harvester', 0, 7], ['harvester', 3, 9]]); still(L); L[0]!.hp = 5; m.x = 14; m.z = 21; m.cd.drawn = 0; g.command({ foe: L[0]!.id }); return run(g, 5).filter((e) => e.t === 'mateMove' && e.move === 'drawn').length; },
+    two: (on) => { const { g, m, L } = squad('warden', W('two', on), [['harvester', 0, 5]]); still(L); let n = 0; play(g, 5, () => { m.cd.loop = 0; if (L[0]!.alive) { L[0]!.x = m.x; L[0]!.z = m.z + 5; } return none(); }, () => { n = Math.max(n, g.snares.filter((s) => s.by === m.id && !s.shut).length); }); return n; },
+    barbs: (on) => { const { g, m, L } = squad('warden', W('barbs', on), [['harvester', 0, 4]]); still(L); const hp = L[0]!.hp; sprung(g, m.id, L[0]!); return hp - L[0]!.hp + 0 * m.n; },
+    carries: (on) => { const { g, m, L } = squad('warden', W('carries', on), [['harvester', 0, 2.4], ['harvester', 0, 10]]); still(L); m.x = 14; m.z = 22; m.begin('pipe'); run(g, 0.5); return L.filter((f) => f.state === 'stagger').length; },
+    ash: (on) => { const { g, m, L } = squad('warden', W('ash', on), [['harvester', 0, 1.6]]); still(L); m.x = 14; m.z = 22; m.hp = m.max * 0.2; m.cd.pipe = m.cd.loop = 99; return run(g, 0.5).filter((e) => e.t === 'mateCast' && e.what === 'ash').length; },
+    nimble: (on) => { const { m } = squad('warden', W('nimble', on)); return m.wits; },
+    skins: (on) => { let got = 0; const { g, L } = squad('warden', W('skins', on), [['boar', 0, 12]]); g.dice = () => 0; g.wild.gain = (_m: string, n: number) => { got += n; }; g.kill(L[0]!, [0, 1, 0], true); run(g, 0.1); return got; },
+    hushed: (on) => { const { g } = squad('warden', W('hushed', on)); run(g, STEP * 2); return 1 - g.hush; },
+    locks: (on) => { let n = 0; for (let s = 0; s < 30; s++) { const { g } = squad('warden', W('locks', on), [], 6, s + 1), c = LANDS.kingsacre.chests[0]!; g.hero.x = c.x; g.hero.z = c.z + 1; g.spoils.open(); for (const d of g.spoils.lying) n += d.coins; } return n; },
   };
   it('has a case for every one', () => { expect(Object.keys(CASE).sort()).toEqual(Object.keys(KNACKS).sort()); });
   for (const id of Object.keys(CASE)) it(`${id} does something`, () => { const a = CASE[id]!(true), b = CASE[id]!(false); expect(a, `${id}: ${a} with, ${b} without`).toBeGreaterThan(b); });

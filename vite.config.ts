@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   base: './',
@@ -6,4 +6,6 @@ export default defineConfig({
   assetsInclude: ['**/*.bin', '**/*.avif'],
   build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 2000, sourcemap: false },
   server: { host: true },
+  // whole fights are played in some of them, and four files run side by side
+  test: { testTimeout: 30000 },
 });

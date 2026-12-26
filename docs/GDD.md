@@ -335,6 +335,96 @@ They stand in the journal under *Before the Reeve*, and the page before the duel
 
 **How long and how hard.** Experience is laid out so that somebody who does most of what is here meets the Reeve at level 8 or 9 (`LEVELS` in `src/content/nodes.ts`). `tests/arc.test.ts` plays all twenty groups in order with every class, wearing what it finds, and watches three things: the level at the end, that nobody is more than one level above the people up here, and that holding the button isn't enough everywhere. The Beadle beats everybody who only holds the button.
 
+### Hartwood (M9)
+
+The king's hunting forest, west of Harrow Cross. The bar at the west gate goes up when the Reeve is beaten. Where Kingsacre is wide open, Hartwood is made of rooms: sunny glades and straight deer rides cut into a wood you can't push through. Morning light all day long, more or less: the sun stands low between the trunks, and the hollows hold mist.
+
+| Land | Levels | What it is |
+|---|---|---|
+| **Hartwood** (`wood`) | 9–12 | One large land, about 170 × 130 m. Ten places, straight rides that cross at the King Oak, a brook through the middle with three fords |
+| **The Sett** (`sett`) | 11–13 | An old badger sett that poachers have been digging out for forty years. Roots for a ceiling, holes with daylight in them, snares everywhere. The side dungeon |
+| **The King's Stand** (`stand`) | duel | A round lawn with a stone seat, where kings waited for deer to be driven past them |
+
+**Places**
+
+| Place | What is there | The question |
+|---|---|---|
+| **Woodgate** | The way in: a gate in the pale, the king's board with everything that is forbidden | |
+| **Collier's Hearth** | Ilse and Bram Kole, two charcoal burners who can't leave their clamp and take turns sleeping. A fire to rest at, two quests, Button | |
+| **Bluebell Hollow** | A bowl full of bluebells. Perrin Lusk up a tree, three hounds underneath | Who do they go for when they can't reach Perrin? |
+| **The Kennels** | The keeper's lodge, hound runs, the Berner | Him, or what he lets go? |
+| **The King Oak** | Nine paces round and hollow. All rides meet here, so everything else does too | From which side? |
+| **The Wolf Pits** | Poachers, stakes, snares. The best place to use their own snares against them | Where can I step? |
+| **The Wallow** | Mud, broken trees, Old Gaffer | Which tree is he going to hit? |
+| **The Beech Hall** | Smooth grey trunks like pillars, light in long bars. In the early morning somebody white stands in it | Look at it for a moment |
+| **Settmouth** | Where the west ride stops: Nan's smoking racks, and the hole down into the Sett | |
+| **Standgate** | The last group, then the King's Stand | Everything at once |
+
+**Who is new**
+
+| Enemy | Role | The question it asks |
+|---|---|---|
+| **Hound** | Circles in threes, jumps at whoever looks the other way | Can you keep all of them in front of you? |
+| **Boar** | Runs in a straight line until something stops it. A tree does, and then it stands there dizzy | Where are you standing when it starts? |
+| **Stag gone wrong** | Crownwort in the antlers. Sweeps wide, leaps over people, kicks whoever stands behind it | Beside it is safe, but which side? |
+| **Beater** | Wooden clappers. As long as he makes noise the animals are faster and braver. When none are left he drives one out of the bushes | Him first, but how do you get there? |
+| **Poacher** | Longbow, and a snare on the ground for whoever comes close | Do you see the wire? |
+
+**Elites**
+
+| Who | Where | What is different |
+|---|---|---|
+| **The Berner**, Konrad Haken | The Kennels | A long whip, a net, and couples of hounds he lets go one after another |
+| **Old Gaffer** | The Wallow | A boar as large as a cart. Charges three times in a row. Only the thick trees stop him |
+| **The Twelve-Pointer** | The Beech Hall | A stag so full of crownwort that it shines. Its bellow makes the flowers burst out of the ground where you stand |
+| **Nan Thrale** | The Sett | The best trapper in the wood. Goes out of sight and comes back somewhere else. Her own snares hold her as well as anybody |
+
+**Elites stand firm.** Nobody can be kept off balance from beginning to end: once somebody big has been dizzy, they stand like a tree for four and a half seconds. With company along this used to be most of a fight, and nobody had noticed because every single test still passed. It counts for the elites of Kingsacre too, who fight back more than they did.
+
+**They come round walls.** Enemies used to walk straight at you and stood behind a house until you came out. Now they take the way round.
+
+**Snares** hold whoever steps in: you for a second (dash cuts you loose), them for three. **Log piles** wait on the slopes by the rides; hit the peg and six logs roll over everybody below. Both work for either side.
+
+**Being hunted.** Once a day, a minute or two after you have come in, a horn sounds twice. From then on hounds follow your trail, a bar on the screen shows how close they are, and they don't give up. Cross the brook and they lose you. Reach the King Oak or stand and fight, and it ends in three waves with a whipper-in at the end who carries something good.
+
+**Hunting.** Every morning there is one fresh trail. Prints, a rubbed trunk, a warm bed in the ferns: each sign shows the way to the next, four of them, and at the end stands the animal, a quarter larger than the others and with a name. It gives a hide and venison, and the first of each kind a trophy. Five trails, six animals. Once Button lives at the Hearth she marks where today's trail begins.
+
+- **Hides line armour**, at Nell Tabb's. Two hides and a few pence for one piece: boar hide against fire, deerskin against light. 5% for each piece, so 25% if all five have the same one. This is where resistances begin, because things in Hartwood burn (pitch arrows, Nan's ash) and shine (crownwort).
+- **Burning** hurts for three seconds, and a dash puts it out. **Glare** makes your blows a fifth weaker for four. Frost comes with the mountains.
+- **Venison** goes into three new dishes.
+- **Trophies** hang in The Spare Horse, one for every kind you have brought back, and Old Gaffer's head over the fire. The hound leaves a collar. Nobody wanted a dog's head on the wall.
+
+**Field work**, what you do here changes the Huntmaster:
+
+| What | Where | In the duel |
+|---|---|---|
+| **Open the kennels** | The Berner has the key | He calls, and no hounds come |
+| **Take back the second horn** | Nan Thrale stole it, it hangs in the Sett | You can sound it once: he stops, listens for a turn, and has nobody picked out until he looks round again |
+| **Cut down the high seats** | Three of them along the rides, with an axe | The one at the Stand is down as well: he can't climb it and shoot from up there |
+
+**Two events that come back**: the horn, and the trail. **One moment to stop and look**: the White Hart in the Beech Hall between five and seven in the morning. It can't be fought. It looks at you, and goes.
+
+**Eighteen secrets**, thirteen in the wood and five in the Sett, and things to gather: ash, oak, yew and blackthorn, iron and silver in the banks of the brook, ceps instead of saffron, trout in the brook.
+
+**After the Huntmaster** the rides are safe for people who carry something. Those you met in hiding come to town and say so, Bram stands behind a stall on the market, and everybody who is left in the wood keeps up with your level.
+
+**The Huntmaster** (duel), Evert Voss. Longbow, boar spear, two hounds, and a rule he has always kept: he gives the quarry a count of twenty.
+
+- **The quarry.** At the start of a round he looks at one of you, and an eye hangs over that person. Nearly everything he does goes for that person, and guarding is worth only half for them. *Look Here* is a new command for everybody: it costs the turn and he looks at you. Whoever carries the mark gets one Resolve for every blow they turn aside in time. The net goes to one of the others, and whoever bends down to help somebody up gets an arrow for it.
+- **Phase one, on the stand**: bow and hounds. **Phase two, on foot**: spear, net, and up into the high seat, from where he takes his time. Swords and axes do two fifths up there. Arrows, songs that reach everybody, the hook and whatever knocks people over bring him down, and the fall takes a piece out of his Guard. With the seats cut down he stays on the ground and looks for one. **Phase three, the count**: he counts aloud, five at a time, and at twenty comes the shot that hardly anybody survives. Three things make him lose count: the mark passing on, a blow turned aside in time, and the horn. After the third he gets as far as nineteen and starts again, off balance.
+
+**Perrin Lusk** joins as soon as the hounds under their tree are gone. Damage or Support, with longbow, hunting bow or knives.
+
+| | Perrin Lusk |
+|---|---|
+| First role | **Archer**, damage. *Long Draw*: one arrow with the string at the ear. Whatever they were about to do, they stop |
+| Second role | **Poacher**, support. *Wire*: a snare on the ground for whoever comes too close. *Two Fingers*: a whistle, and animals lie down while people turn round to look |
+| Knacks | Archer: the arrow goes through everybody; more for every metre it flies; whoever it hits takes more; a kill makes it ready again. Poacher: two snares; snares hurt; the whistle carries further; ash in every face when Perrin is nearly down. Always: gets out of the way more often; one more hide from every animal; people at work notice you later; more coins in chests |
+
+**Nine quests**: *One as Well* leads to the Huntmaster, *Since Yesterday Morning* to Perrin, then *Konrad's Key*, *Three High Seats* and *The Other Horn* for the field work, two for Ilse, one for Berta (Old Gaffer) and one for Grete (ceps). Hartwood has jobs of its own on the board.
+
+**Who you have met** has a page in the journal (*Met*). Whoever you have seen shows a picture, who they were and what they do in a fight. After five of them, or at once for elites, it says what helps against them. After twenty-five, or three elites, you do 5% more damage to their kind. Officers only show how often you have beaten them. People from the towns are on it too.
+
 ### Harrow Cross, as built in M5
 
 South of Kingsacre, through a gate at the end of the road. Nobody fights there: weapons stay down, dashing works. Whoever was chasing you in Kingsacre goes back to work when you leave, and what is dead stays dead until the field starts over. People and quests are data in `src/content/town.ts`, every word in `src/content/text/town.ts`, the rules in `src/sim/story.ts` and `src/sim/talk.ts`.
@@ -399,7 +489,7 @@ A day takes 26 real minutes: twenty light ones from six to half past eight, six 
 
 - **Night changes the picture and nothing else.** You see as far, enemies hit as hard, everybody in town stays up for you. A warm light goes with you, lanterns, fires and windows come on, fireflies and crickets are out.
 - **Dawn** brings new goods to the traders, new jobs to the board, full chests, and ends your meal. It brings nobody back.
-- **The field starts over** when everybody in it is down, or when you sleep at the inn. Then they are all back and one level stronger, up to the ceiling of that field. After the last one falls the sky hurries through to seven in the morning in six seconds, so you see why.
+- **The field starts over** when everybody in it is down, or when you sleep at the inn. Then they are all back. They keep up with your level, from the lowest to the highest that field has. After the last one falls the sky hurries through to seven in the morning in six seconds, so you see why.
 
 ## Items
 
@@ -411,11 +501,11 @@ A day takes 26 real minutes: twenty light ones from six to half past eight, six 
 | Uncommon | Green | 2 | |
 | Rare | Blue | 3 | |
 | Epic | Purple | 4 | One slot-specific trait |
-| Legendary | Amber | 4 | A power that changes a skill or rule (about 40 exist) |
+| Legendary | Amber | 4 | A power that changes a skill or rule (44 so far) |
 | Mythical | Crimson and gold | 5 | Boss-only. A power plus its own look and effect (two per officer, 14 total) |
 
 - **Main stats** are Defense, Intelligence and Strength, plus Vitality for everyone. Drops lean toward your party (about 70%), so most loot is useful to *someone* you travel with.
-- **Characteristics**: weight (heavy, medium, light) changes armour and dash distance, and two pieces of one set give a small bonus. Resistances wait until something in the world burns, freezes or shines (M9).
+- **Characteristics**: weight (heavy, medium, light) changes armour and dash distance, and two pieces of one set give a small bonus. Resistances against fire and light come from hides sewn into armour (see Hartwood). Frost waits for the mountains.
 - **You wear what you find.** Eighteen regional armour sets with their own theme, listed in [ART.md](ART.md), freely mixed. Rarity shows in the metal of a piece (see ART.md). Weapons are always their real model. You can swap armour and weapons but not take them off; a helmet can be hidden, charms can stay empty.
 - **Sources**: enemies, elites, chests, secrets, traders, quests, officers. Beams of light mark Epic and up, with a different sound for each tier.
 - **Smith**: temper, set stones, change one stat, take apart, swap (see Harrow Cross and Trades). Moving a legendary power to another item comes in M14.
@@ -434,6 +524,11 @@ All numbers live in `src/content/items.ts`, the arithmetic in `src/sim/gear.ts`,
 | Bells (Cantor's first) | light | 6% shorter cooldowns |
 | Peacock (Harrier's first) | light | 15% critical damage |
 | Gleaner | light | 15% better finds |
+| Verderer (Hartwood) | heavy | 14 Vitality |
+| Beater (Hartwood) | medium | 5% attack speed |
+| Bluebell (Hartwood) | light | 6% walking speed |
+
+What drops depends on where you are: the sets of a region fall in that region, those the classes start with fall everywhere.
 
 - **Weight**: a heavy piece has 1.3 times the armour and shortens the dash by 2%, a light one has 0.7 times and lengthens it by 2%. Five pieces make 10%.
 - **Armour**: you take 300 / (300 + armour) of a blow. Starting gear stops about 13%.
@@ -441,7 +536,7 @@ All numbers live in `src/content/items.ts`, the arithmetic in `src/sim/gear.ts`,
 - **Nine weapon looks**, three per class. They differ in pace: even, slow and hard (0.94 speed, 1.09 damage), quick and softer (1.07, 0.94). M4 added one look for each of the twelve new types, the Harrier brought five more; every type drops equally often.
 - **Eight charms** hang on the belt, two at a time, each good for one thing.
 - **Odds** for something on the ground, before luck: common 44, uncommon 30, rare 17.5, epic 6.5, legendary 2. Chests count 1.7 times as lucky, Wat 2.6 times. After 9 things without an epic the odds climb with each one more; for legendaries after 26. Wat always leaves a rare piece or better, and at least an epic one the first time.
-- **Fourteen traits**, one on every epic piece, tied to its slot. **Thirty-four legendary powers**: at least one on every weapon type, the rest on armour and charms.
+- **Fourteen traits**, one on every epic piece, tied to its slot. **Thirty-four legendary powers** in M3 to M8, **forty-four** with Hartwood: at least one on every weapon type, the rest on armour and charms.
 - **Six chests**, one per place, full again at dawn. Not while somebody is fighting you.
 - **Level of a find** = the level of whoever dropped it.
 - **One round through Kingsacre** leaves about 13 things: four from people, half of them Wat's, and nine from the six chests. An ordinary enemy leaves gear one time in fifteen. The first testers got three times that and stopped looking at it. The bag holds 42.
@@ -496,8 +591,8 @@ Measured with bots at level 9, everybody else at the same level: +20 on everythi
 ## Progression
 
 - Level cap 40; the story ends around 36. Every level gives a skill point, 2 of your main stat and 3 Vitality. It also heals you, fills your flasks and throws people within 4.5 m off balance.
-- Experience to the next level: 30 + 18 × level + 2 × level². People below your level teach less.
-- When a field fills up again everybody in it is one level higher than before, up to a ceiling: 5 in the West Fields, 8 in the Upper Fields and the Undercroft.
+- Experience to the next level: 130 × level − 80. People below your level teach less.
+- When a field fills up again its people keep up with your level, up to a ceiling: 5 in the West Fields, 8 in the Upper Fields and the Undercroft.
 - **Health and blows of enemies** bend upwards with their level (`HARDER` in `src/sim/fight.ts`), because gear, levels and panes multiply each other. Measured with bots: somebody of your own level in ordinary gear is as hard at 30 as at 1, and a full window makes you clearly stronger without making it easy.
 - Zones have fixed level ranges, so coming back strong feels strong. Enemies never level with you; only Crown Tiers scale.
 - Companions share your level.

@@ -14,11 +14,11 @@ export type Region = 'neck' | 'chest' | 'hips' | 'shoulder' | 'upper' | 'fore' |
 /** what lies completely under a piece of armour and is therefore not drawn */
 const UNDER: Record<'chest' | 'hands' | 'legs' | 'boots', Region[]> = { chest: ['chest', 'shoulder', 'upper'], hands: ['wrist', 'palm', 'finger'], legs: ['hips', 'thigh', 'knee'], boots: ['shin', 'ankle', 'foot'] };
 /** sleeves that reach the wrist */
-const LONG = ['warden_chest', 'tithe_chest', 'carter_chest', 'gleaner_chest', 'harrier_chest'];
+const LONG = ['warden_chest', 'tithe_chest', 'carter_chest', 'gleaner_chest', 'harrier_chest', 'verderer_chest', 'beater_chest', 'bluebell_chest'];
 /** pieces that show skin somewhere */
 const SHOWS: Record<string, Region[]> = { reaver_chest: ['shoulder', 'upper'], reaver_hands: ['wrist', 'finger', 'palm'], harrier_hands: ['wrist', 'finger', 'palm'], cantor_hands: ['wrist', 'finger', 'palm'], gleaner_hands: ['wrist', 'finger', 'palm'] };
 /** gloves without fingers are the body's own palms once more, a little thicker and in this colour. Closed gloves only borrow the wrist, so no skin shows when the hand bends */
-const GLOVE: Record<string, string> = { reaver_hands: '#4a2c1e', harrier_hands: '#5a3a24', cantor_hands: '#2b4a4c', gleaner_hands: '#cdbf9c', warden_hands: '#2c201a', tithe_hands: '#1f1a19', carter_hands: '#8f5427' };
+const GLOVE: Record<string, string> = { reaver_hands: '#4a2c1e', harrier_hands: '#5a3a24', cantor_hands: '#2b4a4c', gleaner_hands: '#cdbf9c', warden_hands: '#2c201a', tithe_hands: '#1f1a19', carter_hands: '#8f5427', verderer_hands: '#2a241d', beater_hands: '#5a3a22', bluebell_hands: '#5148a8' };
 /** and this one is wound from strips of linen */
 const WOUND = 'gleaner_hands';
 /** and what lies under the clothes of somebody who comes along */

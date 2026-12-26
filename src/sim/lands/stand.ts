@@ -1,0 +1,24 @@
+/** The King's Stand: a round lawn in the middle of the wood with a gallery on one side, where kings shot at whatever was driven past them. He lives here now. Laid out for one camera, low behind your left shoulder, looking north-east past you at him (as sim/lands/acre.ts). */
+import { fbm, hyp, noise, rng, ss } from '../math';
+import { builder, lampsOf, type Land, type Tree } from '../land';
+
+export { US, HIM } from './acre';
+import { US } from './acre';
+/** the high seat at the edge of the lawn: where, which way it looks, how far up he sits */
+export const SEAT = { x: 6.7, z: -6.5, a: Math.atan2(US[0] - 6.7, US[1] + 6.5), up: 2.97, /** the foot of the ladder, on the side he shoots to */ foot: 1.9 };
+const R = 13.5, wob = (x: number, z: number) => (fbm(x * 0.13 + 4, z * 0.13 + 9, 2) - 0.5) * 5;
+/** how far it is to the trees */
+const open = (x: number, z: number) => Math.max(R - hyp(x * 0.92, z) + wob(x, z), 3.4 - Math.abs(x + 3 + 1.4 * Math.sin(z * 0.12)) * (z > 0 ? 1 : 9), 3 - Math.abs(z + 14 - (x - 12) * 0.16) * (x > 8 ? 1 : 9));
+/** the run deer were driven down: worn into the grass, straight past the gallery */
+const run = (x: number, z: number) => Math.min(Math.abs(z + 5.4 - x * 0.22) - 0.3 + 6 * ss(2, -4, x), Math.abs(x + 3 + 1.4 * Math.sin(z * 0.12)) + 8 * ss(9, 2, z));
+const height = (x: number, z: number) => { const r = hyp(x, z), flat = ss(19, 9, r); let h = (fbm(x * 0.06 + 21, z * 0.06 + 3, 3) - 0.46) * 3.6 * (1 - flat) + (fbm(x * 0.4 + 3, z * 0.4, 2) - 0.5) * 0.09 * flat + 1.5 * ss(8, 19, -z) * ss(-14, 4, x); h -= 0.08 * ss(1.4, 0.4, run(x, z)); h += 0.3 * ss(0.8, -1.6, open(x, z)); return h; };
+const { PROPS, SOLIDS, put } = builder();
+put('kingstand', 13.6, -12.6, -0.72, 1); put('royaltent', 13.8, 1.6, -1.2, 1.05); for (const down of [0, 1]) PROPS.push({ k: down ? 'highseat_down' : 'highseat', x: SEAT.x, z: SEAT.z, ry: SEAT.a + (down ? Math.PI : 0), s: 0.9, y: 0, own: down ? 'hisseatdown' : 'hisseat' }); put('butt', -7.8, -9.6, 0.5, 1); put('butt', -10.4, -7.4, 0.8, 0.95); put('henge2', -10.6, 4.6, 0.6, 0.8); for (const [x, z, a] of [[-0.6, -9.6, -0.22], [2.4, -8.95, -0.22], [8.9, -3.4, -0.22]] as const) put('standrail', x, z, a); put('brazier', 9.3, -7.4, 0, 1.1); put('brazier', 9.6, 2.9, 0.4, 1.1); put('antlerheap', 10.2, -1.2, 0.5, 1.1); put('ridepost', -6.6, -11.6, 0.4, 1.1); put('hides', 9.2, 5.2, -2.1, 1); put('mrockC', -14, -5, 1, 1); put('mrockA', 4.4, 11, 2, 1); put('windfall', -13.6, 9.6, 0.6, 1);
+const SIZE: Record<string, number> = { roakA: 4.6, roakB: 4.2, roakC: 5, beechA: 3.8, beechB: 3.6 };
+const TREES: Tree[] = (() => { const T: Tree[] = [], r = rng(19), S = 4.4; for (let gz = -52; gz < 30; gz += S) for (let gx = -44; gx < 52; gx += S) { const x = gx + (r() - 0.5) * S * 0.86, z = gz + (r() - 0.5) * S * 0.86, a = r(), b = r(), c = r(); if (open(x, z) > -0.9 || hyp(x - 13.6, z + 12.6) < 6.6 || PROPS.some((p) => hyp(p.x - x, p.z - z) < 2.6)) continue; const k = a < 0.34 ? (b < 0.5 ? 'beechA' : 'beechB') : b < 0.36 ? 'roakA' : b < 0.7 ? 'roakB' : 'roakC'; /* nothing hangs into the picture from this side of it */ T.push({ k, x, z, ry: b * 40, s: 0.92 + 0.26 * c, bare: z > 1 - x * 0.7 && hyp(x, z) < 24 && SIZE[k]! > 0 }); } const U = 2.6; for (let gz = -24; gz < 20; gz += U) for (let gx = -22; gx < 26; gx += U) { const x = gx + (r() - 0.5) * U, z = gz + (r() - 0.5) * U, o = open(x, z), a = r(), b = r(), c = r(); if (o > -0.8 || o < -7 || a > 0.5 || (z > 1 - x * 0.7 && z > 4) || hyp(x - 13.6, z + 12.6) < 6) continue; T.push({ k: b < 0.66 ? 'hazel' : 'holly', x, z, ry: b * 40, s: 0.7 + 0.5 * c, bare: false }); } return T; })();
+const edge = (x: number, z: number) => { const o = open(x, z); return ss(-6, -1, o) * ss(4, 0.6, o); };
+export const STAND: Land = {
+  id: 'stand', peace: false, duel: true, inside: false, bounds: { x0: -12, x1: 12, z0: -9, z1: 9 }, grown: { x0: -28, x1: 34, z0: -34, z1: 20 }, map: { x0: -20, x1: 20, z0: -20, z1: 20 }, start: [US[0], US[1], 2.1], lamps: lampsOf(PROPS, height), fine: [-48, 48, -48, 40], far: { at: [0, 0], r: [62, 96] }, castle: null, sun: [-0.52, 0.5, -0.56],
+  places: {}, chests: [], things: [], props: PROPS, solids: SOLIDS, height, wornD: run, stoneD: () => 99, barley: () => 0, wort: (x, z) => ss(3.6, 1.2, hyp(x - 6.4, (z + 5.2) * 1.2) + (noise(x, z) - 0.5) * 2), pondD: () => 99, water: -9, pond: null, gates: [], open, trees: TREES,
+  drifts: [['bell', 12, 0.09, 210, 0.36, 0.5, 0.9, 1.1, (x, z) => ss(2.4, -1, open(x, z))], ['fern', 2.1, 0.14, 45, 0.36, 0.5, 1.2, 1.15, (x, z) => ss(0.9, -0.6, open(x, z))], ['fox', 0.6, 0.2, 20, 0.44, 0.56, 1.2, 1.2, edge], ['daisy', 3.4, 0.13, 80, 0.5, 0.62, 1.2, 1.3, (x, z) => ss(1, 4, open(x, z))], ['butter', 3, 0.16, 97, 0.5, 0.62, 1.2, 1.3, (x, z) => ss(1, 4, open(x, z))], ['anem', 5, 0.17, 130, 0.5, 0.6, 1, 1.2, edge]],
+};

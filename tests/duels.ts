@@ -3,7 +3,9 @@ import { SKILL_DUEL, type Skill } from '../src/content/duel';
 import type { Cls } from '../src/content/look';
 import type { MateId } from '../src/content/mates';
 import type { FieldWork } from '../src/content/town';
-import { REEVE, type ReeveMove } from '../src/content/duel';
+import { type OfficerId } from '../src/content/duel';
+import { LAIRS } from '../src/content/town';
+import type { Huntmaster } from '../src/sim/huntmaster';
 import { Duel, type Cmd, type Fighter } from '../src/sim/duel';
 import { Fight, STEP } from '../src/sim/fight';
 import { SLOTS } from '../src/content/items';
@@ -20,8 +22,8 @@ export const CLUMSY: Hand = { press: 0.25, best: 0.05, plan: 0, parry: 0 }, NEW:
 export type Told = { won: boolean; secs: number; turns: number; phase: number; left: number; lost: string; duel: Duel; downs: number };
 
 /** the setup: somebody of this level with these people */
-export function meet(cls: Cls, gear: Gear, grow: Growth, mates: MateId[], o: { rows?: Partial<Record<'you' | MateId, 0 | 1>>; seed?: number; quick?: boolean; auto?: boolean; roles?: Partial<Record<MateId, 0 | 1>>; before?: Partial<Record<FieldWork, boolean>> } = {}): Duel {
-  const g = new Fight(o.seed ?? 1, cls, false, 0, gear, grow, { at: 'acre' }); g.gear.worn = gear.worn; for (const w of mates) { g.company.join(w, grow.lvl); if (o.roles?.[w] !== undefined) g.company.all[w]!.role = o.roles[w]!; taught(g.company.all[w]!, grow.lvl); } g.equip(true); g.muster(); return new Duel(g, { rows: o.rows, seed: o.seed ?? 1, quick: o.quick ?? true, auto: o.auto, before: o.before });
+export function meet(cls: Cls, gear: Gear, grow: Growth, mates: MateId[], o: { rows?: Partial<Record<'you' | MateId, 0 | 1>>; seed?: number; quick?: boolean; auto?: boolean; roles?: Partial<Record<MateId, 0 | 1>>; before?: Partial<Record<FieldWork, boolean>>; officer?: OfficerId } = {}): Duel {
+  const g = new Fight(o.seed ?? 1, cls, false, 0, gear, grow, { at: LAIRS[o.officer ?? 'reeve'].to }); g.gear.worn = gear.worn; for (const w of mates) { g.company.join(w, grow.lvl); if (o.roles?.[w] !== undefined) g.company.all[w]!.role = o.roles[w]!; taught(g.company.all[w]!, grow.lvl); } g.equip(true); g.muster(); return new Duel(g, { rows: o.rows, seed: o.seed ?? 1, quick: o.quick ?? true, auto: o.auto, before: o.before, officer: o.officer });
 }
 /** a whole set of ordinary things for this level */
 export const worn = (cls: Cls, lvl: number, seed = 3) => { const G = new Gear(cls), r = rng(seed); G.worn = starter(cls); for (const s of SLOTS) G.worn[s] = make(r, { lvl, rare: 1, party: [cls], kind: s.startsWith('charm') ? 'charm' : (s as 'helm') }); return G; };
@@ -32,8 +34,13 @@ export const taught = (own: Fellow, lvl: number) => { for (let n = 0; n < 12 && 
 const use = (d: Duel, f: Fighter, id: Skill, at?: number): Cmd | null => { const c: Cmd = { k: 'skill', id, at }; return d.may(f, c) === 'yes' ? c : null; };
 /** what a sensible person would do now */
 export function sensible(d: Duel, f: Fighter): Cmd {
-  const I = d.him.intent, m = REEVE.moves[I.move as ReeveMove], next = d.order(6), soon = next.findIndex((q) => q.f === d.boss), before = next.slice(1, soon < 0 ? 6 : soon).some((q) => q.f === f), low = [...d.standing].sort((a, b) => a.share - b.share)[0]!, strike: Cmd = { k: 'strike', at: d.boss.id }, away = f.last;
+  const I = d.him.intent, m = d.him.moves[I.move]!, next = d.order(6), soon = next.findIndex((q) => q.f === d.boss), before = next.slice(1, soon < 0 ? 6 : soon).some((q) => q.f === f), low = [...d.standing].sort((a, b) => a.share - b.share)[0]!, strike: Cmd = { k: 'strike', at: d.boss.id }, away = f.last;
   const down = d.us.find((o) => o.out), threat = d.him.threat(f), big = threat > f.b.hp * 0.8 || m.sign; if (down && !(m.sign && !before)) return { k: 'help', at: down.id }; const tied = d.us.find((o) => o !== f && o.has('tied')); if (tied && d.resolve < 2) return { k: 'help', at: tied.id };
+  // he has one of you picked out: somebody who can take it steps in, just before he lets go
+  if (d.him.marks) {
+    const H = d.him as Huntmaster, may = (c: Cmd) => d.may(f, c) === 'yes', aims = d.mark && d.mark !== f && I.at === d.mark; if (aims && !before && may({ k: 'mark' }) && (H.phase === 2 || m.sign || (d.mark!.share < 0.4 && f.share > 0.6))) return { k: 'mark' }; if (may({ k: 'horn' }) && (H.phase === 2 ? H.counted >= 10 : H.phase === 1 && low.share < 0.4)) return { k: 'horn' };
+    if (H.up) for (const id of f.skills) if (SKILL_DUEL[id].at === 'all' || ['hook', 'drawn', 'under', 'pipe'].includes(id)) { const c = use(d, f, id, d.boss.id); if (c && SKILL_DUEL[id].at !== 'us') return c; }
+  }
   // before something heavy
   if (!before && threat > 0 && (big || (I.move === 'rope' && I.at === f))) { for (const id of f.skills) if (['gate', 'lowwall', 'feint', 'strawman', 'crossed', 'banner', 'last', 'ground'].includes(id)) { const c = use(d, f, id); if (c && !(d.party.has('gate') || d.party.has('straw') || (id === 'banner' && d.party.has('banner')) || f.on.has(id as never))) return c; } if (I.at === f || m.sign) return { k: 'guard' }; }
   if (low.share < 0.45) { for (const id of f.skills) if (['tend', 'requiem', 'bright', 'last'].includes(id)) { const c = use(d, f, id, low.id); if (c) return c; } if (d.flasks > 0) return { k: 'flask', at: low.id }; }

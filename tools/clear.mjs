@@ -2,7 +2,7 @@
 // usage: npm run lab && node tools/shoot.mjs tools/clear.mjs 320 180 q=low      C=reaver W=great,greataxe SETS=warden,reaver BODY=1 narrow it down
 // Prints how deep it goes (cm) and how many points of the weapon are inside, for everything deeper than MIN (2 cm)
 export default async ({ page }) => {
-  const E = process.env, o = { C: (E.C ?? 'warden,cantor,reaver,harrier').split(','), W: E.W?.split(','), SETS: (E.SETS ?? 'own,tithe,carter,gleaner').split(','), BODY: (E.BODY ?? '0,1').split(',').map(Number), MIN: +(E.MIN ?? 2) / 100, P: E.P?.split(',') };
+  const E = process.env, o = { C: (E.C ?? 'warden,cantor,reaver,harrier').split(','), W: E.W?.split(','), SETS: (E.SETS ?? 'own,tithe,carter,gleaner,verderer,beater,bluebell').split(','), BODY: (E.BODY ?? '0,1').split(',').map(Number), MIN: +(E.MIN ?? 2) / 100, P: E.P?.split(',') };
   await page.evaluate(() => { HC.stage.render = () => {}; HC.game.tick = () => {}; });
   const bad = await page.evaluate(async (o) => {
     const S = HC.stage, out = [], T = 'none', near = 0.1;
