@@ -257,6 +257,7 @@ cd prototypes/style-lab && python assets/build.py public && python assets/clouds
 - Quest state set by hand needs all three: `story.at.x = { g: 0, n: 0, got: [] }`. After changing deeds call `fight.settleFolk()`.
 - Simulated journeys with one seed are luck. Use four.
 - Tests time out when pictures are being taken beside them.
+- `bake_ao` lays a plane at height 0. A floor with dips below that is baked as if the dips were buried: dark patches like the shade of leaves, and two thirds of the light gone. Floors bring a shade of their own (`g['ao']`, see `sfloor` in `sett.py`).
 - Every page with cards gets looked at with three companions at 1920 × 1080: four of you and the officer are the widest it ever gets, and that ran over both edges.
 - The maps and the faces in the journal load after the title. Whoever shows one earlier must wait for `fetchMap`.
 

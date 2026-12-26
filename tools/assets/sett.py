@@ -24,9 +24,10 @@ def sfloor():
     for a, b in ((0, 0), (0, 1), (1, 0), (1, 1)): use[J + a, I + b] = True
     idx = np.full(use.shape, -1); idx[use] = np.arange(use.sum()); x = X0 + vx[use] * q; z = Z0 + vz[use] * q; pad = np.pad(wall, 1, mode='edge'); w4 = (pad[:-1, :-1] + pad[1:, :-1] + pad[:-1, 1:] + pad[1:, 1:]) / 4; far = w4[use]; p = np.stack([x, x * 0, z], 1)
     y = .05 * (fbm(p * .8, 3) - .5) + .035 * (fbm(p * 2.6 + 7, 2) - .5) + .10 * np.clip(1 - far / .7, 0, 1) ** 2 - .012; v = np.stack([x, y, z], 1)
-    walk = np.clip(far / 1.5, 0, 1); mott = fbm(p * .55 + 31, 4); fine_ = fbm(p * 2.3 + 11, 3); wet = np.clip((fbm(p * .7 + 77, 3) - .60) * 9, 0, 1) * np.clip(far / .8, 0, 1)
-    c = hexc('7d654a') * (.74 + .44 * fine_)[:, None]; dry = hexc('a98c69') * (.76 + .42 * fine_)[:, None]; k = np.clip(walk * .8 + (mott - .5) * .7, 0, 1)[:, None]; c = c * (1 - k) + dry * k; c = c * (1 - .26 * wet)[:, None]; c = c * (.66 + .34 * np.clip(far / .9, 0, 1))[:, None]
-    f = np.concatenate([np.stack([idx[J, I], idx[J + 1, I], idx[J + 1, I + 1]], 1), np.stack([idx[J, I], idx[J + 1, I + 1], idx[J, I + 1]], 1)]); nrm = smooth_normals(v, f); m = np.zeros((len(v), 3)); m[:, 1] = .95 - .4 * wet; g = dict(v=v, n=nrm, c=np.clip(c, 0, 1), m=m, f=f); return g
+    walk = np.clip(far / 1.5, 0, 1); mott = fbm(p * .55 + 31, 4); fine_ = fbm(p * 2.3 + 11, 3); wet = np.clip((fbm(p * .9 + 77, 3) - .66) * 7, 0, 1) * np.clip(far / .8, 0, 1)
+    # large strong noise looks like sun through leaves, and there is no sun down here
+    c = hexc('4d3b2a') * (.70 + .56 * fine_)[:, None]; dry = hexc('6f573e') * (.76 + .46 * fine_)[:, None]; k = np.clip(walk * .72 + (mott - .5) * .9, 0, 1)[:, None]; c = c * (1 - k) + dry * k; c = c * (1 - .20 * wet)[:, None]; c = c * (.66 + .34 * np.clip(far / .9, 0, 1))[:, None]
+    f = np.concatenate([np.stack([idx[J, I], idx[J + 1, I], idx[J + 1, I + 1]], 1), np.stack([idx[J, I], idx[J + 1, I + 1], idx[J, I + 1]], 1)]); nrm = smooth_normals(v, f); m = np.zeros((len(v), 3)); m[:, 1] = .95 - .4 * wet; g = dict(v=v, n=nrm, c=np.clip(c, 0, 1), m=m, f=f); g['ao'] = .70 + .30 * np.clip(far / 1.1, 0, 1) ** .8; return g  # its own shade: baking lays a plane at height 0 and takes every dip for a hole
 def splanks():
     """boards over a wet place"""
     rg = np.random.default_rng(21); return join([xf(block((1.5 + rg.uniform(-.12, .12), .045, .25), OAKY * k, r=.012, jit=.012, sub=3, seed=i), (rg.uniform(-.08, .08), .055, -1.35 + i * .3), rg.uniform(-.06, .06)) for i, k in enumerate((.72, .95, .8, 1., .7, .9, .78, 1., .85, .7)) if i != 6] + [xf(block((.13, .05, 3.1), OAKY * .6, r=.01, sub=2), (x, .02, 0)) for x in (-.55, .55)])
